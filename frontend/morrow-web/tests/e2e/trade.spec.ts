@@ -263,7 +263,14 @@ test('lost payment response keeps the channel and retries with the same key', as
   await page.reload()
   await expect(page.getByRole('radio', { name: /余额支付/ })).toBeChecked()
   await expect(page.getByRole('radio', { name: /微信支付/ })).toBeDisabled()
-  await page.getByRole('button', { name: '重试本次支付', exact: true }).click()
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/groups/701/attempts') && response.request().method() === 'POST',
+    ),
+    page.getByRole('button', { name: '重试本次支付', exact: true }).click(),
+  ])
+  await expect(page.getByRole('button', { name: '重试本次支付', exact: true })).toBeEnabled()
   expect(fixture.paymentKeys).toHaveLength(2)
   expect(fixture.paymentKeys[0]).toBe(fixture.paymentKeys[1])
 })
