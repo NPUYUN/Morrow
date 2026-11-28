@@ -158,16 +158,19 @@ public class OrderServiceImpl implements OrderService {
         List<OrderStatusBO> ordersStatus = orderMapper.getOrdersStatus(orderIds);
         List<Long> cancelOrderIds = new ArrayList<>();
         for (OrderStatusBO orderStatusBO : ordersStatus) {
-            if (orderStatusBO.getStatus() != null || !Objects.equals(orderStatusBO.getStatus(), OrderStatus.CLOSE.value()))  {
+            if (orderStatusBO.getStatus() == null || !Objects.equals(orderStatusBO.getStatus(), OrderStatus.CLOSE.value()))  {
                 cancelOrderIds.add(orderStatusBO.getOrderId());
             }
         }
         if (CollectionUtil.isEmpty(cancelOrderIds)) {
             return;
         }
-        orderMapper.cancelOrders(cancelOrderIds);
+        int cancelledCount = orderMapper.cancelOrders(cancelOrderIds);
+        if (cancelledCount == 0) {
+            return;
+        }
         // 解锁库存状态
-        SendStatus stockSendStatus = stockMqTemplate.syncSend(RocketMqConstant.STOCK_UNLOCK_TOPIC, new GenericMessage<>(orderIds)).getSendStatus();
+        SendStatus stockSendStatus = stockMqTemplate.syncSend(RocketMqConstant.STOCK_UNLOCK_TOPIC, new GenericMessage<>(cancelOrderIds)).getSendStatus();
         if (!Objects.equals(stockSendStatus,SendStatus.SEND_OK)) {
             // 消息发不出去就抛异常，发的出去无所谓
             throw new Mall4cloudException(ResponseEnum.EXCEPTION);

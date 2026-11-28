@@ -57,6 +57,12 @@ public class SpuAppVO {
 	@Schema(description = "商品销量" )
 	private Integer saleNum;
 
+	@Schema(description = "销售状态：ON_SALE/OFF_SHELF/SHOP_CLOSED/REVIEWING")
+	private String saleStatus;
+
+	@Schema(description = "商品不可售原因")
+	private String unavailableReason;
+
 	public String getMainImgUrl() {
 		return mainImgUrl;
 	}
@@ -159,6 +165,22 @@ public class SpuAppVO {
 
 	public void setSaleNum(Integer saleNum) {
 		this.saleNum = saleNum;
+	}
+
+	public String getSaleStatus() {
+		return saleStatus;
+	}
+
+	public void setSaleStatus(String saleStatus) {
+		this.saleStatus = saleStatus;
+	}
+
+	public String getUnavailableReason() {
+		return unavailableReason;
+	}
+
+	public void setUnavailableReason(String unavailableReason) {
+		this.unavailableReason = unavailableReason;
 	}
 
 	@Override

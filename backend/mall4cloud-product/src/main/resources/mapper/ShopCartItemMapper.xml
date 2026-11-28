@@ -46,6 +46,34 @@
         values (#{shopCartItem.shopId}, #{shopCartItem.spuId}, #{shopCartItem.skuId}, #{shopCartItem.userId},
                 #{shopCartItem.count}, #{shopCartItem.priceFee}, #{shopCartItem.isChecked});
     </insert>
+    <select id="getByIdAndUserIdForUpdate" resultMap="shopCartItemMap">
+        select <include refid="Vo_Column_List"/>
+        from shop_cart_item
+        where cart_item_id = #{cartItemId} and user_id = #{userId}
+        for update
+    </select>
+    <select id="listByUserIdAndSkuIdForUpdate" resultMap="shopCartItemMap">
+        select <include refid="Vo_Column_List"/>
+        from shop_cart_item
+        where user_id = #{userId} and sku_id = #{skuId}
+        order by cart_item_id
+        for update
+    </select>
+    <update id="updateCountByIdAndUserId">
+        update shop_cart_item
+        set `count` = #{count}
+        where cart_item_id = #{cartItemId} and user_id = #{userId}
+    </update>
+    <update id="updateSkuAndCountByIdAndUserId">
+        update shop_cart_item
+        set `spu_id` = #{spuId}, `shop_id` = #{shopId}, `sku_id` = #{skuId},
+            `count` = #{count}, `price_fee` = #{priceFee}
+        where cart_item_id = #{cartItemId} and user_id = #{userId} and sku_id = #{oldSkuId}
+    </update>
+    <delete id="deleteOneByIdAndUserId">
+        delete from shop_cart_item
+        where cart_item_id = #{cartItemId} and user_id = #{userId}
+    </delete>
     <update id="update">
         update shop_cart_item
         <set>
@@ -81,26 +109,44 @@
 
     <select id="getShopCartItems" resultType="com.mall4j.cloud.common.order.vo.ShopCartItemVO">
         SELECT sci.*,
-               spu.name  spuName,
+               COALESCE(spu.name, '商品已不存在') spuName,
                spu.category_id,
                IFNULL(spu.main_img_url,sku.img_url)AS imgUrl,
                sku.price_fee             skuPriceFee,
-               sku.sku_name
+               COALESCE(sku.sku_name, '规格已不存在') skuName,
+               COALESCE(ss.stock, 0) availableStock
         FROM shop_cart_item sci
-                     JOIN spu ON spu.spu_id = sci.spu_id
-                     JOIN sku ON sku.sku_id = sci.sku_id
+                     LEFT JOIN spu ON spu.spu_id = sci.spu_id
+                     LEFT JOIN sku ON sku.sku_id = sci.sku_id AND sku.spu_id = sci.spu_id
+                     LEFT JOIN sku_stock ss ON ss.sku_id = sci.sku_id
                 WHERE sci.user_id = #{userId}
 
-        <if test="!isExpiry">
-            AND spu.status = 1
-            AND sku.status = 1
-        </if>
         <if test="isExpiry">
-            AND (spu.status != 1 or sku.status = 1)
+            AND (spu.spu_id IS NULL OR sku.sku_id IS NULL OR spu.status != 1 OR sku.status != 1)
         </if>
         <if test="isChecked != null and isChecked">
             AND sci.is_checked = 1
         </if>
+        ORDER BY sci.cart_item_id DESC
+    </select>
+
+    <select id="getShopCartItemsByIds" resultType="com.mall4j.cloud.common.order.vo.ShopCartItemVO">
+        SELECT sci.*,
+               COALESCE(spu.name, '商品已不存在') spuName,
+               spu.category_id,
+               IFNULL(spu.main_img_url, sku.img_url) AS imgUrl,
+               sku.price_fee AS skuPriceFee,
+               COALESCE(sku.sku_name, '规格已不存在') skuName,
+               COALESCE(ss.stock, 0) availableStock
+        FROM shop_cart_item sci
+                 LEFT JOIN spu ON spu.spu_id = sci.spu_id
+                 LEFT JOIN sku ON sku.sku_id = sci.sku_id AND sku.spu_id = sci.spu_id
+                 LEFT JOIN sku_stock ss ON ss.sku_id = sci.sku_id
+        WHERE sci.user_id = #{userId}
+          AND sci.cart_item_id IN
+        <foreach collection="cartItemIds" item="cartItemId" open="(" separator="," close=")">
+            #{cartItemId}
+        </foreach>
         ORDER BY sci.cart_item_id DESC
     </select>
 

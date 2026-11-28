@@ -1,0 +1,33 @@
+server:
+  port: 8000
+spring:
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: morrow-auth
+          uri: lb://mall4cloud-auth
+          predicates:
+            - Path=/mall4cloud_auth/**
+          filters:
+            - StripPrefix=1
+        - id: morrow-product
+          uri: lb://mall4cloud-product
+          predicates:
+            - Path=/mall4cloud_product/**
+          filters:
+            - StripPrefix=1
+        - id: morrow-search
+          uri: lb://mall4cloud-search
+          predicates:
+            - Path=/mall4cloud_search/**
+          filters:
+            - StripPrefix=1
+        - id: morrow-multishop
+          uri: lb://mall4cloud-multishop
+          predicates:
+            - Path=/mall4cloud_multishop/**
+          filters:
+            - StripPrefix=1

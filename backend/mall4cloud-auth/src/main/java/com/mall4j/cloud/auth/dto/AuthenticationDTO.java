@@ -61,8 +61,8 @@ public class AuthenticationDTO {
 	@Override
 	public String toString() {
 		return "AuthenticationDTO{" +
-				"principal='" + principal + '\'' +
-				", credentials='" + credentials + '\'' +
+				"principal='[REDACTED]'" +
+				", credentials='[REDACTED]'" +
 				", sysType=" + sysType +
 				'}';
 	}

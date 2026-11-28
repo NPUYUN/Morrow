@@ -24,10 +24,14 @@
 
   <select id="getAuthAccountInVerifyByInputUserName" resultType="com.mall4j.cloud.common.security.bo.AuthAccountInVerifyBO">
     select user_id, sys_type,uid,password,is_admin,tenant_id, status from auth_account
-    where sys_type = #{sysType} and status != -1
+    where sys_type = #{sysType}
     <if test="inputUserNameType == 1">
         and username = #{inputUserName}
     </if>
+    <if test="inputUserNameType == 2">
+        and username = #{inputUserName}
+    </if>
+    limit 1
 
   </select>
   <select id="getByUserIdAndType" resultMap="BaseResultMap">
@@ -78,7 +82,7 @@
     select uid,sys_type,user_id from auth_account where username = #{validAccount} and sys_type = #{systemType}
   </select>
   <select id="getByUsernameAndSysType" resultType="com.mall4j.cloud.api.auth.vo.AuthAccountVO">
-    select uid, username from auth_account where status != 1
+    select uid, username from auth_account
     <if test="sysType != null">
       and sys_type = #{sysType}
     </if>

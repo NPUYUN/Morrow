@@ -6,6 +6,8 @@ import com.mall4j.cloud.auth.dto.UpdatePasswordDTO;
 import com.mall4j.cloud.auth.manager.TokenStore;
 import com.mall4j.cloud.auth.model.AuthAccount;
 import com.mall4j.cloud.auth.service.AuthAccountService;
+import com.mall4j.cloud.auth.service.ConsumerCredentialPolicy;
+import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -43,7 +45,14 @@ public class PasswordController {
 		if (!passwordEncoder.matches(updatePasswordDTO.getOldPassword(), authAccount.getPassword())) {
 			return ServerResponseEntity.showFailMsg("旧密码不正确");
 		}
+		if (userInfoInToken.getSysType() == SysTypeEnum.ORDINARY.value()) {
+			String passwordError = ConsumerCredentialPolicy.validatePassword(authAccount.getUsername(), updatePasswordDTO.getNewPassword());
+			if (passwordError != null) {
+				return ServerResponseEntity.showFailMsg(passwordError);
+			}
+		}
 		authAccountService.updatePassword(userInfoInToken.getUserId(), userInfoInToken.getSysType(), updatePasswordDTO.getNewPassword());
+		authAccountService.clearLoginProtection(authAccount.getUsername(), userInfoInToken.getSysType());
 		tokenStore.deleteAllToken(userInfoInToken.getSysType().toString(), userInfoInToken.getUid());
 		return ServerResponseEntity.success();
 	}

@@ -1,0 +1,186 @@
+name: morrow-local
+
+services:
+  mysql:
+    image: mysql:8.0.35
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MORROW_MYSQL_PORT:-13306}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Copy .env.example to .env and set local passwords}
+      TZ: Asia/Shanghai
+    command:
+      - --server-id=1
+      - --log-bin=morrow-bin
+      - --binlog-format=ROW
+      - --binlog-row-image=FULL
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./.runtime/mysql-init:/docker-entrypoint-initdb.d:ro
+      - ./.runtime/mysql-seed:/morrow-seed:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  redis:
+    image: registry.cn-hongkong.aliyuncs.com/mall4j-images/redis:7.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  nacos:
+    image: registry.cn-hongkong.aliyuncs.com/mall4j-images/nacos-server:v2.3.2
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8848:8848"
+      - "127.0.0.1:9848:9848"
+      - "127.0.0.1:9849:9849"
+    environment:
+      MODE: standalone
+      PREFER_HOST_MODE: hostname
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: mysql
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_DB_NAME: mall4cloud_nacos
+      MYSQL_SERVICE_USER: ${MYSQL_APP_USER:-morrow_app}
+      MYSQL_SERVICE_PASSWORD: ${MYSQL_APP_PASSWORD:?Set MYSQL_APP_PASSWORD in .env}
+      NACOS_AUTH_ENABLE: "true"
+      NACOS_AUTH_TOKEN: ${NACOS_TOKEN_SECRET_KEY:?Set NACOS_TOKEN_SECRET_KEY in .env}
+      NACOS_CORE_AUTH_PLUGIN_NACOS_TOKEN_SECRET_KEY: ${NACOS_TOKEN_SECRET_KEY:?Set NACOS_TOKEN_SECRET_KEY in .env}
+      NACOS_AUTH_IDENTITY_KEY: ${NACOS_IDENTITY_KEY:-morrow-local}
+      NACOS_AUTH_IDENTITY_VALUE: ${NACOS_IDENTITY_VALUE:?Set NACOS_IDENTITY_VALUE in .env}
+      NACOS_CORE_AUTH_SERVER_IDENTITY_KEY: ${NACOS_IDENTITY_KEY:-morrow-local}
+      NACOS_CORE_AUTH_SERVER_IDENTITY_VALUE: ${NACOS_IDENTITY_VALUE:?Set NACOS_IDENTITY_VALUE in .env}
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+    volumes:
+      - nacos-logs:/home/nacos/logs
+
+  elasticsearch:
+    image: ${ELASTICSEARCH_IMAGE:-registry.cn-hongkong.aliyuncs.com/mall4j-images/elasticsearch:7.17.21}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9200:9200"
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "false"
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?Set ELASTIC_PASSWORD in .env}
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+      - ../../docs/upstream/doc/中间件docker-compse一键安装/elasticsearch/plugins/analysis-ik:/usr/share/elasticsearch/plugins/analysis-ik:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -u elastic:\"$$ELASTIC_PASSWORD\" http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow >/dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 60
+
+  minio:
+    image: registry.cn-hongkong.aliyuncs.com/mall4j-images/minio:RELEASE.2024-04-18T19-09-19Z
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-morrow-local}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+    command: ["server", "/data", "--console-address", ":9001"]
+    volumes:
+      - minio-data:/data
+
+  rocketmq-namesrv:
+    image: registry.cn-hongkong.aliyuncs.com/mall4j-images/rocketmq:5.2.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9876:9876"
+    environment:
+      JAVA_OPT_EXT: -Duser.home=/home/rocketmq -Xms256M -Xmx256M -Xmn96M
+    command: ["sh", "mqnamesrv"]
+    volumes:
+      - rocketmq-namesrv-data:/home/rocketmq/store
+
+  rocketmq-broker:
+    image: registry.cn-hongkong.aliyuncs.com/mall4j-images/rocketmq:5.2.0
+    restart: unless-stopped
+    depends_on:
+      - rocketmq-namesrv
+    ports:
+      - "127.0.0.1:10909:10909"
+      - "127.0.0.1:10911:10911"
+      - "127.0.0.1:10912:10912"
+    environment:
+      JAVA_OPT_EXT: -Duser.home=/home/rocketmq -Xms512M -Xmx512M -Xmn128M -XX:-AssumeMP
+    command: ["sh", "mqbroker", "-c", "/etc/rocketmq/broker.conf", "-n", "rocketmq-namesrv:9876", "autoCreateTopicEnable=true"]
+    volumes:
+      - ./rocketmq/broker.conf:/etc/rocketmq/broker.conf:ro
+      - rocketmq-broker-data:/home/rocketmq/store
+
+  canal:
+    image: registry.cn-hongkong.aliyuncs.com/mall4j-images/canal-server:v1.1.7
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rocketmq-broker:
+        condition: service_started
+    ports:
+      - "127.0.0.1:11111:11111"
+    volumes:
+      - ./.runtime/canal/conf/canal.properties:/home/admin/canal-server/conf/canal.properties:ro
+      - ./.runtime/canal/conf/example:/home/admin/canal-server/conf/example:ro
+      - canal-logs:/home/admin/canal-server/logs
+
+  seata:
+    image: registry.cn-hongkong.aliyuncs.com/mall4j-images/seata-server:2.0.0
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    ports:
+      - "127.0.0.1:7091:7091"
+      - "127.0.0.1:8091:8091"
+    environment:
+      SEATA_IP: host.docker.internal
+      SEATA_PORT: 8091
+      MYSQL_APP_USER: ${MYSQL_APP_USER:-morrow_app}
+      MYSQL_APP_PASSWORD: ${MYSQL_APP_PASSWORD:?Set MYSQL_APP_PASSWORD in .env}
+      SEATA_CONSOLE_USERNAME: ${SEATA_CONSOLE_USERNAME:-morrow_seata}
+      SEATA_CONSOLE_PASSWORD: ${SEATA_CONSOLE_PASSWORD:?Set SEATA_CONSOLE_PASSWORD in .env}
+      SEATA_SECRET_KEY: ${SEATA_SECRET_KEY:?Set SEATA_SECRET_KEY in .env}
+      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
+      NACOS_PASSWORD: ${NACOS_PASSWORD:-nacos}
+    volumes:
+      - ./seata/application.yml:/seata-server/resources/application.yml:ro
+      - seata-logs:/root/logs/seata
+
+volumes:
+  mysql-data:
+  redis-data:
+  nacos-logs:
+  elasticsearch-data:
+  minio-data:
+  rocketmq-namesrv-data:
+  rocketmq-broker-data:
+  canal-logs:
+  seata-logs:

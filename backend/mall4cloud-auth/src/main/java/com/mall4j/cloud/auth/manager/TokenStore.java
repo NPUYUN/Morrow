@@ -5,7 +5,6 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.crypto.symmetric.AES;
 import com.mall4j.cloud.common.cache.constant.CacheNames;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.response.ResponseEnum;
@@ -18,7 +17,6 @@ import com.mall4j.cloud.common.util.PrincipalUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -66,7 +64,9 @@ public class TokenStore {
 		String refreshToken = IdUtil.simpleUUID();
 
 		tokenInfoBO.setUserInfoInToken(userInfoInToken);
-		tokenInfoBO.setExpiresIn(getExpiresIn(userInfoInToken.getSysType()));
+		int accessExpiresIn = getAccessTokenExpiresIn(userInfoInToken.getSysType());
+		int refreshExpiresIn = getRefreshTokenExpiresIn(userInfoInToken.getSysType());
+		tokenInfoBO.setExpiresIn(accessExpiresIn);
 
 		String uidToAccessKeyStr = getUidToAccessKey(getApprovalKey(userInfoInToken));
 		String accessKeyStr = getAccessKey(accessToken);
@@ -94,7 +94,7 @@ public class TokenStore {
 
 		redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
 
-			long expiresIn = tokenInfoBO.getExpiresIn();
+			long expiresIn = refreshExpiresIn;
 
 			byte[] uidKey = uidToAccessKeyStr.getBytes(StandardCharsets.UTF_8);
 			byte[] refreshKey = refreshToAccessKeyStr.getBytes(StandardCharsets.UTF_8);
@@ -109,6 +109,12 @@ public class TokenStore {
 
 			// 通过refresh_token获取用户的access_token从而刷新token
 			connection.setEx(refreshKey, expiresIn, accessToken.getBytes(StandardCharsets.UTF_8));
+			if (Objects.equals(userInfoInToken.getSysType(), SysTypeEnum.ORDINARY.value())) {
+				connection.setEx(getRefreshExpiryKey(refreshToken).getBytes(StandardCharsets.UTF_8), refreshExpiresIn,
+						"1".getBytes(StandardCharsets.UTF_8));
+				connection.setEx(getAccessExpiryKey(accessToken).getBytes(StandardCharsets.UTF_8), accessExpiresIn,
+						"1".getBytes(StandardCharsets.UTF_8));
+			}
 
 			// 通过access_token保存用户的租户id，用户id，uid
 			connection.setEx(accessKey, expiresIn, Objects.requireNonNull(redisSerializer.serialize(userInfoInToken)));
@@ -117,25 +123,25 @@ public class TokenStore {
 		});
 
 		// 返回给前端是加密的token
-		tokenInfoBO.setAccessToken(encryptToken(accessToken,userInfoInToken.getSysType()));
-		tokenInfoBO.setRefreshToken(encryptToken(refreshToken,userInfoInToken.getSysType()));
+		tokenInfoBO.setAccessToken(encryptToken(accessToken, userInfoInToken.getSysType()));
+		tokenInfoBO.setRefreshToken(encryptToken(refreshToken, userInfoInToken.getSysType()));
 
 		return tokenInfoBO;
 	}
 
-	private int getExpiresIn(int sysType) {
-		// 3600秒
-		int expiresIn = 3600;
+	private int getAccessTokenExpiresIn(int sysType) {
+		// Consumers receive a short access token; employee sessions retain the upstream lifetime.
+		return Objects.equals(sysType, SysTypeEnum.ORDINARY.value()) ? 30 * 60 : 30 * 24 * 60 * 60;
+	}
 
-		// 普通用户token过期时间 1小时
-		if (Objects.equals(sysType, SysTypeEnum.ORDINARY.value())) {
-			expiresIn = expiresIn * 24 * 30;
-		}
-		// 系统管理员的token过期时间 2小时
-		if (Objects.equals(sysType, SysTypeEnum.MULTISHOP.value()) || Objects.equals(sysType, SysTypeEnum.PLATFORM.value())) {
-			expiresIn = expiresIn * 24 * 30;
-		}
-		return expiresIn;
+	private int getRefreshTokenExpiresIn(int sysType) {
+		// R18: consumer refresh tokens last seven days. Other systems keep their existing lifetime.
+		return Objects.equals(sysType, SysTypeEnum.ORDINARY.value()) ? 7 * 24 * 60 * 60 : 30 * 24 * 60 * 60;
+	}
+
+	private int getMaximumEnvelopeAgeSeconds() {
+		// The legacy envelope is retained; consumer Redis TTL markers enforce the shorter R18 lifetimes.
+		return 30 * 24 * 60 * 60;
 	}
 
 	/**
@@ -149,12 +155,14 @@ public class TokenStore {
 			return ServerResponseEntity.showFailMsg("accessToken is blank");
 		}
 		String realAccessToken;
+		TokenPayload tokenPayload = null;
 		if (needDecrypt) {
-			ServerResponseEntity<String> decryptTokenEntity = decryptToken(accessToken);
+			ServerResponseEntity<TokenPayload> decryptTokenEntity = decryptToken(accessToken);
 			if (!decryptTokenEntity.isSuccess()) {
 				return ServerResponseEntity.transform(decryptTokenEntity);
 			}
-			realAccessToken = decryptTokenEntity.getData();
+			tokenPayload = decryptTokenEntity.getData();
+			realAccessToken = tokenPayload.token;
 		}
 		else {
 			realAccessToken = accessToken;
@@ -164,6 +172,15 @@ public class TokenStore {
 
 		if (userInfoInTokenBO == null) {
 			return ServerResponseEntity.showFailMsg("accessToken 已过期");
+		}
+		if (needDecrypt) {
+			if (!Objects.equals(userInfoInTokenBO.getSysType(), tokenPayload.sysType)) {
+				return ServerResponseEntity.showFailMsg("accessToken 无效");
+			}
+			if (Objects.equals(tokenPayload.sysType, SysTypeEnum.ORDINARY.value())
+					&& !BooleanUtil.isTrue(stringRedisTemplate.hasKey(getAccessExpiryKey(realAccessToken)))) {
+				return ServerResponseEntity.showFailMsg("accessToken 已过期");
+			}
 		}
 		return ServerResponseEntity.success(userInfoInTokenBO);
 	}
@@ -177,11 +194,16 @@ public class TokenStore {
 		if (StrUtil.isBlank(refreshToken)) {
 			return ServerResponseEntity.showFailMsg("refreshToken is blank");
 		}
-		ServerResponseEntity<String> decryptTokenEntity = decryptToken(refreshToken);
+		ServerResponseEntity<TokenPayload> decryptTokenEntity = decryptToken(refreshToken);
 		if (!decryptTokenEntity.isSuccess()) {
 			return ServerResponseEntity.transform(decryptTokenEntity);
 		}
-		String realRefreshToken = decryptTokenEntity.getData();
+		TokenPayload refreshPayload = decryptTokenEntity.getData();
+		String realRefreshToken = refreshPayload.token;
+		if (Objects.equals(refreshPayload.sysType, SysTypeEnum.ORDINARY.value())
+				&& !BooleanUtil.isTrue(stringRedisTemplate.hasKey(getRefreshExpiryKey(realRefreshToken)))) {
+			return ServerResponseEntity.showFailMsg("refreshToken 已过期");
+		}
 		String accessToken = stringRedisTemplate.opsForValue().get(getRefreshToAccessKey(realRefreshToken));
 
 		if (StrUtil.isBlank(accessToken)) {
@@ -195,10 +217,15 @@ public class TokenStore {
 		}
 
 		UserInfoInTokenBO userInfoInTokenBO = userInfoByAccessTokenEntity.getData();
+		if (!Objects.equals(userInfoInTokenBO.getSysType(), refreshPayload.sysType)) {
+			return ServerResponseEntity.showFailMsg("refreshToken 无效");
+		}
 		// 删除旧的refresh_token
 		stringRedisTemplate.delete(getRefreshToAccessKey(realRefreshToken));
+		stringRedisTemplate.delete(getRefreshExpiryKey(realRefreshToken));
 		// 删除旧的access_token
 		stringRedisTemplate.delete(getAccessKey(accessToken));
+		stringRedisTemplate.delete(getAccessExpiryKey(accessToken));
 		// 保存一份新的token
 		TokenInfoBO tokenInfoBO = storeAccessToken(userInfoInTokenBO);
 
@@ -225,7 +252,9 @@ public class TokenStore {
 			String accessToken = accessTokenWithRefreshTokenArr[0];
 			String refreshToken = accessTokenWithRefreshTokenArr[1];
 			redisTemplate.delete(getRefreshToAccessKey(refreshToken));
+			redisTemplate.delete(getRefreshExpiryKey(refreshToken));
 			redisTemplate.delete(getAccessKey(accessToken));
+			redisTemplate.delete(getAccessExpiryKey(accessToken));
 		}
 		redisTemplate.delete(uidKey);
 
@@ -239,41 +268,46 @@ public class TokenStore {
 		return uid == null?  appId : appId + StrUtil.COLON + uid;
 	}
 
-	private String encryptToken(String accessToken,Integer sysType) {
-		return Base64.encode(accessToken + System.currentTimeMillis() + sysType);
+	private String encryptToken(String token, Integer sysType) {
+		return Base64.encode(token + System.currentTimeMillis() + sysType);
 	}
 
-	private ServerResponseEntity<String> decryptToken(String data) {
+	private ServerResponseEntity<TokenPayload> decryptToken(String data) {
 		String decryptStr;
-		String decryptToken;
+		String decodedToken;
+		int sysType;
 		try {
 			decryptStr = Base64.decodeStr(data);
-			decryptToken = decryptStr.substring(0,32);
-			// 创建token的时间，token使用时效性，防止攻击者通过一堆的尝试找到aes的密码，虽然aes是目前几乎最好的加密算法
+			if (decryptStr.length() < 46) {
+				return ServerResponseEntity.showFailMsg("token 格式有误");
+			}
+			decodedToken = decryptStr.substring(0,32);
 			long createTokenTime = Long.parseLong(decryptStr.substring(32,45));
-			// 系统类型
-			int sysType = Integer.parseInt(decryptStr.substring(45));
-			// token的过期时间
-			int expiresIn = getExpiresIn(sysType);
-			long second = 1000L;
-			if (System.currentTimeMillis() - createTokenTime > expiresIn * second) {
+			sysType = Integer.parseInt(decryptStr.substring(45));
+			long expiresIn = getMaximumEnvelopeAgeSeconds() * 1000L;
+			if (createTokenTime > System.currentTimeMillis() + 60_000L
+					|| System.currentTimeMillis() - createTokenTime > expiresIn) {
 				return ServerResponseEntity.showFailMsg("token 格式有误");
 			}
 		}
 		catch (Exception e) {
-			logger.error(e.getMessage());
+			logger.warn("Rejected malformed or expired token");
 			return ServerResponseEntity.showFailMsg("token 格式有误");
 		}
 
 		// 防止解密后的token是脚本，从而对redis进行攻击，uuid只能是数字和小写字母
-		if (!PrincipalUtil.isSimpleChar(decryptToken)) {
+		if (!PrincipalUtil.isSimpleChar(decodedToken)) {
 			return ServerResponseEntity.showFailMsg("token 格式有误");
 		}
-		return ServerResponseEntity.success(decryptToken);
+		return ServerResponseEntity.success(new TokenPayload(decodedToken, sysType));
 	}
 
 	public String getAccessKey(String accessToken) {
 		return CacheNames.ACCESS + accessToken;
+	}
+
+	private String getAccessExpiryKey(String accessToken) {
+		return CacheNames.ACCESS + ":expires:" + accessToken;
 	}
 
 	public String getUidToAccessKey(String approvalKey) {
@@ -282,6 +316,10 @@ public class TokenStore {
 
 	public String getRefreshToAccessKey(String refreshToken) {
 		return CacheNames.REFRESH_TO_ACCESS + refreshToken;
+	}
+
+	private String getRefreshExpiryKey(String refreshToken) {
+		return CacheNames.REFRESH_TO_ACCESS + ":expires:" + refreshToken;
 	}
 
 	public TokenInfoVO storeAndGetVo(UserInfoInTokenBO userInfoInToken) {
@@ -311,7 +349,18 @@ public class TokenStore {
 				continue;
 			}
 			BeanUtils.copyProperties(userInfoInTokenBO, oldUserInfoInTokenBO);
-			redisTemplate.opsForValue().set(accessKey, Objects.requireNonNull(userInfoInTokenBO),getExpiresIn(userInfoInTokenBO.getSysType()), TimeUnit.SECONDS);
+			redisTemplate.opsForValue().set(accessKey, Objects.requireNonNull(userInfoInTokenBO),
+					getRefreshTokenExpiresIn(userInfoInTokenBO.getSysType()), TimeUnit.SECONDS);
+		}
+	}
+
+	private static final class TokenPayload {
+		private final String token;
+		private final Integer sysType;
+
+		private TokenPayload(String token, Integer sysType) {
+			this.token = token;
+			this.sysType = sysType;
 		}
 	}
 }

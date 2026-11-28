@@ -31,6 +31,19 @@
         )
     </select>
 
+    <select id="getBySkuId" resultMap="stockMap">
+        select <include refid="Vo_Column_List" />
+        from sku_stock
+        where sku_id = #{skuId}
+    </select>
+
+    <select id="getBySkuIdForUpdate" resultMap="stockMap">
+        select <include refid="Vo_Column_List" />
+        from sku_stock
+        where sku_id = #{skuId}
+        for update
+    </select>
+
     <insert id="save">
         insert into sku_stock (`sku_id`, `actual_stock`, `lock_stock`, `stock`)
         values (#{skuStock.skuId}, #{skuStock.actualStock}, #{skuStock.lockStock}, #{skuStock.stock});

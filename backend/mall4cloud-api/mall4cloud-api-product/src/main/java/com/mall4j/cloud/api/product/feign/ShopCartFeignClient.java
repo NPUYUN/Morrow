@@ -6,7 +6,9 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
@@ -22,7 +24,12 @@ public interface ShopCartFeignClient {
      * @return 购物项
      */
     @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/shopCart/getById")
-    ServerResponseEntity<List<ShopCartItemVO>> getCheckedShopCartItems();
+    ServerResponseEntity<List<ShopCartItemVO>> getCheckedShopCartItems(@RequestParam("userId") Long userId);
+
+    /** Read requested rows for checkout; the product service scopes them to the propagated caller identity. */
+    @PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/shopCart/getByCartItemIds")
+    ServerResponseEntity<List<ShopCartItemVO>> getShopCartItemsByCartItemIds(@RequestParam("userId") Long userId,
+                                                                             @RequestBody List<Long> cartItemIds);
 
     /**
      * 通过购物车id删除用户购物车物品

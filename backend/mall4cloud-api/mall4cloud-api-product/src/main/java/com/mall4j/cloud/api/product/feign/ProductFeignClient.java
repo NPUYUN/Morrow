@@ -1,6 +1,7 @@
 package com.mall4j.cloud.api.product.feign;
 
 import com.mall4j.cloud.api.product.bo.EsProductBO;
+import com.mall4j.cloud.api.product.vo.ProductAvailabilityVO;
 import com.mall4j.cloud.common.feign.FeignInsideAuthConfig;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -55,5 +56,14 @@ public interface ProductFeignClient {
      */
     @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/product/getSpuIdsByShopId")
     ServerResponseEntity<List<Long>> getSpuIdsByShopId(@RequestParam("shopId")Long shopId);
+
+    /**
+     * Re-check current sale state, SKU ownership, price and available stock.
+     * Checkout must call this with its authenticated user's requested quantity.
+     */
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/product/getAvailability")
+    ServerResponseEntity<ProductAvailabilityVO> getAvailability(@RequestParam("spuId") Long spuId,
+                                                                 @RequestParam("skuId") Long skuId,
+                                                                 @RequestParam("count") Integer count);
 
 }

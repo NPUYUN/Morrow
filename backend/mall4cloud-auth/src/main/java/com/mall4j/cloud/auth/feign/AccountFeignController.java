@@ -10,6 +10,8 @@ import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
 import com.mall4j.cloud.auth.manager.TokenStore;
 import com.mall4j.cloud.auth.mapper.AuthAccountMapper;
 import com.mall4j.cloud.auth.model.AuthAccount;
+import com.mall4j.cloud.auth.service.AuthAccountService;
+import com.mall4j.cloud.auth.service.ConsumerCredentialPolicy;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
@@ -43,11 +45,18 @@ public class AccountFeignController implements AccountFeignClient {
     private TokenStore tokenStore;
 
     @Autowired
+    private AuthAccountService authAccountService;
+
+    @Autowired
     private SegmentFeignClient segmentFeignClient;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ServerResponseEntity<Long> save(AuthAccountDTO authAccountDTO) {
+        if (Objects.equals(authAccountDTO.getSysType(), SysTypeEnum.ORDINARY.value())
+                && StrUtil.isBlank(authAccountDTO.getPassword())) {
+            return ServerResponseEntity.showFailMsg("消费者密码不能为空");
+        }
         ServerResponseEntity<Long> segmentIdResponse = segmentFeignClient.getSegmentId("mall4cloud-auth-account");
         if (!segmentIdResponse.isSuccess()) {
             throw new Mall4cloudException(ResponseEnum.EXCEPTION);
@@ -67,11 +76,21 @@ public class AccountFeignController implements AccountFeignClient {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ServerResponseEntity<Void> update(AuthAccountDTO authAccountDTO) {
+        AuthAccount previous = authAccountMapper.getByUserIdAndType(authAccountDTO.getUserId(), authAccountDTO.getSysType());
         ServerResponseEntity<AuthAccount> verify = verify(authAccountDTO);
         if (!verify.isSuccess()) {
             return ServerResponseEntity.transform(verify);
         }
         authAccountMapper.updateAccountInfo(verify.getData());
+        if (previous != null && shouldRevokeSessions(previous, authAccountDTO)) {
+            tokenStore.deleteAllToken(previous.getSysType().toString(), previous.getUid());
+            if (!Objects.equals(previous.getUsername(), authAccountDTO.getUsername())) {
+                authAccountService.clearLoginProtection(previous.getUsername(), previous.getSysType());
+            }
+            if (authAccountDTO.getUsername() != null) {
+                authAccountService.clearLoginProtection(authAccountDTO.getUsername(), authAccountDTO.getSysType());
+            }
+        }
         return ServerResponseEntity.success();
     }
 
@@ -81,8 +100,13 @@ public class AccountFeignController implements AccountFeignClient {
         if (Objects.isNull(authAccountDTO.getStatus())) {
             throw new Mall4cloudException(ResponseEnum.EXCEPTION);
         }
+        AuthAccount previous = authAccountMapper.getByUserIdAndType(authAccountDTO.getUserId(), authAccountDTO.getSysType());
         AuthAccount authAccount = BeanUtil.map(authAccountDTO, AuthAccount.class);
         authAccountMapper.updateAccountInfo(authAccount);
+        if (previous != null && !Objects.equals(authAccountDTO.getStatus(), 1)) {
+            tokenStore.deleteAllToken(previous.getSysType().toString(), previous.getUid());
+            authAccountService.clearLoginProtection(previous.getUsername(), previous.getSysType());
+        }
         return ServerResponseEntity.success();
     }
 
@@ -90,7 +114,11 @@ public class AccountFeignController implements AccountFeignClient {
     @Transactional(rollbackFor = Exception.class)
     public ServerResponseEntity<Void> deleteByUserIdAndSysType(Long userId) {
         UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
+        AuthAccount previous = authAccountMapper.getByUserIdAndType(userId, userInfoInTokenBO.getSysType());
         authAccountMapper.deleteByUserIdAndSysType(userId, userInfoInTokenBO.getSysType());
+        if (previous != null) {
+            tokenStore.deleteAllToken(previous.getSysType().toString(), previous.getUid());
+        }
         return ServerResponseEntity.success();
     }
 
@@ -113,12 +141,23 @@ public class AccountFeignController implements AccountFeignClient {
 
     private ServerResponseEntity<AuthAccount> verify(AuthAccountDTO authAccountDTO) {
 
-        // 用户名
-        if (!PrincipalUtil.isUserName(authAccountDTO.getUsername())) {
+        boolean consumer = Objects.equals(authAccountDTO.getSysType(), SysTypeEnum.ORDINARY.value());
+        if (consumer && !ConsumerCredentialPolicy.isPhone(authAccountDTO.getUsername())) {
+            return ServerResponseEntity.showFailMsg("消费者账号须为11位大陆手机号");
+        }
+        if (!consumer && !PrincipalUtil.isUserName(authAccountDTO.getUsername())) {
             return ServerResponseEntity.showFailMsg("用户名格式不正确");
         }
 
-        AuthAccountInVerifyBO userNameBo = authAccountMapper.getAuthAccountInVerifyByInputUserName(InputUserNameEnum.USERNAME.value(), authAccountDTO.getUsername(), authAccountDTO.getSysType());
+        if (consumer && StrUtil.isNotBlank(authAccountDTO.getPassword())) {
+            String passwordError = ConsumerCredentialPolicy.validatePassword(authAccountDTO.getUsername(), authAccountDTO.getPassword());
+            if (passwordError != null) {
+                return ServerResponseEntity.showFailMsg(passwordError);
+            }
+        }
+
+        Integer accountType = consumer ? InputUserNameEnum.PHONE.value() : InputUserNameEnum.USERNAME.value();
+        AuthAccountInVerifyBO userNameBo = authAccountMapper.getAuthAccountInVerifyByInputUserName(accountType, authAccountDTO.getUsername(), authAccountDTO.getSysType());
         if (userNameBo != null && !Objects.equals(userNameBo.getUserId(), authAccountDTO.getUserId())) {
             return ServerResponseEntity.showFailMsg("用户名已存在，请更换用户名再次尝试");
         }
@@ -130,6 +169,12 @@ public class AccountFeignController implements AccountFeignClient {
         }
 
         return ServerResponseEntity.success(authAccount);
+    }
+
+    private boolean shouldRevokeSessions(AuthAccount previous, AuthAccountDTO changed) {
+        return (changed.getStatus() != null && !Objects.equals(changed.getStatus(), 1))
+                || (changed.getUsername() != null && !Objects.equals(previous.getUsername(), changed.getUsername()))
+                || StrUtil.isNotBlank(changed.getPassword());
     }
 
     @Override
@@ -154,10 +199,14 @@ public class AccountFeignController implements AccountFeignClient {
 
     @Override
     public ServerResponseEntity<Void> updateShopPassword(AuthAccountDTO authAccountDTO) {
+        AuthAccount previous = authAccountMapper.getByUserIdAndType(authAccountDTO.getUserId(), authAccountDTO.getSysType());
         if (StrUtil.isNotBlank(authAccountDTO.getPassword())) {
             authAccountDTO.setPassword(passwordEncoder.encode(authAccountDTO.getPassword()));
         }
         authAccountMapper.updatePassword(authAccountDTO.getUserId(), authAccountDTO.getSysType(), authAccountDTO.getPassword());
+        if (previous != null && StrUtil.isNotBlank(authAccountDTO.getPassword())) {
+            tokenStore.deleteAllToken(previous.getSysType().toString(), previous.getUid());
+        }
         return ServerResponseEntity.success();
     }
 }

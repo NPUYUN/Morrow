@@ -122,8 +122,8 @@ public class AuthAccountDTO {
     @Override
     public String toString() {
         return "AuthAccountDTO{" +
-                "username='" + username + '\'' +
-                ", password='" + password + '\'' +
+                "username='[REDACTED]'" +
+                ", password='[REDACTED]'" +
                 ", createIp='" + createIp + '\'' +
                 ", status=" + status +
                 ", sysType=" + sysType +

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.order.mapper.CheckoutMapper">
+    <resultMap id="quoteMap" type="com.mall4j.cloud.order.model.CheckoutQuoteEntity">
+        <id column="quote_id" property="quoteId"/>
+        <result column="user_id" property="userId"/>
+        <result column="address_id" property="addressId"/>
+        <result column="submit_token" property="submitToken"/>
+        <result column="status" property="status"/>
+        <result column="expires_at_epoch_ms" property="expiresAtEpochMs"/>
+        <result column="request_json" property="requestJson"/>
+        <result column="snapshot_json" property="snapshotJson"/>
+        <result column="address_snapshot_json" property="addressSnapshotJson"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+    <resultMap id="submissionMap" type="com.mall4j.cloud.order.model.CheckoutSubmissionEntity">
+        <id column="user_id" property="userId"/>
+        <id column="idempotency_key" property="idempotencyKey"/>
+        <result column="request_digest" property="requestDigest"/>
+        <result column="quote_id" property="quoteId"/>
+        <result column="status" property="status"/>
+        <result column="result_json" property="resultJson"/>
+        <result column="error_json" property="errorJson"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <insert id="insertQuote">
+        insert into checkout_quote (quote_id,user_id,address_id,submit_token,status,expires_at_epoch_ms,request_json,snapshot_json,address_snapshot_json)
+        values (#{quote.quoteId},#{quote.userId},#{quote.addressId},#{quote.submitToken},#{quote.status},
+                #{quote.expiresAtEpochMs},#{quote.requestJson},#{quote.snapshotJson},#{quote.addressSnapshotJson})
+    </insert>
+    <select id="getQuote" resultMap="quoteMap">
+        select quote_id,user_id,address_id,submit_token,status,expires_at_epoch_ms,request_json,snapshot_json,address_snapshot_json,create_time
+        from checkout_quote where quote_id=#{quoteId} and user_id=#{userId}
+    </select>
+    <update id="markQuoteSubmitted">
+        update checkout_quote set status='SUBMITTED',update_time=UTC_TIMESTAMP(3)
+        where quote_id=#{quoteId} and user_id=#{userId} and status='CREATED'
+    </update>
+
+    <insert id="insertSubmissionIgnore">
+        insert ignore into checkout_submission
+          (user_id,idempotency_key,request_digest,quote_id,status)
+        values (#{submission.userId},#{submission.idempotencyKey},#{submission.requestDigest},
+                #{submission.quoteId},'PROCESSING')
+    </insert>
+    <select id="getSubmission" resultMap="submissionMap">
+        select user_id,idempotency_key,request_digest,quote_id,status,result_json,error_json,create_time,update_time
+        from checkout_submission where user_id=#{userId} and idempotency_key=#{idempotencyKey}
+    </select>
+    <update id="completeSubmission">
+        update checkout_submission set status='COMPLETED',result_json=#{resultJson},error_json=null,
+               update_time=UTC_TIMESTAMP(3)
+        where user_id=#{userId} and idempotency_key=#{idempotencyKey} and status='PROCESSING'
+    </update>
+    <update id="failSubmission">
+        update checkout_submission set status='FAILED',error_json=#{errorJson},
+               update_time=UTC_TIMESTAMP(3)
+        where user_id=#{userId} and idempotency_key=#{idempotencyKey} and status='PROCESSING'
+    </update>
+
+    <insert id="insertPaymentGroup">
+        insert into checkout_payment_group(payment_group_id,user_id,payable_fee,currency,expires_at_epoch_ms,status)
+        values(#{group.paymentGroupId},#{group.userId},#{group.payableFee},'CNY',#{group.expiresAtEpochMs},'OPEN')
+    </insert>
+    <insert id="insertPaymentGroupOrders">
+        insert into checkout_payment_group_order(payment_group_id,order_id,active)
+        values
+        <foreach collection="orderIds" item="orderId" separator=",">
+            (#{paymentGroupId},#{orderId},1)
+        </foreach>
+    </insert>
+    <select id="getPaymentGroup" resultType="com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO">
+        select payment_group_id as paymentGroupId,user_id as userId,payable_fee as payableFee,
+               expires_at_epoch_ms as expiresAtEpochMs,status,settlement_attempt_id as settlementAttemptId
+        from checkout_payment_group where payment_group_id=#{paymentGroupId}
+    </select>
+    <select id="getPaymentGroupByOrder" resultType="com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO">
+        select pg.payment_group_id as paymentGroupId,pg.user_id as userId,pg.payable_fee as payableFee,
+               pg.expires_at_epoch_ms as expiresAtEpochMs,pg.status,pg.settlement_attempt_id as settlementAttemptId
+        from checkout_payment_group pg
+        join checkout_payment_group_order pgo on pgo.payment_group_id=pg.payment_group_id
+        where pgo.order_id=#{orderId} and pgo.active=1 and pg.user_id=#{userId}
+        order by pg.create_time desc limit 1
+    </select>
+    <select id="getPaymentGroupOrderIds" resultType="long">
+        select order_id from checkout_payment_group_order
+        where payment_group_id=#{paymentGroupId} and active=1 order by order_id
+    </select>
+    <update id="deactivatePaymentGroupOrders">
+        update checkout_payment_group_order set active=0
+        where payment_group_id=#{paymentGroupId} and active=1 and order_id in
+        <foreach collection="orderIds" item="orderId" open="(" close=")" separator=",">#{orderId}</foreach>
+    </update>
+    <update id="deactivatePaymentGroupOrder">
+        update checkout_payment_group_order set active=0
+        where payment_group_id=#{paymentGroupId} and order_id=#{orderId} and active=1
+    </update>
+    <update id="transitionPaymentGroup">
+        update checkout_payment_group set status=#{nextStatus},
+               settlement_attempt_id=coalesce(#{paymentAttemptId},settlement_attempt_id),
+               update_time=UTC_TIMESTAMP(3),version=version+1
+        where payment_group_id=#{paymentGroupId} and user_id=#{userId} and status=#{expectedStatus}
+    </update>
+</mapper>

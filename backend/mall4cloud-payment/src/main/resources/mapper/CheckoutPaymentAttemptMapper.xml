@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.payment.mapper.CheckoutPaymentAttemptMapper">
+    <resultMap id="attemptMap" type="com.mall4j.cloud.payment.model.CheckoutPaymentAttempt">
+        <id column="attempt_id" property="attemptId"/>
+        <result column="payment_group_id" property="paymentGroupId"/>
+        <result column="user_id" property="userId"/>
+        <result column="idempotency_key" property="idempotencyKey"/>
+        <result column="request_digest" property="requestDigest"/>
+        <result column="channel" property="channel"/>
+        <result column="pay_id" property="payId"/>
+        <result column="payable_fee" property="payableFee"/>
+        <result column="currency" property="currency"/>
+        <result column="status" property="status"/>
+        <result column="provider_trade_no" property="providerTradeNo"/>
+        <result column="failure_reason" property="failureReason"/>
+        <result column="paid_fee" property="paidFee"/>
+        <result column="paid_at_epoch_ms" property="paidAtEpochMs"/>
+        <result column="expires_at_epoch_ms" property="expiresAtEpochMs"/>
+    </resultMap>
+    <sql id="columns">attempt_id,payment_group_id,user_id,idempotency_key,request_digest,channel,pay_id,
+        payable_fee,currency,status,provider_trade_no,failure_reason,paid_fee,paid_at_epoch_ms,expires_at_epoch_ms</sql>
+    <insert id="insertIgnore">
+        insert ignore into checkout_payment_attempt(attempt_id,payment_group_id,user_id,idempotency_key,
+          request_digest,channel,pay_id,payable_fee,currency,status,expires_at_epoch_ms)
+        values(#{attempt.attemptId},#{attempt.paymentGroupId},#{attempt.userId},#{attempt.idempotencyKey},
+          #{attempt.requestDigest},#{attempt.channel},#{attempt.payId},#{attempt.payableFee},#{attempt.currency},
+          #{attempt.status},#{attempt.expiresAtEpochMs})
+    </insert>
+    <select id="getById" resultMap="attemptMap">
+        select <include refid="columns"/> from checkout_payment_attempt where attempt_id=#{attemptId} and user_id=#{userId}
+    </select>
+    <select id="getByKey" resultMap="attemptMap">
+        select <include refid="columns"/> from checkout_payment_attempt where user_id=#{userId} and idempotency_key=#{idempotencyKey}
+    </select>
+    <select id="listOpenByGroup" resultMap="attemptMap">
+        select <include refid="columns"/> from checkout_payment_attempt
+        where payment_group_id=#{paymentGroupId} and status in ('PENDING','PROCESSING','UNKNOWN') order by create_time
+    </select>
+    <update id="updateStatus">
+        update checkout_payment_attempt set status=#{status},provider_trade_no=#{providerTradeNo},paid_fee=#{paidFee},
+          paid_at_epoch_ms=#{paidAtEpochMs},failure_reason=#{failureReason},update_time=UTC_TIMESTAMP(3)
+        where attempt_id=#{attemptId} and status=#{expectedStatus}
+    </update>
+    <select id="countOpenByGroup" resultType="int">
+        select count(*) from checkout_payment_attempt
+        where payment_group_id=#{paymentGroupId} and status in ('PENDING','PROCESSING','UNKNOWN')
+    </select>
+</mapper>

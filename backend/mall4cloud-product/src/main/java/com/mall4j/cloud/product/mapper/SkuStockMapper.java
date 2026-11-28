@@ -23,6 +23,12 @@ public interface SkuStockMapper {
 	 */
 	void save(@Param("skuStock") SkuStock skuStock);
 
+	/** Read current sellable stock while serializing cart quantity changes for this SKU. */
+	SkuStock getBySkuIdForUpdate(@Param("skuId") Long skuId);
+
+	/** Read the current sellable stock for availability responses. */
+	SkuStock getBySkuId(@Param("skuId") Long skuId);
+
 	/**
 	 * 更新库存信息
 	 *

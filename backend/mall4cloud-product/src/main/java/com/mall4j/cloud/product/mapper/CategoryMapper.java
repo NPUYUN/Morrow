@@ -23,6 +23,9 @@ public interface CategoryMapper {
 	 */
 	CategoryVO getById(@Param("categoryId") Long categoryId);
 
+	/** Category must belong to the expected platform or merchant scope. */
+	CategoryVO getByIdAndShopId(@Param("categoryId") Long categoryId, @Param("shopId") Long shopId);
+
 	/**
 	 * 保存分类信息
 	 *

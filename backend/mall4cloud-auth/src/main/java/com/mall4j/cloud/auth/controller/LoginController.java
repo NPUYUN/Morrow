@@ -8,14 +8,17 @@ import com.mall4j.cloud.auth.service.AuthAccountService;
 import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
+import com.mall4j.cloud.common.util.IpHelper;
 import com.mall4j.cloud.api.auth.vo.TokenInfoVO;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.servlet.http.HttpServletRequest;
 
 import jakarta.validation.Valid;
 
@@ -39,16 +42,23 @@ public class LoginController {
 	@Autowired
 	private PasswordEncoder passwordEncoder;
 
+	@Value("${mall4cloud.auth.login.require-https:true}")
+	private boolean requireHttps;
+
 	@PostMapping("/ua/login")
 	@Operation(summary = "账号密码" , description = "通过账号登录，还要携带用户的类型，也就是用户所在的系统")
 	public ServerResponseEntity<TokenInfoVO> login(
-			@Valid @RequestBody AuthenticationDTO authenticationDTO) {
+			@Valid @RequestBody AuthenticationDTO authenticationDTO, HttpServletRequest request) {
+
+		if (requireHttps && !isSecure(request)) {
+			return ServerResponseEntity.showFailMsg("请通过HTTPS安全连接登录");
+		}
 
 		// 这边获取了用户的用户信息，那么根据sessionid对应一个user的原则，我应该要把这个东西存起来，然后校验，那么存到哪里呢？
 		// redis，redis有天然的自动过期的机制，有key value的形式
 		ServerResponseEntity<UserInfoInTokenBO> userInfoInTokenResponse = authAccountService
 				.getUserInfoInTokenByInputUserNameAndPassword(authenticationDTO.getPrincipal(),
-						authenticationDTO.getCredentials(), authenticationDTO.getSysType());
+						authenticationDTO.getCredentials(), authenticationDTO.getSysType(), IpHelper.getIpAddr());
 
 
 		if (!userInfoInTokenResponse.isSuccess()) {
@@ -69,6 +79,11 @@ public class LoginController {
 
 		// 保存token，返回token数据给前端，这里是最重要的
 		return ServerResponseEntity.success(tokenStore.storeAndGetVo(data));
+	}
+
+	private boolean isSecure(HttpServletRequest request) {
+		// The trusted TLS-terminating ingress must overwrite X-Forwarded-Proto before forwarding.
+		return request.isSecure() || "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
 	}
 
 	@PostMapping("/login_out")

@@ -15,6 +15,9 @@ import com.mall4j.cloud.order.service.*;
 import com.mall4j.cloud.order.service.OrderAddrService;
 import com.mall4j.cloud.order.service.OrderItemService;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.order.service.checkout.CheckoutException;
+import com.mall4j.cloud.order.service.checkout.CheckoutReplacementService;
+import com.mall4j.cloud.order.vo.app.CheckoutErrorData;
 import com.mall4j.cloud.order.vo.OrderAddrVO;
 import com.mall4j.cloud.order.vo.OrderCountVO;
 import com.mall4j.cloud.order.vo.OrderItemVO;
@@ -26,7 +29,6 @@ import com.mall4j.cloud.common.util.BeanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -49,6 +51,9 @@ public class MyOrderController {
     private SearchOrderFeignClient searchOrderFeignClient;
     @Autowired
     private OrderAddrService orderAddrService;
+
+    @Autowired
+    private CheckoutReplacementService checkoutReplacementService;
 
 
     /**
@@ -99,8 +104,18 @@ public class MyOrderController {
      */
     @GetMapping("/search_order")
     @Operation(summary = "订单列表信息查询" , description = "根据订单编号或者订单中商品名称搜索")
-    public ServerResponseEntity<EsPageVO<EsOrderVO>> searchOrder(OrderSearchDTO orderSearchDTO) {
+    public ServerResponseEntity<EsPageVO<EsOrderVO>> searchOrder(OrderSearchDTO orderSearchDTO,
+                                                                  @RequestParam(value = "keyword", required = false) String keyword) {
         Long userId = AuthUserContext.get().getUserId();
+        if (keyword != null && !keyword.isBlank()) {
+            String normalized = keyword.trim();
+            if (normalized.matches("\\d{1,19}")) {
+                try { orderSearchDTO.setOrderId(Long.parseLong(normalized)); }
+                catch (NumberFormatException ex) { orderSearchDTO.setSpuName(normalized); }
+            } else {
+                orderSearchDTO.setSpuName(normalized);
+            }
+        }
         orderSearchDTO.setUserId(userId);
         return searchOrderFeignClient.getOrderPage(orderSearchDTO);
     }
@@ -115,12 +130,19 @@ public class MyOrderController {
         Long userId = AuthUserContext.get().getUserId();
         Order order = orderService.getOrderByOrderIdAndUserId(orderId, userId);
         if (!Objects.equals(order.getStatus(), OrderStatus.UNPAY.value())) {
-            // 订单已支付，无法取消订单
             return ServerResponseEntity.fail(ResponseEnum.ORDER_PAYED);
         }
-        // 如果订单未支付的话，将订单设为取消状态
-        orderService.cancelOrderAndGetCancelOrderIds(Collections.singletonList(order.getOrderId()));
+        checkoutReplacementService.cancelAndRecompose(userId, orderId);
         return ServerResponseEntity.success();
+    }
+
+    @ExceptionHandler(CheckoutException.class)
+    public ServerResponseEntity<CheckoutErrorData> checkoutError(CheckoutException ex) {
+        ServerResponseEntity<CheckoutErrorData> response = new ServerResponseEntity<>();
+        response.setCode(ResponseEnum.SHOW_FAIL.value());
+        response.setMsg(ex.getMessage());
+        response.setData(ex.getData());
+        return response;
     }
 
 

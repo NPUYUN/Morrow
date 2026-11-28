@@ -1,0 +1,5 @@
+elastic:
+  address: 127.0.0.1
+  port: 9200
+  username: elastic
+  password: ${ELASTIC_PASSWORD}

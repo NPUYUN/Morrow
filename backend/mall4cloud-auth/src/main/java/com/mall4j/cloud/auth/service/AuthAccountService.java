@@ -20,7 +20,7 @@ public interface AuthAccountService {
 	 * @return 用户在token中信息
 	 */
 	ServerResponseEntity<UserInfoInTokenBO> getUserInfoInTokenByInputUserNameAndPassword(String inputUserName,
-			String password, Integer sysType);
+			String password, Integer sysType, String clientIp);
 
 	/**
 	 * 根据用户id 和系统类型获取平台唯一用户
@@ -37,6 +37,8 @@ public interface AuthAccountService {
 	 * @param newPassWord 新密码
 	 */
 	void updatePassword(Long userId, Integer sysType, String newPassWord);
+
+	void clearLoginProtection(String principal, Integer sysType);
 
 	/**
 	 * 根据getByUid获取平台唯一用户

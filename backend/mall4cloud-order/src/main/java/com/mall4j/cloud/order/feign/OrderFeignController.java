@@ -5,11 +5,14 @@ import com.mall4j.cloud.api.order.bo.EsOrderBO;
 import com.mall4j.cloud.api.order.bo.OrderSimpleAmountInfoBO;
 import com.mall4j.cloud.api.order.bo.OrderStatusBO;
 import com.mall4j.cloud.api.order.constant.OrderStatus;
+import com.mall4j.cloud.api.order.dto.CheckoutPaymentGroupStateDTO;
 import com.mall4j.cloud.api.order.feign.OrderFeignClient;
 import com.mall4j.cloud.api.order.vo.OrderAmountVO;
+import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.order.mapper.CheckoutMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,6 +29,9 @@ public class OrderFeignController implements OrderFeignClient {
 
     @Autowired
     private OrderService orderService;
+
+    @Autowired
+    private CheckoutMapper checkoutMapper;
 
     @Override
     public ServerResponseEntity<OrderAmountVO> getOrdersAmountAndIfNoCancel(List<Long> orderIds) {
@@ -64,6 +70,44 @@ public class OrderFeignController implements OrderFeignClient {
 
     @Override
     public ServerResponseEntity<Void> updateOrderState(List<Long> orderIds) {
-        return null;
+        orderService.updateByToPaySuccess(orderIds);
+        return ServerResponseEntity.success();
+    }
+
+    @Override
+    public ServerResponseEntity<CheckoutPaymentGroupVO> getCheckoutPaymentGroup(String paymentGroupId) {
+        CheckoutPaymentGroupVO group = checkoutMapper.getPaymentGroup(paymentGroupId);
+        if (group == null) return ServerResponseEntity.fail(ResponseEnum.ORDER_NOT_EXIST);
+        group.setOrderIds(checkoutMapper.getPaymentGroupOrderIds(paymentGroupId));
+        return ServerResponseEntity.success(group);
+    }
+
+    @Override
+    public ServerResponseEntity<CheckoutPaymentGroupVO> getCheckoutPaymentGroupByOrder(Long orderId, Long userId) {
+        CheckoutPaymentGroupVO group = checkoutMapper.getPaymentGroupByOrder(orderId, userId);
+        if (group == null) return ServerResponseEntity.fail(ResponseEnum.ORDER_NOT_EXIST);
+        group.setOrderIds(checkoutMapper.getPaymentGroupOrderIds(group.getPaymentGroupId()));
+        return ServerResponseEntity.success(group);
+    }
+
+    @Override
+    public ServerResponseEntity<CheckoutPaymentGroupVO> transitionCheckoutPaymentGroup(CheckoutPaymentGroupStateDTO state) {
+        CheckoutPaymentGroupVO existing = checkoutMapper.getPaymentGroup(state.getPaymentGroupId());
+        if (existing == null || !Objects.equals(existing.getUserId(), state.getUserId())) {
+            return ServerResponseEntity.fail(ResponseEnum.ORDER_NOT_EXIST);
+        }
+        if (!Objects.equals(existing.getStatus(), state.getNextStatus())) {
+            int changed = checkoutMapper.transitionPaymentGroup(state.getPaymentGroupId(), state.getUserId(),
+                    state.getExpectedStatus(), state.getNextStatus(), state.getPaymentAttemptId());
+            if (changed == 0) {
+                existing = checkoutMapper.getPaymentGroup(state.getPaymentGroupId());
+                if (existing == null || !Objects.equals(existing.getStatus(), state.getNextStatus())) {
+                    return ServerResponseEntity.fail(ResponseEnum.DATA_ERROR);
+                }
+            }
+        }
+        existing = checkoutMapper.getPaymentGroup(state.getPaymentGroupId());
+        existing.setOrderIds(checkoutMapper.getPaymentGroupOrderIds(state.getPaymentGroupId()));
+        return ServerResponseEntity.success(existing);
     }
 }
