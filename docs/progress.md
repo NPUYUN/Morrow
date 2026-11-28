@@ -36,4 +36,6 @@ Java/BOM 与 MyBatis-Plus、数据库和规定中间件、真实三端交易与�
 
 ## 发布记录
 
-源码基线在 master；前端首批开发分支 `feat/consumer-web-v0.1`。本轮 PR 和远端 CI 状态在提交后回填。
+源码基线在 master；前端首批提交 `0ef6254` 位于 `feat/consumer-web-v0.1`，已推送并创建 [PR #2](https://github.com/NPUYUN/Morrow/pull/2)。PR 与 [Issue #1](https://github.com/NPUYUN/Morrow/issues/1) 已 @ 并分配后端交接给 Zxt-NWPU。
+
+远端首次安装、构建和 28 项单元测试通过，但 `ubuntu-latest` 已切换 Ubuntu 26.04，Playwright 1.57 不支持其浏览器依赖安装。工作流改为固定 `ubuntu-24.04`，等待新运行验证。
