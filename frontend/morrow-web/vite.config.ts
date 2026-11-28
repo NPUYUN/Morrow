@@ -6,12 +6,13 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [vue()],
     server: {
-      port: 5173, strictPort: true,
+      port: 5173,
+      strictPort: true,
       proxy: {
         '/api': {
           target: env.MORROW_API_TARGET || 'http://127.0.0.1:8000',
           changeOrigin: true,
-          rewrite: path => path.replace(/^\/api/, ''),
+          rewrite: (path) => path.replace(/^\/api/, ''),
         },
       },
     },

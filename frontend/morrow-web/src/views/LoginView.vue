@@ -4,19 +4,65 @@ import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '../stores/session'
 import { errorMessage } from '../api/client'
 import { safeRedirect } from '../router'
-const session = useSession(), route = useRoute(), router = useRouter()
-const account = ref(''), password = ref(''), error = ref(''), busy = ref(false)
+const session = useSession(),
+  route = useRoute(),
+  router = useRouter()
+const account = ref(''),
+  password = ref(''),
+  error = ref(''),
+  busy = ref(false)
 async function login() {
   if (busy.value) return
   error.value = ''
-  if (!/^1\d{10}$/.test(account.value)) { error.value = '请输入 11 位手机号。'; return }
-  if (password.value.length < 6 || password.value.length > 20) { error.value = '请输入 6–20 位密码。'; return }
+  if (!/^1\d{10}$/.test(account.value)) {
+    error.value = '请输入 11 位手机号。'
+    return
+  }
+  if (password.value.length < 6 || password.value.length > 20) {
+    error.value = '请输入 6–20 位密码。'
+    return
+  }
   busy.value = true
-  try { await session.login(account.value, password.value); password.value = ''; await router.replace(safeRedirect(route.query.redirect)) }
-  catch (reason) { error.value = errorMessage(reason) }
-  finally { busy.value = false }
+  try {
+    await session.login(account.value, password.value)
+    password.value = ''
+    await router.replace(safeRedirect(route.query.redirect))
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    busy.value = false
+  }
 }
 </script>
 <template>
-  <div class="login-layout"><div class="login-brand"><h1>鑫动商城</h1></div><form class="login-form" @submit.prevent="login"><h2>登录</h2><label for="account">手机号</label><input id="account" v-model="account" name="username" type="tel" inputmode="tel" autocomplete="username" maxlength="11" required /><label for="password">密码</label><input id="password" v-model="password" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="20" required /><p v-if="error" class="field-error" role="alert">{{ error }}</p><button class="button primary" :disabled="busy" type="submit">{{ busy ? '正在登录…' : '登录' }}</button><RouterLink to="/">返回商城</RouterLink></form></div>
+  <div class="login-layout">
+    <div class="login-brand"><h1>鑫动商城</h1></div>
+    <form class="login-form" @submit.prevent="login">
+      <h2>登录</h2>
+      <label for="account">手机号</label
+      ><input
+        id="account"
+        v-model="account"
+        name="username"
+        type="tel"
+        inputmode="tel"
+        autocomplete="username"
+        maxlength="11"
+        required
+      /><label for="password">密码</label
+      ><input
+        id="password"
+        v-model="password"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        minlength="6"
+        maxlength="20"
+        required
+      />
+      <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+      <button class="button primary" :disabled="busy" type="submit">
+        {{ busy ? '正在登录…' : '登录' }}</button><RouterLink to="/">返回商城</RouterLink>
+    </form>
+  </div>
 </template>

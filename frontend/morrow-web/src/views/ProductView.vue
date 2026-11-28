@@ -9,35 +9,90 @@ import { money } from '../lib/money'
 import { useSession } from '../stores/session'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
-const route = useRoute(), router = useRouter(), session = useSession()
-const product = ref<ProductDetail>(), sku = ref<Sku>(), quantity = ref<number | undefined>(1), picture = ref('')
-const loading = ref(true), error = ref(''), actionError = ref(''), success = ref(false), saving = ref(false)
-const images = computed(() => [...new Set([product.value?.mainImgUrl, ...(product.value?.imgUrls?.split(',') || [])].filter(Boolean) as string[])])
+const route = useRoute(),
+  router = useRouter(),
+  session = useSession()
+const product = ref<ProductDetail>(),
+  sku = ref<Sku>(),
+  quantity = ref<number | undefined>(1),
+  picture = ref('')
+const loading = ref(true),
+  error = ref(''),
+  actionError = ref(''),
+  success = ref(false),
+  saving = ref(false)
+const images = computed(() => [
+  ...new Set(
+    [product.value?.mainImgUrl, ...(product.value?.imgUrls?.split(',') || [])].filter(
+      Boolean,
+    ) as string[],
+  ),
+])
 let controller: AbortController | undefined
 async function load() {
-  controller?.abort(); const current = new AbortController(); controller = current
-  loading.value = true; error.value = ''; success.value = false; actionError.value = ''; sku.value = undefined; quantity.value = 1
+  controller?.abort()
+  const current = new AbortController()
+  controller = current
+  loading.value = true
+  error.value = ''
+  success.value = false
+  actionError.value = ''
+  sku.value = undefined
+  quantity.value = 1
   try {
     const result = await shopApi.product(String(route.params.id), current.signal)
     if (current.signal.aborted) return
     if (!result?.spuId) throw new Error('商品不存在或已下架。')
-    product.value = result; picture.value = result.mainImgUrl
+    product.value = result
+    picture.value = result.mainImgUrl
     if (result.skus?.length === 1) choose(result.skus[0])
-  } catch (reason) { if (!current.signal.aborted) error.value = errorMessage(reason) }
-  finally { if (!current.signal.aborted) loading.value = false }
+  } catch (reason) {
+    if (!current.signal.aborted) error.value = errorMessage(reason)
+  } finally {
+    if (!current.signal.aborted) loading.value = false
+  }
 }
-function choose(item: Sku) { sku.value = item; quantity.value = 1; picture.value = item.imgUrl || product.value!.mainImgUrl; actionError.value = ''; success.value = false }
+function choose(item: Sku) {
+  sku.value = item
+  quantity.value = 1
+  picture.value = item.imgUrl || product.value!.mainImgUrl
+  actionError.value = ''
+  success.value = false
+}
 async function add() {
   if (!sku.value || !product.value || saving.value) return
-  if (!Number.isInteger(quantity.value) || !quantity.value || quantity.value < 1 || quantity.value > sku.value.stock) { actionError.value = '请输入库存范围内的正整数。'; return }
-  if (!session.loggedIn) {
-    sessionStorage.setItem('morrow.pendingCart', JSON.stringify({ spuId: product.value.spuId, skuId: sku.value.skuId, count: quantity.value }))
-    await router.push({ name: 'login', query: { redirect: route.fullPath } }); return
+  if (
+    !Number.isInteger(quantity.value) ||
+    !quantity.value ||
+    quantity.value < 1 ||
+    quantity.value > sku.value.stock
+  ) {
+    actionError.value = '请输入库存范围内的正整数。'
+    return
   }
-  saving.value = true; actionError.value = ''; success.value = false
-  try { await shopApi.changeCart({ spuId: product.value.spuId, skuId: sku.value.skuId, count: quantity.value }); success.value = true }
-  catch (reason) { actionError.value = errorMessage(reason) }
-  finally { saving.value = false }
+  if (!session.loggedIn) {
+    sessionStorage.setItem(
+      'morrow.pendingCart',
+      JSON.stringify({ spuId: product.value.spuId, skuId: sku.value.skuId, count: quantity.value }),
+    )
+    await router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  saving.value = true
+  actionError.value = ''
+  success.value = false
+  try {
+    await shopApi.changeCart({
+      spuId: product.value.spuId,
+      skuId: sku.value.skuId,
+      count: quantity.value,
+    })
+    success.value = true
+  } catch (reason) {
+    actionError.value = errorMessage(reason)
+  } finally {
+    saving.value = false
+  }
 }
 watch(() => route.params.id, load, { immediate: true })
 onUnmounted(() => controller?.abort())
@@ -47,16 +102,97 @@ watch(product, () => {
   try {
     const value = JSON.parse(pending)
     if (String(value.spuId) !== String(product.value?.spuId)) return
-    const item = product.value?.skus.find(item => String(item.skuId) === String(value.skuId))
-    if (item) { choose(item); quantity.value = Math.min(value.count, item.stock) || 1 }
+    const item = product.value?.skus.find((item) => String(item.skuId) === String(value.skuId))
+    if (item) {
+      choose(item)
+      quantity.value = Math.min(value.count, item.stock) || 1
+    }
     // Restore the user's choice; adding remains an explicit action after login.
     sessionStorage.removeItem('morrow.pendingCart')
-  } catch { sessionStorage.removeItem('morrow.pendingCart') }
+  } catch {
+    sessionStorage.removeItem('morrow.pendingCart')
+  }
 })
 </script>
 <template>
-  <nav class="breadcrumb" aria-label="当前位置"><RouterLink to="/">全部商品</RouterLink><span>/</span><span>商品详情</span></nav>
+  <nav class="breadcrumb" aria-label="当前位置">
+    <RouterLink to="/">全部商品</RouterLink><span>/</span><span>商品详情</span>
+  </nav>
   <div v-if="loading" class="detail-loading" role="status">正在加载商品…</div>
   <PageState v-else-if="error" title="商品暂时无法查看" :message="error" error @retry="load" />
-  <template v-else-if="product"><section class="product-detail"><div class="gallery"><ProductImage :src="picture" :alt="product.name" eager /><div v-if="images.length > 1" class="thumbnails"><button v-for="img in images" :key="img" :aria-label="`查看商品图片 ${images.indexOf(img) + 1}`" :aria-pressed="picture === img" @click="picture = img"><ProductImage :src="img" :alt="product.name" /></button></div></div><div class="purchase-panel"><h1>{{ product.name }}</h1><p v-if="product.sellingPoint">{{ product.sellingPoint }}</p><p v-if="product.saleNum !== undefined" class="sales">已售 {{ product.saleNum }}</p><div class="detail-price"><strong>{{ money(sku?.priceFee ?? product.priceFee) }}</strong><del v-if="sku?.marketPriceFee && sku.marketPriceFee > sku.priceFee">{{ money(sku.marketPriceFee) }}</del></div><fieldset class="sku-picker"><legend>规格</legend><div><button v-for="item in product.skus" :key="item.skuId" :disabled="item.stock <= 0" :aria-pressed="sku?.skuId === item.skuId" :class="{ selected: sku?.skuId === item.skuId }" @click="choose(item)">{{ item.skuName || item.properties || '默认规格' }}<span v-if="item.stock <= 0">（缺货）</span></button></div></fieldset><div class="quantity-row"><label for="quantity">数量</label><ElInputNumber id="quantity" v-model="quantity" :min="1" :max="sku?.stock || 1" :precision="0" :disabled="!sku || sku.stock <= 0 || saving" /><span v-if="sku">库存 {{ sku.stock }} 件</span></div><p v-if="!product.skus?.some(item => item.stock > 0)" class="field-error">商品暂无库存。</p><p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p><div v-if="success" class="success-message" role="status">已加入购物车 <RouterLink to="/cart">查看购物车</RouterLink></div><button class="button primary add-to-cart" :disabled="!sku || sku.stock <= 0 || saving" @click="add">{{ saving ? '正在加入…' : sku ? '加入购物车' : '请选择规格' }}</button></div></section><section class="product-description"><h2>商品信息</h2><p v-if="!product.detail">暂无详细说明</p><p v-else class="plain-detail">{{ product.detail.replace(/<[^>]*>/g, '') }}</p></section></template>
+  <template v-else-if="product"
+    ><section class="product-detail">
+      <div class="gallery">
+        <ProductImage :src="picture" :alt="product.name" eager />
+        <div v-if="images.length > 1" class="thumbnails">
+          <button
+            v-for="img in images"
+            :key="img"
+            :aria-label="`查看商品图片 ${images.indexOf(img) + 1}`"
+            :aria-pressed="picture === img"
+            @click="picture = img"
+          >
+            <ProductImage :src="img" :alt="product.name" />
+          </button>
+        </div>
+      </div>
+      <div class="purchase-panel">
+        <h1>{{ product.name }}</h1>
+        <p v-if="product.sellingPoint">{{ product.sellingPoint }}</p>
+        <p v-if="product.saleNum !== undefined" class="sales">已售 {{ product.saleNum }}</p>
+        <div class="detail-price">
+          <strong>{{ money(sku?.priceFee ?? product.priceFee) }}</strong><del
+            v-if="sku?.marketPriceFee && sku.marketPriceFee > sku.priceFee"
+            >{{ money(sku.marketPriceFee) }}</del
+          >
+        </div>
+        <fieldset class="sku-picker">
+          <legend>规格</legend>
+          <div>
+            <button
+              v-for="item in product.skus"
+              :key="item.skuId"
+              :disabled="item.stock <= 0"
+              :aria-pressed="sku?.skuId === item.skuId"
+              :class="{ selected: sku?.skuId === item.skuId }"
+              @click="choose(item)"
+            >
+              {{ item.skuName || item.properties || '默认规格'
+              }}<span v-if="item.stock <= 0">（缺货）</span>
+            </button>
+          </div>
+        </fieldset>
+        <div class="quantity-row">
+          <label for="quantity">数量</label
+          ><ElInputNumber
+            id="quantity"
+            v-model="quantity"
+            :min="1"
+            :max="sku?.stock || 1"
+            :precision="0"
+            :disabled="!sku || sku.stock <= 0 || saving"
+          /><span v-if="sku">库存 {{ sku.stock }} 件</span>
+        </div>
+        <p v-if="!product.skus?.some((item) => item.stock > 0)" class="field-error">
+          商品暂无库存。
+        </p>
+        <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
+        <div v-if="success" class="success-message" role="status">
+          已加入购物车 <RouterLink to="/cart">查看购物车</RouterLink>
+        </div>
+        <button
+          class="button primary add-to-cart"
+          :disabled="!sku || sku.stock <= 0 || saving"
+          @click="add"
+        >
+          {{ saving ? '正在加入…' : sku ? '加入购物车' : '请选择规格' }}
+        </button>
+      </div>
+    </section>
+    <section class="product-description">
+      <h2>商品信息</h2>
+      <p v-if="!product.detail">暂无详细说明</p>
+      <p v-else class="plain-detail">{{ product.detail.replace(/<[^>]*>/g, '') }}</p>
+    </section></template
+  >
 </template>

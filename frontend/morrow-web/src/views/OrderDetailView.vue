@@ -1,0 +1,86 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { tradeApi, type OrderDetail } from '../api/trade'
+import { errorMessage } from '../api/client'
+import { displayTime, orderStatus } from '../lib/trade'
+import { money } from '../lib/money'
+import ProductImage from '../components/ProductImage.vue'
+import PageState from '../components/PageState.vue'
+const route = useRoute(),
+  order = ref<OrderDetail>(),
+  loading = ref(true),
+  error = ref('')
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    order.value = await tradeApi.order(String(route.params.id))
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    loading.value = false
+  }
+}
+watch(() => route.params.id, load, { immediate: true })
+</script>
+<template>
+  <nav class="breadcrumb">
+    <RouterLink to="/orders">我的订单</RouterLink><span>/</span><span>订单详情</span>
+  </nav>
+  <h1>订单详情</h1>
+  <div v-if="loading" class="detail-loading" role="status">正在加载订单…</div>
+  <PageState
+    v-else-if="error"
+    title="订单暂时无法查看"
+    :message="error"
+    error
+    @retry="load"
+  /><template v-else-if="order"
+    ><section class="trade-section">
+      <div class="payment-heading">
+        <h2>{{ orderStatus(order.status) }}</h2>
+        <div class="detail-amount">
+          <span class="muted">{{
+            order.actualTotal === undefined ? '商品金额' : '实付金额'
+          }}</span><strong class="price">{{ money(order.actualTotal ?? order.total) }}</strong>
+        </div>
+      </div>
+      <p class="order-number">订单号 {{ route.params.id }}</p>
+      <dl class="payment-meta">
+        <div
+          v-for="item in [
+            { label: '创建时间', value: order.createTime },
+            { label: '付款时间', value: order.payTime },
+            { label: '发货时间', value: order.deliveryTime },
+            { label: '完成时间', value: order.finallyTime },
+            { label: '取消时间', value: order.cancelTime },
+          ].filter((item) => item.value)"
+          :key="item.label"
+        >
+          <dt>{{ item.label }}</dt>
+          <dd>{{ displayTime(item.value) }}</dd>
+        </div>
+      </dl>
+    </section>
+    <section v-if="order.orderAddr" class="trade-section">
+      <h2>收货信息</h2>
+      <p>{{ order.orderAddr.consignee }}　{{ order.orderAddr.mobile }}</p>
+      <p>
+        {{ order.orderAddr.province }} {{ order.orderAddr.city }} {{ order.orderAddr.area }}
+        {{ order.orderAddr.addr }}
+      </p>
+    </section>
+    <section class="trade-section">
+      <h2>{{ order.shopName }}</h2>
+      <div v-for="item in order.orderItems" :key="item.orderItemId" class="trade-item">
+        <ProductImage :src="item.pic" :alt="item.spuName" />
+        <div>
+          <h3>{{ item.spuName }}</h3>
+          <p>{{ item.skuName }}</p>
+        </div>
+        <span>{{ money(item.price) }} × {{ item.count }}</span>
+      </div>
+    </section></template
+  >
+</template>
