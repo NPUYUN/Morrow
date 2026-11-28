@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T16:58:48+08:00",
+  "title": "Design System: 鑫动商城",
+  "extensions": {
+    "shadows": [
+      {
+        "name": "search",
+        "value": "0 2px 4px #99240c26",
+        "purpose": "搜索框"
+      },
+      {
+        "name": "login",
+        "value": "0 6px 22px #99321012",
+        "purpose": "登录表单"
+      },
+      {
+        "name": "cart-summary",
+        "value": "0 -2px 8px #00000008",
+        "purpose": "底部粘性购物车汇总"
+      }
+    ],
+    "motion": [
+      {
+        "name": "product-border",
+        "value": "border-color 150ms ease",
+        "purpose": "商品卡片悬停边框；prefers-reduced-motion: reduce 时关闭"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-desktop",
+        "value": "1100px",
+        "query": "(max-width: 1100px)"
+      },
+      {
+        "name": "mobile",
+        "value": "760px",
+        "query": "(max-width: 760px)"
+      }
+    ],
+    "focus": {
+      "selector": ":focus-visible",
+      "outline": "3px solid #145ea8",
+      "outlineOffset": "3px"
+    },
+    "numericTypography": {
+      "selectors": [
+        ".price",
+        ".detail-price strong",
+        ".page-indicator"
+      ],
+      "fontVariantNumeric": "tabular-nums"
+    }
+  },
+  "components": [
+    {
+      "name": "主按钮",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "登录、加购和重试操作。",
+      "html": "<button class=\"ds-primary\">加入购物车</button>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:1px solid var(--action);background:var(--action);color:#fff;border-radius:3px;padding:8px 20px;gap:8px;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;cursor:pointer}.ds-primary:hover:not(:disabled){background:#ab2f16;color:#fff}.ds-primary:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-primary:disabled{opacity:.5;cursor:not-allowed}"
+    },
+    {
+      "name": "普通按钮",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "清除筛选、分页与返回商品列表。",
+      "html": "<button class=\"ds-button\">清除筛选</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:1px solid #d4d4d4;background:#fff;color:var(--ink);border-radius:3px;padding:8px 20px;gap:8px;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;cursor:pointer}.ds-button:hover:not(:disabled){border-color:var(--action);color:var(--action)}.ds-button:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-button:disabled{opacity:.5;cursor:not-allowed}"
+    },
+    {
+      "name": "价格筛选确认",
+      "kind": "button",
+      "refersTo": "button-subtle",
+      "description": "筛选栏内的全宽浅色按钮。",
+      "html": "<button class=\"ds-subtle\">确定</button>",
+      "css": ".ds-subtle{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:40px;border:1px solid #e8b4a7;background:#fff0eb;color:var(--action);border-radius:3px;padding:8px 20px;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;cursor:pointer}.ds-subtle:hover:not(:disabled){border-color:var(--action);color:var(--action)}.ds-subtle:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-subtle:disabled{opacity:.5;cursor:not-allowed}"
+    },
+    {
+      "name": "输入框",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "常规表单字段。",
+      "html": "<input class=\"ds-input\" aria-label=\"手机号\" name=\"username\" type=\"tel\" inputmode=\"tel\" autocomplete=\"username\" maxlength=\"11\" required />",
+      "css": ".ds-input{border:1px solid #c9c9c9;border-radius:3px;min-width:0;color:var(--ink);background:#fff;padding:10px 12px;caret-color:var(--action);font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif}.ds-input::placeholder{color:#737373}.ds-input:focus-visible{outline:3px solid #145ea8;outline-offset:3px}"
+    },
+    {
+      "name": "排序导航",
+      "kind": "nav",
+      "refersTo": "sort-active",
+      "description": "目录中表达当前排序方式的按钮组。",
+      "html": "<div class=\"ds-sort\" aria-label=\"排序\"><span>排序</span><button class=\"ds-sort-active\" aria-pressed=\"true\">综合</button><button aria-pressed=\"false\">销量</button><button aria-pressed=\"false\">最新</button></div>",
+      "css": ".ds-sort{display:flex;gap:8px;align-items:center;background:#eaeaea;padding:12px 16px;color:var(--ink);font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif}.ds-sort>span{color:var(--muted);margin-right:5px}.ds-sort button{min-height:36px;padding:5px 18px;background:#fff;border-radius:2px;border:0;color:inherit;font:inherit;cursor:pointer}.ds-sort .ds-sort-active{color:#fff;background:var(--action)}.ds-sort button:focus-visible{outline:3px solid #145ea8;outline-offset:3px}"
+    },
+    {
+      "name": "规格选项",
+      "kind": "chip",
+      "refersTo": "sku-selected",
+      "description": "商品规格；选中态由 aria-pressed 与 selected 类同步表达。",
+      "html": "<div class=\"ds-skus\"><button class=\"ds-sku ds-sku-selected\" aria-pressed=\"true\">默认规格</button><button class=\"ds-sku\" disabled>缺货规格（缺货）</button></div>",
+      "css": ".ds-skus{display:flex;flex-wrap:wrap;gap:10px}.ds-sku{border:1px solid #c9c9c9;background:transparent;color:var(--ink);padding:9px 16px;border-radius:2px;max-width:100%;overflow-wrap:anywhere;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;cursor:pointer}.ds-sku-selected{border-color:var(--action);color:var(--action);background:#fff4f0}.ds-sku:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-sku:disabled{opacity:.5;cursor:not-allowed}"
+    },
+    {
+      "name": "商品卡",
+      "kind": "card",
+      "refersTo": "product-card",
+      "description": "正方形商品图、两行名称与金额构成的目录卡片；示例展示缺图状态。",
+      "html": "<a class=\"ds-card\" href=\"#\"><span class=\"ds-image\" role=\"img\" aria-label=\"商品名称，暂无图片\"><svg viewBox=\"0 0 1024 1024\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M160 160v704h704V160zm-32-64h768a32 32 0 0 1 32 32v768a32 32 0 0 1-32 32H128a32 32 0 0 1-32-32V128a32 32 0 0 1 32-32\"/><path fill=\"currentColor\" d=\"M384 288q64 0 64 64t-64 64-64-64 64-64M185.408 876.992l-50.816-38.912L350.72 556.032a96 96 0 0 1 134.592-17.856l1.856 1.472 122.88 99.136a32 32 0 0 0 44.992-4.864l216-269.888 49.92 39.936-215.808 269.824-.256.32a96 96 0 0 1-135.04 14.464l-122.88-99.072-.64-.512a32 32 0 0 0-44.8 5.952z\"/></svg><span>暂无图片</span></span><div class=\"ds-card-body\"><h2>商品名称</h2><strong class=\"ds-price\">¥0.00</strong></div></a>",
+      "css": ".ds-card{display:block;min-width:0;background:#fff;border:1px solid transparent;transition:border-color 150ms ease;text-decoration:none;color:var(--ink);font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif}.ds-card:hover{border-color:var(--brand)}.ds-card:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-image{aspect-ratio:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#737373;background:#f0f0f0;font-size:12px}.ds-image svg{width:32px;height:32px}.ds-card-body{padding:10px}.ds-card h2{font-size:13px;line-height:1.6;font-weight:500;height:42px;margin:0 0 14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.ds-price{color:var(--action);font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}@media(prefers-reduced-motion:reduce){.ds-card{transition:none}}"
+    }
+  ]
+}

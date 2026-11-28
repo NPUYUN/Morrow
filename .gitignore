@@ -25,7 +25,8 @@ AGENTS.md
 **/*提示词*
 **/prompts/
 **/.codex/
-.impeccable/
+.impeccable/*
+!.impeccable/design.json
 
 # Credentials and local configuration, including nested applications.
 **/.env

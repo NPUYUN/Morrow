@@ -1,0 +1,35 @@
+name: Consumer frontend
+on:
+  push:
+    paths: ['frontend/morrow-web/**', '.github/workflows/frontend.yml', '.npmrc', 'package.json']
+  pull_request:
+    paths: ['frontend/morrow-web/**', '.github/workflows/frontend.yml', '.npmrc', 'package.json']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/morrow-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20.0'
+          cache: pnpm
+          cache-dependency-path: frontend/morrow-web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-failure
+          path: frontend/morrow-web/test-results/
+          retention-days: 7
