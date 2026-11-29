@@ -45,3 +45,7 @@ AGENTS.md
 **/.vite/
 
 **/dist-prototype/
+
+# Python contract generation caches.
+**/__pycache__/
+*.py[cod]

@@ -1,0 +1,30 @@
+"""Read Spring mapping annotations without claiming a running service."""
+import re
+from pathlib import Path
+def mapping_paths(args):
+    if not args:return ['']
+    m=re.search(r'(?:value|path)\s*=\s*(\{[^}]*\}|"[^"]*")',args,re.S)
+    text=m.group(1) if m else args.split('produces=')[0].split('consumes=')[0]
+    paths=re.findall(r'"([^"]*)"',text)
+    return paths or ['']
+def scan(root):
+    rows=[]
+    for f in sorted((root/'backend').rglob('*Controller.java')):
+        if '/controller/' not in f.as_posix():continue
+        s=f.read_text(encoding='utf-8');cls=s.find('public class ')
+        if cls<0:continue
+        bases=list(re.finditer(r'@RequestMapping(?:\(([^)]*)\))?',s[:cls],re.S))
+        base=mapping_paths(bases[-1].group(1)) if bases else ['']
+        prefix=f.relative_to(root).parts[1].replace('-','_')
+        for m in re.finditer(r'@(Get|Post|Put|Delete|Patch|Request)Mapping(?:\(([^)]*)\))?',s[cls:],re.S):
+            args=m.group(2) or ''
+            methods=[m.group(1).upper()] if m.group(1)!='Request' else (re.findall(r'RequestMethod\.(GET|POST|PUT|PATCH|DELETE)',args) or ['ANY'])
+            tail=s[cls+m.end():cls+m.end()+1800]
+            decl=re.search(r'public\s+([^\n{]+?)\s+(\w+)\s*\(([\s\S]*?)\)\s*\{',tail)
+            if not decl:continue
+            for b in base:
+                for path in mapping_paths(args):
+                    url=re.sub('/+','/',f'/{prefix}/{b.strip("/")}/{path.strip("/")}').rstrip('/')
+                    for method in methods:
+                        rows.append(dict(method=method,path=url,source=f.relative_to(root).as_posix(),line=s[:cls+m.start()].count('\n')+1,handler=decl.group(2),signature=re.sub(r'\s+',' ',decl.group(0))[:700]))
+    return rows

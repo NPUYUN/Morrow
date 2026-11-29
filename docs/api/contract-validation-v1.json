@@ -1,0 +1,26 @@
+{
+  "operationCount": 274,
+  "schemaCount": 262,
+  "validatedExamples": 2832,
+  "responseExamples": 2331,
+  "boundaryProbes": 23,
+  "mappedManagementModules": 35,
+  "sourceMatched": 114,
+  "newRoutes": 160,
+  "checks": [
+    "local refs",
+    "unique paths/operationIds",
+    "path parameters",
+    "role/auth/permissions",
+    "registered errors",
+    "JSON Schema 2020-12 request/response/parameter examples",
+    "Postman coverage/empty credentials",
+    "source file/line existence",
+    "human-readable operation/schema/checklist coverage",
+    "35 prototype management module mappings",
+    "positive/negative schema boundary probes",
+    "quote example fee arithmetic"
+  ],
+  "result": "PASS",
+  "runtimeBackendTested": false
+}

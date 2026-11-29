@@ -1,0 +1,1358 @@
+{
+  "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
+  "backendCommit": "fbb45ea8c4d2db629c595a7d2139fb3dbb0737a9",
+  "operations": [
+    {
+      "method": "POST",
+      "path": "/mall4cloud_auth/ua/captcha/get",
+      "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/CaptchaController.java",
+      "line": 28,
+      "handler": "get",
+      "signature": "public ServerResponseEntity<ResponseModel> get(@RequestBody CaptchaVO captchaVO) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_auth/ua/captcha/check",
+      "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/CaptchaController.java",
+      "line": 33,
+      "handler": "check",
+      "signature": "public ServerResponseEntity<ResponseModel> check(@RequestBody CaptchaVO captchaVO) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_auth/ua/login",
+      "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/LoginController.java",
+      "line": 42,
+      "handler": "login",
+      "signature": "public ServerResponseEntity<TokenInfoVO> login( @Valid @RequestBody AuthenticationDTO authenticationDTO) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_auth/login_out",
+      "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/LoginController.java",
+      "line": 74,
+      "handler": "loginOut",
+      "signature": "public ServerResponseEntity<TokenInfoVO> loginOut() {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_auth/update_password",
+      "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/PasswordController.java",
+      "line": 38,
+      "handler": "updatePassword",
+      "signature": "public ServerResponseEntity<TokenInfoVO> updatePassword(@Valid @RequestBody UpdatePasswordDTO updatePasswordDTO) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_auth/ua/token/refresh",
+      "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/TokenController.java",
+      "line": 29,
+      "handler": "refreshToken",
+      "signature": "public ServerResponseEntity<TokenInfoVO> refreshToken(@Valid @RequestBody RefreshTokenDTO refreshTokenDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_biz/m/attach_file/page",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/multishop/AttachFileController.java",
+      "line": 38,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<AttachFileVO>> page(@Valid PageDTO pageDTO, String fileName, Long fileGroupId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_biz/m/attach_file",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/multishop/AttachFileController.java",
+      "line": 48,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@RequestBody List<AttachFileDTO> attachFileDtos) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_biz/m/attach_file/update_file",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/multishop/AttachFileController.java",
+      "line": 59,
+      "handler": "updateFileName",
+      "signature": "public ServerResponseEntity<Boolean> updateFileName(@RequestBody AttachFileDTO attachFileDto) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_biz/m/attach_file",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/multishop/AttachFileController.java",
+      "line": 70,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long fileId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_biz/m/attach_file_group/list",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/multishop/AttachFileGroupController.java",
+      "line": 30,
+      "handler": "list",
+      "signature": "public ServerResponseEntity<List<AttachFileGroupVO>> list() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_biz/m/attach_file_group",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/multishop/AttachFileGroupController.java",
+      "line": 37,
+      "handler": "getByAttachFileGroupId",
+      "signature": "public ServerResponseEntity<AttachFileGroupVO> getByAttachFileGroupId(@RequestParam Long attachFileGroupId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_biz/m/attach_file_group",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/multishop/AttachFileGroupController.java",
+      "line": 43,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody AttachFileGroupDTO attachFileGroupDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_biz/m/attach_file_group",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/multishop/AttachFileGroupController.java",
+      "line": 52,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody AttachFileGroupDTO attachFileGroupDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_biz/m/attach_file_group",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/multishop/AttachFileGroupController.java",
+      "line": 60,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long attachFileGroupId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_biz/oss/info",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/OssController.java",
+      "line": 47,
+      "handler": "info",
+      "signature": "public ServerResponseEntity<OssVO> info(@RequestParam(\"fileNum\") Integer fileNum) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_biz/oss/upload_minio",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/OssController.java",
+      "line": 79,
+      "handler": "uploadFile",
+      "signature": "public ServerResponseEntity<OssVO> uploadFile(@RequestParam(\"file\") MultipartFile file) throws IOException { if (file.isEmpty()) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/admin/hot_search/page",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
+      "line": 35,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<HotSearchVO>> page(@Valid PageDTO pageDTO, HotSearchDTO hotSearchDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/admin/hot_search",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
+      "line": 43,
+      "handler": "getByHotSearchId",
+      "signature": "public ServerResponseEntity<HotSearchVO> getByHotSearchId(@RequestParam Long hotSearchId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_multishop/admin/hot_search",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
+      "line": 49,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody HotSearchDTO hotSearchDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/admin/hot_search",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
+      "line": 59,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody HotSearchDTO hotSearchDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_multishop/admin/hot_search",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
+      "line": 69,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long hotSearchId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/admin/index_img/page",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
+      "line": 40,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<IndexImgVO>> page(@Valid PageDTO pageDTO, IndexImgDTO indexImgDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/admin/index_img",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
+      "line": 48,
+      "handler": "getByImgId",
+      "signature": "public ServerResponseEntity<IndexImgVO> getByImgId(@RequestParam Long imgId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_multishop/admin/index_img",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
+      "line": 59,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody IndexImgDTO indexImgDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/admin/index_img",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
+      "line": 70,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody IndexImgDTO indexImgDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_multishop/admin/index_img",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
+      "line": 79,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long imgId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/ua/app/hot_search/list",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/HotSearchController.java",
+      "line": 28,
+      "handler": "listByShopId",
+      "signature": "public ServerResponseEntity<List<HotSearchVO>> listByShopId(@RequestParam(\"shopId\") Long shopId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/ua/index_img/list",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/IndexImgController.java",
+      "line": 27,
+      "handler": "getList",
+      "signature": "public ServerResponseEntity<List<IndexImgVO>> getList(@RequestParam(\"shopId\") Long shopId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_multishop/my_shop_detail/create",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/MyShopDetailController.java",
+      "line": 28,
+      "handler": "create",
+      "signature": "public ServerResponseEntity<Void> create(@Valid @RequestBody ShopDetailDTO shopDetailDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/my_shop_detail",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/MyShopDetailController.java",
+      "line": 35,
+      "handler": "get",
+      "signature": "public ServerResponseEntity<ShopDetailVO> get() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/ua/shop_detail/check_shop_name",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ShopDetailController.java",
+      "line": 27,
+      "handler": "checkShopName",
+      "signature": "public ServerResponseEntity<Boolean> checkShopName(@RequestParam(\"shopName\") String shopName) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/ua/shop_detail/head_info",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ShopDetailController.java",
+      "line": 34,
+      "handler": "getShopHeadInfo",
+      "signature": "public ServerResponseEntity<ShopHeadInfoVO> getShopHeadInfo(Long shopId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/shop_detail/info",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopDetailController.java",
+      "line": 26,
+      "handler": "info",
+      "signature": "public ServerResponseEntity<ShopDetailVO> info() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/shop_user/info",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopUserController.java",
+      "line": 41,
+      "handler": "info",
+      "signature": "public ServerResponseEntity<ShopUserSimpleVO> info() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/shop_user/page",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopUserController.java",
+      "line": 53,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<ShopUserVO>> page(@Valid PageDTO pageDTO, String nickName) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/shop_user",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopUserController.java",
+      "line": 61,
+      "handler": "detail",
+      "signature": "public ServerResponseEntity<ShopUserVO> detail(@RequestParam Long shopUserId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/shop_user",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopUserController.java",
+      "line": 67,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody ShopUserDTO shopUserDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/m/shop_user",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopUserController.java",
+      "line": 78,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody ShopUserDTO shopUserDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_multishop/m/shop_user",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopUserController.java",
+      "line": 91,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long shopUserId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/platform/shop_detail/page",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
+      "line": 40,
+      "handler": "getShopAuditingPage",
+      "signature": "public ServerResponseEntity<PageVO<ShopDetailVO>> getShopAuditingPage(PageDTO pageDTO, ShopDetailDTO shopDetailDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/platform/shop_detail/info",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
+      "line": 49,
+      "handler": "getInfo",
+      "signature": "public ServerResponseEntity<ShopDetailVO> getInfo(@RequestParam Long shopId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_multishop/platform/shop_detail/create_shop",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
+      "line": 59,
+      "handler": "createShop",
+      "signature": "public ServerResponseEntity<Void> createShop(@RequestBody ShopDetailDTO shopDetailDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/platform/shop_detail/update_shop",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
+      "line": 66,
+      "handler": "updateShop",
+      "signature": "public ServerResponseEntity<Void> updateShop(@RequestBody ShopDetailDTO shopDetailDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/platform/shop_detail/reset_shop_password",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
+      "line": 73,
+      "handler": "resetShopPassword",
+      "signature": "public ServerResponseEntity<Void> resetShopPassword(@Valid @RequestBody UpdateShopPasswordDTO updateShopPasswordDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/shop_user/account",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
+      "line": 36,
+      "handler": "getAccount",
+      "signature": "public ServerResponseEntity<AuthAccountVO> getAccount(Long shopUserId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_multishop/shop_user/account",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
+      "line": 43,
+      "handler": "addAccount",
+      "signature": "public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/shop_user/account",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
+      "line": 59,
+      "handler": "updateAccount",
+      "signature": "public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/p/myOrder/order_detail",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/MyOrderController.java",
+      "line": 57,
+      "handler": "orderDetail",
+      "signature": "public ServerResponseEntity<OrderShopVO> orderDetail(@RequestParam(value = \"orderId\") Long orderId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/p/myOrder/order_count",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/MyOrderController.java",
+      "line": 89,
+      "handler": "orderCount",
+      "signature": "public ServerResponseEntity<OrderCountVO> orderCount() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/p/myOrder/search_order",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/MyOrderController.java",
+      "line": 100,
+      "handler": "searchOrder",
+      "signature": "public ServerResponseEntity<EsPageVO<EsOrderVO>> searchOrder(OrderSearchDTO orderSearchDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_order/p/myOrder/cancel/{orderId}",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/MyOrderController.java",
+      "line": 111,
+      "handler": "cancel",
+      "signature": "public ServerResponseEntity<String> cancel(@PathVariable(\"orderId\") Long orderId) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_order/p/myOrder/receipt/{orderId}",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/MyOrderController.java",
+      "line": 130,
+      "handler": "receipt",
+      "signature": "public ServerResponseEntity<String> receipt(@PathVariable(\"orderId\") Long orderId) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_order/p/myOrder/{orderId}",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/MyOrderController.java",
+      "line": 149,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<String> delete(@PathVariable(\"orderId\") Long orderId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_order/a/order/confirm",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/OrderController.java",
+      "line": 65,
+      "handler": "confirm",
+      "signature": "public ServerResponseEntity<ShopCartOrderMergerVO> confirm(@Valid @RequestBody OrderDTO orderParam){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_order/a/order/submit",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/OrderController.java",
+      "line": 96,
+      "handler": "submitOrders",
+      "signature": "public ServerResponseEntity<List<Long>> submitOrders() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/a/order/order_pay_info",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/OrderController.java",
+      "line": 115,
+      "handler": "getOrderPayInfoByOrderNumber",
+      "signature": "public ServerResponseEntity<SubmitOrderPayInfoVO> getOrderPayInfoByOrderNumber(@RequestParam(\"orderIds\") String orderIds) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/m/order/page",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/OrderController.java",
+      "line": 50,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<EsPageVO<EsOrderVO>> page(OrderSearchDTO orderSearchDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/m/order/order_info/{orderId}",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/OrderController.java",
+      "line": 61,
+      "handler": "info",
+      "signature": "public ServerResponseEntity<OrderVO> info(@PathVariable(\"orderId\") Long orderId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/m/order/order_addr/{orderAddrId}",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/OrderController.java",
+      "line": 75,
+      "handler": "getOrderAddr",
+      "signature": "public ServerResponseEntity<OrderAddrVO> getOrderAddr(@PathVariable(\"orderAddrId\") Long orderAddrId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/m/order/order_item_and_address/{orderId}",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/OrderController.java",
+      "line": 85,
+      "handler": "getOrderItemAndAddress",
+      "signature": "public ServerResponseEntity<OrderVO> getOrderItemAndAddress(@PathVariable(\"orderId\") Long orderId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_order/m/order/delivery",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/OrderController.java",
+      "line": 100,
+      "handler": "delivery",
+      "signature": "public ServerResponseEntity<Void> delivery(@Valid @RequestBody DeliveryOrderDTO deliveryOrderParam) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_payment/pay/order",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/PayController.java",
+      "line": 37,
+      "handler": "pay",
+      "signature": "public ServerResponseEntity<?> pay(HttpServletRequest request, @Valid @RequestBody PayInfoDTO payParam) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_payment/pay/isPay/{orderIds}",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/PayController.java",
+      "line": 53,
+      "handler": "isPay",
+      "signature": "public ResponseEntity<Boolean> isPay(@PathVariable String orderIds) {"
+    },
+    {
+      "method": "ANY",
+      "path": "/mall4cloud_payment/notice/pay/order",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/PayNoticeController.java",
+      "line": 30,
+      "handler": "submit",
+      "signature": "public ResponseEntity<String> submit(Long payId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_platform/sys_config/info/{key}",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysConfigController.java",
+      "line": 27,
+      "handler": "info",
+      "signature": "public ServerResponseEntity<String> info(@PathVariable(\"key\")String key){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_platform/sys_config/save",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysConfigController.java",
+      "line": 35,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@RequestBody @Valid SysConfig sysConfig){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_platform/sys_user/account",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
+      "line": 36,
+      "handler": "getAccount",
+      "signature": "public ServerResponseEntity<AuthAccountVO> getAccount(Long userId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_platform/sys_user/account",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
+      "line": 43,
+      "handler": "addAccount",
+      "signature": "public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_platform/sys_user/account",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
+      "line": 56,
+      "handler": "updateAccount",
+      "signature": "public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_platform/sys_user/info",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserController.java",
+      "line": 34,
+      "handler": "info",
+      "signature": "public ServerResponseEntity<SysUserSimpleVO> info() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_platform/sys_user/page",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserController.java",
+      "line": 43,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<SysUserVO>> page(@Valid PageDTO pageDTO, String nickName) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_platform/sys_user",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserController.java",
+      "line": 51,
+      "handler": "detail",
+      "signature": "public ServerResponseEntity<SysUserVO> detail(@RequestParam Long sysUserId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_platform/sys_user",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserController.java",
+      "line": 57,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody SysUserDTO sysUserDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_platform/sys_user",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserController.java",
+      "line": 67,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody SysUserDTO sysUserDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_platform/sys_user",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserController.java",
+      "line": 75,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long sysUserId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/attr/page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
+      "line": 44,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<AttrVO>> page(@Valid PageDTO pageDTO, AttrDTO attrDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/attr",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
+      "line": 51,
+      "handler": "getByAttrId",
+      "signature": "public ServerResponseEntity<AttrVO> getByAttrId(@RequestParam Long attrId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/admin/attr",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
+      "line": 57,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody AttrDTO attrDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/admin/attr",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
+      "line": 71,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody AttrDTO attrDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_product/admin/attr",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
+      "line": 89,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long attrId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/attr/get_attrs_by_category_id",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
+      "line": 100,
+      "handler": "getAttrsByCategoryId",
+      "signature": "public ServerResponseEntity<List<AttrVO>> getAttrsByCategoryId(@RequestParam(value = \"categoryId\") Long categoryId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/attr/get_shop_attrs",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
+      "line": 107,
+      "handler": "getShopAttrs",
+      "signature": "public ServerResponseEntity<List<AttrVO>> getShopAttrs () {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/brand/get_brand_by_category_id",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/BrandController.java",
+      "line": 28,
+      "handler": "getBrandByCategoryId",
+      "signature": "public ServerResponseEntity<List<BrandVO>> getBrandByCategoryId(@RequestParam Long categoryId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/category",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
+      "line": 44,
+      "handler": "getByCategoryId",
+      "signature": "public ServerResponseEntity<CategoryVO> getByCategoryId(@RequestParam Long categoryId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/admin/category",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
+      "line": 50,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody CategoryDTO categoryDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/admin/category",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
+      "line": 62,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody CategoryDTO categoryDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_product/admin/category",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
+      "line": 71,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long categoryId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/category/platform_categories",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
+      "line": 80,
+      "handler": "platformCategories",
+      "signature": "public ServerResponseEntity<List<CategoryVO>> platformCategories() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/category/shop_categories",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
+      "line": 86,
+      "handler": "shopCategories",
+      "signature": "public ServerResponseEntity<List<CategoryVO>> shopCategories() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/category/get_list_by_parent_id",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
+      "line": 92,
+      "handler": "getListByParentId",
+      "signature": "public ServerResponseEntity<List<CategoryVO>> getListByParentId(@RequestParam(value = \"parentId\") Long parentId) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/admin/category/category_enable_or_disable",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
+      "line": 101,
+      "handler": "categoryEnableOrDisable",
+      "signature": "public ServerResponseEntity<Boolean> categoryEnableOrDisable(@RequestBody CategoryDTO categoryDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/sku_stock_lock/page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SkuStockLockController.java",
+      "line": 33,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<SkuStockLock>> page(@Valid PageDTO pageDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/sku_stock_lock",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SkuStockLockController.java",
+      "line": 40,
+      "handler": "getById",
+      "signature": "public ServerResponseEntity<SkuStockLock> getById(@RequestParam Long id) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/admin/sku_stock_lock",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SkuStockLockController.java",
+      "line": 46,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody SkuStockLockDTO skuStockLockDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/admin/sku_stock_lock",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SkuStockLockController.java",
+      "line": 55,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody SkuStockLockDTO skuStockLockDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_product/admin/sku_stock_lock",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SkuStockLockController.java",
+      "line": 63,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long id) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/spu/platform_page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SpuController.java",
+      "line": 49,
+      "handler": "platformPage",
+      "signature": "public ServerResponseEntity<PageVO<SpuVO>> platformPage(PageDTO pageDTO, SpuPageSearchDTO spuDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/spu/page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SpuController.java",
+      "line": 56,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<SpuVO>> page(PageDTO pageDTO, SpuPageSearchDTO spuDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/admin/spu",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SpuController.java",
+      "line": 63,
+      "handler": "getBySpuId",
+      "signature": "public ServerResponseEntity<SpuVO> getBySpuId(@RequestParam Long spuId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/admin/spu",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SpuController.java",
+      "line": 83,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody SpuDTO spuDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/admin/spu",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SpuController.java",
+      "line": 91,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody SpuDTO spuDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_product/admin/spu",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SpuController.java",
+      "line": 104,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long spuId) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/admin/spu/update_spu_data",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SpuController.java",
+      "line": 114,
+      "handler": "updateSpuData",
+      "signature": "public ServerResponseEntity<Void> updateSpuData(@RequestBody SpuDTO spuDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/admin/spu/prod_status",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/SpuController.java",
+      "line": 128,
+      "handler": "spuChangeStatus",
+      "signature": "public ServerResponseEntity<Void> spuChangeStatus(@RequestBody SpuDTO spuDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/ua/attr",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/AttrController.java",
+      "line": 28,
+      "handler": "getByAttrId",
+      "signature": "public ServerResponseEntity<AttrVO> getByAttrId(@RequestParam Long attrId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/ua/brand/page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/BrandController.java",
+      "line": 30,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<BrandVO>> page(@Valid PageDTO pageDTO, BrandDTO brandDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/ua/brand/top_brand_list",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/BrandController.java",
+      "line": 37,
+      "handler": "topBrandList",
+      "signature": "public ServerResponseEntity<List<BrandVO>> topBrandList() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/ua/brand/list_by_category",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/BrandController.java",
+      "line": 44,
+      "handler": "getTopBrandList",
+      "signature": "public ServerResponseEntity<List<BrandVO>> getTopBrandList(Long categoryId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/ua/category/category_list",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/CategoryController.java",
+      "line": 29,
+      "handler": "categoryList",
+      "signature": "public ServerResponseEntity<List<CategoryVO>> categoryList(@RequestParam(value = \"parentId\", defaultValue = \"0\") Long parentId, @RequestParam(value = \"shopId\", defaultValue = \"0\") Long shopId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/ua/category/shop_category_list",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/CategoryController.java",
+      "line": 40,
+      "handler": "shopCategoryList",
+      "signature": "public ServerResponseEntity<List<CategoryVO>> shopCategoryList(@RequestParam(value = \"shopId\", defaultValue = \"0\") Long shopId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/a/shop_cart/info",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ShopCartController.java",
+      "line": 62,
+      "handler": "info",
+      "signature": "public ServerResponseEntity<ShopCartWithAmountVO> info() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/a/shop_cart/amount_info",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ShopCartController.java",
+      "line": 85,
+      "handler": "amountInfo",
+      "signature": "public ServerResponseEntity<ShopCartAmountVO> amountInfo() {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_product/a/shop_cart/delete_item",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ShopCartController.java",
+      "line": 99,
+      "handler": "deleteItem",
+      "signature": "public ServerResponseEntity<Void> deleteItem(@RequestBody List<Long> shopCartItemIds) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_product/a/shop_cart/delete_all",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ShopCartController.java",
+      "line": 107,
+      "handler": "deleteAll",
+      "signature": "public ServerResponseEntity<String> deleteAll() {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/a/shop_cart/check_items",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ShopCartController.java",
+      "line": 116,
+      "handler": "checkItems",
+      "signature": "public ServerResponseEntity<Void> checkItems(@Valid @RequestBody List<CheckShopCartItemDTO> params) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/a/shop_cart/change_item",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ShopCartController.java",
+      "line": 128,
+      "handler": "addItem",
+      "signature": "public ServerResponseEntity<Void> addItem(@Valid @RequestBody ChangeShopCartItemDTO param) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/a/shop_cart/prod_count",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ShopCartController.java",
+      "line": 204,
+      "handler": "prodCount",
+      "signature": "public ServerResponseEntity<Integer> prodCount() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/a/shop_cart/expiry_prod_list",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ShopCartController.java",
+      "line": 210,
+      "handler": "expiryProdList",
+      "signature": "public ServerResponseEntity<List<ShopCartItemVO>> expiryProdList() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/a/sku_stock_lock/page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SkuStockLockController.java",
+      "line": 33,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<SkuStockLock>> page(@Valid PageDTO pageDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/a/sku_stock_lock",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SkuStockLockController.java",
+      "line": 40,
+      "handler": "getById",
+      "signature": "public ServerResponseEntity<SkuStockLock> getById(@RequestParam Long id) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/a/sku_stock_lock",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SkuStockLockController.java",
+      "line": 46,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody SkuStockLockDTO skuStockLockDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/a/sku_stock_lock",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SkuStockLockController.java",
+      "line": 54,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody SkuStockLockDTO skuStockLockDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_product/a/sku_stock_lock",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SkuStockLockController.java",
+      "line": 62,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long id) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/ua/spu/prod_info",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SpuController.java",
+      "line": 42,
+      "handler": "prodInfo",
+      "signature": "public ServerResponseEntity<SpuAppVO> prodInfo(@RequestParam(\"spuId\") Long spuId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/platform/brand/page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
+      "line": 47,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<BrandVO>> page(@Valid PageDTO pageDTO, BrandDTO brandDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/platform/brand",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
+      "line": 54,
+      "handler": "getByBrandId",
+      "signature": "public ServerResponseEntity<BrandVO> getByBrandId(@RequestParam Long brandId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/platform/brand",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
+      "line": 62,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody BrandDTO brandDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/platform/brand",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
+      "line": 76,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody BrandDTO brandDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_product/platform/brand",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
+      "line": 91,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long brandId) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/platform/brand/update_brand_status",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
+      "line": 99,
+      "handler": "updateBrandStatus",
+      "signature": "public ServerResponseEntity<Void> updateBrandStatus(@RequestBody BrandDTO brandDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/menu/route",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
+      "line": 39,
+      "handler": "route",
+      "signature": "public ServerResponseEntity<List<RouteVO>> route(Integer sysType) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/menu",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
+      "line": 75,
+      "handler": "getByMenuId",
+      "signature": "public ServerResponseEntity<MenuVO> getByMenuId(@RequestParam Long menuId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_rbac/menu",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
+      "line": 81,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody MenuDTO menuDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_rbac/menu",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
+      "line": 103,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody MenuDTO menuDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_rbac/menu",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
+      "line": 111,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"menuId\") Long menuId,@RequestParam(\"sysType\") Integer sysType) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/menu/list_with_permissions",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
+      "line": 123,
+      "handler": "listWithPermissions",
+      "signature": "public ServerResponseEntity<List<MenuSimpleVO>> listWithPermissions() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/menu/list_menu_ids",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
+      "line": 131,
+      "handler": "listMenuIds",
+      "signature": "public ServerResponseEntity<List<Long>> listMenuIds() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/menu_permission/list_by_menu",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
+      "line": 34,
+      "handler": "listByMenuId",
+      "signature": "public ServerResponseEntity<List<MenuPermissionVO>> listByMenuId(Long menuId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/menu_permission",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
+      "line": 41,
+      "handler": "getByMenuPermissionId",
+      "signature": "public ServerResponseEntity<MenuPermissionVO> getByMenuPermissionId(@RequestParam Long menuPermissionId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_rbac/menu_permission",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
+      "line": 47,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody MenuPermissionDTO menuPermissionDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_rbac/menu_permission",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
+      "line": 57,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody MenuPermissionDTO menuPermissionDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_rbac/menu_permission",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
+      "line": 66,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long menuPermissionId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/menu_permission/list",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
+      "line": 74,
+      "handler": "permissions",
+      "signature": "public ServerResponseEntity<List<String>> permissions() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/menu_permission/page",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
+      "line": 82,
+      "handler": "pagePermissions",
+      "signature": "public ServerResponseEntity<PageVO<MenuPermissionVO>> pagePermissions(PageDTO pageDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/role/page",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
+      "line": 38,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<RoleVO>> page(@Valid PageDTO pageDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/role/list",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
+      "line": 46,
+      "handler": "list",
+      "signature": "public ServerResponseEntity<List<RoleVO>> list() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_rbac/role",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
+      "line": 53,
+      "handler": "getByRoleId",
+      "signature": "public ServerResponseEntity<RoleVO> getByRoleId(@RequestParam Long roleId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_rbac/role",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
+      "line": 59,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody RoleDTO roleDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_rbac/role",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
+      "line": 72,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody RoleDTO roleDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_rbac/role",
+      "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
+      "line": 91,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long roleId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_search/ua/search/page",
+      "source": "backend/mall4cloud-search/src/main/java/com/mall4j/cloud/search/controller/app/ProductSearchController.java",
+      "line": 42,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<EsPageVO<ProductSearchVO>> page(@Valid EsPageDTO pageDTO, ProductSearchDTO productSearchDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_search/ua/search/simple_page",
+      "source": "backend/mall4cloud-search/src/main/java/com/mall4j/cloud/search/controller/app/ProductSearchController.java",
+      "line": 51,
+      "handler": "simplePage",
+      "signature": "public ServerResponseEntity<EsPageVO<ProductSearchVO>> simplePage(@Valid EsPageDTO pageDTO, ProductSearchDTO productSearchDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_search/m/search/page",
+      "source": "backend/mall4cloud-search/src/main/java/com/mall4j/cloud/search/controller/multishop/ProductSearchController.java",
+      "line": 32,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<EsPageVO<SpuAdminVO>> page(@Valid EsPageDTO pageDTO, ProductSearchDTO productSearchDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_search/p/search/page",
+      "source": "backend/mall4cloud-search/src/main/java/com/mall4j/cloud/search/controller/platform/ProductSearchController.java",
+      "line": 31,
+      "handler": "adminPage",
+      "signature": "public ServerResponseEntity<EsPageVO<SpuAdminVO>> adminPage(@Valid EsPageDTO pageDTO, ProductSearchDTO productSearchDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/area/list",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/AreaController.java",
+      "line": 29,
+      "handler": "list",
+      "signature": "public ServerResponseEntity<List<AreaVO>> list() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/area/list_by_pid",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/AreaController.java",
+      "line": 36,
+      "handler": "listByPid",
+      "signature": "public ServerResponseEntity<List<AreaVO>> listByPid(Long pid) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/user_addr/list",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
+      "line": 36,
+      "handler": "list",
+      "signature": "public ServerResponseEntity<List<UserAddrVO>> list() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/user_addr",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
+      "line": 44,
+      "handler": "getByAddrId",
+      "signature": "public ServerResponseEntity<UserAddrVO> getByAddrId(@RequestParam Long addrId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_user/user_addr",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
+      "line": 50,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody UserAddrDTO userAddrDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_user/user_addr",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
+      "line": 74,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody UserAddrDTO userAddrDTO) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_user/user_addr",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
+      "line": 96,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long addrId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/a/user/simple_info",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserController.java",
+      "line": 32,
+      "handler": "getByAddrId",
+      "signature": "public ServerResponseEntity<UserSimpleInfoVO> getByAddrId() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/a/user/ma/user_detail_info",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserController.java",
+      "line": 46,
+      "handler": "getUserDetailInfo",
+      "signature": "public ServerResponseEntity<UserApiVO> getUserDetailInfo() {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_user/a/user",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserController.java",
+      "line": 58,
+      "handler": "updateUser",
+      "signature": "public ServerResponseEntity<Void> updateUser(@RequestBody UserApiVO userApiVO) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_user/ua/user/register",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserRegisterController.java",
+      "line": 37,
+      "handler": "register",
+      "signature": "public ServerResponseEntity<TokenInfoVO> register(@Valid @RequestBody UserRegisterDTO param) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/m/user/page",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/multishop/UserController.java",
+      "line": 33,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<PageVO<UserApiVO>> page(@Valid PageDTO pageDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/m/user",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/multishop/UserController.java",
+      "line": 40,
+      "handler": "getByUserId",
+      "signature": "public ServerResponseEntity<UserApiVO> getByUserId(@RequestParam Long userId) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_user/m/user",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/multishop/UserController.java",
+      "line": 48,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody UserDTO userDTO) {"
+    }
+  ]
+}
