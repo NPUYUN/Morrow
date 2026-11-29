@@ -90,8 +90,8 @@ test('checkout and simulated payment', async ({ page }) => {
   await expect(page.getByText('这个页面的接口尚未登记。')).toHaveCount(0)
   await page.goto('/payment/701')
   await page.getByRole('button', { name: '确认支付', exact: true }).click()
-  await expect(page.getByText('原型二维码，无法付款。', { exact: false })).toBeVisible()
-  await page.getByRole('button', { name: '演示支付成功' }).click()
+  await expect(page.getByText('演示环境，不会真实扣款。', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: '模拟完成支付' }).click()
   await expect(page.getByText('支付成功', { exact: true })).toBeVisible()
 })
 test('mobile consumer and admin drawer', async ({ page }) => {

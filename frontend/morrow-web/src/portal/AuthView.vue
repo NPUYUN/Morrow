@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { portalApi } from './api'
 import { errorMessage } from '../api/client'
-import { prototypeMode } from '../lib/mode'
 const route = useRoute(),
   router = useRouter(),
   busy = ref(false),
@@ -26,7 +25,7 @@ async function send() {
   try {
     await portalApi.updateMember('sms', { phone: form.value.phone })
     sent.value = true
-    notice.value = prototypeMode ? '原型验证码：123456' : '验证码已发送'
+    notice.value = '验证码已发送'
   } catch (e) {
     notice.value = errorMessage(e)
   }

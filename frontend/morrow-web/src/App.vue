@@ -7,6 +7,7 @@ import { errorMessage } from './api/client'
 import { prototypeMode } from './lib/mode'
 import PrototypeToolbar from './prototype/Toolbar.vue'
 import AdminLayout from './portal/AdminLayout.vue'
+import ConsumerNav from './components/ConsumerNav.vue'
 const route = useRoute(),
   router = useRouter(),
   session = useSession()
@@ -19,6 +20,7 @@ const admin = computed(
     /^\/(merchant|platform)(\/|$)/.test(route.path) &&
     !route.path.endsWith('/login'),
 )
+const authPage = computed(() => /\/(login|register|forgot-password)$/.test(route.path))
 watch(
   () => route.query.keyword,
   (value) => {
@@ -59,8 +61,7 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
   <template v-else>
     <a class="skip-link" href="#main">跳到主要内容</a>
     <header class="site-header">
-      <div class="utility container">
-        <RouterLink to="/">鑫动商城</RouterLink>
+      <div v-if="!authPage" class="utility container">
         <div>
           <RouterLink to="/open-shop">申请开店</RouterLink>
           <RouterLink to="/account">会员中心</RouterLink>
@@ -91,25 +92,21 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
         >
       </div>
     </header>
-    <nav class="consumer-navigation">
-      <div class="container">
-        <RouterLink to="/">首页</RouterLink><RouterLink to="/categories">全部分类</RouterLink
-        ><RouterLink to="/promotions">限时活动</RouterLink
-        ><RouterLink to="/coupons">领券中心</RouterLink
-        ><RouterLink to="/account/points">积分好物</RouterLink
-        ><RouterLink to="/account/favorites">我的收藏</RouterLink>
-      </div>
-    </nav>
+    <ConsumerNav />
     <p v-if="notice" class="global-notice container" role="alert">
       {{ notice }}<button @click="notice = ''" aria-label="关闭提示">关闭</button>
     </p>
     <main id="main" class="container main-content" tabindex="-1">
-      <RouterView :key="route.path" />
+      <RouterView v-slot="{ Component }">
+        <Transition name="page" mode="out-in"
+          ><div :key="route.path" class="route-surface"><component :is="Component" /></div
+        ></Transition>
+      </RouterView>
     </main>
     <footer class="site-footer">
       <div class="container">
         <span class="footer-brand">鑫动商城</span><RouterLink to="/">全部商品</RouterLink
-        ><RouterLink to="/cart">购物车</RouterLink>
+        ><RouterLink to="/cart">购物车</RouterLink><RouterLink to="/orders">我的订单</RouterLink>
       </div>
     </footer>
   </template>

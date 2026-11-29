@@ -10,6 +10,7 @@ import { errorMessage } from '../api/client'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import StatusBadge from '../components/StatusBadge.vue'
 const route = useRoute(),
   section = computed(() => String(route.params.section || 'overview'))
 const title = computed(() => memberLinks.find(([key]) => key === section.value)?.[1] || '会员中心')
@@ -373,7 +374,7 @@ onMounted(load)
           <article v-for="review in data.reviews || []" :key="review.id" class="trade-section">
             <div class="surface-heading">
               <h2>{{ review.product }}</h2>
-              <span class="status-pill">{{ review.status }}</span>
+              <StatusBadge :value="review.status" />
             </div>
             <p class="rating-text">评分 {{ review.rating }} / 5</p>
             <p>{{ review.content }}</p>

@@ -223,13 +223,13 @@ onUnmounted(() => {
         <p>
           {{
             prototypeMode
-              ? '原型二维码，无法付款。可使用下方按钮预览成功状态。'
+              ? '演示环境，不会真实扣款。'
               : '请使用所选支付方式扫码，完成后查询支付结果。'
           }}
         </p>
       </div>
       <div class="payment-actions">
-        <button v-if="prototypeMode" class="button" @click="simulate">演示支付成功</button>
+        <button v-if="prototypeMode" class="button" @click="simulate">模拟完成支付</button>
         <button class="button primary" :disabled="!canPay" @click="pay">
           {{
             busy ? '正在受理…' : attempt || uncertain ? '重试本次支付' : '确认支付'

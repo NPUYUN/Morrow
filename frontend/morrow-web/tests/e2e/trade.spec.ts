@@ -195,7 +195,8 @@ test('changing invoice or remarks requires requoting before order submission', a
   await tradeFixtures(page)
   await page.goto('/checkout')
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
-  await page.getByLabel('订单备注', { exact: true }).fill('请勿放快递柜')
+  await page.getByText('给这家店留言（选填）', { exact: true }).click()
+  await page.getByLabel('给生活用品店留言', { exact: true }).fill('请勿放快递柜')
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: '更新报价', exact: true }).click()
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
@@ -285,7 +286,7 @@ test('pending payment retains the server QR action after status queries', async 
   await expect(page.getByRole('img', { name: '支付二维码', exact: true })).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({
-    path: resolve('../../docs/testing/screenshots/payment-qr-390.png'),
+    path: resolve('test-results/visual/e2e/payment-qr-390.png'),
     fullPage: true,
   })
 })
@@ -319,7 +320,7 @@ test('trade states render at desktop and narrow widths', async ({ page }) => {
       ).toBeTruthy()
       await page.evaluate(() => window.scrollTo(0, 0))
       await page.screenshot({
-        path: resolve('../../docs/testing/screenshots', `${name}-${width}.png`),
+        path: resolve('test-results/visual/e2e', `${name}-${width}.png`),
         fullPage: true,
       })
     }

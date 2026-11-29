@@ -5,10 +5,13 @@ import { portalApi, type Row } from './api'
 import { merchantResources, platformResources } from './schema'
 import { errorMessage } from '../api/client'
 import PageState from '../components/PageState.vue'
+import StatusBadge from '../components/StatusBadge.vue'
+import { ArrowRight } from '@element-plus/icons-vue'
 const route = useRoute(),
   rows = ref<Row[]>([]),
   error = ref(''),
   loading = ref(true)
+const counts = ref<Record<string, number>>({})
 const role = computed(() => (route.path.startsWith('/platform') ? 'platform' : 'merchant'))
 const resources = computed(() =>
   role.value === 'merchant' ? merchantResources : platformResources,
@@ -16,28 +19,32 @@ const resources = computed(() =>
 const queues = computed(() =>
   role.value === 'merchant'
     ? [
-        ['orders', '待发货订单', '待发货'],
-        ['aftersales', '待处理售后', '待审核'],
-        ['products', '商品管理', ''],
-        ['reviews', '待回复评价', ''],
+        ['orders', '待发货订单', '待发货', 'pendingOrders'],
+        ['aftersales', '待处理售后', '待审核', 'pendingAftersales'],
+        ['products', '待上架商品', '停用', 'pendingProducts'],
+        ['reviews', '待回复评价', '', 'unrepliedReviews'],
       ]
     : [
-        ['applications', '待审核店铺', '待审核'],
-        ['product-audit', '待审核商品', '待审核'],
-        ['aftersales', '售后仲裁', ''],
-        ['reviews', '评价审核', '待审核'],
+        ['applications', '待审核店铺', '待审核', 'pendingApplications'],
+        ['product-audit', '待审核商品', '待审核', 'pendingProducts'],
+        ['aftersales', '售后仲裁', '', 'pendingAftersales'],
+        ['reviews', '评价审核', '待审核', 'unrepliedReviews'],
       ],
 )
 async function load() {
   loading.value = true
+  error.value = ''
   try {
-    rows.value = (
-      await portalApi.list(
+    const [dashboard, result] = await Promise.all([
+      portalApi.dashboard(role.value),
+      portalApi.list(
         resources.value.find(
           (r) => r.key === (role.value === 'merchant' ? 'orders' : 'applications'),
         )!.api,
-      )
-    ).list
+      ),
+    ])
+    counts.value = dashboard
+    rows.value = result.list
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -49,16 +56,17 @@ onMounted(load)
 <template>
   <div class="admin-page-heading">
     <h1>工作台</h1>
-    <span>{{ role === 'merchant' ? '鑫动数码生活馆' : '鑫动商城' }}</span>
   </div>
   <section class="work-queues">
     <RouterLink
-      v-for="[key, title, status] in queues"
+      v-for="[key, title, status, metric] in queues"
       :key="key"
       :to="{ path: `/${role}/${key}`, query: status ? { status } : undefined }"
+      :class="{ 'has-pending': !error && !loading && counts[metric] > 0 }"
       ><h2>{{ title }}</h2>
-      <span>查看待办</span></RouterLink
-    >
+      <ArrowRight class="queue-arrow" aria-hidden="true" />
+      <strong>{{ loading || error ? '—' : (counts[metric] ?? '—') }}</strong>
+    </RouterLink>
   </section>
   <section class="admin-surface">
     <div class="surface-heading">
@@ -84,7 +92,7 @@ onMounted(load)
             <td>{{ row.name }}</td>
             <td>{{ row.customer || row.owner }}</td>
             <td>
-              <span class="status-pill">{{ row.status }}</span>
+              <StatusBadge :value="row.status" />
             </td>
             <td>
               <RouterLink

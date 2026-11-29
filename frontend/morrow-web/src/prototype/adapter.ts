@@ -7,7 +7,25 @@ function restore() {
     const saved = sessionStorage.getItem('morrow.prototype.state')
     if (saved) {
       const parsed = JSON.parse(saved)
-      if (parsed.prototypeVersion === 1) return parsed
+      if ([1, 2].includes(parsed.prototypeVersion)) {
+        if (parsed.prototypeVersion === 1) {
+          const fresh = createState()
+          for (const item of parsed.products || []) {
+            const updated = fresh.products.find((p) => String(p.spuId) === String(item.spuId))
+            if (updated)
+              Object.assign(item, {
+                name: updated.name,
+                spuName: updated.spuName,
+                detail: updated.detail,
+                sellingPoint: updated.sellingPoint,
+                saleNum: updated.saleNum,
+              })
+          }
+          for (const item of parsed.aftersales || []) item.returnAddress = '演示收件信息，请勿寄件'
+          parsed.prototypeVersion = 2
+        }
+        return parsed
+      }
     }
   } catch {}
   return createState()
@@ -46,8 +64,7 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
     config,
   })
   const scenario = new URLSearchParams(location.search).get('previewState')
-  if (scenario === 'error')
-    return response(null, 'PROTOTYPE_ERROR', '原型中的请求失败状态，请切回正常数据后重试。')
+  if (scenario === 'error') return response(null, 'PROTOTYPE_ERROR', '暂时无法连接，请稍后重试。')
   let result: any = null
   if (path.endsWith('/ua/login')) result = { accessToken: 'prototype-session', expiresIn: 1800 }
   else if (path.endsWith('/login_out')) result = null
@@ -90,7 +107,27 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
     ]
   else if (path.endsWith('/prod_info'))
     result = state.products.find((item: any) => item.spuId === String(params.spuId)) || null
-  else if (path.endsWith('/shop_cart/info'))
+  else if (path.endsWith('/m/dashboard') || path.endsWith('/p/dashboard')) {
+    const role = path.endsWith('/m/dashboard') ? 'merchant' : 'platform'
+    const rows = (key: string) =>
+      scenario === 'empty' ? [] : state.resources[role + '.' + key] || []
+    const pending = (key: string, status: string) =>
+      rows(key).filter((r: any) => r.status === status).length
+    result = {
+      pendingOrders: role === 'merchant' ? pending('orders', '待发货') : 0,
+      pendingAftersales:
+        role === 'merchant'
+          ? pending('aftersales', '待审核')
+          : rows('aftersales').filter((r: any) => !['已处理', '已完成'].includes(r.status)).length,
+      pendingApplications: role === 'platform' ? pending('applications', '待审核') : 0,
+      pendingProducts:
+        role === 'merchant' ? pending('products', '停用') : pending('product-audit', '待审核'),
+      unrepliedReviews:
+        role === 'merchant'
+          ? rows('reviews').filter((r: any) => !r.reply).length
+          : pending('reviews', '待审核'),
+    }
+  } else if (path.endsWith('/shop_cart/info'))
     result = scenario === 'empty' ? { shopCarts: [], totalMoney: 0 } : cartData()
   else if (path.endsWith('/change_item')) {
     const old = state.cart.find((item: any) => String(item.skuId) === String(body.skuId))
@@ -360,7 +397,7 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
               row.status,
           })
       }
-    } else return response(null, 'PROTOTYPE_UNMAPPED', '这个页面的接口尚未登记。')
+    } else return response(null, 'PROTOTYPE_UNMAPPED', '页面暂时无法打开，请返回首页重试。')
   }
   save()
   return response(result)

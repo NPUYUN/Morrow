@@ -112,17 +112,27 @@ onMounted(load)
             <h3>{{ item.spuName }}</h3>
             <p>{{ item.skuName }}</p>
           </div></RouterLink
-        ><span>{{ money(item.skuPriceFee) }}</span
-        ><ElInputNumber
-          :model-value="item.count"
-          :min="1"
-          :max="999"
-          :precision="0"
+        >
+        <div class="cart-quantity">
+          <ElInputNumber
+            :model-value="item.count"
+            :min="1"
+            :max="999"
+            :precision="0"
+            :disabled="busy"
+            :aria-label="`${item.spuName} 数量`"
+            @change="(value) => count(item, value)"
+          /><span v-if="item.count > 1" class="cart-unit-price"
+            >单价 {{ money(item.skuPriceFee) }}</span
+          >
+        </div>
+        <strong class="price">{{ money(item.totalAmount) }}</strong><button
+          class="text-button"
           :disabled="busy"
-          :aria-label="`${item.spuName} 数量`"
-          @change="(value) => count(item, value)"
-        /><strong class="price">{{ money(item.totalAmount) }}</strong
-        ><button class="text-button" :disabled="busy" @click="remove([item])">删除</button>
+          @click="remove([item])"
+        >
+          删除
+        </button>
       </div>
     </section>
     <div class="cart-summary">

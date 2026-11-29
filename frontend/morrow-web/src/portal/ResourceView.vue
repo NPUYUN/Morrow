@@ -8,6 +8,7 @@ import { merchantResources, platformResources, permissions, type Field } from '.
 import { portalApi, type Row } from './api'
 import { errorMessage } from '../api/client'
 import PageState from '../components/PageState.vue'
+import StatusBadge from '../components/StatusBadge.vue'
 const route = useRoute(),
   router = useRouter()
 const role = computed(() => (route.path.startsWith('/platform') ? 'platform' : 'merchant'))
@@ -220,11 +221,9 @@ watch(
           <tbody>
             <tr v-for="row in rows" :key="row.id">
               <td v-for="key in schema.columns" :key="key">
-                <span
-                  v-if="key === 'status'"
-                  class="status-pill"
-                  :class="{ muted: ['停用', '已关闭', '已驳回'].includes(String(row[key])) }"
-                  >{{ format(row[key]) }}</span><span v-else>{{ format(row[key]) }}</span>
+                <StatusBadge v-if="key === 'status'" :value="format(row[key])" /><span v-else>{{
+                  format(row[key])
+                }}</span>
               </td>
               <td class="muted">{{ row.updated || '—' }}</td>
               <td class="row-actions">

@@ -1,107 +1,271 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-28T21:51:24+08:00",
+  "generatedAt": "2026-11-29T06:16:21.748Z",
   "title": "Design System: 鑫动商城",
   "extensions": {
+    "colorMeta": {
+      "brand": {
+        "role": "primary",
+        "displayName": "brand",
+        "canonical": "#ed573e",
+        "tonalRamp": [
+          "oklch(15% 0.1000 31.9)",
+          "oklch(27% 0.1000 31.9)",
+          "oklch(39% 0.1000 31.9)",
+          "oklch(51% 0.1000 31.9)",
+          "oklch(63% 0.1000 31.9)",
+          "oklch(75% 0.1000 31.9)",
+          "oklch(87% 0.1000 31.9)",
+          "oklch(95% 0.1000 31.9)"
+        ]
+      },
+      "action": {
+        "role": "primary",
+        "displayName": "action",
+        "canonical": "#bd3d26",
+        "tonalRamp": [
+          "oklch(15% 0.1000 32.5)",
+          "oklch(27% 0.1000 32.5)",
+          "oklch(39% 0.1000 32.5)",
+          "oklch(51% 0.1000 32.5)",
+          "oklch(63% 0.1000 32.5)",
+          "oklch(75% 0.1000 32.5)",
+          "oklch(87% 0.1000 32.5)",
+          "oklch(95% 0.1000 32.5)"
+        ]
+      },
+      "action-hover": {
+        "role": "primary",
+        "displayName": "action-hover",
+        "canonical": "#9f301c",
+        "tonalRamp": [
+          "oklch(15% 0.1000 32.5)",
+          "oklch(27% 0.1000 32.5)",
+          "oklch(39% 0.1000 32.5)",
+          "oklch(51% 0.1000 32.5)",
+          "oklch(63% 0.1000 32.5)",
+          "oklch(75% 0.1000 32.5)",
+          "oklch(87% 0.1000 32.5)",
+          "oklch(95% 0.1000 32.5)"
+        ]
+      },
+      "brand-soft": {
+        "role": "primary",
+        "displayName": "brand-soft",
+        "canonical": "#fff1eb",
+        "tonalRamp": [
+          "oklch(15% 0.0172 44.8)",
+          "oklch(27% 0.0172 44.8)",
+          "oklch(39% 0.0172 44.8)",
+          "oklch(51% 0.0172 44.8)",
+          "oklch(63% 0.0172 44.8)",
+          "oklch(75% 0.0172 44.8)",
+          "oklch(87% 0.0172 44.8)",
+          "oklch(95% 0.0172 44.8)"
+        ]
+      },
+      "brand-line": {
+        "role": "primary",
+        "displayName": "brand-line",
+        "canonical": "#edc1b5",
+        "tonalRamp": [
+          "oklch(15% 0.0534 35.7)",
+          "oklch(27% 0.0534 35.7)",
+          "oklch(39% 0.0534 35.7)",
+          "oklch(51% 0.0534 35.7)",
+          "oklch(63% 0.0534 35.7)",
+          "oklch(75% 0.0534 35.7)",
+          "oklch(87% 0.0534 35.7)",
+          "oklch(95% 0.0534 35.7)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "ink",
+        "canonical": "#20272e",
+        "tonalRamp": [
+          "oklch(15% 0.0165 248.4)",
+          "oklch(27% 0.0165 248.4)",
+          "oklch(39% 0.0165 248.4)",
+          "oklch(51% 0.0165 248.4)",
+          "oklch(63% 0.0165 248.4)",
+          "oklch(75% 0.0165 248.4)",
+          "oklch(87% 0.0165 248.4)",
+          "oklch(95% 0.0165 248.4)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "muted",
+        "canonical": "#606b76",
+        "tonalRamp": [
+          "oklch(15% 0.0220 248.2)",
+          "oklch(27% 0.0220 248.2)",
+          "oklch(39% 0.0220 248.2)",
+          "oklch(51% 0.0220 248.2)",
+          "oklch(63% 0.0220 248.2)",
+          "oklch(75% 0.0220 248.2)",
+          "oklch(87% 0.0220 248.2)",
+          "oklch(95% 0.0220 248.2)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "line",
+        "canonical": "#e1e6eb",
+        "tonalRamp": [
+          "oklch(15% 0.0087 247.9)",
+          "oklch(27% 0.0087 247.9)",
+          "oklch(39% 0.0087 247.9)",
+          "oklch(51% 0.0087 247.9)",
+          "oklch(63% 0.0087 247.9)",
+          "oklch(75% 0.0087 247.9)",
+          "oklch(87% 0.0087 247.9)",
+          "oklch(95% 0.0087 247.9)"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "page",
+        "canonical": "#f4f6f8",
+        "tonalRamp": [
+          "oklch(15% 0.0034 247.9)",
+          "oklch(27% 0.0034 247.9)",
+          "oklch(39% 0.0034 247.9)",
+          "oklch(51% 0.0034 247.9)",
+          "oklch(63% 0.0034 247.9)",
+          "oklch(75% 0.0034 247.9)",
+          "oklch(87% 0.0034 247.9)",
+          "oklch(95% 0.0034 247.9)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "surface",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.9)",
+          "oklch(27% 0.0000 89.9)",
+          "oklch(39% 0.0000 89.9)",
+          "oklch(51% 0.0000 89.9)",
+          "oklch(63% 0.0000 89.9)",
+          "oklch(75% 0.0000 89.9)",
+          "oklch(87% 0.0000 89.9)",
+          "oklch(95% 0.0000 89.9)"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "soft",
+        "canonical": "#f7f8fa",
+        "tonalRamp": [
+          "oklch(15% 0.0029 264.5)",
+          "oklch(27% 0.0029 264.5)",
+          "oklch(39% 0.0029 264.5)",
+          "oklch(51% 0.0029 264.5)",
+          "oklch(63% 0.0029 264.5)",
+          "oklch(75% 0.0029 264.5)",
+          "oklch(87% 0.0029 264.5)",
+          "oklch(95% 0.0029 264.5)"
+        ]
+      },
+      "field-border": {
+        "role": "neutral",
+        "displayName": "field-border",
+        "canonical": "#bdc6cf",
+        "tonalRamp": [
+          "oklch(15% 0.0161 248.0)",
+          "oklch(27% 0.0161 248.0)",
+          "oklch(39% 0.0161 248.0)",
+          "oklch(51% 0.0161 248.0)",
+          "oklch(63% 0.0161 248.0)",
+          "oklch(75% 0.0161 248.0)",
+          "oklch(87% 0.0161 248.0)",
+          "oklch(95% 0.0161 248.0)"
+        ]
+      },
+      "error": {
+        "role": "neutral",
+        "displayName": "error",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "oklch(15% 0.1000 29.5)",
+          "oklch(27% 0.1000 29.5)",
+          "oklch(39% 0.1000 29.5)",
+          "oklch(51% 0.1000 29.5)",
+          "oklch(63% 0.1000 29.5)",
+          "oklch(75% 0.1000 29.5)",
+          "oklch(87% 0.1000 29.5)",
+          "oklch(95% 0.1000 29.5)"
+        ]
+      },
+      "success": {
+        "role": "neutral",
+        "displayName": "success",
+        "canonical": "#176b42",
+        "tonalRamp": [
+          "oklch(15% 0.1000 156.6)",
+          "oklch(27% 0.1000 156.6)",
+          "oklch(39% 0.1000 156.6)",
+          "oklch(51% 0.1000 156.6)",
+          "oklch(63% 0.1000 156.6)",
+          "oklch(75% 0.1000 156.6)",
+          "oklch(87% 0.1000 156.6)",
+          "oklch(95% 0.1000 156.6)"
+        ]
+      }
+    },
     "shadows": [
       {
-        "name": "search",
-        "value": "0 2px 4px #99240c26",
-        "purpose": "搜索框"
+        "name": "shadow-xs",
+        "value": "0 1px 3px #172b3a08",
+        "purpose": "中性轻层次"
       },
       {
-        "name": "login",
-        "value": "0 6px 22px #99321012",
-        "purpose": "登录表单"
+        "name": "shadow-sm",
+        "value": "0 3px 12px #172b3a08, 0 1px 3px #172b3a05",
+        "purpose": "中性轻层次"
       },
       {
-        "name": "cart-summary",
-        "value": "0 -2px 8px #00000008",
-        "purpose": "底部粘性购物车汇总"
-      },
-      {
-        "name": "management-menu",
-        "value": "5px 0 20px #0002",
-        "purpose": "移动端管理菜单"
+        "name": "shadow-md",
+        "value": "0 10px 28px #172b3a12, 0 2px 6px #172b3a08",
+        "purpose": "弹层与粘性汇总"
       }
     ],
     "motion": [
       {
-        "name": "product-border",
-        "value": "border-color 150ms ease",
-        "purpose": "商品卡片悬停边框；prefers-reduced-motion: reduce 时关闭"
+        "name": "interaction",
+        "value": "140ms / 220ms cubic-bezier(.22,1,.36,1)",
+        "purpose": "操作反馈；减少动态效果时关闭"
+      },
+      {
+        "name": "route-entry",
+        "value": "opacity/transform 180ms",
+        "purpose": "仅进入，不延迟旧交易页面退出"
       }
     ],
     "breakpoints": [
       {
         "name": "compact-desktop",
-        "value": "1100px",
-        "query": "(max-width: 1100px)"
+        "value": "1100px"
       },
       {
         "name": "mobile",
-        "value": "760px",
-        "query": "(max-width: 760px)"
+        "value": "760px"
       }
     ],
     "focus": {
       "selector": ":focus-visible",
-      "outline": "3px solid #145ea8",
+      "outline": "2px solid #bd3d26",
       "outlineOffset": "3px"
     },
     "numericTypography": {
+      "fontVariantNumeric": "tabular-nums",
       "selectors": [
         ".price",
         ".detail-price strong",
-        ".page-indicator"
-      ],
-      "fontVariantNumeric": "tabular-nums"
-    },
-    "managementMenu": {
-      "breakpoint": "760px",
-      "backdrop": "#0006",
-      "backdropZIndex": 2199,
-      "menuZIndex": 2200,
-      "toolbarZIndex": 2100,
-      "openInset": "0 auto 0 0",
-      "maxHeight": "100dvh",
-      "focus": "菜单内循环；打开聚焦关闭按钮，关闭按钮或 Escape 关闭后回到展开按钮；背景内容与原型顶条 inert"
-    },
-    "layout": {
-      "categoryGrid": "repeat(auto-fit, minmax(130px, 1fr))",
-      "homeShortcuts": {
-        "desktopColumns": 8,
-        "mobileColumns": 4,
-        "mobileRowGap": "12px"
-      },
-      "management": {
-        "sidebarWidth": "218px",
-        "compactSidebarWidth": "195px",
-        "contentMaxWidth": "1680px",
-        "contentPadding": "28px 30px 48px",
-        "compactContentPadding": "24px 20px",
-        "mobileContentPadding": "20px 14px",
-        "tableOverflow": "容器内横向滚动"
-      },
-      "resourceForm": {
-        "columns": 2,
-        "gap": "18px 24px",
-        "mobileColumns": 1
-      },
-      "member": {
-        "sidebarWidth": "180px",
-        "gap": "28px",
-        "compactSidebarWidth": "155px",
-        "compactGap": "20px",
-        "mobileNavigation": "横向滚动",
-        "assetColumns": 3,
-        "orderStateColumns": 4
-      },
-      "coupons": {
-        "columns": 2,
-        "gap": "20px",
-        "compactColumns": 1
-      }
+        ".work-queues strong"
+      ]
     }
   },
   "components": [
@@ -109,105 +273,78 @@
       "name": "主按钮",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "登录、加购和重试操作。",
+      "description": "主要提交与加入购物车。",
       "html": "<button class=\"ds-primary\">加入购物车</button>",
-      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:1px solid var(--action);background:var(--action);color:#fff;border-radius:3px;padding:8px 20px;gap:8px;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;cursor:pointer}.ds-primary:hover:not(:disabled){background:#ab2f16;color:#fff}.ds-primary:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-primary:disabled{opacity:.5;cursor:not-allowed}"
+      "css": ".ds-primary{font:inherit;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease;min-height:40px;padding:8px 20px;border:1px solid var(--action,#bd3d26);background:var(--action,#bd3d26);color:#fff;border-radius:12px}.ds-primary:hover{background:var(--action-hover,#9f301c)}.ds-primary:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}.ds-primary:disabled{background:#edf0f3;color:#64707b;border-color:#dce1e6;cursor:not-allowed}"
     },
     {
-      "name": "普通按钮",
+      "name": "次按钮",
       "kind": "button",
-      "refersTo": "button",
-      "description": "清除筛选、分页与返回商品列表。",
-      "html": "<button class=\"ds-button\">清除筛选</button>",
-      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:1px solid #d4d4d4;background:#fff;color:var(--ink);border-radius:3px;padding:8px 20px;gap:8px;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;cursor:pointer}.ds-button:hover:not(:disabled){border-color:var(--action);color:var(--action)}.ds-button:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-button:disabled{opacity:.5;cursor:not-allowed}"
-    },
-    {
-      "name": "价格筛选确认",
-      "kind": "button",
-      "refersTo": "button-subtle",
-      "description": "筛选栏内的全宽浅色按钮。",
-      "html": "<button class=\"ds-subtle\">确定</button>",
-      "css": ".ds-subtle{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:40px;border:1px solid #e8b4a7;background:#fff0eb;color:var(--action);border-radius:3px;padding:8px 20px;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;cursor:pointer}.ds-subtle:hover:not(:disabled){border-color:var(--action);color:var(--action)}.ds-subtle:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-subtle:disabled{opacity:.5;cursor:not-allowed}"
+      "refersTo": "button-secondary",
+      "description": "次要操作。",
+      "html": "<button class=\"ds-secondary\">更新报价</button>",
+      "css": ".ds-secondary{font:inherit;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease;min-height:40px;padding:8px 20px;border:1px solid #bdc6cf;background:#fff;color:#20272e;border-radius:12px}.ds-secondary:hover{color:#bd3d26;border-color:#bd3d26}.ds-secondary:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}"
     },
     {
       "name": "输入框",
       "kind": "input",
       "refersTo": "input",
-      "description": "常规表单字段。",
-      "html": "<input class=\"ds-input\" aria-label=\"手机号\" name=\"username\" type=\"tel\" inputmode=\"tel\" autocomplete=\"username\" maxlength=\"11\" required />",
-      "css": ".ds-input{border:1px solid #c9c9c9;border-radius:3px;min-width:0;color:var(--ink);background:#fff;padding:10px 12px;caret-color:var(--action);font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif}.ds-input::placeholder{color:#737373}.ds-input:focus-visible{outline:3px solid #145ea8;outline-offset:3px}"
+      "description": "表单填写与明确的焦点。",
+      "html": "<label class=\"ds-label\">收货人<input class=\"ds-input\" placeholder=\"姓名\"></label>",
+      "css": ".ds-label{display:grid;gap:8px;color:#20272e}.ds-input{font:inherit;min-height:44px;padding:10px 12px;border:1px solid #bdc6cf;border-radius:10px;background:#fff;color:#20272e;caret-color:#bd3d26}.ds-input::placeholder{color:#737373}.ds-input:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}"
     },
     {
-      "name": "排序导航",
+      "name": "购物导航",
       "kind": "nav",
-      "refersTo": "sort-active",
-      "description": "目录中表达当前排序方式的按钮组。",
-      "html": "<div class=\"ds-sort\" aria-label=\"排序\"><span>排序</span><button class=\"ds-sort-active\" aria-pressed=\"true\">综合</button><button aria-pressed=\"false\">销量</button><button aria-pressed=\"false\">最新</button></div>",
-      "css": ".ds-sort{display:flex;gap:8px;align-items:center;background:#eaeaea;padding:12px 16px;color:var(--ink);font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif}.ds-sort>span{color:var(--muted);margin-right:5px}.ds-sort button{min-height:36px;padding:5px 18px;background:#fff;border-radius:2px;border:0;color:inherit;font:inherit;cursor:pointer}.ds-sort .ds-sort-active{color:#fff;background:var(--action)}.ds-sort button:focus-visible{outline:3px solid #145ea8;outline-offset:3px}"
+      "refersTo": "navigation",
+      "description": "白底导航，活动页有明确下划线。",
+      "html": "<nav class=\"ds-nav\"><a href=\"#home\" class=\"ds-selected\">首页</a><a href=\"#categories\">全部分类</a><a href=\"#coupons\">领券中心</a></nav>",
+      "css": ".ds-nav{display:flex;gap:24px;background:#fff;color:#20272e}.ds-nav a{padding:10px 0;text-decoration:none;color:inherit;border-bottom:2px solid transparent}.ds-nav a:hover{color:#bd3d26}.ds-nav .ds-selected{color:#bd3d26;border-bottom-color:#bd3d26;font-weight:600}.ds-nav a:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}"
     },
     {
-      "name": "规格选项",
+      "name": "业务状态",
       "kind": "chip",
-      "refersTo": "sku-selected",
-      "description": "商品规格；选中态由 aria-pressed 与 selected 类同步表达。",
-      "html": "<div class=\"ds-skus\"><button class=\"ds-sku ds-sku-selected\" aria-pressed=\"true\">默认规格</button><button class=\"ds-sku\" disabled>缺货规格（缺货）</button></div>",
-      "css": ".ds-skus{display:flex;flex-wrap:wrap;gap:10px}.ds-sku{border:1px solid #c9c9c9;background:transparent;color:var(--ink);padding:9px 16px;border-radius:2px;max-width:100%;overflow-wrap:anywhere;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;cursor:pointer}.ds-sku-selected{border-color:var(--action);color:var(--action);background:#fff4f0}.ds-sku:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-sku:disabled{opacity:.5;cursor:not-allowed}"
+      "refersTo": "status-pill",
+      "description": "保留文字，颜色辅助区分。",
+      "html": "<div class=\"ds-statuses\"><span class=\"ds-pill ds-warning\">待审核</span><span class=\"ds-pill ds-success\">已完成</span><span class=\"ds-pill ds-error\">已驳回</span></div>",
+      "css": ".ds-statuses{display:flex;gap:8px}.ds-pill{display:inline-flex;padding:3px 8px;border-radius:999px;font-size:12px;white-space:nowrap}.ds-warning{color:#84501a;background:#fff3dc}.ds-success{color:#16673c;background:#edf7f0}.ds-error{color:#b42318;background:#fff0ee}"
     },
     {
-      "name": "商品卡",
+      "name": "工作区面板",
       "kind": "card",
-      "refersTo": "product-card",
-      "description": "正方形商品图、两行名称与金额构成的目录卡片；示例展示缺图状态。",
-      "html": "<a class=\"ds-card\" href=\"#\"><span class=\"ds-image\" role=\"img\" aria-label=\"商品名称，暂无图片\"><svg viewBox=\"0 0 1024 1024\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M160 160v704h704V160zm-32-64h768a32 32 0 0 1 32 32v768a32 32 0 0 1-32 32H128a32 32 0 0 1-32-32V128a32 32 0 0 1 32-32\"/><path fill=\"currentColor\" d=\"M384 288q64 0 64 64t-64 64-64-64 64-64M185.408 876.992l-50.816-38.912L350.72 556.032a96 96 0 0 1 134.592-17.856l1.856 1.472 122.88 99.136a32 32 0 0 0 44.992-4.864l216-269.888 49.92 39.936-215.808 269.824-.256.32a96 96 0 0 1-135.04 14.464l-122.88-99.072-.64-.512a32 32 0 0 0-44.8 5.952z\"/></svg><span>暂无图片</span></span><div class=\"ds-card-body\"><h2>商品名称</h2><strong class=\"ds-price\">¥0.00</strong></div></a>",
-      "css": ".ds-card{display:block;min-width:0;background:#fff;border:1px solid transparent;transition:border-color 150ms ease;text-decoration:none;color:var(--ink);font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif}.ds-card:hover{border-color:var(--brand)}.ds-card:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-image{aspect-ratio:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#737373;background:#f0f0f0;font-size:12px}.ds-image svg{width:32px;height:32px}.ds-card-body{padding:10px}.ds-card h2{font-size:13px;line-height:1.6;font-weight:500;height:42px;margin:0 0 14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.ds-price{color:var(--action);font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}@media(prefers-reduced-motion:reduce){.ds-card{transition:none}}"
+      "refersTo": "admin-surface",
+      "description": "操作内容有边界，表格在内部滚动。",
+      "html": "<section class=\"ds-surface\"><h2>最近订单</h2><div class=\"ds-row\"><span>202611280001</span><span>待发货</span></div></section>",
+      "css": ".ds-surface{padding:24px;background:#fff;border:1px solid #e1e6eb;border-radius:16px;box-shadow:0 1px 3px #172b3a08;color:#20272e}.ds-surface h2{margin:0 0 20px;font-size:20px;font-weight:600}.ds-row{display:flex;justify-content:space-between;gap:24px;padding:16px;border:1px solid #e1e6eb;border-radius:12px;font-size:13px;font-variant-numeric:tabular-nums}"
     },
     {
-      "name": "原型顶条",
-      "kind": "nav",
-      "refersTo": "prototype-toolbar",
-      "description": "显式原型模式的角色入口、页面目录、数据状态与重置。",
-      "html": "<div class=\"ds-prototype\"><strong>原型预览</strong><nav aria-label=\"原型角色\"><a href=\"#consumer\">消费者</a><a href=\"#merchant\">商家</a><a href=\"#platform\">平台</a><a href=\"#directory\">页面目录</a></nav><label>数据状态 <select aria-label=\"数据状态\"><option>正常数据</option><option>空数据</option><option>接口错误</option></select></label><button>重置数据</button></div>",
-      "css": ".ds-prototype{display:flex;align-items:center;flex-wrap:wrap;gap:22px;min-height:40px;padding:5px 20px;background:#26323c;color:#fff;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;font-size:12px}.ds-prototype strong{background:#fff;color:#26323c;border-radius:3px;padding:2px 7px;white-space:nowrap;font-weight:600}.ds-prototype nav{display:flex;gap:20px}.ds-prototype a{color:inherit;text-decoration:none;white-space:nowrap}.ds-prototype a:hover{text-decoration:underline;text-underline-offset:4px}.ds-prototype label{margin-left:auto}.ds-prototype select{padding:3px 8px;font:inherit;color:var(--ink);background:#fff;border:1px solid #c9c9c9;border-radius:3px}.ds-prototype button{border:0;background:transparent;color:#fff;padding:5px;cursor:pointer;font:inherit}.ds-prototype button:hover{text-decoration:underline}.ds-prototype a:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-prototype select:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-prototype button:focus-visible{outline:3px solid #145ea8;outline-offset:3px}@media(max-width:760px){.ds-prototype{gap:10px;padding:6px 12px}.ds-prototype nav{gap:13px}.ds-prototype label{margin-left:0}}"
-    },
-    {
-      "name": "管理导航",
-      "kind": "nav",
-      "refersTo": "admin-navigation-active",
-      "description": "白色管理侧栏；移动端菜单层级、遮罩和焦点规则见 extensions.managementMenu。",
-      "html": "<nav class=\"ds-admin-nav\" aria-label=\"管理导航\"><a href=\"#home\">工作台</a><h2>商品</h2><a class=\"ds-admin-current\" href=\"#products\" aria-current=\"page\">商品管理 <svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"m7 4 6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg></a><a href=\"#categories\">店铺分类</a><a href=\"#stock\">库存管理</a></nav>",
-      "css": ".ds-admin-nav{width:190px;padding:24px 14px;background:#fff;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;}.ds-admin-nav h2{font-size:12px;font-weight:400;color:#6a7680;margin:20px 12px 6px}.ds-admin-nav a{display:flex;align-items:center;justify-content:space-between;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:4px;margin:2px 0}.ds-admin-nav a:hover{background:#f5f6f8}.ds-admin-nav .ds-admin-current{background:#fff0eb;color:var(--action);font-weight:600}.ds-admin-nav svg{width:12px;height:12px}.ds-admin-nav a:focus-visible{outline:3px solid #145ea8;outline-offset:3px}"
-    },
-    {
-      "name": "管理表格",
-      "kind": "custom",
-      "refersTo": "table-heading",
-      "description": "白色细边面板、浅灰表头、文字操作与状态标签；窄屏在容器内滚动。",
-      "html": "<div class=\"ds-admin-surface\"><div class=\"ds-table-scroll\" role=\"region\" aria-label=\"入驻审核记录\" tabindex=\"0\"><table class=\"ds-table\"><thead><tr><th scope=\"col\">申请店铺</th><th scope=\"col\">审核状态</th><th scope=\"col\">操作</th></tr></thead><tbody><tr><td>通勤数码店</td><td><span class=\"ds-status\">待审核</span></td><td><button>查看</button><button>审核</button></td></tr><tr><td>校园好物店</td><td><span class=\"ds-status ds-status-muted\">已驳回</span></td><td><button>查看</button></td></tr></tbody></table></div></div>",
-      "css": ".ds-admin-surface{padding:24px;background:#fff;border:1px solid #e7ebee;border-radius:5px;min-width:0;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;}.ds-table-scroll{overflow-x:auto;width:100%}.ds-table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}.ds-table th{background:#f6f7f9;color:#4d5963;font-weight:500;padding:13px 16px;white-space:nowrap}.ds-table td{padding:17px 16px;border-bottom:1px solid #edf0f2;min-width:100px;max-width:300px;overflow-wrap:anywhere}.ds-table td:first-child{min-width:170px}.ds-table tr:hover td{background:#fafbfc}.ds-table button{border:0;background:transparent;color:var(--action);padding:5px 7px;font:inherit;cursor:pointer}.ds-table button:hover{text-decoration:underline}.ds-status{display:inline-flex;align-items:center;padding:3px 8px;border-radius:3px;color:#16673c;background:#edf7f0;font-size:12px;white-space:nowrap}.ds-status-muted{color:#626a73;background:#f1f2f4}.ds-table button:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-table-scroll:focus-visible{outline:3px solid #145ea8;outline-offset:3px}@media(max-width:760px){.ds-admin-surface{padding:16px}}"
-    },
-    {
-      "name": "资源表单",
+      "name": "搜索框",
       "kind": "custom",
       "refersTo": "input",
-      "description": "双列表单在移动端改为单列；沿用现有字段与主按钮。",
-      "html": "<form class=\"ds-resource\"><label>店铺名称<input name=\"shop\" value=\"通勤数码店\" /></label><label>状态<select name=\"status\"><option>待审核</option><option>已通过</option></select></label></form>",
-      "css": ".ds-resource{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;}.ds-resource label{display:flex;flex-direction:column;gap:7px;min-width:0}.ds-resource input,.ds-resource select{min-width:0;max-width:100%;padding:10px 12px;border:1px solid #c9c9c9;border-radius:3px;color:var(--ink);background:#fff;font:inherit}.ds-resource select{min-height:44px}.ds-resource input:focus-visible{outline:3px solid #145ea8;outline-offset:3px}.ds-resource select:focus-visible{outline:3px solid #145ea8;outline-offset:3px}@media(max-width:760px){.ds-resource{grid-template-columns:1fr}}"
-    },
-    {
-      "name": "会员资产",
-      "kind": "custom",
-      "refersTo": "member-assets",
-      "description": "白底三列资产，以细分隔线和橙红数字组织信息。",
-      "html": "<div class=\"ds-assets\"><a href=\"#points\"><strong>120</strong><span>积分</span></a><a href=\"#coupons\"><strong>2</strong><span>优惠券</span></a><a href=\"#favorites\"><strong>3</strong><span>收藏商品</span></a></div>",
-      "css": ".ds-assets{display:grid;grid-template-columns:repeat(3,1fr);padding:24px 0;background:#fff;border-top:1px solid #f1f1f1;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;}.ds-assets a{display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid var(--line);text-decoration:none;color:var(--ink)}.ds-assets a:last-child{border:0}.ds-assets strong{font-size:25px;font-weight:500;color:var(--action)}.ds-assets span{font-size:13px;color:var(--muted)}.ds-assets a:hover span{color:var(--action)}.ds-assets a:focus-visible{outline:3px solid #145ea8;outline-offset:3px}@media(max-width:760px){.ds-assets{padding-block:20px}.ds-assets strong{font-size:22px}}"
-    },
-    {
-      "name": "优惠券",
-      "kind": "card",
-      "refersTo": "coupon-value",
-      "description": "暖色面额区与白色条件区并排，保留门槛、有效期和领取状态。",
-      "html": "<article class=\"ds-coupon\"><div class=\"ds-coupon-value\"><strong>¥20</strong><span>满 200 元可用</span></div><div class=\"ds-coupon-detail\"><h2>数码生活优惠券</h2><p>有效期至 2026-12-31</p><button>领取</button></div></article>",
-      "css": ".ds-coupon{display:flex;min-width:0;background:#fff;border:1px solid #e7d2c7;font:14px/1.6 \"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif;}.ds-coupon-value{width:130px;flex-shrink:0;padding:24px 16px;background:#fff0e9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--action)}.ds-coupon-value strong{font-size:34px;font-weight:500}.ds-coupon-value span{font-size:12px;white-space:nowrap}.ds-coupon-detail{padding:22px;min-width:0}.ds-coupon-detail h2{font-size:16px;font-weight:500;margin:0 0 10px}.ds-coupon-detail p{font-size:12px;color:var(--muted);margin:0 0 7px}.ds-coupon button{margin-top:10px;min-height:36px;padding:8px 20px;border:1px solid var(--action);border-radius:3px;background:var(--action);color:#fff;font:inherit;cursor:pointer}.ds-coupon button:hover:not(:disabled){background:#ab2f16}.ds-coupon button:disabled{opacity:.5;cursor:not-allowed}.ds-coupon button:focus-visible{outline:3px solid #145ea8;outline-offset:3px}@media(max-width:760px){.ds-coupon-value{width:105px;padding:20px 10px}.ds-coupon-value strong{font-size:30px}.ds-coupon-detail{padding:18px 14px}}"
+      "description": "外14px与内9px配合4px内边距。",
+      "html": "<form class=\"ds-search\"><input aria-label=\"搜索商品\" placeholder=\"搜索商品\"><button type=\"button\" aria-label=\"搜索\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 5 5\"/></svg></button></form>",
+      "css": ".ds-search{display:flex;gap:0;background:#f7f8fa;border:1px solid #bdc6cf;border-radius:14px;padding:4px}.ds-search input{font:inherit;min-width:0;flex:1;padding:9px 12px;border:0;border-radius:10px;background:transparent;color:#20272e}.ds-search button{width:64px;border:0;border-radius:9px;background:#bd3d26;color:#fff;cursor:pointer}.ds-search svg{width:22px;height:22px}.ds-search button:hover{background:#9f301c}.ds-search input:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}.ds-search button:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}"
     }
-  ]
+  ],
+  "narrative": {
+    "northStar": "商品与操作优先的白色商城",
+    "overview": "商品与操作优先，白色界面承载橙红品牌。保留Shopee参考的信息组织、1200px商品容器和图片主导的网格；用户于2026-11-29明确将橙红大顶栏调整为白色顶栏，橙红集中用于品牌、价格和主操作。\n\n消费者购物、会员和两套管理工作区共用字体、控件、状态和形状规则。设计模式为Operate，清晰的价格、规格、允许动作和任务状态优先于装饰。当前v0.4更新基于用户的页面设计评审，采纳与调整记录见[验证文档](testing/前端设计优化-v0.4.md)。",
+    "keyCharacteristics": [
+      "搜索与商品优先",
+      "形状分层与可辨状态",
+      "克制的操作反馈"
+    ],
+    "rules": [],
+    "dos": [
+      "让商品、金额、规格和用户任务形成层级。",
+      "新页面复用共享令牌、状态与控件，核对桌面/手机和键盘路径。",
+      "保留支付未知、丢响应恢复、权限和归属所需反馈。"
+    ],
+    "donts": [
+      "不增加为布局辩解的标签、副标题、营销承诺和虚构统计。",
+      "不把每个区块包装成同一种卡片，不把所有元素变成胶囊。",
+      "不以字体文件名、CSS声明或原型截图代替实际字体/服务验证。",
+      "不把模拟付款和虚构收件信息包装成真实可执行交易。"
+    ]
+  }
 }

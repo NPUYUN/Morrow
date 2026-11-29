@@ -1,6 +1,26 @@
 <script setup lang="ts">
+import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 const route = useRoute()
+const open = ref(false)
+const toolbar = ref<HTMLElement>(),
+  toggle = ref<HTMLButtonElement>()
+watch(
+  () => route.fullPath,
+  () => {
+    open.value = false
+  },
+)
+function outside(event: PointerEvent) {
+  if (open.value && event.target instanceof Node && !toolbar.value?.contains(event.target))
+    open.value = false
+}
+function dismiss() {
+  open.value = false
+  nextTick(() => toggle.value?.focus())
+}
+onMounted(() => document.addEventListener('pointerdown', outside))
+onUnmounted(() => document.removeEventListener('pointerdown', outside))
 function scenario(event: Event) {
   const url = new URL(location.href)
   const value = (event.target as HTMLSelectElement).value
@@ -15,20 +35,31 @@ function reset() {
 }
 </script>
 <template>
-  <div class="prototype-toolbar">
+  <div ref="toolbar" class="prototype-toolbar" @keydown.esc.stop="dismiss">
     <span class="prototype-badge">原型预览</span>
-    <nav>
+    <nav aria-label="预览角色">
       <RouterLink to="/">消费者</RouterLink><RouterLink to="/merchant">商家</RouterLink
       ><RouterLink to="/platform">平台</RouterLink><RouterLink to="/prototype">页面目录</RouterLink>
     </nav>
-    <label
-      ><span class="sr-only">预览数据状态</span
-      ><select :value="route.query.previewState || ''" @change="scenario">
-        <option value="">正常数据</option>
-        <option value="empty">空数据</option>
-        <option value="error">请求失败</option>
-      </select></label
-    ><button @click="reset">重置数据</button
-    ><span class="prototype-data-note">数据仅用于界面检查</span>
+    <button
+      class="prototype-toggle"
+      ref="toggle"
+      :aria-expanded="open"
+      aria-controls="prototype-controls"
+      @click="open = !open"
+    >
+      预览工具
+    </button>
+    <div v-if="open" id="prototype-controls" class="prototype-controls">
+      <label
+        ><span class="sr-only">预览数据状态</span
+        ><select :value="route.query.previewState || ''" @change="scenario">
+          <option value="">正常数据</option>
+          <option value="empty">空数据</option>
+          <option value="error">请求失败</option>
+        </select></label
+      ><button @click="reset">重置数据</button
+      ><RouterLink to="/prototype" class="prototype-mobile-directory">页面目录</RouterLink>
+    </div>
   </div>
 </template>

@@ -166,7 +166,7 @@ onUnmounted(() => controller?.abort())
   <h1>确认订单</h1>
   <section v-if="pendingQuoteId && !quote" class="trade-section">
     <h2>上次下单结果尚未确认</h2>
-    <p>重试会恢复同一次提交，避免重复创建订单。</p>
+    <p>可以安全重试，不会重复下单。</p>
     <p v-if="submitError" class="field-error" role="alert">{{ submitError }}</p>
     <button class="button primary" :disabled="submitting" @click="submit">
       {{ submitting ? '正在查询…' : '重试本次提交' }}</button><RouterLink
@@ -209,7 +209,18 @@ onUnmounted(() => controller?.abort())
               <strong>{{ address.consignee }}</strong><span>{{ address.mobile }}</span>
               <p>{{ address.province }} {{ address.city }} {{ address.area }} {{ address.addr }}</p>
             </div>
-            <span v-if="address.isDefault === 1" class="default-address">默认</span></label
+            <span v-if="address.isDefault === 1" class="default-address">默认</span>
+            <span v-if="selected === String(address.addrId)" class="address-selected"
+              ><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="m6 12 4 4 8-8"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg
+              ><span class="sr-only">已选中</span></span
+            ></label
           >
         </div>
       </section>
@@ -302,14 +313,17 @@ onUnmounted(() => controller?.abort())
           <span>{{ money(item.unitPriceFee) }} × {{ item.count }}</span
           ><strong>{{ money(item.itemTotalFee) }}</strong>
         </div>
-        <label class="form-field"
-          ><span>订单备注</span
-          ><input
-            v-model="remarks[String(shop.shopId)]"
-            maxlength="200"
-            placeholder="选填"
-            :disabled="quoting || submitting || uncertain"
-        /></label>
+        <details class="shop-message">
+          <summary>给这家店留言（选填）</summary>
+          <label class="form-field"
+            ><span class="sr-only">给{{ shop.shopName }}留言</span
+            ><input
+              v-model="remarks[String(shop.shopId)]"
+              maxlength="200"
+              placeholder="选填"
+              :disabled="quoting || submitting || uncertain"
+          /></label>
+        </details>
       </section>
     </div>
     <aside class="checkout-total trade-section">

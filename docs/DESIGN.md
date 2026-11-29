@@ -1,253 +1,156 @@
 ---
 name: 鑫动商城
-description: 搜索与商品先行的消费者商城
+description: 商品与操作优先的白色商城
 colors:
-  brand: "#ee4d2d"
-  action: "#c6381b"
-  action-hover: "#ab2f16"
-  search-hover: "#a72e16"
-  header-bottom: "#d34325"
-  header-top: "#ca321e"
-  ink: "#262626"
-  muted: "#666"
-  line: "#e5e7eb"
-  page: "#f5f5f5"
+  brand: "#ed573e"
+  action: "#bd3d26"
+  action-hover: "#9f301c"
+  brand-soft: "#fff1eb"
+  brand-line: "#edc1b5"
+  ink: "#20272e"
+  muted: "#606b76"
+  line: "#e1e6eb"
+  page: "#f4f6f8"
   surface: "#fff"
-  soft-surface: "#fafafa"
-  sort-surface: "#eaeaea"
-  image-fallback: "#f0f0f0"
-  placeholder: "#737373"
-  field-border: "#c9c9c9"
-  button-border: "#d4d4d4"
-  subtle-surface: "#fff0eb"
-  subtle-border: "#e8b4a7"
-  selected-surface: "#fff4f0"
-  divider: "#f1f1f1"
-  filter-divider: "#ddd"
-  skeleton: "#e9e9e9"
-  focus: "#145ea8"
-  error: "#b62620"
-  notice: "#b22a1e"
-  success: "#15733b"
-  prototype-toolbar: "#26323c"
-  prototype-note: "#d4dce3"
-  admin-page: "#f4f6f8"
-  admin-shell-line: "#e2e6ea"
-  admin-surface-line: "#e7ebee"
-  admin-navigation-hover: "#f5f6f8"
-  table-heading: "#f6f7f9"
-  table-heading-ink: "#4d5963"
-  table-line: "#edf0f2"
-  table-hover: "#fafbfc"
-  status-surface: "#edf7f0"
-  status-ink: "#16673c"
-  status-muted-surface: "#f1f2f4"
-  status-muted-ink: "#626a73"
-  avatar-surface: "#f2ded5"
-  avatar-ink: "#7c3a21"
-  coupon-surface: "#fff0e9"
-  coupon-border: "#e7d2c7"
+  soft: "#f7f8fa"
+  field-border: "#bdc6cf"
+  error: "#b42318"
+  success: "#176b42"
 typography:
   body:
-    fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif'
+    fontFamily: '"Morrow UI", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif'
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.6
   heading:
-    fontSize: "22px"
+    fontSize: "26px"
     fontWeight: 600
-    lineHeight: 1.5
+    lineHeight: 1.4
   section:
-    fontSize: "18px"
-    fontWeight: 500
+    fontSize: "20px"
+    fontWeight: 600
+  title:
+    fontSize: "16px"
+    fontWeight: 600
   product-name:
     fontSize: "13px"
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 1.6
   price:
     fontSize: "18px"
-    fontWeight: 500
+    fontWeight: 600
   detail-price:
-    fontSize: "32px"
-    fontWeight: 500
+    fontSize: "34px"
+    fontWeight: 600
   utility:
     fontSize: "12px"
-  brand:
-    fontSize: "27px"
-    fontWeight: 500
-    letterSpacing: "1px"
-  admin-table:
-    fontSize: "13px"
-  admin-brand:
-    fontSize: "21px"
-    fontWeight: 600
-  member-asset:
-    fontSize: "25px"
-    fontWeight: 500
-  coupon-value:
-    fontSize: "34px"
-    fontWeight: 500
 rounded:
-  compact: "2px"
-  control: "3px"
-  login: "4px"
-  admin-surface: "5px"
+  xs: "6px"
+  sm: "10px"
+  md: "12px"
+  lg: "16px"
+  xl: "20px"
+  hero: "24px"
+  pill: "999px"
 spacing:
   xs: "4px"
   sm: "8px"
-  card: "10px"
-  grid: "12px"
-  md: "16px"
-  lg: "20px"
+  grid: "16px"
+  md: "20px"
   section: "24px"
   xl: "32px"
   page-bottom: "48px"
 components:
-  button:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "8px 20px"
   button-primary:
     backgroundColor: "{colors.action}"
     textColor: "{colors.surface}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.md}"
     padding: "8px 20px"
-  button-primary-hover:
-    backgroundColor: "{colors.action-hover}"
-    textColor: "{colors.surface}"
-  button-subtle:
-    backgroundColor: "{colors.subtle-surface}"
-    textColor: "{colors.action}"
-    rounded: "{rounded.control}"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
     padding: "8px 20px"
-    width: "100%"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.sm}"
     padding: "10px 12px"
-  sku-selected:
-    backgroundColor: "{colors.selected-surface}"
-    textColor: "{colors.action}"
-    rounded: "{rounded.compact}"
-    padding: "9px 16px"
+  navigation:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    padding: "10px 0"
+  status-pill:
+    rounded: "{rounded.pill}"
+    padding: "3px 8px"
   product-card:
     backgroundColor: "{colors.surface}"
-  sort-active:
-    backgroundColor: "{colors.action}"
-    textColor: "{colors.surface}"
-    rounded: "{rounded.compact}"
-    padding: "5px 18px"
-  prototype-toolbar:
-    backgroundColor: "{colors.prototype-toolbar}"
-    textColor: "{colors.surface}"
-    typography: "{typography.utility}"
-    padding: "5px 20px"
+    rounded: "{rounded.lg}"
   admin-surface:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.admin-surface}"
+    rounded: "{rounded.lg}"
     padding: "24px"
-  admin-navigation-active:
-    backgroundColor: "{colors.subtle-surface}"
-    textColor: "{colors.action}"
-    rounded: "{rounded.login}"
-    padding: "10px 12px"
-  table-heading:
-    backgroundColor: "{colors.table-heading}"
-    textColor: "{colors.table-heading-ink}"
-    typography: "{typography.admin-table}"
-    padding: "13px 16px"
-  table-cell:
-    typography: "{typography.admin-table}"
-    padding: "17px 16px"
-  status-pill:
-    backgroundColor: "{colors.status-surface}"
-    textColor: "{colors.status-ink}"
-    typography: "{typography.utility}"
-    rounded: "{rounded.control}"
-    padding: "3px 8px"
-  status-pill-muted:
-    backgroundColor: "{colors.status-muted-surface}"
-    textColor: "{colors.status-muted-ink}"
-  member-assets:
-    backgroundColor: "{colors.surface}"
-    padding: "24px 0"
-  coupon-value:
-    backgroundColor: "{colors.coupon-surface}"
-    textColor: "{colors.action}"
-    width: "130px"
-    padding: "24px 16px"
 ---
 
 # Design System: 鑫动商城
 
 ## Overview
 
-沿用用户指定的 Shopee 购物布局：橙红搜索顶栏、白色商品内容、浅灰页面。搜索、价格、规格与购物车构成界面重点。品牌名称固定为“鑫动商城”，内容由业务数据驱动。
+商品与操作优先，白色界面承载橙红品牌。保留Shopee参考的信息组织、1200px商品容器和图片主导的网格；用户于2026-11-29明确将橙红大顶栏调整为白色顶栏，橙红集中用于品牌、价格和主操作。
 
-本文件记录 `frontend/morrow-web/src/styles.scss` 与当前 Vue 组件。商品图由接口提供；缺图使用“暂无图片”组件。应用没有随包交付的栅格素材，`docs/testing/screenshots` 是测试证据。
-
-当前原型扩展记录 `frontend/morrow-web/src/portal/portal.scss`、消费者与会员页面、商家和平台工作区。显式原型模式在独立深色顶条中显示“原型预览”、角色入口、页面目录、数据状态与重置；示例商品图和本地状态仅用于界面检查。当前桌面、移动端和菜单截图保存在 `.impeccable/review`；以上普通模式的素材与接口说明保留原有适用范围。
+消费者购物、会员和两套管理工作区共用字体、控件、状态和形状规则。设计模式为Operate，清晰的价格、规格、允许动作和任务状态优先于装饰。当前v0.4更新基于用户的页面设计评审，采纳与调整记录见[验证文档](testing/前端设计优化-v0.4.md)。
 
 ## Colors
 
-`brand` 用于商品卡片悬停边框和页脚顶线；价格、主操作、选中项使用较深的 `action`。顶栏为 `linear-gradient(0deg, #d34325, #ca321e)`，文字为白色。
+品牌色用于标记与细顶线，操作色用于主按钮、价格、选中与焦点。两者有明确角色；不重新引入红色大面积渐变或有色阴影。浅品牌底承载选中状态，仍配合原生radio、勾选或aria状态。
 
-正文使用 `ink`，辅助信息使用 `muted`，分隔线使用 `line`。规格选中背景为 `selected-surface`，筛选确认和桌面登录背景为 `subtle-surface`。表单错误、全局提示和加购成功分别使用 `error`、`notice`、`success`。
-
-管理页采用 `admin-page` 灰底、白色面板和浅色表头；选中导航与记录操作继续使用 `action`。原型顶条使用 `prototype-toolbar`，不替换消费者品牌色。状态标签有绿色与灰色两组，仍保留状态文字。会员头像使用浅暖底；优惠券面额区使用 `coupon-surface` 与 `action`。
+页面与白色内容之间使用中性边框建立边界，不要求单靠底色差区分。错误、成功、待办与处理中有各自颜色和状态文字。禁用控件使用不透明的中性底与文字，不通过整体半透明制造粉色按钮。
 
 ## Typography
 
-全站使用 frontmatter 中的中文系统字体栈，无自定义字体文件。Windows 渲染证据 `testing/rendered-fonts.json` 确认品牌、价格和标题实际使用 Microsoft YaHei。
+字体栈见frontmatter。Morrow UI以本机Noto Sans SC建立100—900可变字重映射，避免只匹配到Thin字重；缺少该字体时回退系统中文字体。无外部字体请求，未分发系统字体文件。实际命中字体现于本轮字体证据，不把一台机器的安装视为所有环境。
 
-正文 14px / 1.6；页面标题 22px / 1.5、600；分区标题 18px、500。商品卡标题 13px / 1.6，限制两行、固定 42px 高。价格 18px，详情价格 32px，金额与页码使用等宽数字。详情标题桌面 23px，移动端 20px；移动端页面标题 18px、详情价格 28px。顶栏品牌桌面 27px、字距 1px，移动端 22px。
-
-管理品牌为 21px / 600，表格与行操作为 13px，表头字重 500。原型顶条与状态标签为 12px。会员资产数字为 25px / 500，移动端 22px；优惠券面额为 34px / 500，移动端 30px。
+页面、区块、小标题、正文和商品标题各有职责。金额、数量与待办数字采用等宽数字；工作台待办34px。详情标题桌面26px、手机20px；手机金额28px、页面标题18px。商品卡名称保持两行与稳定高度，避免卡片因文案长短跳动。商品说明最长75ch，长ID和地址允许换行。
 
 ## Layout
 
-内容容器为 `min(1200px, calc(100% - 48px))`。桌面顶栏由 205px 品牌、弹性搜索、95px 购物车三列组成，间隔 30px。目录为 180px 筛选栏与弹性结果区，间隔 28px；商品五列、间隔 12px。分类区采用 `repeat(auto-fit, minmax(130px, 1fr))`；首页快捷入口八列。活动区为 2:1 两列，首项跨两行，有活动配置时显示。
+消费者容器宽度为min(1200px,100%−48px)，760px以下两侧各14px。搜索顶栏保留品牌、搜索与购物车三列，手机搜索单独一行。活动区桌面264px高、1.75:1分栏，8px图片间隔；手机160px，仅显示主图。快捷入口桌面8列、手机4列两行。少量分类与商品标题同行，最多三个快捷项并保留全部分类入口；手机通过主导航、快捷入口或筛选选择分类。
 
-在 `max-width: 1100px`，商品改为四列，筛选栏 160px，目录间隔 20px。在 `max-width: 760px`，容器两侧各留 14px；搜索移到顶栏第二行，购物车仅显示图标；商品两列、间隔 10px，分类保持自适应，快捷入口四列、行间隔 12px，活动仅显示首项。筛选由按钮展开到结果上方；消费者导航横向滚动。
+商品区180px筛选栏加弹性结果区，网格5列/16px间隔；1100px以下4列，760px以下2列/10px间隔。筛选在手机展开到结果上方。导航在溢出时为轨道保留前后按钮空间，不以页面横向溢出换取可达性。
 
-详情桌面为最多 450px 图库与弹性购买区，间隔 42px、内边距 24px；移动端单列、间隔 24px、内边距 16px。购物车按店铺分组，汇总栏粘在视口底部并在移动端换行。桌面登录为品牌与 430px 表单两列；移动端隐藏品牌区。常用间距为 8、12、16、20、24px；主内容桌面上下留白为 24px / 48px，移动端为 18px / 32px。
+详情为最大450px图库和弹性购买区，手机单列。选规格、数量、加购保持业务顺序。购物车一店一容器，多件才补充单价；结算费用栏桌面300px并粘在顶部，手机进入正常文档流。分店留言折叠。
 
-管理工作区为 218px 侧栏与弹性内容，顶栏最小高度 70px；主区最大宽度 1680px、内边距 28px 30px 48px，面板内边距 24px。任务入口桌面四列。1100px 以下侧栏 195px、主区与面板内边距 20px、任务入口两列；760px 以下侧栏改为覆盖式菜单，顶栏最小高度 58px、主区两侧 14px、面板 16px。筛选字段在移动端占满宽度，表格在自身容器内横向滚动。
-
-资源表单桌面两列、间隔 18px 24px，移动端单列。会员区使用 180px 侧导航与弹性内容、间隔 28px；1100px 以下为 155px / 20px，760px 以下导航横向滚动。会员资产三列、订单状态四列。优惠券桌面两列、间隔 20px，1100px 以下单列。原型顶条最小高度 40px；移动端换行，内边距 6px 12px。
+管理端保留218px侧栏、最大1680px主区和24px面板内边距；1100px以下侧栏195px，待办2列；手机使用焦点受控的侧栏菜单、16px面板内边距和容器内部横向表格。会员侧栏在手机横向滚动。登录采用最大440px居中表单，不设置空品牌大面板。
 
 ## Elevation & Depth
 
-商品卡与内容区以白底、浅灰页面和细边框分层，不使用浮起动效。阴影只出现在搜索框（`0 2px 4px #99240c26`）、登录表单（`0 6px 22px #99321012`）和购物车汇总栏（`0 -2px 8px #00000008`）。商品卡仅过渡边框颜色：`150ms ease`；减少动态效果偏好下关闭过渡和动画。
+以1px边框为主，低强度中性阴影区分卡片、弹层和粘性汇总。shadow-xs为0 1px 3px #172b3a08；shadow-sm为0 3px 12px #172b3a08,0 1px 3px #172b3a05；shadow-md为0 10px 28px #172b3a12,0 2px 6px #172b3a08。禁止用红色发光代替层级。
 
-管理面板沿用平面分层。移动端菜单新增 `5px 0 20px #0002` 阴影和 `#0006` 全屏遮罩；打开时侧栏贴顶、占满视口高度，遮罩层级 2199、菜单 2200，高于原型顶条的 2100。
+只有精细指针设备上的商品卡悬停抬升3px并加深阴影。路由只做180ms进入反馈，旧页面立即退出，避免旧表单、错误或支付动作滞留。颜色和边框140ms，位移与阴影220ms；菜单打开180ms。减少动态效果时禁用过渡/动画及悬停位移，不做整页卡片交错入场。
 
 ## Shapes
 
-内容区和商品卡采用直角；排序、搜索按钮和规格按钮为 2px 圆角，常规按钮和输入框为 3px，登录表单为 4px。边框通常为 1px。商品图为正方形，默认 `object-fit: contain`；活动图使用 `cover`。
-
-管理面板与任务入口为 5px 圆角；导航为 4px，状态标签为 3px。会员头像为圆形，常规 44px、欢迎区 72px；优惠券为直角分区卡片。
+使用frontmatter的形状刻度：小标签6、输入/步进器10、按钮12、商品卡16、交易面板/弹窗20、活动容器24。胶囊仅用于分类入口和状态。搜索外框14px，含1px边框与4px内边距，内部按钮9px，保持弧线协调。商品图片正方形并contain；活动图cover。头像与分享/收藏图标按钮为圆形。
 
 ## Components
 
-- 按钮：默认最小高度 40px、内边距 8px 20px。白底按钮悬停时边框与文字变为 `action`；主按钮悬停使用 `action-hover`。禁用态透明度为 .5，光标为 `not-allowed`。加购按钮最小高度 48px，移动端占满宽度。
-- 输入框：白底、`field-border` 边框、10px 12px 内边距。搜索框采用白色外壳、3px 内边距和 64px 操作按钮；其悬停背景为 `search-hover`。所有可聚焦元素使用 3px `focus` 实线轮廓，外偏移 3px；页面提供跳到主要内容的链接。
-- 排序与筛选：排序栏浅灰底，选中项深橙红底白字；分类选中项使用深橙红和 600 字重。移动端筛选按钮通过 `aria-expanded` 表达展开状态。
-- 商品卡：正方形图片，内容内边距 10px，两行名称，价格与销量/缺货信息并排；悬停边框为 `brand`。缺图区域为浅灰底、32px 图标和 12px“暂无图片”。
-- 规格：按钮 9px 16px 内边距、1px 边框；选中后使用 `action` 边框与文字、浅橙背景，以 `aria-pressed` 表达状态。缺货项禁用，切换规格更新价格、库存与主图。
-- 状态：加载使用静态浅灰骨架；空态和错误态居中置于白色区域，最小高度 340px。错误使用 `alert` 并提供重试；普通状态和加购成功使用 `status`。数量控件沿用 Element Plus，主色与基础圆角由根变量覆盖。
-- 原型顶条：12px 白字、角色链接间隔 20px，悬停出现下划线；白底深字徽记使用 3px 圆角、2px 7px 内边距。数据状态选择与重置操作置于右侧；移动端换行，隐藏末尾数据说明。
-- 管理导航：白底、10px 12px 内边距，悬停用 `admin-navigation-hover`，选中用浅橙底、`action` 和 600 字重。移动端菜单含明确关闭按钮，支持遮罩点击与 Escape 关闭；开启后焦点留在菜单内，背景内容与原型顶条不可聚焦，关闭按钮或 Escape 关闭后焦点回到展开按钮。
-- 管理表格：表头 13px 16px、单元格 17px 16px 内边距，行底线为 `table-line`，悬停为 `table-hover`。首列与操作列最小宽度 170px；行操作为橙红文字，5px 7px 内边距。分页位于面板底部右侧、总条数居左。状态标签使用 3px 8px 内边距。
-- 资源表单：字段标签在上，标签与控件间隔 7px；输入框沿用现有字段样式，选择框最小高度 44px。详情列表桌面为 120px 标签列与弹性值列，移动端标签列 95px。弹窗最大宽度为 `calc(100vw - 24px)`，动作区右对齐、间隔 12px。商品编辑步骤以橙红数字圆标表达当前或完成状态，移动端每行两步。
-- 会员与优惠券：资产区白底、24px 0 内边距，三列间以细线分隔；金额沿用 `action`。券卡为 1px `coupon-border` 边框，面额区宽 130px、24px 16px 内边距，内容区 22px；移动端面额区宽 105px、20px 10px，内容区 18px 14px。领取按钮最小高度 36px。
-- 商品详情补充：分享、店铺、收藏和评价入口位于购买区下方，可换行、间隔 12px；详情、参数与买家评价沿用橙红选中下划线的页签。
+- 按钮：最小40px，主加购48px；白底次按钮、深色主按钮与中性禁用态，按压下移1px。2px操作色焦点环外偏移3px，不能因悬停或动画消失。
+- 输入与数量器：有清晰边界、占位和禁用状态；数量器42px，启用加减深色、禁用仍可辨。输入、校验、保存和反馈分别呈现，业务错误不隐藏在颜色中。
+- 购物导航：轨道保留全部入口，溢出时出现前后按钮；到末尾禁用当前按钮，避免失焦。快捷入口统一为1.65px描边SVG和浅色底座。
+- 商品卡：细边框、16px柔角、轻阴影，图片与文字有淡分隔。名称两行，价格600字重，销量/缺货为次要信息。卡片进入无交错动画。
+- 商品详情：价格/原价与销量分组；规格显式选择；分享/收藏是有名称的44px图标按钮，收藏具有aria-pressed及成功/失败反馈；店铺和评价为文字链接。
+- 地址：原生radio、浅色选中底和勾选徽标共同表达状态；默认标识不代替选中标识。订单地址与金额仍由业务快照/报价决定。
+- 表格与状态：内部滚动、圆角外框、中性表头与悬停行。待审核/待付款等用待办色，处理中/待收货用信息色，失败/驳回用错误色，停用/过期用灰色；始终保留状态文字。
+- 工作台：显示v1 Dashboard的实际队列数字；0降为中性，失败/未返回显示未知，不填假环比或假0。卡片目标与队列保持关联。
+- 预览工具：仅prototype模式有32px角色条；数据状态和重置收进工具菜单，支持Escape、外部点击和焦点恢复。手机目录入口在菜单内，正常构建不含演示数据。
+- 加载/错误/空态：复用PageState与静态骨架。错误给出可执行的恢复动作，不展示接口登记、验收备注、明文验证码等工程文案。演示支付、物流及寄件仍明确标识。
 
 ## Do's and Don'ts
 
-- 保留搜索优先、桌面筛选侧栏与图片优先的商品网格。
-- 保留规格、库存、价格、校验和操作反馈所需信息。
-- 不添加只用于解释布局的副标题、标签和营销描述。
-- 不复制参考站品牌、营销承诺或商品图片；不以测试截图中的缺图占位作为商品素材。
+- 让商品、金额、规格和用户任务形成层级。
+- 新页面复用共享令牌、状态与控件，核对桌面/手机和键盘路径。
+- 保留支付未知、丢响应恢复、权限和归属所需反馈。
+- 不增加为布局辩解的标签、副标题、营销承诺和虚构统计。
+- 不把每个区块包装成同一种卡片，不把所有元素变成胶囊。
+- 不以字体文件名、CSS声明或原型截图代替实际字体/服务验证。
+- 不把模拟付款和虚构收件信息包装成真实可执行交易。

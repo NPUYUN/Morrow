@@ -1,23 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  ArrowRight,
-  Filter,
-  Goods,
-  Shop,
-  Ticket,
-  Present,
-  Calendar,
-  Star,
-  User,
-  Promotion,
-} from '@element-plus/icons-vue'
+import { ArrowRight, Filter } from '@element-plus/icons-vue'
 import { shopApi, type Category, type Product, type Banner } from '../api/shop'
 import { errorMessage } from '../api/client'
 import { money, toCents } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import ShopIcon from '../components/ShopIcon.vue'
 
 const route = useRoute(),
   router = useRouter()
@@ -166,38 +156,27 @@ onUnmounted(() => controller?.abort())
         v-if="item.title"
         class="banner-caption"
         ><strong>{{ item.title }}</strong
-        ><span>查看精选商品</span></span
-      ></RouterLink
-    >
+        ><ArrowRight aria-hidden="true" /></span
+    ></RouterLink>
   </section>
   <nav v-if="isHome" class="home-shortcuts" aria-label="快捷入口">
     <RouterLink
       v-for="item in [
-        { label: '全部分类', path: '/categories', icon: Goods },
-        { label: '精选店铺', path: '/shops/1', icon: Shop },
-        { label: '领券中心', path: '/coupons', icon: Ticket },
-        { label: '限时活动', path: '/promotions', icon: Promotion },
-        { label: '积分好物', path: '/account/points', icon: Present },
-        { label: '每日签到', path: '/account/points', icon: Calendar },
-        { label: '我的收藏', path: '/account/favorites', icon: Star },
-        { label: '会员中心', path: '/account', icon: User },
+        { label: '全部分类', path: '/categories', icon: 'category' },
+        { label: '精选店铺', path: '/shops/1', icon: 'shop' },
+        { label: '领券中心', path: '/coupons', icon: 'coupon' },
+        { label: '限时活动', path: '/promotions', icon: 'activity' },
+        { label: '积分好物', path: '/account/points', icon: 'gift' },
+        { label: '每日签到', path: '/account/points', icon: 'calendar' },
+        { label: '我的收藏', path: '/account/favorites', icon: 'heart' },
+        { label: '会员中心', path: '/account', icon: 'user' },
       ]"
       :key="item.label"
       :to="item.path"
-      ><component :is="item.icon" aria-hidden="true" /><span>{{ item.label }}</span></RouterLink
+      ><span class="shortcut-icon"><ShopIcon :name="item.icon" /></span
+      ><span>{{ item.label }}</span></RouterLink
     >
   </nav>
-  <section v-if="isHome && roots.length" class="category-strip" aria-labelledby="category-heading">
-    <h2 id="category-heading">商品分类</h2>
-    <div>
-      <button v-for="item in roots" :key="item.categoryId" @click="category(item)">
-        <ProductImage v-if="item.imgUrl" :src="item.imgUrl" :alt="item.name" /><span>{{
-          item.name
-        }}</span
-        ><ArrowRight aria-hidden="true" />
-      </button>
-    </div>
-  </section>
   <div class="catalog-layout">
     <aside class="filters" :class="{ 'filters-open': showFilters }" aria-label="商品筛选">
       <h2><Filter aria-hidden="true" />商品筛选</h2>
@@ -257,6 +236,19 @@ onUnmounted(() => controller?.abort())
     <section class="catalog-results" :aria-busy="loading">
       <div class="results-heading">
         <h1>{{ heading }}</h1>
+        <nav v-if="isHome && roots.length" class="category-strip" aria-label="商品分类">
+          <button
+            v-for="item in roots.slice(0, 3)"
+            :key="item.categoryId"
+            :title="item.name"
+            @click="category(item)"
+          >
+            <span>{{ item.name }}</span><ArrowRight aria-hidden="true" />
+          </button>
+          <RouterLink v-if="roots.length > 3" to="/categories" class="text-button"
+            >全部分类</RouterLink
+          >
+        </nav>
         <span v-if="!loading && !error">{{ total }} 件商品</span
         ><button
           class="button mobile-filter"

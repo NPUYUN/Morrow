@@ -4,6 +4,13 @@ export interface Row {
   [key: string]: unknown
 }
 export const portalApi = {
+  dashboard: (role: 'merchant' | 'platform') =>
+    request<Record<string, number>>(
+      'GET',
+      role === 'merchant'
+        ? '/mall4cloud_multishop/m/dashboard'
+        : '/mall4cloud_platform/p/dashboard',
+    ),
   list: (api: string, params: object = {}) =>
     request<{ list: Row[]; total: number }>('GET', `${api}/page`, { params }),
   save: (api: string, data: object, editing: boolean) =>

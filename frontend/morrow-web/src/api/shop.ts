@@ -28,6 +28,7 @@ export interface Sku {
   properties?: string
 }
 export interface ProductDetail {
+  marketPriceFee?: number
   shopId?: Id
   attributes?: { name: string; value: string }[]
   reviews?: { id: string; nickname: string; rating: number; content: string; date: string }[]

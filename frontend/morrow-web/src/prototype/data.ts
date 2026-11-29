@@ -15,24 +15,45 @@ const names = [
   '便携数码相机 旅行随拍套装',
   '清新淡香水 日常香氛 50ml',
   '手冲咖啡 风味拼配系列',
+  '无线头戴式耳机 便携折叠款',
+  '简约腕表 细表带系列',
+  '轻量运动鞋 城市漫步款',
+  '便携数码相机 街头随拍款',
+  '清新淡香水 木质香调 50ml',
+  '手冲咖啡 浅烘拼配系列',
+  '无线头戴式耳机 柔软耳罩款',
+  '简约腕表 方形表盘系列',
+  '轻量运动鞋 日常训练款',
+  '便携数码相机 周末旅行款',
+  '清新淡香水 花果香调 50ml',
+  '手冲咖啡 中烘拼配系列',
 ]
+const descriptions = [
+  '头戴式设计，搭配柔软耳罩与可调节头梁。标准款适合日常聆听，礼盒装增加独立收纳包装。请根据所选规格查看价格与库存。',
+  '简洁表盘搭配日常表带，适合通勤与休闲穿搭。取下后请保持干燥，避免与硬物摩擦。款式与包装以所选规格为准。',
+  '轻量鞋身搭配透气织物鞋面，适合日常步行。建议参考商品参数选择款式，清洁后置于通风处自然晾干。',
+  '便携机身适合随身携带，记录旅行与生活片段。包装内容与套装配置以所选规格为准，使用前请阅读随附说明。',
+  '50ml日常香氛，适合少量喷洒于衣物外侧。请避开眼周与破损皮肤，并置于阴凉处保存。香调见对应款式。',
+  '日常手冲风味拼配，独立包装方便分次取用。建议根据个人口味调整粉水比例，开封后密封避光保存。',
+]
+const sales = [86, 213, 127, 59, 342, 198, 74, 168, 251, 32, 119, 407, 63, 95, 176, 48, 227, 17]
 const prices = [29900, 18900, 23900, 129900, 15900, 8900]
 export function createState() {
   const products = Array.from({ length: 18 }, (_, index) => ({
     spuId: String(100 + index),
-    spuName: names[index % 6],
-    name: names[index % 6],
+    spuName: names[index],
+    name: names[index],
     sellingPoint: ['适合通勤与日常聆听', '简洁设计，轻松搭配', '轻盈脚感，舒适出行'][index % 3],
     priceFee: prices[index % 6],
     marketPriceFee: prices[index % 6] + 6000,
     mainImgUrl: pictures[index % 6],
     imgUrls: pictures[index % 6],
     hasStock: index !== 17,
-    saleNum: 86 + index * 17,
+    saleNum: sales[index],
     shopId: String((index % 2) + 1),
     categoryId: String((index % 6) + 10),
     primaryCategoryId: String((index % 2) + 1),
-    totalStock: 120,
+    totalStock: index === 17 ? 0 : 104,
     attributes: [
       { name: '款式', value: '标准款 / 礼盒装' },
       { name: '产地', value: '中国' },
@@ -47,20 +68,20 @@ export function createState() {
         date: '2026-11-26',
       },
     ],
-    detail: '原型商品资料，用于检查图片、规格、金额与详情排版。正式资料由商家维护。',
+    detail: descriptions[index % 6],
     skus: [
       {
         skuId: String(200 + index * 3),
         skuName: '标准款',
         priceFee: prices[index % 6],
-        stock: 80,
+        stock: index === 17 ? 0 : 80,
         imgUrl: pictures[index % 6],
       },
       {
         skuId: String(201 + index * 3),
         skuName: '礼盒装',
         priceFee: prices[index % 6] + 3000,
-        stock: 24,
+        stock: index === 17 ? 0 : 24,
         imgUrl: pictures[index % 6],
       },
       {
@@ -280,7 +301,7 @@ export function createState() {
         },
       )
   return {
-    prototypeVersion: 1,
+    prototypeVersion: 2,
     shops: [
       { id: '1', name: '鑫动数码生活馆', description: '数码、影音与日常配件' },
       { id: '2', name: '日常生活馆', description: '穿搭、香氛与咖啡好物' },
@@ -404,7 +425,7 @@ export function createState() {
         status: '待寄回',
         date: '2026-11-28',
         tracking: '',
-        returnAddress: '陕西省西安市长安区 鑫动商城原型售后收件处',
+        returnAddress: '演示收件信息，请勿寄件',
       },
     ],
     application: { status: '草稿', name: '', contact: '', phone: '', description: '' },

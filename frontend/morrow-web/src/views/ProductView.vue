@@ -10,6 +10,7 @@ import { money } from '../lib/money'
 import { useSession } from '../stores/session'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import ShopIcon from '../components/ShopIcon.vue'
 const route = useRoute(),
   router = useRouter(),
   session = useSession()
@@ -36,6 +37,7 @@ const images = computed(() => [
     ) as string[],
   ),
 ])
+const marketPrice = computed(() => sku.value?.marketPriceFee ?? product.value?.marketPriceFee)
 let controller: AbortController | undefined
 async function load() {
   controller?.abort()
@@ -191,12 +193,14 @@ watch(product, () => {
       <div class="purchase-panel">
         <h1>{{ product.name }}</h1>
         <p v-if="product.sellingPoint">{{ product.sellingPoint }}</p>
-        <p v-if="product.saleNum !== undefined" class="sales">已售 {{ product.saleNum }}</p>
         <div class="detail-price">
-          <strong>{{ money(sku?.priceFee ?? product.priceFee) }}</strong><del
-            v-if="sku?.marketPriceFee && sku.marketPriceFee > sku.priceFee"
-            >{{ money(sku.marketPriceFee) }}</del
-          >
+          <div class="price-values">
+            <strong>{{ money(sku?.priceFee ?? product.priceFee) }}</strong><del
+              v-if="marketPrice && marketPrice > (sku?.priceFee ?? product.priceFee)"
+              >{{ money(marketPrice) }}</del
+            >
+          </div>
+          <span v-if="product.saleNum !== undefined" class="sales">已售 {{ product.saleNum }}</span>
         </div>
         <fieldset class="sku-picker">
           <legend>规格</legend>
@@ -241,19 +245,26 @@ watch(product, () => {
         </button>
       </div>
     </section>
-    <nav class="product-extra-actions">
-      <button class="button" @click="share">分享商品</button
-      ><span v-if="shareNotice" role="status">{{ shareNotice }}</span>
-      <RouterLink v-if="product.shopId" :to="`/shops/${product.shopId}`" class="button"
-        >进入店铺</RouterLink
-      ><button
-        class="button"
-        :aria-pressed="favoriteKnown ? favoriteSelected : undefined"
-        :disabled="favoriteBusy || (session.loggedIn && !favoriteKnown)"
-        @click="favorite"
-      >
-        {{ favoriteBusy ? '正在保存…' : favoriteSelected ? '取消收藏' : '收藏商品' }}</button
-      ><RouterLink to="/account/reviews" class="button">我的评价</RouterLink>
+    <nav class="product-extra-actions" aria-label="商品相关操作">
+      <div class="product-social-actions">
+        <button class="button icon-action" aria-label="分享商品" @click="share">
+          <ShopIcon name="share" /></button
+        ><span v-if="shareNotice" role="status">{{ shareNotice }}</span>
+        <button
+          class="button icon-action favorite-action"
+          :aria-label="favoriteBusy ? '正在保存…' : favoriteSelected ? '取消收藏' : '收藏商品'"
+          :aria-pressed="favoriteKnown ? favoriteSelected : undefined"
+          :disabled="favoriteBusy || (session.loggedIn && !favoriteKnown)"
+          @click="favorite"
+        >
+          <ShopIcon name="heart" />
+        </button>
+      </div>
+      <div class="product-related-links">
+        <RouterLink v-if="product.shopId" :to="`/shops/${product.shopId}`" class="text-button"
+          >进入店铺</RouterLink
+        ><RouterLink to="/account/reviews" class="text-button">我的评价</RouterLink>
+      </div>
     </nav>
     <p v-if="favoriteNotice" class="success-message" role="status">{{ favoriteNotice }}</p>
     <p v-if="favoriteError" class="field-error" role="alert">{{ favoriteError }}</p>

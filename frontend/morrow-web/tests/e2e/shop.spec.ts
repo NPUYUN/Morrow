@@ -130,7 +130,7 @@ test('capture desktop and narrow-screen contract states', async ({ page }) => {
     if (capture.route.startsWith('/products'))
       await page.getByRole('button', { name: '米白色 · 500ml', exact: true }).click()
     await page.screenshot({
-      path: resolve('../../docs/testing/screenshots', `${capture.name}.png`),
+      path: resolve('test-results/visual/e2e', `${capture.name}.png`),
       fullPage: true,
     })
     if (capture.route === '/') {
@@ -144,7 +144,7 @@ test('capture desktop and narrow-screen contract states', async ({ page }) => {
         evidence[selector] = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId })
       }
       await writeFile(
-        resolve('../../docs/testing/rendered-fonts.json'),
+        resolve('test-results/visual/rendered-fonts.json'),
         JSON.stringify(evidence, null, 2),
       )
       await cdp.detach()
@@ -153,21 +153,21 @@ test('capture desktop and narrow-screen contract states', async ({ page }) => {
   await page.goto('/search')
   await page.getByRole('button', { name: '筛选', exact: true }).click()
   await page.screenshot({
-    path: resolve('../../docs/testing/screenshots/filters-mobile.png'),
+    path: resolve('test-results/visual/e2e/filters-mobile.png'),
     fullPage: true,
   })
   await page.setViewportSize({ width: 1366, height: 900 })
   await page.goto('/search')
   await page.getByRole('button', { name: '销量', exact: true }).focus()
   await page.screenshot({
-    path: resolve('../../docs/testing/screenshots/focus-desktop.png'),
+    path: resolve('test-results/visual/e2e/focus-desktop.png'),
     fullPage: false,
   })
   await page.route('**/api/**/simple_page*', (route) => route.fulfill({ status: 503, body: '' }))
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('商品暂时无法加载')
   await page.screenshot({
-    path: resolve('../../docs/testing/screenshots/error-desktop.png'),
+    path: resolve('test-results/visual/e2e/error-desktop.png'),
     fullPage: true,
   })
 })
