@@ -49,6 +49,7 @@ export interface QuoteInput {
   }
 }
 export interface SubmittedTrade {
+  orders?: { orderId: Id; shopId: Id; payableFee: number }[]
   tradeId: Id
   paymentGroupId: Id
   payableFee: number
@@ -57,6 +58,7 @@ export interface SubmittedTrade {
 }
 export type PaymentStatus = 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'UNKNOWN' | 'CLOSED'
 export interface PaymentGroup {
+  orderIds?: Id[]
   paymentGroupId: Id
   status: PaymentStatus
   payableFee: number
@@ -123,6 +125,10 @@ export const tradeApi = {
   addresses: () => request<Address[]>('GET', '/mall4cloud_user/user_addr/list'),
   quote: (data: QuoteInput, signal?: AbortSignal) =>
     request<Quote>('POST', `${order}/a/checkout/quote`, { data, signal }),
+  buyNowQuote: (
+    data: Omit<QuoteInput, 'cartItemIds'> & { skuId: Id; count: number },
+    signal?: AbortSignal,
+  ) => request<Quote>('POST', `${order}/a/checkout/buy-now/quote`, { data, signal }),
   submit: (quoteId: string, key: string) =>
     request<SubmittedTrade>('POST', `${order}/a/checkout/submit`, {
       data: { quoteId },

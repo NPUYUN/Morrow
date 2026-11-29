@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElInputNumber, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/input-number/style/css'
 import 'element-plus/es/components/message-box/style/css'
 import { shopApi, type Cart, type CartItem } from '../api/shop'
 import { errorMessage } from '../api/client'
+import { useCart } from '../stores/cart'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+const cartStore = useCart()
+const removed = ref<CartItem>()
+let undoTimer: ReturnType<typeof setTimeout> | undefined
+onUnmounted(() => clearTimeout(undoTimer))
 const cart = ref<Cart>({ shopCarts: [], totalMoney: 0 }),
   loading = ref(true),
   busy = ref(false),
@@ -23,6 +28,8 @@ async function load() {
   error.value = ''
   try {
     cart.value = await shopApi.cart()
+    cartStore.set(cart.value)
+    return true
   } catch (reason) {
     error.value = errorMessage(reason)
   } finally {
@@ -36,6 +43,8 @@ async function mutate(action: () => Promise<void>) {
   try {
     await action()
     cart.value = await shopApi.cart()
+    cartStore.set(cart.value)
+    return true
   } catch (reason) {
     actionError.value = errorMessage(reason)
     await load()
@@ -63,16 +72,42 @@ function count(item: CartItem, value: number | undefined) {
   )
 }
 async function remove(rows: CartItem[]) {
-  try {
-    await ElMessageBox.confirm(`删除选中的 ${rows.length} 件商品？`, '删除商品', {
-      confirmButtonText: '删除',
-      cancelButtonText: '保留',
-      type: 'warning',
-    })
-    await mutate(() => shopApi.deleteCart(rows.map((item) => item.cartItemId)))
-  } catch {
-    /* User cancelled the confirmation. */
+  if (busy.value) return
+  if (rows.length > 1) {
+    try {
+      await ElMessageBox.confirm(`删除选中的 ${rows.length} 件商品？`, '删除商品', {
+        confirmButtonText: '删除',
+        cancelButtonText: '保留',
+        type: 'warning',
+      })
+    } catch {
+      return
+    }
   }
+  removed.value = undefined
+  clearTimeout(undoTimer)
+  const snapshot = rows.length === 1 ? { ...rows[0] } : undefined
+  if (await mutate(() => shopApi.deleteCart(rows.map((item) => item.cartItemId)))) {
+    removed.value = snapshot
+    undoTimer = setTimeout(() => {
+      removed.value = undefined
+    }, 5000)
+  }
+}
+async function undo() {
+  if (!removed.value || busy.value) return
+  const item = removed.value
+  removed.value = undefined
+  clearTimeout(undoTimer)
+  await mutate(async () => {
+    await shopApi.changeCart({ spuId: item.spuId, skuId: item.skuId, count: item.count })
+    const fresh = await shopApi.cart()
+    const restored = fresh.shopCarts
+      .flatMap((shop) => shop.shopCartItem)
+      .find((row) => String(row.skuId) === String(item.skuId))
+    if (restored)
+      await shopApi.checkCart([{ shopCartItemId: restored.cartItemId, isChecked: item.isChecked }])
+  })
 }
 onMounted(load)
 </script>
@@ -81,14 +116,18 @@ onMounted(load)
     <h1>购物车</h1>
     <span v-if="!loading && !error">{{ items.length }} 件商品</span>
   </div>
+  <p v-if="removed" class="undo-notice" role="status">
+    已移除 {{ removed.spuName
+    }}<button class="text-button" :disabled="busy" @click="undo">撤销删除</button>
+  </p>
+  <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
   <div v-if="loading" class="detail-loading" role="status">正在加载购物车…</div>
   <PageState v-else-if="error" title="购物车暂时无法加载" :message="error" error @retry="load" />
   <PageState v-else-if="!items.length" title="购物车还是空的"
     ><RouterLink to="/" class="button primary">去逛逛</RouterLink></PageState
   >
   <template v-else
-    ><p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
-    <section v-for="shop in cart.shopCarts" :key="shop.shopId" class="cart-shop">
+    ><section v-for="shop in cart.shopCarts" :key="shop.shopId" class="cart-shop">
       <h2>
         <label class="check-label"
           ><input

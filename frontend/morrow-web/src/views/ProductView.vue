@@ -7,13 +7,16 @@ import { shopApi, type ProductDetail, type Sku } from '../api/shop'
 import { errorMessage } from '../api/client'
 import { portalApi } from '../portal/api'
 import { money } from '../lib/money'
+import { saveBuyNow } from '../lib/buy-now'
+import { useCart } from '../stores/cart'
 import { useSession } from '../stores/session'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
 import ShopIcon from '../components/ShopIcon.vue'
 const route = useRoute(),
   router = useRouter(),
-  session = useSession()
+  session = useSession(),
+  cartStore = useCart()
 const product = ref<ProductDetail>(),
   sku = ref<Sku>(),
   quantity = ref<number | undefined>(1),
@@ -25,6 +28,7 @@ const loading = ref(true),
   actionError = ref(''),
   success = ref(false),
   saving = ref(false)
+const added = ref<{ name: string; count: number; image: string }>()
 const favoriteSelected = ref(false),
   favoriteKnown = ref(false),
   favoriteBusy = ref(false),
@@ -71,7 +75,8 @@ async function load() {
           if (!current.signal.aborted) favoriteError.value = '收藏状态暂时无法加载，请稍后重试。'
         })
     picture.value = result.mainImgUrl
-    if (result.skus?.length === 1) choose(result.skus[0])
+    const available = result.skus?.filter((item) => item.stock > 0) || []
+    if (available.length === 1) choose(available[0])
   } catch (reason) {
     if (!current.signal.aborted) error.value = errorMessage(reason)
   } finally {
@@ -113,8 +118,30 @@ function choose(item: Sku) {
   actionError.value = ''
   success.value = false
 }
+function validSelection() {
+  if (!sku.value) {
+    actionError.value = '请先选择商品规格。'
+    document.querySelector<HTMLButtonElement>('.sku-picker button:not(:disabled)')?.focus()
+    return false
+  }
+  if (
+    !Number.isSafeInteger(quantity.value) ||
+    !quantity.value ||
+    quantity.value < 1 ||
+    quantity.value > sku.value.stock
+  ) {
+    actionError.value = '请输入库存范围内的正整数。'
+    return false
+  }
+  return true
+}
+async function buyNow() {
+  if (!product.value || saving.value || !validSelection()) return
+  saveBuyNow({ spuId: product.value.spuId, skuId: sku.value!.skuId, count: quantity.value! })
+  await router.push('/checkout?source=buy-now')
+}
 async function add() {
-  if (!sku.value || !product.value || saving.value) return
+  if (!product.value || saving.value || !validSelection() || !sku.value) return
   if (
     !Number.isInteger(quantity.value) ||
     !quantity.value ||
@@ -141,7 +168,9 @@ async function add() {
       skuId: sku.value.skuId,
       count: quantity.value,
     })
+    added.value = { name: sku.value.skuName, count: quantity.value, image: picture.value }
     success.value = true
+    await cartStore.refresh()
   } catch (reason) {
     actionError.value = errorMessage(reason)
   } finally {
@@ -227,22 +256,37 @@ watch(product, () => {
             :max="sku?.stock || 1"
             :precision="0"
             :disabled="!sku || sku.stock <= 0 || saving"
-          /><span v-if="sku">库存 {{ sku.stock }} 件</span>
+          /><span v-if="sku" :class="{ 'stock-low': sku.stock > 0 && sku.stock <= 5 }"
+            >{{ sku.stock > 0 && sku.stock <= 5 ? '仅剩' : '库存' }} {{ sku.stock }} 件</span
+          >
         </div>
         <p v-if="!product.skus?.some((item) => item.stock > 0)" class="field-error">
           商品暂无库存。
         </p>
         <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
-        <div v-if="success" class="success-message" role="status">
-          已加入购物车 <RouterLink to="/cart">查看购物车</RouterLink>
+        <div v-if="success" class="added-confirmation" role="status">
+          <ProductImage :src="added?.image" :alt="product.name" />
+          <div>
+            <strong>已加入购物车</strong>
+            <p>{{ added?.name }} · {{ added?.count }} 件</p>
+            <RouterLink to="/cart" class="text-button">查看购物车</RouterLink>
+            <button class="text-button" @click="success = false">继续选购</button>
+          </div>
         </div>
-        <button
-          class="button primary add-to-cart"
-          :disabled="!sku || sku.stock <= 0 || saving"
-          @click="add"
-        >
-          {{ saving ? '正在加入…' : sku ? '加入购物车' : '请选择规格' }}
-        </button>
+        <div class="purchase-actions">
+          <button
+            class="button add-to-cart"
+            :disabled="!product.skus.some((item) => item.stock > 0) || saving"
+            @click="add"
+          >
+            {{ saving ? '正在加入…' : '加入购物车' }}</button><button
+            class="button primary"
+            :disabled="!product.skus.some((item) => item.stock > 0) || saving"
+            @click="buyNow"
+          >
+            立即购买
+          </button>
+        </div>
       </div>
     </section>
     <nav class="product-extra-actions" aria-label="商品相关操作">

@@ -1,0 +1,109 @@
+{
+  "version": "0.6.0",
+  "date": "2026-11-29",
+  "round": 8,
+  "baseCommit": "3853aeb0ce735e453b17a9bde0eb42a26f3ce20c",
+  "auditSourceSha256": "fff5759fb6f6abc54b596778e2f697c8f0893dd3938ee6c86675ac5ffd1aa913",
+  "auditIssuesReviewed": 47,
+  "localChecks": {
+    "frozenInstall": "PASS",
+    "format": "PASS",
+    "threeSitesProductionBuild": "PASS",
+    "threeSitesPrototypeBuild": "PASS",
+    "productionIsolation": "PASS",
+    "legacyProductionAndPrototypeBuild": "PASS",
+    "unit": 53,
+    "normalBrowser": 25,
+    "legacyPrototypeBrowser": 94,
+    "independentSitesBrowser": 44,
+    "uniqueTestsTotal": 216,
+    "finalDesignSubset": 8,
+    "contractExamples": 2832,
+    "contractBoundaryProbes": 23
+  },
+  "captures": [
+    {
+      "file": "screenshots/v0.6/consumer-product-1440.png",
+      "url": "http://127.0.0.1:5190/products/100",
+      "fullPage": true,
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "39367e66d1caec3f2dc9ee4aff978138db7836d698784387e88b8974048897aa"
+    },
+    {
+      "file": "screenshots/v0.6/consumer-checkout-1440.png",
+      "url": "http://127.0.0.1:5190/checkout?source=buy-now",
+      "fullPage": true,
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "5f60bc21d390b949591a74a5bce77a9b583f43b64e758e6367104e054315c00c"
+    },
+    {
+      "file": "screenshots/v0.6/consumer-payment-1440.png",
+      "url": "http://127.0.0.1:5190/payment/GQ0813f7d8982247af822fabddf1fe97e0",
+      "fullPage": true,
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "82a583ff92fa4c1667d058c09c2392db4ac1ca6d337c999dfeadf9f3bedd6771"
+    },
+    {
+      "file": "screenshots/v0.6/consumer-order-1440.png",
+      "url": "http://127.0.0.1:5190/orders/1795954926567000",
+      "fullPage": true,
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "f4e425d4004b3cba864e46eb6e51a24f3fa67111aab6ef84927ea9baab15aaac"
+    },
+    {
+      "file": "screenshots/v0.6/consumer-product-390.png",
+      "url": "http://127.0.0.1:5190/products/100",
+      "fullPage": true,
+      "width": 390,
+      "scroll": 390,
+      "sha256": "0aa3e4083da62274f2cf48568aab200b631fea0a6703e4919fb097f95ddcdad8"
+    },
+    {
+      "file": "screenshots/v0.6/consumer-checkout-390.png",
+      "url": "http://127.0.0.1:5190/checkout?source=buy-now",
+      "fullPage": true,
+      "width": 390,
+      "scroll": 390,
+      "sha256": "2964b892211c6ea5970df37b15614f92bec328f2d9dcdddcdb9825f2c6269b30"
+    },
+    {
+      "file": "screenshots/v0.6/consumer-payment-390.png",
+      "url": "http://127.0.0.1:5190/payment/GQ5c44f148c00b4866a45f5e229d88a8aa",
+      "fullPage": true,
+      "width": 390,
+      "scroll": 390,
+      "sha256": "0678100b5cd57bfd3ca8a37652758256f41c89b6297e31aedb166c5df68e4506"
+    },
+    {
+      "file": "screenshots/v0.6/consumer-order-390.png",
+      "url": "http://127.0.0.1:5190/orders/1795954930050000",
+      "fullPage": true,
+      "width": 390,
+      "scroll": 390,
+      "sha256": "9a2e217a36fbdd42d598077309317de25bf8da55939acfb1f3f8aab22dde5300"
+    }
+  ],
+  "visualReview": [
+    "desktop product",
+    "mobile product",
+    "mobile checkout",
+    "mobile payment",
+    "live mobile checkout"
+  ],
+  "runtimeBackendTested": false,
+  "backendPending": [
+    "UX-API-01",
+    "UX-API-02",
+    "UX-API-03",
+    "UX-API-04",
+    "UX-API-05",
+    "UX-API-06",
+    "UX-API-07",
+    "UX-API-08"
+  ],
+  "remoteChecks": "See PR #2 checks for this commit; not available before push."
+}

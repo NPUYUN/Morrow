@@ -1,29 +1,45 @@
 <script setup lang="ts">
 import { computed, ref, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search, ShoppingCart, Goods } from '@element-plus/icons-vue'
+import { ShoppingCart, Goods } from '@element-plus/icons-vue'
 import { useSession } from './stores/session'
 import { errorMessage } from './api/client'
+import ProductSearch from './components/ProductSearch.vue'
+import { useCart } from './stores/cart'
 import ConsumerNav from './components/ConsumerNav.vue'
 const route = useRoute(),
   router = useRouter(),
-  session = useSession()
-const keyword = ref(''),
-  notice = ref(''),
-  busy = ref(false)
+  session = useSession(),
+  cart = useCart()
+const notice = ref(''),
+  busy = ref(false),
+  accountMenu = ref<HTMLDetailsElement>()
 const authPage = computed(() => /\/(login|register|forgot-password)$/.test(route.path))
 watch(
-  () => route.query.keyword,
-  (value) => {
-    keyword.value = String(value || '')
+  () => session.loggedIn,
+  (loggedIn) => {
+    if (loggedIn) void cart.refresh()
+    else cart.clear()
   },
   { immediate: true },
 )
-function search() {
-  router.push({
-    name: 'search',
-    query: keyword.value.trim() ? { keyword: keyword.value.trim() } : {},
-  })
+watch(
+  () => route.fullPath,
+  () => {
+    if (accountMenu.value) accountMenu.value.open = false
+  },
+)
+function closeAccount(event: Event) {
+  if (accountMenu.value && !accountMenu.value.contains(event.target as Node))
+    accountMenu.value.open = false
+}
+document.addEventListener('pointerdown', closeAccount)
+onUnmounted(() => document.removeEventListener('pointerdown', closeAccount))
+function escapeAccount() {
+  if (accountMenu.value) {
+    accountMenu.value.open = false
+    accountMenu.value.querySelector('summary')?.focus()
+  }
 }
 function expired() {
   session.clear()
@@ -50,7 +66,7 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
   <a class="skip-link" href="#main">跳到主要内容</a>
   <header class="site-header">
     <div v-if="!authPage" class="utility container">
-      <div>
+      <div class="desktop-utility">
         <RouterLink to="/open-shop">申请开店</RouterLink>
         <RouterLink to="/account">会员中心</RouterLink>
         <RouterLink to="/orders">我的订单</RouterLink
@@ -60,23 +76,32 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
           >登录</RouterLink
         >
       </div>
+      <RouterLink to="/open-shop" class="mobile-open-shop">申请开店</RouterLink>
+      <details ref="accountMenu" class="mobile-account" @keydown.esc="escapeAccount">
+        <summary>我的账户</summary>
+        <nav aria-label="账户菜单">
+          <RouterLink to="/account">会员中心</RouterLink
+          ><RouterLink to="/orders">我的订单</RouterLink
+          ><button v-if="session.loggedIn" :disabled="busy" @click="logout">退出登录</button
+          ><RouterLink v-else :to="{ name: 'login', query: { redirect: route.fullPath } }"
+            >登录</RouterLink
+          >
+        </nav>
+      </details>
     </div>
     <div class="header-main container">
       <RouterLink to="/" class="brand" aria-label="鑫动商城首页"
         ><Goods aria-hidden="true" /><span>鑫动商城</span></RouterLink
       >
-      <form class="search-form" role="search" @submit.prevent="search">
-        <label class="sr-only" for="site-search">搜索商品</label
-        ><input
-          id="site-search"
-          v-model="keyword"
-          type="search"
-          placeholder="搜索商品"
-          maxlength="100"
-        /><button aria-label="搜索" type="submit"><Search aria-hidden="true" /></button>
-      </form>
-      <RouterLink to="/cart" class="cart-link" aria-label="购物车"
-        ><ShoppingCart aria-hidden="true" /><span>购物车</span></RouterLink
+      <ProductSearch />
+      <RouterLink
+        to="/cart"
+        class="cart-link"
+        :aria-label="cart.count ? `购物车，${cart.count}件商品` : '购物车'"
+        ><ShoppingCart aria-hidden="true" /><span>购物车</span
+        ><b v-if="cart.count" class="cart-badge">{{
+          cart.count > 99 ? '99+' : cart.count
+        }}</b></RouterLink
       >
     </div>
   </header>
@@ -87,7 +112,8 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
   <main id="main" class="container main-content" tabindex="-1">
     <RouterView v-slot="{ Component }">
       <Transition name="page" mode="out-in"
-        ><div :key="route.path" class="route-surface"><component :is="Component" /></div
+        ><div :key="route.path === '/checkout' ? route.fullPath : route.path" class="route-surface">
+          <component :is="Component" /></div
       ></Transition>
     </RouterView>
   </main>

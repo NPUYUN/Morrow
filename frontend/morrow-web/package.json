@@ -1,6 +1,6 @@
 {
   "name": "@morrow/web",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,7 +19,8 @@
     "capture:prototype": "node scripts/capture-prototype.mjs",
     "check:sites": "node scripts/check-sites.mjs",
     "test:sites": "playwright test -c playwright.sites.config.ts",
-    "capture:sites": "node scripts/capture-sites.mjs"
+    "capture:sites": "node scripts/capture-sites.mjs",
+    "capture:consumer": "node scripts/capture-consumer-ux.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "2.3.2",

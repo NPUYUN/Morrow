@@ -164,11 +164,12 @@ onUnmounted(() => controller?.abort())
           >评价晒单</RouterLink
         >
         <span
-          >实付 <strong class="price">{{ money(order.actualTotal) }}</strong></span
-        ><RouterLink :to="`/orders/${order.orderId}`" class="button">订单详情</RouterLink
+          >{{ order.status === 1 ? '应付' : order.status === 6 ? '订单金额' : '实付' }}
+          <strong class="price">{{ money(order.actualTotal) }}</strong></span
+        ><RouterLink :to="`/orders/${order.orderId}`" class="text-button">订单详情</RouterLink
         ><button
           v-if="order.status === 1"
-          class="button"
+          class="text-button"
           :disabled="busy"
           @click="action(order, 'cancel')"
         >

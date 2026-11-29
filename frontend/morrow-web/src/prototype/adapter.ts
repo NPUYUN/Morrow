@@ -57,7 +57,7 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
     params = config.params || {}
   const body = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : config.data || {}
   const response = (data: any, code = '00000', msg = '') => ({
-    data: { code, data, msg },
+    data: { code, data: structuredClone(data), msg },
     status: 200,
     statusText: 'OK',
     headers: { 'x-morrow-prototype': prototypeMarker },
@@ -163,13 +163,51 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
       (item: any) => !body.map(String).includes(String(item.cartItemId)),
     )
   else if (path.endsWith('/user_addr/list')) result = scenario === 'empty' ? [] : state.addresses
-  else if (path.endsWith('/checkout/quote')) {
-    const shops = cartData()
-      .shopCarts.map((shop) => {
+  else if (path.endsWith('/checkout/quote') || path.endsWith('/checkout/buy-now/quote')) {
+    const direct = path.endsWith('/buy-now/quote')
+    const product = direct
+      ? state.products.find((p: any) =>
+          p.skus.some((s: any) => String(s.skuId) === String(body.skuId)),
+        )
+      : undefined
+    const sku = product?.skus.find((s: any) => String(s.skuId) === String(body.skuId))
+    if (
+      direct &&
+      (!sku || !Number.isSafeInteger(body.count) || body.count < 1 || body.count > sku.stock)
+    )
+      return response(null, 'STOCK_INSUFFICIENT', '请选择有效规格和库存范围内的数量。')
+    const source = direct
+      ? {
+          shopCarts: [
+            {
+              shopId: product.shopId,
+              shopName: state.shops.find((s: any) => s.id === product.shopId)?.name || '店铺',
+              shopCartItem: [
+                {
+                  skuId: sku.skuId,
+                  spuId: product.spuId,
+                  spuName: product.name,
+                  skuName: sku.skuName,
+                  count: body.count,
+                  skuPriceFee: sku.priceFee,
+                  totalAmount: sku.priceFee * body.count,
+                  imgUrl: sku.imgUrl || product.mainImgUrl,
+                },
+              ],
+            },
+          ],
+        }
+      : cartData()
+    const shops = source.shopCarts
+      .map((shop) => {
         const items = shop.shopCartItem
-          .filter((item: any) => body.cartItemIds.map(String).includes(String(item.cartItemId)))
+          .filter(
+            (item: any) =>
+              direct || (body.cartItemIds || []).map(String).includes(String(item.cartItemId)),
+          )
           .map((item: any) => ({
             skuId: item.skuId,
+            spuId: item.spuId,
             name: item.spuName,
             skuName: item.skuName,
             count: item.count,
@@ -198,7 +236,7 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
       first.pointsFee = Math.min(
         Math.max(0, Math.floor(Number(body.points) || 0)),
         state.profile.points,
-        first.goodsFee - first.discountFee,
+        Math.floor((first.goodsFee - first.discountFee) / 2),
       )
       first.payableFee = first.goodsFee + first.freightFee - first.discountFee - first.pointsFee
     }
@@ -206,21 +244,69 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
     for (const shop of shops)
       for (const key of Object.keys(totals) as (keyof typeof totals)[]) totals[key] += shop[key]
     result = {
-      quoteId: 'Q' + Date.now(),
-      expiresAt: new Date(Date.now() + 30 * 60000).toISOString(),
+      quoteId: 'Q' + crypto.randomUUID().replaceAll('-', ''),
+      expiresAt: new Date(Date.now() + 5 * 60000).toISOString(),
+      addressId: body.addressId,
+      cartItemIds: direct ? [] : [...(body.cartItemIds || [])],
       shops,
       ...totals,
     }
     state.quotes[result.quoteId] = result
   } else if (path.endsWith('/checkout/submit')) {
     const quote = state.quotes[body.quoteId]
-    if (!quote) return response(null, 'QUOTE_EXPIRED', '报价已失效，请重新获取。')
+    state.submissions ||= {}
+    if (state.submissions[body.quoteId]) return response(state.submissions[body.quoteId])
+    if (
+      !quote ||
+      !quote.cartItemIds ||
+      !quote.addressId ||
+      new Date(quote.expiresAt).getTime() <= Date.now()
+    )
+      return response(null, 'QUOTE_EXPIRED', '报价已失效，请重新获取。')
     const id = 'G' + body.quoteId
-    state.groups[id] ||= {
+    const orders = quote.shops.map((shop: any, index: number) => {
+      let nextId = BigInt(Date.now()) * 1000n + BigInt(index)
+      for (const order of state.orders)
+        if (/^\d+$/.test(String(order.orderId)) && BigInt(order.orderId) >= nextId)
+          nextId = BigInt(order.orderId) + 1n
+      const orderId = String(nextId)
+      state.orders.unshift({
+        orderId,
+        shopId: shop.shopId,
+        shopName: shop.shopName,
+        paymentGroupId: id,
+        status: 1,
+        total: shop.goodsFee,
+        actualTotal: shop.payableFee,
+        totalNum: shop.items.reduce((n: number, item: any) => n + item.count, 0),
+        createTime: new Date().toISOString(),
+        orderAddr: {
+          ...state.addresses.find(
+            (address: any) => String(address.addrId) === String(quote.addressId),
+          ),
+        },
+        orderItems: shop.items.map((item: any, i: number) => ({
+          orderItemId: orderId + String(i),
+          spuId: item.spuId,
+          spuName: item.name,
+          skuName: item.skuName,
+          pic: item.imgUrl,
+          count: item.count,
+          price: item.unitPriceFee,
+          spuTotalAmount: item.itemTotalFee,
+        })),
+      })
+      return { orderId, shopId: shop.shopId, payableFee: shop.payableFee }
+    })
+    state.cart = state.cart.filter(
+      (item: any) => !quote.cartItemIds.map(String).includes(String(item.cartItemId)),
+    )
+    state.groups[id] = {
       paymentGroupId: id,
+      orderIds: orders.map((o: any) => o.orderId),
       status: 'PENDING',
       payableFee: quote.payableFee,
-      expiresAt: quote.expiresAt,
+      expiresAt: new Date(Date.now() + 30 * 60000).toISOString(),
       serverTime: new Date().toISOString(),
       channels: ['ALIPAY', 'WECHAT', 'PAYPAL', 'BALANCE'].map((code) => ({
         code,
@@ -228,11 +314,12 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
         mode: 'TEST',
       })),
     }
-    result = {
+    result = state.submissions[body.quoteId] = {
       tradeId: 'T' + id,
       paymentGroupId: id,
+      orders,
       payableFee: quote.payableFee,
-      expiresAt: quote.expiresAt,
+      expiresAt: state.groups[id].expiresAt,
       status: 'PENDING',
     }
   } else if (/\/payment\/groups\/[^/]+\/attempts$/.test(path)) {
@@ -346,8 +433,17 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
         })
     } else if (key === 'application') Object.assign(state.application, body, { status: '待审核' })
     else if (key === 'simulate-payment') {
-      for (const group of Object.values(state.groups) as any[]) group.status = 'SUCCEEDED'
-      for (const attempt of Object.values(state.attempts) as any[]) attempt.status = 'SUCCEEDED'
+      const group = state.groups[String(body.paymentGroupId)]
+      if (!group || group.status === 'CLOSED')
+        return response(null, 'PAYMENT_GROUP_CLOSED', '支付单不存在或已关闭。')
+      group.status = 'SUCCEEDED'
+      for (const attempt of Object.values(state.attempts) as any[])
+        if (attempt.groupId === String(body.paymentGroupId)) attempt.status = 'SUCCEEDED'
+      for (const order of state.orders)
+        if (order.paymentGroupId === String(body.paymentGroupId) && order.status === 1) {
+          order.status = 2
+          order.payTime = new Date().toISOString()
+        }
     }
   } else {
     const match = [

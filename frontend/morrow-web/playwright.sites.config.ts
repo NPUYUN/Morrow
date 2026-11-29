@@ -22,7 +22,10 @@ export default defineConfig({
     },
     {
       name: role + '-prototype',
-      testMatch: '**/prototype.spec.ts',
+      testMatch:
+        role === 'consumer'
+          ? ['**/prototype.spec.ts', '**/consumer-ux.spec.ts']
+          : '**/prototype.spec.ts',
       use: { baseURL: `http://127.0.0.1:${5190 + index}` },
     },
   ]),

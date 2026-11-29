@@ -4,7 +4,7 @@ import QRCode from 'qrcode'
 import { prototypeMode } from '../lib/mode'
 import { portalApi } from '../portal/api'
 import { useRoute } from 'vue-router'
-import { tradeApi, type PaymentGroup, type PaymentAttempt } from '../api/trade'
+import { tradeApi, type PaymentGroup, type PaymentAttempt, type OrderDetail } from '../api/trade'
 import { ambiguousResult, errorMessage } from '../api/client'
 import {
   displayTime,
@@ -14,6 +14,7 @@ import {
   paymentStatus,
 } from '../lib/trade'
 import { money } from '../lib/money'
+import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
 const route = useRoute()
 const group = ref<PaymentGroup>(),
@@ -30,11 +31,17 @@ const labels: Record<string, string> = {
   PAYPAL: 'PayPal',
   BALANCE: '余额支付',
 }
+const summary = ref<{ id: string; order: OrderDetail }[]>([])
+const commonMode = computed(() => {
+  const modes = [...new Set(group.value?.channels.map((channel) => channel.mode) || [])]
+  return modes.length === 1 ? modes[0] : undefined
+})
 const status = computed(() => {
   const groupStatus = normalizePaymentStatus(group.value?.status)
   if (['SUCCEEDED', 'CLOSED'].includes(groupStatus)) return groupStatus
   if (uncertain.value || groupStatus === 'UNKNOWN') return 'UNKNOWN'
-  return attempt.value ? normalizePaymentStatus(attempt.value.status) : groupStatus
+  const attemptStatus = attempt.value ? normalizePaymentStatus(attempt.value.status) : groupStatus
+  return attemptStatus === 'SUCCEEDED' ? 'PROCESSING' : attemptStatus
 })
 const terminal = computed(() => ['SUCCEEDED', 'CLOSED'].includes(status.value))
 const link = computed(() => paymentLink(attempt.value?.action?.url))
@@ -55,7 +62,9 @@ const canPay = computed(
     !busy.value &&
     !terminal.value &&
     currentChannel.value?.enabled &&
-    (uncertain.value || !['UNKNOWN', 'PROCESSING'].includes(status.value)),
+    (uncertain.value ||
+      (!['UNKNOWN', 'PROCESSING'].includes(status.value) &&
+        !(attempt.value && status.value === 'PENDING'))),
 )
 watch(
   () => attempt.value?.action,
@@ -83,6 +92,17 @@ async function load() {
   error.value = ''
   try {
     group.value = await tradeApi.group(String(route.params.id))
+    void Promise.allSettled(
+      (group.value.orderIds || []).map(async (id) => ({
+        id: String(id),
+        order: await tradeApi.order(id),
+      })),
+    ).then((results) => {
+      if (!disposed)
+        summary.value = results.flatMap((r) =>
+          r.status === 'fulfilled' && r.value.order ? [r.value] : [],
+        )
+    })
     selected.value = group.value.channels.find((channel) => channel.enabled)?.code || ''
     try {
       const saved = JSON.parse(sessionStorage.getItem(intentKey) || 'null')
@@ -148,8 +168,16 @@ async function pay() {
   }
 }
 async function simulate() {
-  await portalApi.updateMember('simulate-payment', {})
-  await check()
+  if (busy.value) return
+  busy.value = true
+  try {
+    await portalApi.updateMember('simulate-payment', { paymentGroupId: String(route.params.id) })
+    await check()
+  } catch (reason) {
+    actionError.value = errorMessage(reason)
+  } finally {
+    busy.value = false
+  }
 }
 function visible() {
   if (document.visibilityState === 'visible') check()
@@ -188,6 +216,22 @@ onUnmounted(() => {
         <dd>{{ displayTime(group.expiresAt) }}</dd>
       </div>
     </dl>
+    <details v-if="summary.length" class="payment-summary" open>
+      <summary>
+        本次购买 · {{ summary.reduce((n, entry) => n + entry.order.totalNum, 0) }} 件商品
+      </summary>
+      <div v-for="entry in summary" :key="entry.id">
+        <RouterLink :to="`/orders/${entry.id}`">{{ entry.order.shopName }} · 查看订单</RouterLink>
+        <div v-for="item in entry.order.orderItems" :key="item.orderItemId" class="trade-item">
+          <ProductImage :src="item.pic" :alt="item.spuName" />
+          <div>
+            <h3>{{ item.spuName }}</h3>
+            <p>{{ item.skuName }} × {{ item.count }}</p>
+          </div>
+          <strong>{{ money(item.price * item.count) }}</strong>
+        </div>
+      </div>
+    </details>
     <template v-if="!terminal"
       ><fieldset class="channel-list">
         <legend>支付方式</legend>
@@ -202,7 +246,7 @@ onUnmounted(() => {
             :value="channel.code"
             :disabled="!channel.enabled || channelLocked"
           /><span>{{ labels[channel.code] || channel.code }}</span
-          ><span v-if="channel.mode !== 'LIVE'" class="channel-mode">{{
+          ><span v-if="!commonMode && channel.mode !== 'LIVE'" class="channel-mode">{{
             channel.mode === 'TEST' ? '测试通道' : '官方沙箱'
           }}</span
           ><small v-if="!channel.enabled">{{
@@ -210,6 +254,12 @@ onUnmounted(() => {
           }}</small></label
         >
       </fieldset>
+      <p v-if="commonMode && commonMode !== 'LIVE'" class="muted">
+        {{ commonMode === 'TEST' ? '当前为测试支付，不会真实扣款。' : '当前为官方沙箱支付。' }}
+      </p>
+      <p v-if="attempt && status === 'PENDING'" class="payment-note" role="status">
+        支付已发起，请完成付款；结果会自动更新。
+      </p>
       <p v-if="!group.channels.some((channel) => channel.enabled)" class="field-error">
         当前没有可用的支付方式。
       </p>
@@ -229,10 +279,22 @@ onUnmounted(() => {
         </p>
       </div>
       <div class="payment-actions">
-        <button v-if="prototypeMode" class="button" @click="simulate">模拟完成支付</button>
+        <button v-if="prototypeMode" class="button" :disabled="busy" @click="simulate">
+          模拟完成支付
+        </button>
         <button class="button primary" :disabled="!canPay" @click="pay">
           {{
-            busy ? '正在受理…' : attempt || uncertain ? '重试本次支付' : '确认支付'
+            busy
+              ? '正在受理…'
+              : uncertain
+                ? '重试本次支付'
+                : attempt && status === 'PENDING'
+                  ? '等待付款'
+                  : attempt
+                    ? status === 'FAILED'
+                      ? '重新支付'
+                      : '重试本次支付'
+                    : '确认支付'
           }}</button><button class="button" :disabled="checking" @click="check">
           {{ checking ? '正在查询…' : '查询支付结果' }}</button
         ><a

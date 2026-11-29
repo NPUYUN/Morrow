@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { tradeApi, type OrderDetail } from '../api/trade'
 import { errorMessage } from '../api/client'
@@ -11,15 +11,20 @@ const route = useRoute(),
   order = ref<OrderDetail>(),
   loading = ref(true),
   error = ref('')
+let revision = 0
+onUnmounted(() => revision++)
 async function load() {
+  const current = ++revision
+  order.value = undefined
   loading.value = true
   error.value = ''
   try {
-    order.value = await tradeApi.order(String(route.params.id))
+    const result = await tradeApi.order(String(route.params.id))
+    if (current === revision) order.value = result
   } catch (reason) {
-    error.value = errorMessage(reason)
+    if (current === revision) error.value = errorMessage(reason)
   } finally {
-    loading.value = false
+    if (current === revision) loading.value = false
   }
 }
 watch(() => route.params.id, load, { immediate: true })
@@ -36,13 +41,21 @@ watch(() => route.params.id, load, { immediate: true })
     :message="error"
     error
     @retry="load"
-  /><template v-else-if="order"
+  /><PageState v-else-if="!order" title="没有找到这笔订单" message="请返回订单列表查看。"
+    ><RouterLink to="/orders" class="button primary">我的订单</RouterLink></PageState
+  ><template v-else-if="order"
     ><section class="trade-section">
       <div class="payment-heading">
         <h2>{{ orderStatus(order.status) }}</h2>
         <div class="detail-amount">
           <span class="muted">{{
-            order.actualTotal === undefined ? '商品金额' : '实付金额'
+            order.status === 1
+              ? '应付金额'
+              : order.status === 6
+                ? '订单金额'
+                : order.actualTotal === undefined
+                  ? '商品金额'
+                  : '实付金额'
           }}</span><strong class="price">{{ money(order.actualTotal ?? order.total) }}</strong>
         </div>
       </div>
@@ -70,6 +83,12 @@ watch(() => route.params.id, load, { immediate: true })
           :to="`/orders/${route.params.id}/review`"
           class="button primary"
           >评价晒单</RouterLink
+        >
+        <RouterLink
+          v-if="order.orderItems.length === 1"
+          :to="`/products/${order.orderItems[0].spuId}`"
+          class="text-button"
+          >再次购买</RouterLink
         >
       </nav>
       <p class="order-number">订单号 {{ route.params.id }}</p>

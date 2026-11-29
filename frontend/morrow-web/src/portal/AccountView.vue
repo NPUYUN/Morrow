@@ -10,6 +10,7 @@ import { errorMessage } from '../api/client'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import ShopIcon from '../components/ShopIcon.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 const route = useRoute(),
   section = computed(() => String(route.params.section || 'overview'))
@@ -104,8 +105,9 @@ onMounted(load)
   <div class="account-layout">
     <aside class="account-sidebar">
       <div class="account-person">
-        <span class="avatar-letter">林</span
-        ><strong>{{ data.profile?.nickname || '我的账户' }}</strong>
+        <span class="avatar-letter">{{
+          String(data.profile?.nickname || '我').slice(0, 1)
+        }}</span><strong>{{ data.profile?.nickname || '我的账户' }}</strong>
       </div>
       <nav>
         <RouterLink
@@ -177,6 +179,7 @@ onMounted(load)
                 ]"
                 :key="status"
                 :to="{ path: '/orders', query: { status } }"
+                :class="{ 'pending-payment': status === '1' }"
                 ><strong>{{
                   data.orders?.filter((o: any) => String(o.status) === status).length || 0
                 }}</strong
@@ -345,10 +348,13 @@ onMounted(load)
                   <strong class="price">{{ money(item.priceFee) }}</strong>
                 </div></RouterLink
               ><button
-                class="text-button"
-                @click="update('favorites', { id: item.spuId }, '已取消收藏')"
+                class="button icon-action favorite-action favorite-remove"
+                aria-label="取消收藏"
+                aria-pressed="true"
+                :disabled="saving"
+                @click="update('favorites', { id: item.spuId, selected: false }, '已取消收藏')"
               >
-                取消收藏
+                <ShopIcon name="heart" />
               </button>
             </article>
           </div>
@@ -391,7 +397,12 @@ onMounted(load)
               全部已读
             </button>
           </div>
-          <article v-for="message in data.messages || []" :key="message.id" class="message-row">
+          <article
+            v-for="message in data.messages || []"
+            :key="message.id"
+            class="message-row"
+            :class="{ 'message-read': message.read }"
+          >
             <div>
               <h2><span v-if="!message.read" class="unread-dot" />{{ message.name }}</h2>
               <p>{{ message.content }}</p>

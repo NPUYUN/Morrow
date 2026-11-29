@@ -48,7 +48,7 @@ async function tradeFixtures(page: Page) {
         quoteInputs.push(request.postDataJSON())
         data = {
           quoteId: 'quote-1',
-          expiresAt: '2026-11-28T12:00:00Z',
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
           shops: [
             {
               shopId: '1',
@@ -88,7 +88,7 @@ async function tradeFixtures(page: Page) {
           paymentGroupId: '701',
           payableFee: 5480,
           status: 'PENDING',
-          expiresAt: '2026-11-28T12:00:00Z',
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
         }
       } else if (url.pathname.endsWith('/attempts') && request.method() === 'POST') {
         paymentKeys.push(request.headers()['idempotency-key'])
@@ -109,7 +109,7 @@ async function tradeFixtures(page: Page) {
           paymentGroupId: '701',
           status: paymentState,
           payableFee: 5480,
-          expiresAt: '2026-11-28T12:00:00Z',
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
           serverTime: '2026-11-28T11:30:00Z',
           channels: [
             { code: 'WECHAT', enabled: true, mode: 'TEST' },
@@ -191,18 +191,77 @@ test('checkout uses server fees and preserves idempotency after lost submit resp
   expect(fixture.quoteInputs[0]).not.toHaveProperty('payableFee')
 })
 
-test('changing invoice or remarks requires requoting before order submission', async ({ page }) => {
+test('changing invoice or remarks automatically requotes before order submission', async ({
+  page,
+}) => {
   await tradeFixtures(page)
   await page.goto('/checkout')
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
   await page.getByText('给这家店留言（选填）', { exact: true }).click()
   await page.getByLabel('给生活用品店留言', { exact: true }).fill('请勿放快递柜')
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
-  await page.getByRole('button', { name: '更新报价', exact: true }).click()
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
 })
 
-test('quotation freezes its address and invoice inputs until the response arrives', async ({
+test('late quotes cannot replace newer fees and incomplete invoice blocks submission', async ({
+  page,
+}) => {
+  const fixture = await tradeFixtures(page)
+  await page.goto('/checkout')
+  await expect(page.locator('.fee-total')).toContainText('54.80')
+  const pending: { data: any; release: () => void }[] = []
+  await page.route('**/api/**/checkout/quote', async (route) => {
+    const input = route.request().postDataJSON()
+    await new Promise<void>((release) => pending.push({ data: input, release }))
+    await route.fulfill({
+      json: {
+        code: '00000',
+        data: {
+          quoteId: 'quote-' + input.remarksByShop['1'],
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
+          goodsFee: 5980,
+          discountFee: 0,
+          pointsFee: 0,
+          freightFee: 0,
+          payableFee: input.remarksByShop['1'] === '第二次' ? 5000 : 5100,
+          shops: [{ shopId: '1', shopName: '生活用品店', items: [] }],
+        },
+      },
+    })
+  })
+  await page.getByText('给这家店留言（选填）', { exact: true }).click()
+  const remark = page.getByLabel('给生活用品店留言', { exact: true })
+  await remark.fill('第一次')
+  await expect.poll(() => pending.length).toBe(1)
+  await expect(page.locator('.fee-total')).toContainText('54.80')
+  await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
+  await remark.fill('第二次')
+  await expect.poll(() => pending.length).toBe(2)
+  pending[1].release()
+  await expect(page.locator('.fee-total')).toContainText('50.00')
+  pending[0].release()
+  await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
+  await page.getByLabel('发票类型', { exact: true }).selectOption('VAT')
+  await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
+  await expect(page.locator('.checkout-total')).toContainText('请补全发票信息')
+  expect(fixture.submitKeys).toHaveLength(0)
+})
+
+test('a successful attempt still waits for authoritative group confirmation', async ({ page }) => {
+  await tradeFixtures(page)
+  await page.route('**/api/**/groups/701/attempts', (route) =>
+    route.fulfill({ json: { code: '00000', data: { attemptId: '801', status: 'SUCCEEDED' } } }),
+  )
+  await page.route('**/api/**/attempts/801', (route) =>
+    route.fulfill({ json: { code: '00000', data: { attemptId: '801', status: 'SUCCEEDED' } } }),
+  )
+  await page.goto('/payment/701')
+  await page.getByRole('button', { name: '确认支付', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('支付处理中')
+  await expect(page.locator('main')).not.toContainText('支付结果已确认')
+})
+
+test('quotation keeps fields editable while submission waits for the latest response', async ({
   page,
 }) => {
   await tradeFixtures(page)
@@ -218,8 +277,9 @@ test('quotation freezes its address and invoice inputs until the response arrive
   await page.goto('/checkout')
   await started
   try {
-    await expect(page.getByRole('radio', { name: /测试收件人/ })).toBeDisabled()
-    await expect(page.getByLabel('发票类型', { exact: true })).toBeDisabled()
+    await expect(page.getByRole('radio', { name: /测试收件人/ })).toBeEnabled()
+    await expect(page.getByLabel('发票类型', { exact: true })).toBeEnabled()
+    await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
   } finally {
     release()
   }
@@ -271,7 +331,7 @@ test('lost payment response keeps the channel and retries with the same key', as
     ),
     page.getByRole('button', { name: '重试本次支付', exact: true }).click(),
   ])
-  await expect(page.getByRole('button', { name: '重试本次支付', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '等待付款', exact: true })).toBeDisabled()
   expect(fixture.paymentKeys).toHaveLength(2)
   expect(fixture.paymentKeys[0]).toBe(fixture.paymentKeys[1])
 })

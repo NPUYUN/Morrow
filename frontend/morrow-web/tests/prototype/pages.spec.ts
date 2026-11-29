@@ -162,12 +162,11 @@ test('product wizard validates and publishes a draft for review', async ({ page 
   await expect(page.locator('tbody tr').first()).toContainText('原型发布流程检查商品')
 })
 
-test('coupon and points require a new quote before submit', async ({ page }) => {
+test('coupon and points automatically refresh the quote before submit', async ({ page }) => {
   await page.goto('/checkout')
   await page.getByLabel('优惠券', { exact: true }).selectOption('c1')
   await page.getByLabel('使用积分', { exact: false }).fill('100')
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
-  await page.getByRole('button', { name: '更新报价' }).click()
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
   await expect(page.locator('.checkout-total')).toContainText('556.00')
 })
