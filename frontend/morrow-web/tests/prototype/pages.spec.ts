@@ -149,12 +149,19 @@ test('refund and review submission return to their lists', async ({ page }) => {
 
 test('product wizard validates and publishes a draft for review', async ({ page }) => {
   await page.goto('/merchant/products/new')
-  await page.getByRole('button', { name: '4 检查并提交' }).click()
-  await page.getByRole('button', { name: '提交审核' }).click()
+  await page.getByRole('button', { name: '下一步' }).click()
   await expect(page.getByText('请填写商品名称。')).toBeVisible()
   await page.getByLabel('商品名称', { exact: true }).fill('原型发布流程检查商品')
   await page.getByRole('button', { name: '下一步' }).click()
-  await page.getByLabel('商品详情', { exact: true }).fill('规格与图片稍后由商家维护。')
+  await page.getByLabel('商品详情', { exact: true }).fill('规格与图片已填写。')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'product.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jw1sAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  })
   await page.getByRole('button', { name: '下一步' }).click()
   await page.getByRole('button', { name: '下一步' }).click()
   await page.getByRole('button', { name: '提交审核' }).click()

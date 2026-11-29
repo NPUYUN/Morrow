@@ -4,6 +4,7 @@ import sneakers from './assets/sneakers.jpg'
 import camera from './assets/camera.jpg'
 import perfume from './assets/perfume.jpg'
 import coffee from './assets/coffee.jpg'
+import { merchantData } from './merchant-data'
 import { merchantResources, platformResources } from '../portal/schema'
 
 export const prototypeMarker = 'MORROW_PROTOTYPE_DATA_ONLY'
@@ -300,8 +301,9 @@ export function createState() {
           return row
         },
       )
+  Object.assign(resources, merchantData(products, addresses))
   return {
-    prototypeVersion: 2,
+    prototypeVersion: 3,
     shops: [
       { id: '1', name: '鑫动数码生活馆', description: '数码、影音与日常配件' },
       { id: '2', name: '日常生活馆', description: '穿搭、香氛与咖啡好物' },

@@ -4,6 +4,14 @@ export interface Row {
   [key: string]: unknown
 }
 export const portalApi = {
+  adjustStock: (
+    data: { skuId: string; delta: number; kind: 'REPLENISH'; reason: string; version: number },
+    key: string,
+  ) =>
+    request<void>('POST', '/mall4cloud_product/m/inventory/adjustments', {
+      data,
+      headers: { 'Idempotency-Key': key },
+    }),
   dashboard: (role: 'merchant' | 'platform') =>
     request<Record<string, number>>(
       'GET',

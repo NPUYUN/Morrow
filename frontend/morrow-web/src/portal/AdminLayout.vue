@@ -53,7 +53,7 @@ async function toggleMenu() {
 function trapFocus(event: KeyboardEvent) {
   if (!open.value || event.key !== 'Tab') return
   const items = Array.from(
-    menu.value?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])') || [],
+    menu.value?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),summary') || [],
   ).filter((item) => item.getClientRects().length)
   const first = items[0],
     last = items.at(-1)
@@ -84,7 +84,7 @@ onUnmounted(() => {
 const groups = computed(() => [...new Set(resources.value.map((resource) => resource.group))])
 </script>
 <template>
-  <div class="admin-shell">
+  <div class="admin-shell" :class="{ 'merchant-shell': role === 'merchant' }">
     <button
       v-if="open"
       class="menu-backdrop"
@@ -114,17 +114,40 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
         <RouterLink :to="adminPath(role)" class="admin-home" @click="closeMenu(false)"
           >工作台</RouterLink
         >
-        <section v-for="group in groups" :key="group">
-          <h2>{{ group }}</h2>
-          <RouterLink
-            v-for="item in resources.filter((resource) => resource.group === group)"
-            :key="item.key"
-            :to="adminPath(role, item.key)"
-            :class="{ active: (route.meta.resource || route.params.resource) === item.key }"
-            @click="closeMenu(false)"
-            >{{ item.title }}<ArrowRight
-          /></RouterLink>
-        </section>
+        <template v-if="role === 'merchant'"
+          ><details
+            v-for="group in groups"
+            :key="group"
+            :open="
+              ['商品', '交易', '权限'].includes(group) ||
+              resources.some(
+                (item) =>
+                  item.group === group &&
+                  (route.meta.resource || route.params.resource) === item.key,
+              )
+            "
+          >
+            <summary>{{ group }}<ArrowRight aria-hidden="true" /></summary>
+            <RouterLink
+              v-for="item in resources.filter((resource) => resource.group === group)"
+              :key="item.key"
+              :to="adminPath(role, item.key)"
+              :class="{ active: (route.meta.resource || route.params.resource) === item.key }"
+              @click="closeMenu(false)"
+              >{{ item.title }}<ArrowRight
+            /></RouterLink></details></template
+        ><template v-else>
+          <section v-for="group in groups" :key="group">
+            <h2>{{ group }}</h2>
+            <RouterLink
+              v-for="item in resources.filter((resource) => resource.group === group)"
+              :key="item.key"
+              :to="adminPath(role, item.key)"
+              :class="{ active: (route.meta.resource || route.params.resource) === item.key }"
+              @click="closeMenu(false)"
+              >{{ item.title }}<ArrowRight
+            /></RouterLink></section
+        ></template>
       </nav>
       <PreviewDirectoryLink />
     </aside>

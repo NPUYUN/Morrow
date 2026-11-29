@@ -1,4 +1,6 @@
 import type { AxiosAdapter } from 'axios'
+import { merchantData } from './merchant-data'
+import { merchantAction } from '../portal/resource-ux'
 import { createState, pictures, prototypeMarker } from './data'
 import { merchantResources, platformResources } from '../portal/schema'
 let state = restore()
@@ -7,7 +9,7 @@ function restore() {
     const saved = sessionStorage.getItem('morrow.prototype.state')
     if (saved) {
       const parsed = JSON.parse(saved)
-      if ([1, 2].includes(parsed.prototypeVersion)) {
+      if ([1, 2, 3].includes(parsed.prototypeVersion)) {
         if (parsed.prototypeVersion === 1) {
           const fresh = createState()
           for (const item of parsed.products || []) {
@@ -23,6 +25,25 @@ function restore() {
           }
           for (const item of parsed.aftersales || []) item.returnAddress = '演示收件信息，请勿寄件'
           parsed.prototypeVersion = 2
+        }
+        if (parsed.prototypeVersion < 3) {
+          try {
+            sessionStorage.setItem('morrow.prototype.backup.v2', saved)
+          } catch {}
+          const fresh = merchantData(parsed.products, parsed.addresses)
+          for (const [key, rows] of Object.entries(fresh)) {
+            const seeded = new Set(rows.map((r: any) => r.id))
+            const custom = (parsed.resources[key] || []).filter(
+              (r: any) => !seeded.has(r.id) && Number(r.id) > 1008,
+            )
+            parsed.resources[key] = [...custom, ...rows]
+          }
+          parsed.prototypeVersion = 3
+        }
+        for (const row of parsed.resources['merchant.inventory'] || []) {
+          const product = parsed.products.find((p: any) => p.name === row.name)
+          row.skuId ||= product?.skus?.[0]?.skuId
+          row.version ||= 1
         }
         return parsed
       }
@@ -56,6 +77,7 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
     method = (config.method || 'get').toUpperCase(),
     params = config.params || {}
   const body = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : config.data || {}
+  const snapshot = method === 'GET' ? undefined : structuredClone(state)
   const response = (data: any, code = '00000', msg = '') => ({
     data: { code, data: structuredClone(data), msg },
     status: 200,
@@ -122,7 +144,7 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
           : rows('aftersales').filter((r: any) => !['已处理', '已完成'].includes(r.status)).length,
       pendingApplications: role === 'platform' ? pending('applications', '待审核') : 0,
       pendingProducts:
-        role === 'merchant' ? pending('products', '停用') : pending('product-audit', '待审核'),
+        role === 'merchant' ? pending('products', '已下架') : pending('product-audit', '待审核'),
       unrepliedReviews:
         role === 'merchant'
           ? rows('reviews').filter((r: any) => !r.reply).length
@@ -460,24 +482,100 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
             (!params.keyword || JSON.stringify(row).includes(params.keyword)) &&
             (!params.status || row.status === params.status),
         )
+        if (
+          params.sortBy &&
+          [
+            'price',
+            'stock',
+            'total',
+            'rating',
+            'sort',
+            'updated',
+            'discount',
+            'threshold',
+          ].includes(params.sortBy)
+        )
+          filtered.sort(
+            (a: any, b: any) =>
+              (params.sortOrder === 'desc' ? -1 : 1) *
+              (typeof a[params.sortBy] === 'number'
+                ? a[params.sortBy] - b[params.sortBy]
+                : String(a[params.sortBy] || '').localeCompare(String(b[params.sortBy] || ''))),
+          )
         const size = Number(params.pageSize) || 10,
           page = Number(params.pageNum) || 1
         result = {
           list: scenario === 'empty' ? [] : filtered.slice((page - 1) * size, page * size),
           total: scenario === 'empty' ? 0 : filtered.length,
         }
+      } else if (
+        match.role === 'merchant' &&
+        match.s.key === 'inventory' &&
+        path.endsWith('/adjustments')
+      ) {
+        const row = rows.find((row: any) => String(row.skuId) === String(body.skuId))
+        const key = String(config.headers?.['Idempotency-Key'] || '')
+        state.stockAdjustments ||= {}
+        if (key && state.stockAdjustments[key])
+          return state.stockAdjustments[key] === JSON.stringify(body)
+            ? response(null)
+            : response(null, 'IDEMPOTENCY_CONFLICT', '请求内容已变化，请关闭后重新填写。')
+        if (
+          !row ||
+          body.kind !== 'REPLENISH' ||
+          !Number.isSafeInteger(body.delta) ||
+          body.delta < 1 ||
+          !String(body.reason || '').trim()
+        )
+          return response(null, 'VALIDATION_ERROR', '请核对SKU、补充数量与原因。')
+        if (row.version !== body.version)
+          return response(null, 'VERSION_CONFLICT', '库存已变化，请刷新后重新填写。')
+        row.stock += body.delta
+        row.physicalStock += body.delta
+        row.version++
+        row.updated = new Date().toISOString()
+        row.reason = body.reason
+        if (key) state.stockAdjustments[key] = JSON.stringify(body)
       } else if (method === 'DELETE')
         state.resources[`${match.role}.${match.s.key}`] = rows.filter(
           (row: any) => row.id !== path.split('/').at(-1),
         )
       else if (path === match.s.api) {
         const row = rows.find((row: any) => row.id === body.id)
-        if (row) Object.assign(row, body)
-        else rows.unshift({ ...body, id: String(Date.now()) })
+        if (row) Object.assign(row, body, { updated: new Date().toISOString() })
+        else rows.unshift({ ...body, id: String(Date.now()), updated: new Date().toISOString() })
       } else {
         const id = path.split('/').at(-2)
         const row = rows.find((row: any) => row.id === id)
-        if (row)
+        const action = decodeURIComponent(path.split('/').at(-1)!)
+        if (!row) return response(null, 'NOT_FOUND', '记录不存在，请刷新列表。')
+        if (
+          match.role === 'merchant' &&
+          ['products', 'orders', 'aftersales', 'reviews'].includes(match.s.key)
+        ) {
+          if (merchantAction(match.s.key, row) !== action)
+            return response(null, 'STATE_CONFLICT', '当前状态已变化，请刷新后再操作。')
+          if (
+            action === '发货' &&
+            (!body.carrier || !/^[a-zA-Z0-9-]{6,40}$/.test(String(body.tracking || '')))
+          )
+            return response(null, 'VALIDATION_ERROR', '请填写承运商和有效物流单号。')
+          const next =
+            action === '审核'
+              ? body.decision === '已驳回'
+                ? '已驳回'
+                : row.type === '仅退款'
+                  ? '退款中'
+                  : '待寄回'
+              : action === '验收'
+                ? body.decision === '不通过'
+                  ? '待验收'
+                  : '退款中'
+                : ({ 上架: '已上架', 下架: '已下架', 发货: '待收货' } as Record<string, string>)[
+                    action
+                  ] || row.status
+          Object.assign(row, body, { status: next, updated: new Date().toISOString() })
+        } else
           Object.assign(row, body, {
             status:
               body.decision ||
@@ -490,12 +588,17 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
                   回复: '已回复',
                   处理: '已处理',
                 } as Record<string, string>
-              )[decodeURIComponent(path.split('/').at(-1)!)] ||
+              )[action] ||
               row.status,
           })
       }
     } else return response(null, 'PROTOTYPE_UNMAPPED', '页面暂时无法打开，请返回首页重试。')
   }
-  save()
+  try {
+    save()
+  } catch {
+    if (snapshot) state = snapshot
+    return response(null, 'PROTOTYPE_STORAGE_FULL', '本地展示空间不足，请换用较小图片后重试。')
+  }
   return response(result)
 }

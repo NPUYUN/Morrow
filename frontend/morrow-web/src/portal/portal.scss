@@ -1747,3 +1747,215 @@ textarea {
 .prototype-toolbar + .admin-shell {
   min-height: calc(100vh - 32px);
 }
+
+/* Merchant task lists retain their labels and actions at phone widths. */
+.merchant-shell .admin-sidebar details {
+  margin-top: 12px;
+}
+.merchant-shell .admin-sidebar summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  cursor: pointer;
+  color: var(--muted);
+  list-style: none;
+}
+.merchant-shell .admin-sidebar summary svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 150ms;
+}
+.merchant-shell .admin-sidebar details[open] > summary svg {
+  transform: rotate(90deg);
+}
+.merchant-shell .admin-top-divider {
+  color: var(--muted);
+}
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-block: 18px;
+  color: var(--muted);
+}
+.list-tools > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.applied-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 14px;
+}
+.applied-filters button {
+  min-height: 36px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 12px;
+}
+.column-sort {
+  min-height: 36px;
+  color: inherit;
+  white-space: nowrap;
+}
+.column-sort span {
+  color: var(--muted);
+}
+.resource-product {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 190px;
+}
+.resource-product > .product-image {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  border-radius: 8px;
+}
+.resource-product > div {
+  min-width: 0;
+}
+.resource-product strong {
+  display: block;
+  font-weight: 500;
+}
+.resource-product .muted {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.merchant-resource .data-table .selection-cell {
+  min-width: 42px;
+  width: 42px;
+  padding-inline: 12px;
+}
+.merchant-resource .row-actions {
+  white-space: normal;
+  min-width: 150px;
+}
+.merchant-resource .row-actions button {
+  min-height: 36px;
+}
+.table-pagination label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-right: auto;
+}
+.table-pagination select {
+  min-height: 40px;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  padding: 6px;
+}
+.resource-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 14px;
+}
+.resource-detail-item > .product-image {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+}
+.resource-detail-item > div {
+  flex: 1;
+  min-width: 0;
+}
+.resource-detail-item p {
+  margin-block: 4px;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .merchant-resource .table-scroll,
+  .merchant-home .table-scroll {
+    border: 0;
+    overflow: visible;
+  }
+  .merchant-resource .data-table,
+  .merchant-home .data-table {
+    min-width: 0;
+    width: 100%;
+  }
+  .merchant-resource .data-table thead,
+  .merchant-home .data-table thead {
+    display: none;
+  }
+  .merchant-resource .data-table tbody,
+  .merchant-home .data-table tbody {
+    display: grid;
+    gap: 14px;
+  }
+  .merchant-resource .data-table tr,
+  .merchant-home .data-table tr {
+    display: grid;
+    grid-template-columns: 1fr;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .merchant-resource .data-table td,
+  .merchant-home .data-table td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    padding: 8px 0;
+    border: 0;
+    white-space: normal;
+  }
+  .merchant-resource .data-table td[data-label]::before,
+  .merchant-home .data-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    flex: 0 0 92px;
+  }
+  .merchant-resource .data-table .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .merchant-resource .data-table .row-actions button,
+  .merchant-home .text-button {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+  .merchant-resource .data-table .selection-cell {
+    min-height: 44px;
+    padding: 4px 0;
+  }
+  .resource-product {
+    min-width: 0;
+    width: 100%;
+  }
+  .merchant-resource .data-table td:has(.resource-product)::before {
+    display: none;
+  }
+  .resource-product > .product-image {
+    width: 64px;
+    height: 64px;
+    flex-basis: 64px;
+  }
+  .list-tools .button,
+  .applied-filters button {
+    min-height: 44px;
+  }
+  .table-pagination {
+    flex-wrap: wrap;
+  }
+}

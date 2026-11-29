@@ -43,16 +43,19 @@ const list = (
   fields: Field[],
   create = '新增',
   action?: string,
+  columns?: string[],
 ): Resource => ({
   key,
   title,
   group,
   api,
   fields,
-  columns: fields
-    .filter((item) => !['textarea', 'image', 'password', 'permissions'].includes(item.type || ''))
-    .slice(0, 5)
-    .map((item) => item.key),
+  columns:
+    columns ||
+    fields
+      .filter((item) => !['textarea', 'image', 'password', 'permissions'].includes(item.type || ''))
+      .slice(0, 5)
+      .map((item) => item.key),
   create,
   action,
   detail: true,
@@ -63,9 +66,17 @@ export const merchantResources: Resource[] = [
     '商品管理',
     '商品',
     '/mall4cloud_product/admin/spu',
-    productFields,
+    [
+      ...productFields.map((f) =>
+        f.key === 'category'
+          ? { ...f, options: ['数码配件', '居家生活', '服饰鞋包', '美妆个护', '食品饮品'] }
+          : f,
+      ),
+      field('status', '状态', 'select', ['已上架', '已下架', '待审核', '审核驳回', '售罄']),
+    ],
     '发布商品',
     '上架',
+    ['name', 'category', 'price', 'stock', 'status'],
   ),
   /* @__PURE__ */ list('categories', '店铺分类', '商品', '/mall4cloud_product/admin/category', [
     name,
@@ -101,7 +112,7 @@ export const merchantResources: Resource[] = [
     [
       field('name', '订单号'),
       field('customer', '收件人'),
-      field('total', '实付（元）', 'number'),
+      field('total', '订单金额（元）', 'number'),
       field('status', '状态', 'select', ['待付款', '待发货', '待收货', '已完成', '已关闭']),
       field('tracking', '物流单号'),
     ],
@@ -118,7 +129,15 @@ export const merchantResources: Resource[] = [
       field('customer', '买家'),
       field('total', '申请金额（元）', 'number'),
       field('reason', '申请原因'),
-      field('status', '状态', 'select', ['待审核', '待寄回', '待验收', '退款中', '已完成']),
+      field('status', '状态', 'select', [
+        '待审核',
+        '待寄回',
+        '待验收',
+        '退款中',
+        '已完成',
+        '已驳回',
+        '已关闭',
+      ]),
     ],
     '',
     '审核',
@@ -137,6 +156,7 @@ export const merchantResources: Resource[] = [
     ],
     '',
     '回复',
+    ['name', 'customer', 'rating', 'content', 'reply'],
   ),
   /* @__PURE__ */ list('hot-search', '热搜管理', '店铺', '/mall4cloud_multishop/m/hot_search', [
     name,
@@ -170,8 +190,11 @@ export const merchantResources: Resource[] = [
       field('discount', '优惠（元）', 'number'),
       field('quantity', '发放数量', 'number'),
       field('expiry', '截止日期', 'date'),
+      field('status', '状态', 'select', ['未开始', '发放中', '已结束']),
     ],
     '创建优惠券',
+    undefined,
+    ['name', 'threshold', 'discount', 'quantity', 'status'],
   ),
   /* @__PURE__ */ list(
     'activities',
@@ -184,8 +207,11 @@ export const merchantResources: Resource[] = [
       field('discount', '活动价（元）', 'number'),
       field('start', '开始日期', 'date'),
       field('expiry', '结束日期', 'date'),
+      field('status', '状态', 'select', ['未开始', '进行中', '已结束']),
     ],
     '创建活动',
+    undefined,
+    ['name', 'product', 'discount', 'start', 'expiry', 'status'],
   ),
   /* @__PURE__ */ list('employees', '员工管理', '权限', '/mall4cloud_multishop/m/shop_user', [
     field('name', '员工姓名'),
@@ -194,12 +220,16 @@ export const merchantResources: Resource[] = [
     field('role', '角色', 'select', ['店铺管理员', '商品运营', '订单客服']),
     status,
   ]),
-  /* @__PURE__ */ list('roles', '角色管理', '权限', '/mall4cloud_rbac/m/role', [
-    name,
-    text,
-    field('permissions', '权限范围', 'permissions'),
-    status,
-  ]),
+  /* @__PURE__ */ list(
+    'roles',
+    '角色管理',
+    '权限',
+    '/mall4cloud_rbac/m/role',
+    [name, text, field('permissions', '权限范围', 'permissions'), status],
+    '新增',
+    undefined,
+    ['name', 'description', 'permissions', 'status'],
+  ),
 ]
 export const platformResources: Resource[] = [
   /* @__PURE__ */ list(

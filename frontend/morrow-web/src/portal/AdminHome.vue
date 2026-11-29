@@ -15,12 +15,19 @@ const route = useRoute(),
 const counts = ref<Record<string, number>>({})
 const role = computed(() => adminRole(route))
 const resources = computed(() => siteResources(role.value))
+const shortcuts = computed(() =>
+  role.value === 'merchant'
+    ? ['orders', 'aftersales', 'products', 'inventory', 'reviews', 'coupons']
+        .map((key) => resources.value.find((r) => r.key === key)!)
+        .filter(Boolean)
+    : resources.value.filter((r) => r.create).slice(0, 6),
+)
 const queues = computed(() =>
   role.value === 'merchant'
     ? [
         ['orders', '待发货订单', '待发货', 'pendingOrders'],
         ['aftersales', '待处理售后', '待审核', 'pendingAftersales'],
-        ['products', '待上架商品', '停用', 'pendingProducts'],
+        ['products', '待上架商品', '已下架', 'pendingProducts'],
         ['reviews', '待回复评价', '', 'unrepliedReviews'],
       ]
     : [
@@ -67,7 +74,7 @@ onMounted(load)
       <strong>{{ loading || error ? '—' : (counts[metric] ?? '—') }}</strong>
     </RouterLink>
   </section>
-  <section class="admin-surface">
+  <section class="admin-surface" :class="{ 'merchant-home': role === 'merchant' }">
     <div class="surface-heading">
       <h2>{{ role === 'merchant' ? '最近订单' : '最近入驻申请' }}</h2>
       <RouterLink :to="adminPath(role, role === 'merchant' ? 'orders' : 'applications')"
@@ -82,15 +89,29 @@ onMounted(load)
           <tr>
             <th>{{ role === 'merchant' ? '订单号' : '申请店铺' }}</th>
             <th>{{ role === 'merchant' ? '收件人' : '负责人' }}</th>
+            <th v-if="role === 'merchant'">金额（元）</th>
+            <th v-if="role === 'merchant'">创建时间</th>
             <th>状态</th>
             <th>操作</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in rows" :key="row.id">
-            <td>{{ row.name }}</td>
-            <td>{{ row.customer || row.owner }}</td>
-            <td>
+            <td data-label="订单号">{{ row.name }}</td>
+            <td data-label="收件人">{{ row.customer || row.owner }}</td>
+            <td v-if="role === 'merchant'" data-label="金额（元）">
+              {{ Number(row.total).toFixed(2) }}
+            </td>
+            <td v-if="role === 'merchant'" data-label="创建时间">
+              {{
+                row.createTime
+                  ? new Date(String(row.createTime)).toLocaleString('zh-CN', {
+                      timeZone: 'Asia/Shanghai',
+                    })
+                  : '—'
+              }}
+            </td>
+            <td data-label="状态">
               <StatusBadge :value="row.status" />
             </td>
             <td>
@@ -108,11 +129,11 @@ onMounted(load)
       <p v-if="!rows.length" class="table-empty">暂无待办记录</p>
     </div>
   </section>
-  <section class="admin-surface">
+  <section class="admin-surface" :class="{ 'merchant-home': role === 'merchant' }">
     <h2>常用操作</h2>
     <div class="quick-actions">
       <RouterLink
-        v-for="item in resources.filter((resource) => resource.create).slice(0, 6)"
+        v-for="item in shortcuts"
         :key="item.key"
         :to="adminPath(role, item.key)"
         class="button"
