@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import { merchantResources, platformResources } from '../../src/portal/schema'
+import { consumerPaths } from './paths'
 const roles = ['consumer', 'merchant', 'platform'] as const
 type Role = (typeof roles)[number]
 function identity(project: string) {
@@ -11,7 +13,7 @@ function identity(project: string) {
     base: 'http://127.0.0.1:' + (5190 + index),
   }
 }
-test('directory covers this site only, all deep links render after refresh', async ({
+test('all business deep links render without developer chrome after refresh', async ({
   page,
 }, info) => {
   test.setTimeout(120000)
@@ -22,18 +24,25 @@ test('directory covers this site only, all deep links render after refresh', asy
   page.on('request', (r) => {
     if (new URL(r.url()).pathname.startsWith('/api/')) api.push(r.url())
   })
-  await page.goto('/prototype')
-  await expect(page.locator('h1')).toContainText(
-    role === 'consumer' ? '消费者' : role === 'merchant' ? '商家' : '平台',
-  )
-  const paths = await page
-    .locator('.prototype-directory a')
-    .evaluateAll((links) => links.map((link) => new URL((link as HTMLAnchorElement).href).pathname))
+  const paths =
+    role === 'consumer'
+      ? consumerPaths
+      : [
+          '/',
+          '/login',
+          ...(role === 'merchant' ? merchantResources : platformResources).map(
+            (resource) => '/' + resource.key,
+          ),
+          ...(role === 'merchant' ? ['/products/new', '/products/1001/edit'] : []),
+        ]
   expect(paths).toHaveLength(role === 'consumer' ? 34 : role === 'merchant' ? 18 : 23)
   for (const path of paths) {
     await page.goto(base + path)
     await expect(page.locator('h1,h2').first()).toBeVisible()
     await expect(page.locator('.detail-loading,.skeleton-card').first()).toBeHidden()
+    await expect(
+      page.locator('.prototype-toolbar,.prototype-directory,.admin-directory'),
+    ).toHaveCount(0)
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       path,
@@ -42,22 +51,29 @@ test('directory covers this site only, all deep links render after refresh', asy
   expect(errors).toEqual([])
   expect(api).toEqual([])
 })
-test('role switch opens the other website rather than a prefixed route', async ({ page }, info) => {
-  const { index } = identity(info.project.name),
-    next = (index + 1) % 3
+test('site has no preview tools or directory; business link still opens the mall', async ({
+  page,
+}, info) => {
+  const { role } = identity(info.project.name)
+  await page.goto('/prototype')
+  await expect(page.getByText('页面不存在', { exact: true }).first()).toBeVisible()
   await page.goto('/')
-  const nav = page.getByRole('navigation', { name: '预览角色' })
-  await expect(
-    nav.getByRole('link', { name: ['消费者', '商家', '平台'][next], exact: true }),
-  ).toHaveAttribute('href', 'http://127.0.0.1:' + (5190 + next) + '/')
-  await nav.getByRole('link', { name: ['消费者', '商家', '平台'][next], exact: true }).click()
-  await expect(page).toHaveURL('http://127.0.0.1:' + (5190 + next) + '/')
-  await expect(page.locator(next === 0 ? '.site-header' : '.admin-shell')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: '预览角色' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '预览工具' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '页面目录', exact: true })).toHaveCount(0)
+  if (role !== 'consumer') {
+    const link = page.getByRole('link', { name: '查看商城', exact: true })
+    await expect(link).toHaveAttribute('href', 'http://127.0.0.1:5190/')
+    await link.click()
+    await expect(page).toHaveURL('http://127.0.0.1:5190/')
+    await expect(page.locator('.site-header')).toBeVisible()
+  }
 })
 test('storage stays on its own origin when switching sites', async ({ page }, info) => {
   const { key, index, base } = identity(info.project.name),
     next = (index + 1) % 3
   await page.goto('/')
+  await expect(page.locator('.prototype-toolbar,.admin-directory')).toHaveCount(0)
   await page.evaluate(
     ({ key }) => {
       sessionStorage.setItem(key, 'retained-role')

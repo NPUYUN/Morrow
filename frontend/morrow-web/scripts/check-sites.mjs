@@ -20,7 +20,10 @@ const adminViews = ['AdminHome', 'ResourceView', 'ProductEditor', 'AdminLogin']
 for (const role of roles) {
   const root = new URL(`../../morrow-${role}/dist/`, import.meta.url)
   const site = JSON.parse(await readFile(new URL('site-manifest.json', root), 'utf8'))
-  assert.deepEqual(site, { site: role, version: '0.5.0', mode: 'production', prototype: false })
+  const { version } = JSON.parse(
+    await readFile(new URL(`../../morrow-${role}/package.json`, import.meta.url), 'utf8'),
+  )
+  assert.deepEqual(site, { site: role, version, mode: 'production', prototype: false })
   const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', root), 'utf8'))
   const modules = Object.keys(manifest).join('\n')
   const forbidden =

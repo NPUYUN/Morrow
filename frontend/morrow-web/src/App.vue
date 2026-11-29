@@ -14,8 +14,8 @@ const admin = computed(
 )
 </script>
 <template>
+  <PrototypeToolbar v-if="prototypeMode" />
   <template v-if="admin">
-    <PrototypeToolbar />
     <AdminLayout><RouterView :key="route.path" /></AdminLayout>
   </template>
   <ConsumerApp v-else />

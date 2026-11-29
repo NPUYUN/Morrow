@@ -36,12 +36,8 @@ export function createSiteConfig(site: Site, configUrl: string) {
           '@prototype/adapter': shared(
             prototype ? 'src/prototype/adapter.ts' : 'src/lib/no-prototype.ts',
           ),
-          '@prototype/toolbar': shared(
-            prototype ? 'src/prototype/Toolbar.vue' : 'src/lib/no-preview-component.ts',
-          ),
-          '@prototype/directory-link': shared(
-            prototype ? 'src/prototype/DirectoryLink.vue' : 'src/lib/no-preview-component.ts',
-          ),
+          '@prototype/toolbar': shared('src/lib/no-preview-component.ts'),
+          '@prototype/directory-link': shared('src/lib/no-preview-component.ts'),
         },
       },
       server: {

@@ -1,0 +1,49 @@
+{
+  "version": "0.5.1",
+  "date": "2026-11-29",
+  "result": "PASS",
+  "previewChromeRemovedFromAllSiteModes": true,
+  "businessEntryCount": 75,
+  "developerDirectoryRoutesRemoved": 3,
+  "unitTests": 53,
+  "legacyE2eTests": 23,
+  "legacyPrototypeTests": 94,
+  "independentSitesTests": 36,
+  "ordinaryAndPrototypeBuilds": "PASS",
+  "productionIsolation": "PASS",
+  "format": "PASS",
+  "frozenInstall": "PASS",
+  "capturesWithoutDocumentOverflow": 18,
+  "captureWidths": [
+    1440,
+    390
+  ],
+  "screenshots": [
+    {
+      "path": "docs/testing/screenshots/v0.5.1/consumer-home-1440.png",
+      "sha256": "891d6bfb12d9e775113beb36518a84d932b4f8e3a2ad5df2905c0799b2c69c0e"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5.1/consumer-home-390.png",
+      "sha256": "593d4aa65a8e10d1e6267bd7a48cfcb8ddf900fdb6d164d20ed0b1eb9db4f97e"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5.1/merchant-dashboard-1440.png",
+      "sha256": "5794f77e901bc3ee7da2bf95d4fbdf24f28d14558d91bd293272b969f90c70ab"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5.1/merchant-dashboard-390.png",
+      "sha256": "2f305d3a49009222e40b5c526ef6966ba7bb2d6e1cd966bbf65871d7614f397b"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5.1/platform-dashboard-1440.png",
+      "sha256": "f21a88ee0b2d8f976742098d3d0e16af673fcec268be471fb8ee0b641bbc8136"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5.1/platform-dashboard-390.png",
+      "sha256": "d06711769658a918124cd067cf9798100e4e0e22204cf70cfa343b34f0b3bd82"
+    }
+  ],
+  "backendApiChanges": false,
+  "runtimeBackendTested": false
+}

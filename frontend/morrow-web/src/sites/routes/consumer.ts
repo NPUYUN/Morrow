@@ -1,6 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { portalRoutes } from '../../portal/routes'
-import { prototypeMode } from '../../lib/mode'
 
 export const consumerPageRoutes: RouteRecordRaw[] = [
   ...portalRoutes,
@@ -64,15 +63,4 @@ export const consumerPageRoutes: RouteRecordRaw[] = [
     meta: { title: '页面不存在', notFound: true },
   },
 ]
-export const routes: RouteRecordRaw[] = [
-  ...(prototypeMode
-    ? [
-        {
-          path: '/prototype',
-          component: () => import('../Directory.vue'),
-          meta: { title: '页面目录' },
-        },
-      ]
-    : []),
-  ...consumerPageRoutes,
-]
+export const routes = consumerPageRoutes

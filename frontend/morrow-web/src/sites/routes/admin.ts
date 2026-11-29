@@ -1,6 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
 import type { AdminRole } from '../../lib/site'
-import { prototypeMode } from '../../lib/mode'
 import { siteResources } from '@site/resources'
 
 export function adminRoutes(role: AdminRole, extra: RouteRecordRaw[] = []): RouteRecordRaw[] {
@@ -22,15 +21,6 @@ export function adminRoutes(role: AdminRole, extra: RouteRecordRaw[] = []): Rout
       component: () => import('../../portal/ResourceView.vue'),
       meta: { title: resource.title, resource: resource.key, auth: true, role },
     })),
-    ...(prototypeMode
-      ? [
-          {
-            path: '/prototype',
-            component: () => import('../Directory.vue'),
-            meta: { title: '页面目录' },
-          },
-        ]
-      : []),
     {
       path: '/:pathMatch(.*)*',
       component: () => import('../../views/NotFoundView.vue'),

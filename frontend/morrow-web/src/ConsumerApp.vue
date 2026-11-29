@@ -4,8 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { Search, ShoppingCart, Goods } from '@element-plus/icons-vue'
 import { useSession } from './stores/session'
 import { errorMessage } from './api/client'
-import { prototypeMode } from './lib/mode'
-import PrototypeToolbar from '@prototype/toolbar'
 import ConsumerNav from './components/ConsumerNav.vue'
 const route = useRoute(),
   router = useRouter(),
@@ -49,7 +47,6 @@ window.addEventListener('morrow:session-expired', expired)
 onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
 </script>
 <template>
-  <PrototypeToolbar v-if="prototypeMode" />
   <a class="skip-link" href="#main">跳到主要内容</a>
   <header class="site-header">
     <div v-if="!authPage" class="utility container">
