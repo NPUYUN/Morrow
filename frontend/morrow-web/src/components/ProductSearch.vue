@@ -55,6 +55,7 @@ function search(value = keyword.value) {
 }
 function keydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
+    if (open.value) event.preventDefault()
     open.value = false
     active.value = -1
   }
@@ -62,8 +63,12 @@ function keydown(event: KeyboardEvent) {
     event.preventDefault()
     open.value = true
     active.value =
-      (active.value + (event.key === 'ArrowDown' ? 1 : -1) + suggestions.value.length) %
-      suggestions.value.length
+      active.value < 0
+        ? event.key === 'ArrowDown'
+          ? 0
+          : suggestions.value.length - 1
+        : (active.value + (event.key === 'ArrowDown' ? 1 : -1) + suggestions.value.length) %
+          suggestions.value.length
   }
   if (event.key === 'Enter' && !event.isComposing && open.value && active.value >= 0) {
     event.preventDefault()

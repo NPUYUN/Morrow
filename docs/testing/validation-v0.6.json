@@ -19,7 +19,8 @@
     "uniqueTestsTotal": 216,
     "finalDesignSubset": 8,
     "contractExamples": 2832,
-    "contractBoundaryProbes": 23
+    "contractBoundaryProbes": 23,
+    "searchKeyboardFollowup": "first ArrowUp selects last suggestion; Escape preserves query; covered in existing search test"
   },
   "captures": [
     {

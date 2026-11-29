@@ -5,7 +5,19 @@ import { writeFile } from 'node:fs/promises'
 
 test('search, price filter, pagination and browser back retain URL state', async ({ page }) => {
   await fixtures(page)
+  await page.addInitScript(() =>
+    localStorage.setItem('morrow.search.history', JSON.stringify(['保温杯', '保温壶'])),
+  )
   await page.goto('/')
+  const searchInput = page.getByRole('combobox', { name: '搜索商品' })
+  await searchInput.fill('保温')
+  const options = page.locator('#search-suggestions').getByRole('option')
+  await expect(options).toHaveCount(2)
+  await searchInput.press('ArrowUp')
+  await expect(searchInput).toHaveAttribute('aria-activedescendant', 'search-option-1')
+  await searchInput.press('Escape')
+  await expect(searchInput).toHaveValue('保温')
+  await expect(page.getByRole('listbox', { name: '搜索建议' })).toBeHidden()
   await page.getByRole('combobox', { name: '搜索商品' }).fill('保温杯')
   await page.getByRole('button', { name: '搜索', exact: true }).click()
   await expect(page).toHaveURL(/keyword=/)
