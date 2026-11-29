@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { tokenKey } from '../lib/site'
 import { parseResponse } from '../lib/json'
 
 export class ApiError extends Error {
@@ -25,7 +26,7 @@ export const http = axios.create({
 })
 http.interceptors.request.use((config) => {
   config.headers.locale = 'zh_CN'
-  const token = sessionStorage.getItem('morrow.accessToken')
+  const token = sessionStorage.getItem(tokenKey)
   if (token) config.headers.Authorization = token
   return config
 })
@@ -42,7 +43,7 @@ http.interceptors.response.use(
     const { code, msg } = response.data
     if (code === '00000') return response
     if (code === 'A00004' || code === 'A00008') {
-      sessionStorage.removeItem('morrow.accessToken')
+      sessionStorage.removeItem(tokenKey)
       window.dispatchEvent(new Event('morrow:session-expired'))
       throw new ApiError('登录已过期，请重新登录。', code)
     }
@@ -52,7 +53,7 @@ http.interceptors.response.use(
     if (axios.isCancel(error)) return Promise.reject(error)
     const status = error.response?.status
     if (status === 401) {
-      sessionStorage.removeItem('morrow.accessToken')
+      sessionStorage.removeItem(tokenKey)
       window.dispatchEvent(new Event('morrow:session-expired'))
     }
     return Promise.reject(

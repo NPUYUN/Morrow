@@ -4,17 +4,19 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElDialog, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/message-box/style/css'
-import { merchantResources, platformResources, permissions, type Field } from './schema'
+import { permissions, type Field } from './schema'
+import { siteResources } from '@site/resources'
+import { adminRole, adminPath } from '../lib/site'
 import { portalApi, type Row } from './api'
 import { errorMessage } from '../api/client'
 import PageState from '../components/PageState.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 const route = useRoute(),
   router = useRouter()
-const role = computed(() => (route.path.startsWith('/platform') ? 'platform' : 'merchant'))
+const role = computed(() => adminRole(route))
 const schema = computed(() =>
-  (role.value === 'merchant' ? merchantResources : platformResources).find(
-    (item) => item.key === String(route.params.resource),
+  siteResources(role.value).find(
+    (item) => item.key === String(route.meta.resource || route.params.resource),
   ),
 )
 const rows = ref<Row[]>([]),
@@ -103,7 +105,7 @@ function show(row: Row | null, kind: 'edit' | 'detail' | 'action') {
 }
 function create() {
   if (schema.value?.key === 'products' && role.value === 'merchant') {
-    router.push('/merchant/products/new')
+    router.push(adminPath(role.value, 'products/new'))
     return
   }
   show(null, 'edit')
@@ -232,7 +234,7 @@ watch(
                   v-if="schema.create"
                   @click="
                     schema.key === 'products' && role === 'merchant'
-                      ? router.push(`/merchant/products/${row.id}/edit`)
+                      ? router.push(adminPath(role, 'products/' + row.id + '/edit'))
                       : show(row, 'edit')
                   "
                 >
@@ -359,6 +361,6 @@ watch(
       </form></ElDialog
     ></template
   ><PageState v-else title="页面不存在"
-    ><RouterLink :to="`/${role}`" class="button">返回工作台</RouterLink></PageState
+    ><RouterLink :to="adminPath(role)" class="button">返回工作台</RouterLink></PageState
   >
 </template>

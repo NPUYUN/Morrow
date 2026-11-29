@@ -1,5 +1,4 @@
 import type { RouteRecordRaw } from 'vue-router'
-import { prototypeMode } from '../lib/mode'
 export const portalRoutes: RouteRecordRaw[] = [
   {
     path: '/categories',
@@ -90,39 +89,4 @@ export const portalRoutes: RouteRecordRaw[] = [
     component: () => import('./ErrorView.vue'),
     meta: { title: '访问提示' },
   },
-  ...(prototypeMode
-    ? [
-        {
-          path: '/prototype',
-          component: () => import('../prototype/Directory.vue'),
-          meta: { title: '页面目录' },
-        },
-        {
-          path: '/:role(merchant|platform)/login',
-          name: 'admin-login',
-          component: () => import('./AuthView.vue'),
-          meta: { title: '管理登录' },
-        },
-        {
-          path: '/:role(merchant|platform)',
-          component: () => import('./AdminHome.vue'),
-          meta: { title: '工作台' },
-        },
-        {
-          path: '/merchant/products/new',
-          component: () => import('./ProductEditor.vue'),
-          meta: { title: '发布商品' },
-        },
-        {
-          path: '/merchant/products/:id/edit',
-          component: () => import('./ProductEditor.vue'),
-          meta: { title: '编辑商品' },
-        },
-        {
-          path: '/:role(merchant|platform)/:resource/:id?',
-          component: () => import('./ResourceView.vue'),
-          meta: { title: '管理列表' },
-        },
-      ]
-    : []),
 ]

@@ -1,68 +1,66 @@
 # 鑫动商城 · Morrow
 
-基于 Mall4Cloud 3.4 的互联网课程项目。当前优先完成三端网页原型：消费者购物与会员、商家管理、平台审核与运营。业务接口保留，真实服务和 uni-app 按任务清单继续集成。
+基于Mall4Cloud 3.4的互联网课程项目。消费者、商家、平台已拆为三个独立网页工程，沿用已确认的白色顶栏和橙红操作体系；后端按完整v1契约协作开发。
 
-当前前端v0.4.0：白色顶栏、橙红主操作、统一圆角/字重/反馈，已覆盖购物与两套管理工作区。[评审采纳与验证](docs/testing/前端设计优化-v0.4.md)。
+## 打开三个网站
 
-## 检查页面原型
-
-```powershell
-cd frontend/morrow-web
-pnpm install --frozen-lockfile
-pnpm prototype
-```
-
-打开 <http://127.0.0.1:5174/prototype> 查看全部入口。顶部可切换消费者、商家、平台与数据状态；操作保存在当前浏览器会话，支持重置。原型付款不会产生实际资金操作。
-
-[页面清单](docs/原型页面清单.md) · [接口预留 v0.3](docs/api/原型接口预留-v0.3.md)。原型使用本地演示数据；普通构建排除适配器、数据和示例图片。后端连接模式如下。
-
-## 开始开发
-
-Node 22.20+，pnpm 11.25.0。
+Node 22.20+、pnpm 11.25.0，在仓库根目录运行：
 
 ```powershell
-cd frontend/morrow-web
 pnpm install --frozen-lockfile
-Copy-Item .env.example .env.local
-pnpm dev
+pnpm prototype:sites
 ```
 
-访问 http://127.0.0.1:5173 。开发代理默认请求本机 8000 端口网关；在 `.env.local` 设置 `MORROW_API_TARGET`。后端未运行时显示加载失败及重试。
+| 网站 | 原型地址 | 工程 |
+| --- | --- | --- |
+| 消费者商城 | http://127.0.0.1:5190 | frontend/morrow-consumer |
+| 商家后台 | http://127.0.0.1:5191 | frontend/morrow-merchant |
+| 平台后台 | http://127.0.0.1:5192 | frontend/morrow-platform |
 
-根目录提供 `pnpm dev`、`pnpm build`、`pnpm test`、`pnpm test:e2e` 快捷命令；依赖安装仍在前端目录执行。浏览器测试首次需 `pnpm exec playwright install chromium`。
+各站/prototype可查看本角色全部入口。原型数据各站独立保存于浏览器会话，付款不产生真实资金操作。旧统一预览仍可用pnpm prototype:legacy在5174打开。
+
+## 后端模式与构建
+
+复制各工程.env.example为.env.local，填写网关地址后：
+
+```powershell
+pnpm dev:sites
+pnpm build:sites
+pnpm check:sites
+```
+
+后端模式分别使用5180/5181/5182，默认/api代理到本机8000网关。也可使用pnpm dev:consumer、dev:merchant或dev:platform单独启动。各站dist独立发布；身份、会话与路由分开，组件和设计规范共享。详细命令、配置、部署模板、边界及验证见[三站开发说明](docs/三站前端开发.md)。
+
+当前版本v0.5.0。本轮是网页工程拆分；普通模式全部业务适配、真实权限/交易及微信渠道按FE-13/BE-09/FE-11继续推进。
 
 ## 协作入口
 
-- [任务清单](docs/任务清单.md)：每轮完成项、待办、依赖及交接。
-- [完整接口交接 v1](docs/api/接口开发总约定-v1.md)：274操作、262模型、字段/错误/权限/幂等、OpenAPI与Postman。
-- [后端逐项实施清单](docs/api/后端接口实施清单-v1.md) · [前端迁移](docs/api/前端接口迁移-v1.md) · [验收场景](docs/api/接口验收场景-v1.md)
-- [协作开发](docs/协作开发.md)：分支、提交、运行配置及提交边界。
-- [当前进度](docs/progress.md) · [本轮验收](docs/testing/前端原型验收-v0.3.md)
-- [课程与项目文档](docs/README.md)
+- [任务清单](docs/任务清单.md) · [当前进度](docs/progress.md)
+- [三站开发说明](docs/三站前端开发.md) · [三站验收](docs/testing/三站拆分验收-v0.5.md)
+- [完整接口v1](docs/api/接口开发总约定-v1.md)：274操作、262模型、请求/响应/错误/权限/幂等与OpenAPI/Postman。
+- [后端实施清单](docs/api/后端接口实施清单-v1.md) · [前端迁移表](docs/api/前端接口迁移-v1.md)
+- [设计优化v0.4](docs/testing/前端设计优化-v0.4.md) · [协作约定](docs/协作开发.md)
+- [课程与项目资料](docs/README.md)
 
-本轮以消费者前端为重点，后端交接给 @Zxt-NWPU。每轮提交同步更新任务、接口及验收记录，在 PR 中 @ 协作者说明需要处理的任务编号。
+每轮提交更新任务、接口和验证记录，并在PR通知@Zxt-NWPU。源码、根锁文件、测试、配置模板、共享文档和选定截图提交；提示词、本机配置、凭据、缓存、node_modules、dist及临时测试报告排除。
 
 ## 目录
 
 | 路径 | 内容 |
 | --- | --- |
-| `frontend/morrow-web` | 新消费者 PC 前端，Vue 3 / TypeScript / Vite / Pinia / Element Plus |
-| `frontend/mall4cloud-uniapp` | 上游 H5、微信小程序 |
-| `frontend/mall4cloud-multishop` | 上游商家后台 |
-| `frontend/mall4cloud-platform` | 上游平台后台 |
-| `backend` | 12 个应用服务及 common/api 聚合模块 |
-| `database` | 上游初始化 SQL，项目迁移在此维护 |
-| `docs` | 需求、设计、接口、任务、验证和来源材料 |
-| `.github` | PR 模板和消费者前端 CI |
+| frontend/morrow-consumer | 独立消费者网站 |
+| frontend/morrow-merchant | 独立商家网站 |
+| frontend/morrow-platform | 独立平台网站 |
+| frontend/morrow-web | 三站共享组件、业务页面、请求、样式、测试及旧统一预览 |
+| frontend/mall4cloud-uniapp | 上游H5/微信，待适配 |
+| frontend/mall4cloud-multishop、mall4cloud-platform | 保留的上游管理端基线，当前新网页开发使用morrow-*工程 |
+| backend | 12个应用服务及common/api聚合模块 |
+| database | 初始化SQL与后续项目迁移 |
+| infra | 环境与部署模板 |
+| docs | 需求、设计、接口、任务、证据与来源 |
 
-## 当前能力
-
-消费者 PC 已有搜索、分类导航、价格/库存筛选、排序分页、商品详情、多 SKU、登录恢复、购物车、结算报价/提交、支付查询/二维码及订单列表/详情/取消/收货前端。普通模式业务请求经网关，原型模式单独加载演示适配器。Playwright 使用隔离的接口夹具验证前端契约。
-
-报价和支付组接口待后端实现，地址与订单查询复用上游；退款、会员营销和三端联调仍在任务清单中；截图和测试通过不表示完整交易系统已验收。其他三个上游前端、Java 服务和规定中间件尚未完成本轮运行验证。
-
-源码、锁文件、测试、CI、配置模板和共享文档提交 Git；提示词、本机配置、凭据、依赖缓存和构建产物排除。上游公开默认配置不用于本项目部署。
+共享Vue 3 / TypeScript / Vite / Pinia / Element Plus版本精确锁定于根pnpm-lock.yaml；三个上游工程不加入新workspace。
 
 ## 来源
 
-固定上游 Mall4Cloud `3.4`，commit `ddbf6321b5cc05e08914817dd2ba9d03ef24104f`。保留 [LICENSE](LICENSE) 及版权，详见 [源码审计](docs/04-源码基线与差异审计.md)。课程 PDF/PPTX 保存在 `docs`，不改原件。
+固定上游Mall4Cloud 3.4，commit ddbf6321b5cc05e08914817dd2ba9d03ef24104f。保留[LICENSE](LICENSE)与版权，详见[源码审计](docs/04-源码基线与差异审计.md)。课程PDF/PPTX保留原件。

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { siteRole, siteUrl, standaloneSite } from '../lib/site'
 const route = useRoute()
 const open = ref(false)
 const toolbar = ref<HTMLElement>(),
@@ -31,13 +32,27 @@ function reset() {
   if (!confirm('重置这次原型操作的数据？')) return
   for (const key of Object.keys(sessionStorage))
     if (key.startsWith('morrow.')) sessionStorage.removeItem(key)
-  location.href = '/prototype'
+  location.href = standaloneSite ? '/' : '/prototype'
 }
 </script>
 <template>
   <div ref="toolbar" class="prototype-toolbar" @keydown.esc.stop="dismiss">
     <span class="prototype-badge">原型预览</span>
-    <nav aria-label="预览角色">
+    <nav v-if="standaloneSite" aria-label="预览角色">
+      <a
+        v-for="[role, title] in [
+          ['consumer', '消费者'],
+          ['merchant', '商家'],
+          ['platform', '平台'],
+        ] as const"
+        :key="role"
+        :href="siteUrl(role)"
+        :aria-current="siteRole === role ? 'page' : undefined"
+        >{{ title }}</a
+      >
+      <RouterLink to="/prototype">页面目录</RouterLink>
+    </nav>
+    <nav v-else aria-label="预览角色">
       <RouterLink to="/">消费者</RouterLink><RouterLink to="/merchant">商家</RouterLink
       ><RouterLink to="/platform">平台</RouterLink><RouterLink to="/prototype">页面目录</RouterLink>
     </nav>

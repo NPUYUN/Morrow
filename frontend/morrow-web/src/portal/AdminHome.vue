@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { portalApi, type Row } from './api'
-import { merchantResources, platformResources } from './schema'
+import { siteResources } from '@site/resources'
+import { adminRole, adminPath } from '../lib/site'
 import { errorMessage } from '../api/client'
 import PageState from '../components/PageState.vue'
 import StatusBadge from '../components/StatusBadge.vue'
@@ -12,10 +13,8 @@ const route = useRoute(),
   error = ref(''),
   loading = ref(true)
 const counts = ref<Record<string, number>>({})
-const role = computed(() => (route.path.startsWith('/platform') ? 'platform' : 'merchant'))
-const resources = computed(() =>
-  role.value === 'merchant' ? merchantResources : platformResources,
-)
+const role = computed(() => adminRole(route))
+const resources = computed(() => siteResources(role.value))
 const queues = computed(() =>
   role.value === 'merchant'
     ? [
@@ -61,7 +60,7 @@ onMounted(load)
     <RouterLink
       v-for="[key, title, status, metric] in queues"
       :key="key"
-      :to="{ path: `/${role}/${key}`, query: status ? { status } : undefined }"
+      :to="{ path: adminPath(role, key), query: status ? { status } : undefined }"
       :class="{ 'has-pending': !error && !loading && counts[metric] > 0 }"
       ><h2>{{ title }}</h2>
       <ArrowRight class="queue-arrow" aria-hidden="true" />
@@ -71,7 +70,7 @@ onMounted(load)
   <section class="admin-surface">
     <div class="surface-heading">
       <h2>{{ role === 'merchant' ? '最近订单' : '最近入驻申请' }}</h2>
-      <RouterLink :to="`/${role}/${role === 'merchant' ? 'orders' : 'applications'}`"
+      <RouterLink :to="adminPath(role, role === 'merchant' ? 'orders' : 'applications')"
         >查看全部</RouterLink
       >
     </div>
@@ -96,7 +95,9 @@ onMounted(load)
             </td>
             <td>
               <RouterLink
-                :to="`/${role}/${role === 'merchant' ? 'orders' : 'applications'}/${row.id}`"
+                :to="
+                  adminPath(role, (role === 'merchant' ? 'orders' : 'applications') + '/' + row.id)
+                "
                 class="text-button"
                 >查看</RouterLink
               >
@@ -113,7 +114,7 @@ onMounted(load)
       <RouterLink
         v-for="item in resources.filter((resource) => resource.create).slice(0, 6)"
         :key="item.key"
-        :to="`/${role}/${item.key}`"
+        :to="adminPath(role, item.key)"
         class="button"
         >{{ item.title }}</RouterLink
       >

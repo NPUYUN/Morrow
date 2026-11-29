@@ -1,19 +1,31 @@
 {
   "name": "morrow",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": ">=22.20.0"
   },
   "scripts": {
-    "dev": "pnpm --dir frontend/morrow-web dev",
-    "build": "pnpm --dir frontend/morrow-web build",
-    "typecheck": "pnpm --dir frontend/morrow-web typecheck",
+    "dev": "pnpm dev:consumer",
+    "build": "pnpm build:sites",
+    "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
     "test": "pnpm --dir frontend/morrow-web test",
     "test:e2e": "pnpm --dir frontend/morrow-web test:e2e",
-    "prototype": "pnpm --dir frontend/morrow-web prototype",
-    "build:prototype": "pnpm --dir frontend/morrow-web build:prototype",
-    "test:prototype": "pnpm --dir frontend/morrow-web test:prototype"
+    "prototype": "pnpm prototype:sites",
+    "build:prototype": "pnpm build:sites:prototype",
+    "test:prototype": "pnpm --dir frontend/morrow-web test:prototype",
+    "dev:consumer": "pnpm --dir frontend/morrow-consumer dev",
+    "dev:merchant": "pnpm --dir frontend/morrow-merchant dev",
+    "dev:platform": "pnpm --dir frontend/morrow-platform dev",
+    "dev:sites": "pnpm --parallel --filter @morrow/consumer --filter @morrow/merchant --filter @morrow/platform run dev",
+    "prototype:sites": "pnpm --parallel --filter @morrow/consumer --filter @morrow/merchant --filter @morrow/platform run prototype",
+    "build:sites": "pnpm -r --workspace-concurrency=1 --filter @morrow/consumer --filter @morrow/merchant --filter @morrow/platform run build",
+    "build:sites:prototype": "pnpm -r --workspace-concurrency=1 --filter @morrow/consumer --filter @morrow/merchant --filter @morrow/platform run build:prototype",
+    "check:sites": "pnpm --dir frontend/morrow-web check:sites",
+    "test:sites": "pnpm --dir frontend/morrow-web test:sites",
+    "format:check": "pnpm --dir frontend/morrow-web format:check",
+    "prototype:legacy": "pnpm --dir frontend/morrow-web prototype",
+    "build:prototype:legacy": "pnpm --dir frontend/morrow-web build:prototype"
   }
 }

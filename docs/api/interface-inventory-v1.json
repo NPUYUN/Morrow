@@ -637,7 +637,7 @@
           },
           "total": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -646,7 +646,7 @@
           },
           "pages": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -655,7 +655,7 @@
           },
           "pageNum": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -664,7 +664,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [

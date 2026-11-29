@@ -1,0 +1,93 @@
+{
+  "version": "0.5.0",
+  "date": "2026-11-29",
+  "result": "PASS",
+  "installFrozenLockfile": "PASS",
+  "typecheck": "PASS",
+  "format": "PASS",
+  "productionBuilds": [
+    "consumer",
+    "merchant",
+    "platform",
+    "legacy"
+  ],
+  "prototypeBuilds": [
+    "consumer",
+    "merchant",
+    "platform",
+    "legacy"
+  ],
+  "roleAndPrototypeBundleIsolation": "PASS",
+  "unitTests": 53,
+  "legacyE2eTests": 23,
+  "legacyPrototypeTests": 94,
+  "independentSitesTests": 36,
+  "independentProductionTests": 21,
+  "independentPrototypeTests": 15,
+  "independentSiteAddresses": 78,
+  "captureWidths": [
+    1440,
+    390
+  ],
+  "capturesWithoutDocumentOverflow": 18,
+  "screenshots": [
+    {
+      "path": "docs/testing/screenshots/v0.5/consumer-home-1440.png",
+      "sha256": "8ed3d2f1edd86db5419589d9d31be5b3239420311b7059ccb2018670a0e0fa63"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/consumer-home-390.png",
+      "sha256": "cd975a00ac854c2dacee401e16c84031dde1fbfe4b122d49b8e1244d485b56b2"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/consumer-checkout-390.png",
+      "sha256": "a85461ab166b5f604fc23747fc582a103875d8437ba8fb707dbc7d5e31eab4a6"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/merchant-dashboard-1440.png",
+      "sha256": "d25c4dcc1f382a7bf172429adef7b5c21582d4cdc262cd7309ab003d59a177ae"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/merchant-dashboard-390.png",
+      "sha256": "be64e7a5a81f3a67536af0aeace541a7504ff3401368f2286c82f286177bbc68"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/merchant-products-1440.png",
+      "sha256": "ab7bd1951b1dfccc9273763206de3afa312fe8bd8d0a7e9ad7699ad2a52a2d12"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/merchant-login-390.png",
+      "sha256": "052eb6dfe87e67889c28edd291f7e75521b9182df9dba28492c79f5c46485081"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/platform-dashboard-1440.png",
+      "sha256": "0d6ff6fe5e49955686810ccd31134cdab32a71b269591ab780aa185e5b28af9d"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/platform-dashboard-390.png",
+      "sha256": "5b122e62ecc1130c8893d4fea7cbc2cd57909b4f5bb6df7d0d3670797fc41cfa"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/platform-applications-1440.png",
+      "sha256": "cd5956a220dea3d1792e11a3ee3d8264dc3455138e5184ef43909134685f8055"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/platform-applications-390.png",
+      "sha256": "bf785c403af6c809b88d1a5c38096f8d73b5e2c0b699694b1c26d48ef3264cfa"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.5/platform-login-390.png",
+      "sha256": "f4a551e2d4beb0e6d68acd2143cbd849835c1cc0bd705054ea5644829fef4d46"
+    }
+  ],
+  "apiContract": {
+    "operations": 274,
+    "models": 262,
+    "examples": 2832,
+    "boundaryProbes": 23,
+    "result": "PASS"
+  },
+  "runtimeBackendTested": false,
+  "webSitesSplit": true,
+  "wechatMigrated": false
+}

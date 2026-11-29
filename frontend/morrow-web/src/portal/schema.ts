@@ -58,7 +58,7 @@ const list = (
   detail: true,
 })
 export const merchantResources: Resource[] = [
-  list(
+  /* @__PURE__ */ list(
     'products',
     '商品管理',
     '商品',
@@ -67,19 +67,19 @@ export const merchantResources: Resource[] = [
     '发布商品',
     '上架',
   ),
-  list('categories', '店铺分类', '商品', '/mall4cloud_product/admin/category', [
+  /* @__PURE__ */ list('categories', '店铺分类', '商品', '/mall4cloud_product/admin/category', [
     name,
     field('parent', '上级分类', 'select', ['顶级分类', '数码配件', '居家生活']),
     sort,
     status,
   ]),
-  list('attributes', '商品属性', '商品', '/mall4cloud_product/admin/attr', [
+  /* @__PURE__ */ list('attributes', '商品属性', '商品', '/mall4cloud_product/admin/attr', [
     name,
     field('values', '属性值'),
     text,
     status,
   ]),
-  list(
+  /* @__PURE__ */ list(
     'inventory',
     '库存管理',
     '商品',
@@ -93,7 +93,7 @@ export const merchantResources: Resource[] = [
     ],
     '补充库存',
   ),
-  list(
+  /* @__PURE__ */ list(
     'orders',
     '订单管理',
     '交易',
@@ -108,7 +108,7 @@ export const merchantResources: Resource[] = [
     '',
     '发货',
   ),
-  list(
+  /* @__PURE__ */ list(
     'aftersales',
     '售后管理',
     '交易',
@@ -123,7 +123,7 @@ export const merchantResources: Resource[] = [
     '',
     '审核',
   ),
-  list(
+  /* @__PURE__ */ list(
     'reviews',
     '评价管理',
     '交易',
@@ -138,20 +138,20 @@ export const merchantResources: Resource[] = [
     '',
     '回复',
   ),
-  list('hot-search', '热搜管理', '店铺', '/mall4cloud_multishop/m/hot_search', [
+  /* @__PURE__ */ list('hot-search', '热搜管理', '店铺', '/mall4cloud_multishop/m/hot_search', [
     name,
     field('content', '搜索词'),
     sort,
     status,
   ]),
-  list('banners', '轮播管理', '店铺', '/mall4cloud_multishop/m/index_img', [
+  /* @__PURE__ */ list('banners', '轮播管理', '店铺', '/mall4cloud_multishop/m/index_img', [
     name,
     field('image', '轮播图片', 'image'),
     field('product', '关联商品'),
     sort,
     status,
   ]),
-  list(
+  /* @__PURE__ */ list(
     'settings',
     '店铺资料',
     '店铺',
@@ -159,7 +159,7 @@ export const merchantResources: Resource[] = [
     [name, field('contact', '联系电话'), field('address', '经营地址'), text, status],
     '编辑店铺',
   ),
-  list(
+  /* @__PURE__ */ list(
     'coupons',
     '优惠券',
     '营销',
@@ -173,7 +173,7 @@ export const merchantResources: Resource[] = [
     ],
     '创建优惠券',
   ),
-  list(
+  /* @__PURE__ */ list(
     'activities',
     '限时活动',
     '营销',
@@ -187,14 +187,14 @@ export const merchantResources: Resource[] = [
     ],
     '创建活动',
   ),
-  list('employees', '员工管理', '权限', '/mall4cloud_multishop/m/shop_user', [
+  /* @__PURE__ */ list('employees', '员工管理', '权限', '/mall4cloud_multishop/m/shop_user', [
     field('name', '员工姓名'),
     field('account', '登录账号'),
     field('phone', '手机号'),
     field('role', '角色', 'select', ['店铺管理员', '商品运营', '订单客服']),
     status,
   ]),
-  list('roles', '角色管理', '权限', '/mall4cloud_rbac/m/role', [
+  /* @__PURE__ */ list('roles', '角色管理', '权限', '/mall4cloud_rbac/m/role', [
     name,
     text,
     field('permissions', '权限范围', 'permissions'),
@@ -202,7 +202,7 @@ export const merchantResources: Resource[] = [
   ]),
 ]
 export const platformResources: Resource[] = [
-  list(
+  /* @__PURE__ */ list(
     'shops',
     '店铺管理',
     '店铺与审核',
@@ -216,7 +216,7 @@ export const platformResources: Resource[] = [
     ],
     '创建店铺',
   ),
-  list(
+  /* @__PURE__ */ list(
     'applications',
     '入驻审核',
     '店铺与审核',
@@ -231,7 +231,7 @@ export const platformResources: Resource[] = [
     '',
     '审核',
   ),
-  list(
+  /* @__PURE__ */ list(
     'product-audit',
     '商品审核',
     '店铺与审核',
@@ -246,7 +246,7 @@ export const platformResources: Resource[] = [
     '',
     '审核',
   ),
-  list(
+  /* @__PURE__ */ list(
     'aftersales',
     '售后仲裁',
     '店铺与审核',
@@ -261,7 +261,7 @@ export const platformResources: Resource[] = [
     '',
     '处理',
   ),
-  list(
+  /* @__PURE__ */ list(
     'products',
     '商品列表',
     '商品规范',
@@ -276,41 +276,53 @@ export const platformResources: Resource[] = [
     '',
     '下架',
   ),
-  list('categories', '平台分类', '商品规范', '/mall4cloud_product/admin/category/platform', [
-    name,
-    field('parent', '上级分类', 'select', ['顶级分类', '数码配件', '居家生活']),
-    field('level', '层级', 'select', ['一级', '二级', '三级']),
-    sort,
-    status,
-  ]),
-  list('brands', '品牌管理', '商品规范', '/mall4cloud_product/platform/brand', [
+  /* @__PURE__ */ list(
+    'categories',
+    '平台分类',
+    '商品规范',
+    '/mall4cloud_product/admin/category/platform',
+    [
+      name,
+      field('parent', '上级分类', 'select', ['顶级分类', '数码配件', '居家生活']),
+      field('level', '层级', 'select', ['一级', '二级', '三级']),
+      sort,
+      status,
+    ],
+  ),
+  /* @__PURE__ */ list('brands', '品牌管理', '商品规范', '/mall4cloud_product/platform/brand', [
     name,
     field('initial', '检索首字母'),
     field('image', '品牌图片', 'image'),
     sort,
     status,
   ]),
-  list('attributes', '平台属性', '商品规范', '/mall4cloud_product/admin/attr/platform', [
-    name,
-    field('type', '属性类型', 'select', ['基本属性', '销售属性']),
-    field('values', '属性值'),
-    field('searchable', '参与搜索', 'select', ['是', '否']),
-    status,
-  ]),
-  list('hot-search', '平台热搜', '运营', '/mall4cloud_platform/p/hot_search', [
+  /* @__PURE__ */ list(
+    'attributes',
+    '平台属性',
+    '商品规范',
+    '/mall4cloud_product/admin/attr/platform',
+    [
+      name,
+      field('type', '属性类型', 'select', ['基本属性', '销售属性']),
+      field('values', '属性值'),
+      field('searchable', '参与搜索', 'select', ['是', '否']),
+      status,
+    ],
+  ),
+  /* @__PURE__ */ list('hot-search', '平台热搜', '运营', '/mall4cloud_platform/p/hot_search', [
     name,
     field('content', '搜索词'),
     sort,
     status,
   ]),
-  list('banners', '平台轮播', '运营', '/mall4cloud_platform/p/index_img', [
+  /* @__PURE__ */ list('banners', '平台轮播', '运营', '/mall4cloud_platform/p/index_img', [
     name,
     field('image', '轮播图片', 'image'),
     field('product', '关联商品'),
     sort,
     status,
   ]),
-  list(
+  /* @__PURE__ */ list(
     'coupons',
     '平台优惠券',
     '运营',
@@ -324,7 +336,7 @@ export const platformResources: Resource[] = [
     ],
     '创建优惠券',
   ),
-  list(
+  /* @__PURE__ */ list(
     'activities',
     '活动管理',
     '运营',
@@ -338,14 +350,14 @@ export const platformResources: Resource[] = [
     ],
     '创建活动',
   ),
-  list('members', '会员管理', '会员', '/mall4cloud_user/p/members', [
+  /* @__PURE__ */ list('members', '会员管理', '会员', '/mall4cloud_user/p/members', [
     field('name', '昵称'),
     field('phone', '手机号'),
     field('points', '积分', 'number'),
     field('joined', '注册日期', 'date'),
     status,
   ]),
-  list(
+  /* @__PURE__ */ list(
     'reviews',
     '评价审核',
     '会员',
@@ -360,20 +372,20 @@ export const platformResources: Resource[] = [
     '',
     '审核',
   ),
-  list('employees', '平台员工', '权限', '/mall4cloud_platform/p/sys_user', [
+  /* @__PURE__ */ list('employees', '平台员工', '权限', '/mall4cloud_platform/p/sys_user', [
     field('name', '姓名'),
     field('account', '登录账号'),
     field('phone', '手机号'),
     field('role', '角色', 'select', ['平台管理员', '审核员', '运营']),
     status,
   ]),
-  list('roles', '平台角色', '权限', '/mall4cloud_rbac/p/role', [
+  /* @__PURE__ */ list('roles', '平台角色', '权限', '/mall4cloud_rbac/p/role', [
     name,
     text,
     field('permissions', '权限范围', 'permissions'),
     status,
   ]),
-  list('menus', '平台菜单', '权限', '/mall4cloud_rbac/p/menu', [
+  /* @__PURE__ */ list('menus', '平台菜单', '权限', '/mall4cloud_rbac/p/menu', [
     name,
     field('path', '路由地址'),
     field('component', '组件'),
@@ -381,7 +393,7 @@ export const platformResources: Resource[] = [
     sort,
     status,
   ]),
-  list('shop-menus', '店铺菜单', '权限', '/mall4cloud_rbac/p/shop_menu', [
+  /* @__PURE__ */ list('shop-menus', '店铺菜单', '权限', '/mall4cloud_rbac/p/shop_menu', [
     name,
     field('path', '路由地址'),
     field('component', '组件'),
@@ -389,19 +401,19 @@ export const platformResources: Resource[] = [
     sort,
     status,
   ]),
-  list('resources', '接口资源', '权限', '/mall4cloud_rbac/p/menu_permission', [
+  /* @__PURE__ */ list('resources', '接口资源', '权限', '/mall4cloud_rbac/p/menu_permission', [
     name,
     field('method', '请求方法', 'select', ['GET', 'POST', 'PUT', 'DELETE']),
     field('path', '接口路径'),
     field('permission', '权限标识'),
   ]),
-  list('settings', '系统配置', '系统', '/mall4cloud_platform/p/config', [
+  /* @__PURE__ */ list('settings', '系统配置', '系统', '/mall4cloud_platform/p/config', [
     name,
     field('value', '配置值'),
     text,
     status,
   ]),
-  list(
+  /* @__PURE__ */ list(
     'monitoring',
     '运行监控',
     '系统',

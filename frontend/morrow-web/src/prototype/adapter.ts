@@ -66,7 +66,8 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
   const scenario = new URLSearchParams(location.search).get('previewState')
   if (scenario === 'error') return response(null, 'PROTOTYPE_ERROR', '暂时无法连接，请稍后重试。')
   let result: any = null
-  if (path.endsWith('/ua/login')) result = { accessToken: 'prototype-session', expiresIn: 1800 }
+  if (path.endsWith('/ua/login'))
+    result = { accessToken: 'prototype-session', expiresIn: 1800, sysType: body.sysType }
   else if (path.endsWith('/login_out')) result = null
   else if (path.endsWith('/simple_page')) {
     let items = state.products.filter(

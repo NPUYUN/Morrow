@@ -190,7 +190,7 @@ extend('Menu','MenuWrite',{'menuId':ID,'version':VER,'children':arr(ref('Menu'),
 obj('PermissionWrite',{'menuId':ID,'name':NAME,'method':en('HTTP方法',['GET','POST','PUT','PATCH','DELETE']),'path':st('网关路径匹配模式','/mall4cloud_order/m/order/page',hi=300),'permission':st('唯一权限码','order:read'),'sysType':num('1商家2平台',1,enum=[1,2])})
 extend('Permission','PermissionWrite',{'menuPermissionId':ID,'version':VER})
 obj('PermissionSession',{'sysType':num('身份',1,enum=[0,1,2]),'tenantId':ROOT,'employeeId':ID,'roleIds':arr(ID,'角色',hi=50),'menus':arr(ref('Menu'),'当前身份启用授权菜单',hi=500),'permissions':arr(st('权限码','order:read'),'按钮/API',hi=1000),'permissionVersion':VER})
-obj('Dashboard',{'pendingOrders':COUNT,'pendingAftersales':COUNT,'pendingApplications':COUNT,'pendingProducts':COUNT,'unrepliedReviews':COUNT,'recentOrders':arr(ref('OrderSummary'),'最近订单',hi=5),'recentApplications':arr(ref('ShopApplication'),'最近入驻',hi=5),'generatedAt':TIME})
+obj('Dashboard',{'pendingOrders':num('商家待发货订单数；平台返回0',10,hi=2147483647),'pendingAftersales':num('商家待处理售后数；平台待仲裁售后数',10,hi=2147483647),'pendingApplications':num('平台待审核入驻申请数；商家返回0',10,hi=2147483647),'pendingProducts':num('商家停用待上架商品数；平台待审核商品数',10,hi=2147483647),'unrepliedReviews':num('商家待回复评价数；平台待审核评价数',10,hi=2147483647),'recentOrders':arr(ref('OrderSummary'),'最近订单',hi=5),'recentApplications':arr(ref('ShopApplication'),'最近入驻',hi=5),'generatedAt':TIME})
 obj('MonitorService',{'service':st('服务名','mall4cloud_product'),'status':en('状态',['UP','DOWN','DEGRADED','UNKNOWN']),'responseTimeMs':num('耗时毫秒',35,hi=3600000),'checkedAt':TIME,'message':st('不含凭据/连接串摘要','运行正常',lo=0,hi=500)})
 obj('AuditLog',{'auditId':ID,'actorId':ID,'sysType':num('身份',2,enum=[0,1,2]),'tenantId':ROOT,'action':st('动作码','product:review'),'resourceType':st('资源类型','PRODUCT',hi=50),'resourceId':KEY,'result':en('结果',['SUCCEEDED','REJECTED','FAILED']),'reason':TEXT,'requestId':KEY,'createdAt':TIME})
 obj('ConfigWrite',{'key':st('服务端白名单配置键','site.name'),'value':st('非敏感值；按key再次校验','鑫动商城',hi=5000),'description':TEXT,'version':VER})
@@ -239,6 +239,7 @@ S['ShopApplication']['properties']['version']=VER
 CONFIG_KEYS=['site.name','site.logoUrl','site.customerService','site.agreementVersion','site.privacyVersion']
 for model in ['ConfigWrite','Config']:
     S[model]['properties']['key']['enum']=CONFIG_KEYS
+S['SkuWrite']['properties']['initialStock']=deepcopy(S['SkuWrite']['properties']['initialStock'])
 S['SkuWrite']['properties']['initialStock']['description']='仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存'
 obj('RequoteInput',{'paymentGroupId':KEY,'orderIds':arr(ID,'保留的未付子单，属于同一trade',lo=1),'addressId':ID,'platformCouponId':nullable(ID),'shopCouponIds':deepcopy(S['QuoteInput']['properties']['shopCouponIds']),'points':COUNT,'invoice':ref('Invoice'),'remarksByShop':deepcopy(S['QuoteInput']['properties']['remarksByShop']),'version':VER},['paymentGroupId','orderIds','addressId','version'])
 S['Quote']['properties']['replacementOf']=nullable(KEY)

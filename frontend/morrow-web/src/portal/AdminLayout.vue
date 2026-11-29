@@ -1,14 +1,35 @@
 <script setup lang="ts">
 import { computed, ref, nextTick, onMounted, onUnmounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Goods, Menu, ArrowRight, Close } from '@element-plus/icons-vue'
-import { merchantResources, platformResources } from './schema'
+import { siteResources } from '@site/resources'
+import { adminRole, adminPath, siteUrl, standaloneSite } from '../lib/site'
+import { prototypeMode } from '../lib/mode'
+import PreviewDirectoryLink from '@prototype/directory-link'
+import { useSession } from '../stores/session'
+import { errorMessage } from '../api/client'
 const route = useRoute(),
   open = ref(false)
-const role = computed(() => (route.path.startsWith('/platform') ? 'platform' : 'merchant'))
-const resources = computed(() =>
-  role.value === 'merchant' ? merchantResources : platformResources,
-)
+const router = useRouter(),
+  session = useSession(),
+  busy = ref(false),
+  error = ref('')
+const consumerUrl = siteUrl('consumer')
+async function logout() {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await session.logout()
+    await router.replace({ name: 'admin-login' })
+  } catch (e) {
+    error.value = errorMessage(e)
+  } finally {
+    busy.value = false
+  }
+}
+const role = computed(() => adminRole(route))
+const resources = computed(() => siteResources(role.value))
 const toggle = ref<HTMLButtonElement>(),
   dismiss = ref<HTMLButtonElement>(),
   menu = ref<HTMLElement>()
@@ -84,13 +105,13 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
       <button ref="dismiss" class="menu-dismiss" @click="closeMenu()">
         <Close aria-hidden="true" />关闭菜单
       </button>
-      <RouterLink :to="`/${role}`" class="admin-brand"
+      <RouterLink :to="adminPath(role)" class="admin-brand"
         ><Goods /><span
           >鑫动商城<small>{{ role === 'merchant' ? '商家工作台' : '平台管理' }}</small></span
         ></RouterLink
       >
       <nav>
-        <RouterLink :to="`/${role}`" class="admin-home" @click="closeMenu(false)"
+        <RouterLink :to="adminPath(role)" class="admin-home" @click="closeMenu(false)"
           >工作台</RouterLink
         >
         <section v-for="group in groups" :key="group">
@@ -98,14 +119,14 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
           <RouterLink
             v-for="item in resources.filter((resource) => resource.group === group)"
             :key="item.key"
-            :to="`/${role}/${item.key}`"
-            :class="{ active: route.params.resource === item.key }"
+            :to="adminPath(role, item.key)"
+            :class="{ active: (route.meta.resource || route.params.resource) === item.key }"
             @click="closeMenu(false)"
             >{{ item.title }}<ArrowRight
           /></RouterLink>
         </section>
       </nav>
-      <RouterLink to="/prototype" class="admin-directory">页面目录</RouterLink>
+      <PreviewDirectoryLink />
     </aside>
     <div class="admin-body" :inert="open || undefined">
       <header class="admin-topbar">
@@ -120,18 +141,26 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
           <Menu />
         </button>
         <div>
-          <span>{{ role === 'merchant' ? '鑫动数码生活馆' : '平台管理' }}</span><span
-            class="admin-top-divider"
-            >/</span
+          <span>{{
+            role === 'merchant' ? (prototypeMode ? '鑫动数码生活馆' : '商家工作台') : '平台管理'
+          }}</span><span class="admin-top-divider">/</span
           ><strong>{{
-            resources.find((item) => item.key === route.params.resource)?.title ||
+            resources.find((item) => item.key === (route.meta.resource || route.params.resource))
+              ?.title ||
             route.meta.title ||
             '工作台'
           }}</strong>
         </div>
-        <RouterLink to="/">查看商城</RouterLink>
+        <div v-if="standaloneSite" class="admin-session-actions">
+          <a v-if="consumerUrl" :href="consumerUrl">查看商城</a>
+          <button :disabled="busy" @click="logout">{{ busy ? '正在退出…' : '退出登录' }}</button>
+        </div>
+        <RouterLink v-else to="/">查看商城</RouterLink>
       </header>
-      <main id="main" class="admin-main"><slot /></main>
+      <main id="main" class="admin-main">
+        <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+        <slot />
+      </main>
     </div>
   </div>
 </template>

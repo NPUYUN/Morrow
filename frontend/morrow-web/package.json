@@ -1,6 +1,6 @@
 {
   "name": "@morrow/web",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,13 +10,16 @@
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "format": "prettier --write src tests scripts *.ts *.json index.html",
-    "format:check": "prettier --check src tests scripts *.ts *.json index.html",
+    "format": "prettier --write src tests scripts *.ts *.json index.html build \"../morrow-{consumer,merchant,platform}/src/**/*.ts\" \"../morrow-{consumer,merchant,platform}/*.{ts,json,html}\"",
+    "format:check": "prettier --check src tests scripts *.ts *.json index.html build \"../morrow-{consumer,merchant,platform}/src/**/*.ts\" \"../morrow-{consumer,merchant,platform}/*.{ts,json,html}\"",
     "prototype": "vite --mode prototype --host 127.0.0.1 --port 5174",
     "build:prototype": "vue-tsc --noEmit && vite build --mode prototype --outDir dist-prototype",
     "test:prototype": "playwright test -c playwright.prototype.config.ts",
     "check:production": "node scripts/check-production.mjs",
-    "capture:prototype": "node scripts/capture-prototype.mjs"
+    "capture:prototype": "node scripts/capture-prototype.mjs",
+    "check:sites": "node scripts/check-sites.mjs",
+    "test:sites": "playwright test -c playwright.sites.config.ts",
+    "capture:sites": "node scripts/capture-sites.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "2.3.2",
@@ -40,5 +43,10 @@
     "vite": "7.3.8",
     "vitest": "4.1.12",
     "vue-tsc": "3.1.5"
+  },
+  "exports": {
+    "./bootstrap": "./src/bootstrap.ts",
+    "./consumer": "./src/ConsumerApp.vue",
+    "./admin": "./src/sites/AdminApp.vue"
   }
 }

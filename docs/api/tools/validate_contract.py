@@ -12,6 +12,14 @@ def run():
     source_inventory=json.loads((OUT/'upstream-controller-inventory.json').read_text(encoding='utf-8'))['operations']
     issues=[];checks=0
     def fail(path,msg):issues.append(path+': '+msg)
+    # A field-specific description must not mutate the shared COUNT schema.
+    schemas=spec['components']['schemas']
+    stock_description=schemas['SkuWrite']['properties']['initialStock']['description']
+    if '已有SKU更新必须0' not in stock_description:fail('SkuWrite.initialStock','missing update stock rule')
+    for name,model in schemas.items():
+        for field,definition in model.get('properties',{}).items():
+            if field!='initialStock' and definition.get('description')==stock_description:
+                fail(name+'.'+field,'initialStock description leaked through a shared schema')
     sources=list(dict.fromkeys(row['source'] for row in source_inventory))
     if sources!=sorted(sources):fail('source ordering','must use normalized, case-sensitive source strings on all operating systems')
     def validate(schema,example,path):
@@ -128,7 +136,7 @@ def run():
                     if sum(s[field] for s in data['shops'])!=data[field]:fail(op['operationId'],'example shop total '+field)
     if issues:
         print('\n'.join(issues[:60]));print('FAIL',len(issues),'issues');return 1
-    report={'operationCount':len(ids),'schemaCount':len(spec['components']['schemas']),'validatedExamples':checks,'responseExamples':response_examples,'boundaryProbes':len(probes),'mappedManagementModules':35,'sourceMatched':sum(bool(o['sourceEvidence']) for o in inventory),'newRoutes':sum(not o['sourceEvidence'] for o in inventory),'checks':['local refs','unique paths/operationIds','path parameters','role/auth/permissions','registered errors','JSON Schema 2020-12 request/response/parameter examples','Postman coverage/empty credentials','source file/line existence','human-readable operation/schema/checklist coverage','35 prototype management module mappings','positive/negative schema boundary probes','quote example fee arithmetic'],'result':'PASS','runtimeBackendTested':False}
+    report={'operationCount':len(ids),'schemaCount':len(spec['components']['schemas']),'validatedExamples':checks,'responseExamples':response_examples,'boundaryProbes':len(probes),'mappedManagementModules':35,'sourceMatched':sum(bool(o['sourceEvidence']) for o in inventory),'newRoutes':sum(not o['sourceEvidence'] for o in inventory),'checks':['local refs','unique paths/operationIds','path parameters','role/auth/permissions','registered errors','schema description isolation','JSON Schema 2020-12 request/response/parameter examples','Postman coverage/empty credentials','source file/line existence','human-readable operation/schema/checklist coverage','35 prototype management module mappings','positive/negative schema boundary probes','quote example fee arithmetic'],'result':'PASS','runtimeBackendTested':False}
     (OUT/'contract-validation-v1.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(report,ensure_ascii=False,indent=2));return 0
 if __name__=='__main__':sys.exit(run())

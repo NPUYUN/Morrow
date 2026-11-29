@@ -1,0 +1,27 @@
+{
+  "name": "@morrow/consumer",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "prototype": "vite --mode prototype --host 127.0.0.1",
+    "build": "vue-tsc --noEmit && vite build",
+    "build:prototype": "vue-tsc --noEmit && vite build --mode prototype --outDir dist-prototype",
+    "preview": "vite preview --host 127.0.0.1",
+    "preview:prototype": "vite preview --mode prototype --outDir dist-prototype --host 127.0.0.1",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@morrow/web": "workspace:*",
+    "vue": "3.5.46",
+    "vue-router": "4.6.3",
+    "pinia": "3.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vue-tsc": "3.1.5"
+  }
+}

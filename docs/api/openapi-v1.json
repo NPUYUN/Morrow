@@ -8201,7 +8201,7 @@
                         },
                         "total": {
                           "type": "integer",
-                          "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+                          "description": "非负整数数量",
                           "minimum": 0,
                           "maximum": 2147483647,
                           "examples": [
@@ -8210,7 +8210,7 @@
                         },
                         "pages": {
                           "type": "integer",
-                          "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+                          "description": "非负整数数量",
                           "minimum": 0,
                           "maximum": 2147483647,
                           "examples": [
@@ -8219,7 +8219,7 @@
                         },
                         "pageNum": {
                           "type": "integer",
-                          "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+                          "description": "非负整数数量",
                           "minimum": 0,
                           "maximum": 2147483647,
                           "examples": [
@@ -8228,7 +8228,7 @@
                         },
                         "pageSize": {
                           "type": "integer",
-                          "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+                          "description": "非负整数数量",
                           "minimum": 0,
                           "maximum": 2147483647,
                           "examples": [
@@ -117165,7 +117165,7 @@
           },
           "stock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -117174,7 +117174,7 @@
           },
           "reservedStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -117183,7 +117183,7 @@
           },
           "actualStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -117319,7 +117319,7 @@
           },
           "saleNum": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -117409,7 +117409,7 @@
         "properties": {
           "count": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -117622,7 +117622,7 @@
           },
           "totalStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -117913,7 +117913,7 @@
           },
           "availableStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118018,7 +118018,7 @@
           },
           "checkedCount": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118027,7 +118027,7 @@
           },
           "invalidCount": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118802,7 +118802,7 @@
         "properties": {
           "pendingPayment": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118811,7 +118811,7 @@
           },
           "pendingShipment": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118820,7 +118820,7 @@
           },
           "pendingReceipt": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118829,7 +118829,7 @@
           },
           "pendingReview": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118838,7 +118838,7 @@
           },
           "aftersales": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118870,7 +118870,7 @@
           },
           "availablePoints": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118879,7 +118879,7 @@
           },
           "reservedPoints": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118888,7 +118888,7 @@
           },
           "expiringPoints": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118921,7 +118921,7 @@
           },
           "consecutiveDays": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -118981,7 +118981,7 @@
           },
           "availableCouponCount": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -119002,7 +119002,7 @@
           },
           "unreadMessages": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -119011,7 +119011,7 @@
           },
           "favoriteCount": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -119270,7 +119270,7 @@
           },
           "remainingQuantity": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -119304,7 +119304,7 @@
           },
           "claimedCount": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -119396,7 +119396,7 @@
           },
           "activityStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -119414,7 +119414,7 @@
           },
           "soldCount": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -119423,7 +119423,7 @@
           },
           "reservedCount": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -120044,7 +120044,7 @@
           },
           "points": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -120233,7 +120233,7 @@
           },
           "rewardPoints": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -120324,7 +120324,7 @@
           },
           "availableStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -120556,7 +120556,7 @@
           },
           "availablePoints": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -120565,7 +120565,7 @@
           },
           "pointsUsed": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -121384,7 +121384,7 @@
           },
           "refundedQuantity": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -121402,7 +121402,7 @@
           },
           "refundableQuantity": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -121530,7 +121530,7 @@
           },
           "totalNum": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -122430,7 +122430,7 @@
           },
           "refundableQuantity": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -122488,7 +122488,7 @@
           },
           "refundablePoints": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -123383,7 +123383,7 @@
           },
           "refundedPoints": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -123392,7 +123392,7 @@
           },
           "reversedRewardPoints": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -123614,7 +123614,7 @@
           },
           "likeCount": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -125924,7 +125924,7 @@
           },
           "actualStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -125933,7 +125933,7 @@
           },
           "reservedStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -125942,7 +125942,7 @@
           },
           "availableStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -126107,7 +126107,7 @@
           },
           "actualAfter": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -126116,7 +126116,7 @@
           },
           "reservedAfter": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -126232,7 +126232,7 @@
           },
           "resellableQuantity": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -126966,7 +126966,7 @@
           },
           "activityStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -128258,7 +128258,7 @@
         "properties": {
           "pendingOrders": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "商家待发货订单数；平台返回0",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -128267,7 +128267,7 @@
           },
           "pendingAftersales": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "商家待处理售后数；平台待仲裁售后数",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -128276,7 +128276,7 @@
           },
           "pendingApplications": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "平台待审核入驻申请数；商家返回0",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -128285,7 +128285,7 @@
           },
           "pendingProducts": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "商家停用待上架商品数；平台待审核商品数",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -128294,7 +128294,7 @@
           },
           "unrepliedReviews": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "商家待回复评价数；平台待审核评价数",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -129502,7 +129502,7 @@
           },
           "availableStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -129576,7 +129576,7 @@
           },
           "exchangeStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -129678,7 +129678,7 @@
           },
           "pointsUsed": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -131055,7 +131055,7 @@
           },
           "points": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -131191,7 +131191,7 @@
           },
           "remainingQuantity": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -131225,7 +131225,7 @@
           },
           "claimedCount": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [
@@ -133949,7 +133949,7 @@
           },
           "exchangeStock": {
             "type": "integer",
-            "description": "仅新增SKU的首次在库；已有SKU更新必须0，禁止借此改库存",
+            "description": "非负整数数量",
             "minimum": 0,
             "maximum": 2147483647,
             "examples": [

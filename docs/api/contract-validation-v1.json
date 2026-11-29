@@ -13,6 +13,7 @@
     "path parameters",
     "role/auth/permissions",
     "registered errors",
+    "schema description isolation",
     "JSON Schema 2020-12 request/response/parameter examples",
     "Postman coverage/empty credentials",
     "source file/line existence",

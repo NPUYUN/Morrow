@@ -6,8 +6,29 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [vue()],
+    define: { __MORROW_SITE__: JSON.stringify('unified') },
     resolve: {
       alias: {
+        '@prototype/toolbar': fileURLToPath(
+          new URL(
+            mode === 'prototype'
+              ? './src/prototype/Toolbar.vue'
+              : './src/lib/no-preview-component.ts',
+            import.meta.url,
+          ),
+        ),
+        '@prototype/directory-link': fileURLToPath(
+          new URL(
+            mode === 'prototype'
+              ? './src/prototype/DirectoryLink.vue'
+              : './src/lib/no-preview-component.ts',
+            import.meta.url,
+          ),
+        ),
+        '@site/routes': fileURLToPath(new URL('./src/sites/routes/unified.ts', import.meta.url)),
+        '@site/resources': fileURLToPath(
+          new URL('./src/sites/resources/unified.ts', import.meta.url),
+        ),
         '@prototype/adapter': fileURLToPath(
           new URL(
             mode === 'prototype' ? './src/prototype/adapter.ts' : './src/lib/no-prototype.ts',

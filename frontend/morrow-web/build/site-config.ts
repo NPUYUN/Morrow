@@ -1,0 +1,64 @@
+import { defineConfig, loadEnv, type UserConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { fileURLToPath, URL } from 'node:url'
+import { readFileSync } from 'node:fs'
+
+type Site = 'consumer' | 'merchant' | 'platform'
+export function createSiteConfig(site: Site, configUrl: string) {
+  const root = fileURLToPath(new URL('.', configUrl))
+  const shared = (path: string) => fileURLToPath(new URL('../' + path, import.meta.url))
+  const offset = ['consumer', 'merchant', 'platform'].indexOf(site)
+  const version = JSON.parse(readFileSync(new URL('./package.json', configUrl), 'utf8')).version
+  return defineConfig(({ mode }) => {
+    const env = loadEnv(mode, root, '')
+    const prototype = mode === 'prototype'
+    return {
+      root,
+      plugins: [
+        vue(),
+        {
+          name: 'morrow-site-manifest',
+          generateBundle() {
+            this.emitFile({
+              type: 'asset',
+              fileName: 'site-manifest.json',
+              source: JSON.stringify({ site, version, mode, prototype }, null, 2) + '\n',
+            })
+          },
+        },
+      ],
+      define: { __MORROW_SITE__: JSON.stringify(site) },
+      resolve: {
+        dedupe: ['vue', 'vue-router', 'pinia'],
+        alias: {
+          '@site/routes': shared(`src/sites/routes/${site}.ts`),
+          '@site/resources': shared(`src/sites/resources/${site}.ts`),
+          '@prototype/adapter': shared(
+            prototype ? 'src/prototype/adapter.ts' : 'src/lib/no-prototype.ts',
+          ),
+          '@prototype/toolbar': shared(
+            prototype ? 'src/prototype/Toolbar.vue' : 'src/lib/no-preview-component.ts',
+          ),
+          '@prototype/directory-link': shared(
+            prototype ? 'src/prototype/DirectoryLink.vue' : 'src/lib/no-preview-component.ts',
+          ),
+        },
+      },
+      server: {
+        host: '127.0.0.1',
+        port: (prototype ? 5190 : 5180) + offset,
+        strictPort: true,
+        fs: { allow: [shared('..')] },
+        proxy: {
+          '/api': {
+            target: env.MORROW_API_TARGET || 'http://127.0.0.1:8000',
+            changeOrigin: true,
+            rewrite: (path: string) => path.replace(/^\/api/, ''),
+          },
+        },
+      },
+      preview: { host: '127.0.0.1', port: (prototype ? 5190 : 5280) + offset, strictPort: true },
+      build: { outDir: prototype ? 'dist-prototype' : 'dist', sourcemap: false, manifest: true },
+    } satisfies UserConfig
+  })
+}

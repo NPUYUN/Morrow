@@ -11,7 +11,9 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "paths": {
-      "@prototype/adapter": ["./src/prototype/adapter.ts"]
+      "@prototype/adapter": ["./src/prototype/adapter.ts"],
+      "@site/routes": ["./src/sites/routes/unified.ts"],
+      "@site/resources": ["./src/sites/resources/unified.ts"]
     }
   },
   "include": [
@@ -20,6 +22,8 @@
     "vite.config.ts",
     "playwright.config.ts",
     "tests/**/*.ts",
-    "playwright.prototype.config.ts"
+    "playwright.prototype.config.ts",
+    "build/**/*.ts",
+    "playwright.sites.config.ts"
   ]
 }

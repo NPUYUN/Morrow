@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { portalApi } from './api'
 import { merchantResources } from './schema'
 import { errorMessage } from '../api/client'
+import { adminPath } from '../lib/site'
 const route = useRoute(),
   router = useRouter(),
   schema = merchantResources[0]
@@ -75,7 +76,7 @@ async function submit() {
       { ...form.value, skus: skus.value, status: '待审核' },
       Boolean(route.params.id),
     )
-    router.push('/merchant/products')
+    router.push(adminPath('merchant', 'products'))
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -86,7 +87,7 @@ async function submit() {
 <template>
   <div class="admin-page-heading">
     <h1>{{ route.params.id ? '编辑商品' : '发布商品' }}</h1>
-    <RouterLink to="/merchant/products" class="button">返回商品列表</RouterLink>
+    <RouterLink :to="adminPath('merchant', 'products')" class="button">返回商品列表</RouterLink>
   </div>
   <ol class="editor-steps">
     <li
