@@ -46,6 +46,32 @@ watch(() => route.params.id, load, { immediate: true })
           }}</span><strong class="price">{{ money(order.actualTotal ?? order.total) }}</strong>
         </div>
       </div>
+      <nav class="product-extra-actions">
+        <RouterLink
+          v-if="order.status === 1 && order.paymentGroupId"
+          :to="`/payment/${order.paymentGroupId}`"
+          class="button primary"
+          >继续付款</RouterLink
+        >
+        <RouterLink
+          v-if="[3, 5].includes(order.status)"
+          :to="`/orders/${route.params.id}/logistics`"
+          class="button"
+          >查看物流</RouterLink
+        >
+        <RouterLink
+          v-if="[2, 3, 5].includes(order.status)"
+          :to="`/aftersales/apply/${route.params.id}`"
+          class="button"
+          >申请售后</RouterLink
+        >
+        <RouterLink
+          v-if="order.status === 5"
+          :to="`/orders/${route.params.id}/review`"
+          class="button primary"
+          >评价晒单</RouterLink
+        >
+      </nav>
       <p class="order-number">订单号 {{ route.params.id }}</p>
       <dl class="payment-meta">
         <div

@@ -25,9 +25,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm build
+      - run: pnpm check:production
       - run: pnpm test
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - run: pnpm build:prototype
+      - run: pnpm test:prototype
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

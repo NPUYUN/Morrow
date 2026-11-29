@@ -142,6 +142,27 @@ onUnmounted(() => controller?.abort())
         <span>{{ money(item.price) }} × {{ item.count }}</span>
       </div>
       <footer>
+        <RouterLink
+          v-if="order.status === 1 && order.paymentGroupId"
+          :to="`/payment/${order.paymentGroupId}`"
+          class="button primary"
+          >继续付款</RouterLink
+        >
+        <RouterLink
+          v-if="[3, 5].includes(order.status)"
+          :to="`/orders/${order.orderId}/logistics`"
+          class="button"
+          >查看物流</RouterLink
+        >
+        <RouterLink
+          v-if="[2, 3, 5].includes(order.status)"
+          :to="`/aftersales/apply/${order.orderId}`"
+          class="button"
+          >申请售后</RouterLink
+        >
+        <RouterLink v-if="order.status === 5" :to="`/orders/${order.orderId}/review`" class="button"
+          >评价晒单</RouterLink
+        >
         <span
           >实付 <strong class="price">{{ money(order.actualTotal) }}</strong></span
         ><RouterLink :to="`/orders/${order.orderId}`" class="button">订单详情</RouterLink

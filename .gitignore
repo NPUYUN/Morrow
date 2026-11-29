@@ -43,3 +43,5 @@ AGENTS.md
 **/test-results/
 **/playwright-report/
 **/.vite/
+
+**/dist-prototype/

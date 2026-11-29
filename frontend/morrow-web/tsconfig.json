@@ -9,13 +9,17 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node"],
     "esModuleInterop": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "paths": {
+      "@prototype/adapter": ["./src/prototype/adapter.ts"]
+    }
   },
   "include": [
     "src/**/*.ts",
     "src/**/*.vue",
     "vite.config.ts",
     "playwright.config.ts",
-    "tests/**/*.ts"
+    "tests/**/*.ts",
+    "playwright.prototype.config.ts"
   ]
 }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import QRCode from 'qrcode'
+import { prototypeMode } from '../lib/mode'
+import { portalApi } from '../portal/api'
 import { useRoute } from 'vue-router'
 import { tradeApi, type PaymentGroup, type PaymentAttempt } from '../api/trade'
 import { ambiguousResult, errorMessage } from '../api/client'
@@ -145,6 +147,10 @@ async function pay() {
     busy.value = false
   }
 }
+async function simulate() {
+  await portalApi.updateMember('simulate-payment', {})
+  await check()
+}
 function visible() {
   if (document.visibilityState === 'visible') check()
 }
@@ -214,9 +220,16 @@ onUnmounted(() => {
       <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
       <div v-if="qrImage && status === 'PENDING'" class="payment-qr">
         <img :src="qrImage" alt="支付二维码" width="240" height="240" />
-        <p>请使用所选支付方式扫码，完成后查询支付结果。</p>
+        <p>
+          {{
+            prototypeMode
+              ? '原型二维码，无法付款。可使用下方按钮预览成功状态。'
+              : '请使用所选支付方式扫码，完成后查询支付结果。'
+          }}
+        </p>
       </div>
       <div class="payment-actions">
+        <button v-if="prototypeMode" class="button" @click="simulate">演示支付成功</button>
         <button class="button primary" :disabled="!canPay" @click="pay">
           {{
             busy ? '正在受理…' : attempt || uncertain ? '重试本次支付' : '确认支付'

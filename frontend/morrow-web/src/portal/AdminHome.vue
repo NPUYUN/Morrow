@@ -1,0 +1,114 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { portalApi, type Row } from './api'
+import { merchantResources, platformResources } from './schema'
+import { errorMessage } from '../api/client'
+import PageState from '../components/PageState.vue'
+const route = useRoute(),
+  rows = ref<Row[]>([]),
+  error = ref(''),
+  loading = ref(true)
+const role = computed(() => (route.path.startsWith('/platform') ? 'platform' : 'merchant'))
+const resources = computed(() =>
+  role.value === 'merchant' ? merchantResources : platformResources,
+)
+const queues = computed(() =>
+  role.value === 'merchant'
+    ? [
+        ['orders', '待发货订单', '待发货'],
+        ['aftersales', '待处理售后', '待审核'],
+        ['products', '商品管理', ''],
+        ['reviews', '待回复评价', ''],
+      ]
+    : [
+        ['applications', '待审核店铺', '待审核'],
+        ['product-audit', '待审核商品', '待审核'],
+        ['aftersales', '售后仲裁', ''],
+        ['reviews', '评价审核', '待审核'],
+      ],
+)
+async function load() {
+  loading.value = true
+  try {
+    rows.value = (
+      await portalApi.list(
+        resources.value.find(
+          (r) => r.key === (role.value === 'merchant' ? 'orders' : 'applications'),
+        )!.api,
+      )
+    ).list
+  } catch (e) {
+    error.value = errorMessage(e)
+  } finally {
+    loading.value = false
+  }
+}
+onMounted(load)
+</script>
+<template>
+  <div class="admin-page-heading">
+    <h1>工作台</h1>
+    <span>{{ role === 'merchant' ? '鑫动数码生活馆' : '鑫动商城' }}</span>
+  </div>
+  <section class="work-queues">
+    <RouterLink
+      v-for="[key, title, status] in queues"
+      :key="key"
+      :to="{ path: `/${role}/${key}`, query: status ? { status } : undefined }"
+      ><h2>{{ title }}</h2>
+      <span>查看待办</span></RouterLink
+    >
+  </section>
+  <section class="admin-surface">
+    <div class="surface-heading">
+      <h2>{{ role === 'merchant' ? '最近订单' : '最近入驻申请' }}</h2>
+      <RouterLink :to="`/${role}/${role === 'merchant' ? 'orders' : 'applications'}`"
+        >查看全部</RouterLink
+      >
+    </div>
+    <p v-if="loading" role="status">正在加载…</p>
+    <PageState v-else-if="error" title="数据暂时无法加载" :message="error" error @retry="load" />
+    <div v-else class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ role === 'merchant' ? '订单号' : '申请店铺' }}</th>
+            <th>{{ role === 'merchant' ? '收件人' : '负责人' }}</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in rows" :key="row.id">
+            <td>{{ row.name }}</td>
+            <td>{{ row.customer || row.owner }}</td>
+            <td>
+              <span class="status-pill">{{ row.status }}</span>
+            </td>
+            <td>
+              <RouterLink
+                :to="`/${role}/${role === 'merchant' ? 'orders' : 'applications'}/${row.id}`"
+                class="text-button"
+                >查看</RouterLink
+              >
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-if="!rows.length" class="table-empty">暂无待办记录</p>
+    </div>
+  </section>
+  <section class="admin-surface">
+    <h2>常用操作</h2>
+    <div class="quick-actions">
+      <RouterLink
+        v-for="item in resources.filter((resource) => resource.create).slice(0, 6)"
+        :key="item.key"
+        :to="`/${role}/${item.key}`"
+        class="button"
+        >{{ item.title }}</RouterLink
+      >
+    </div>
+  </section>
+</template>

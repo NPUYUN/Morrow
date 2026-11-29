@@ -1,7 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Filter } from '@element-plus/icons-vue'
+import {
+  ArrowRight,
+  Filter,
+  Goods,
+  Shop,
+  Ticket,
+  Present,
+  Calendar,
+  Star,
+  User,
+  Promotion,
+} from '@element-plus/icons-vue'
 import { shopApi, type Category, type Product, type Banner } from '../api/shop'
 import { errorMessage } from '../api/client'
 import { money, toCents } from '../lib/money'
@@ -151,9 +162,31 @@ onUnmounted(() => controller?.abort())
       v-for="item in banners.slice(0, 3)"
       :key="item.imgUrl"
       :to="`/products/${item.spuId}`"
-      ><ProductImage :src="item.imgUrl" :alt="item.title || '查看活动商品'" eager
-    /></RouterLink>
+      ><ProductImage :src="item.imgUrl" :alt="item.title || '查看活动商品'" eager /><span
+        v-if="item.title"
+        class="banner-caption"
+        ><strong>{{ item.title }}</strong
+        ><span>查看精选商品</span></span
+      ></RouterLink
+    >
   </section>
+  <nav v-if="isHome" class="home-shortcuts" aria-label="快捷入口">
+    <RouterLink
+      v-for="item in [
+        { label: '全部分类', path: '/categories', icon: Goods },
+        { label: '精选店铺', path: '/shops/1', icon: Shop },
+        { label: '领券中心', path: '/coupons', icon: Ticket },
+        { label: '限时活动', path: '/promotions', icon: Promotion },
+        { label: '积分好物', path: '/account/points', icon: Present },
+        { label: '每日签到', path: '/account/points', icon: Calendar },
+        { label: '我的收藏', path: '/account/favorites', icon: Star },
+        { label: '会员中心', path: '/account', icon: User },
+      ]"
+      :key="item.label"
+      :to="item.path"
+      ><component :is="item.icon" aria-hidden="true" /><span>{{ item.label }}</span></RouterLink
+    >
+  </nav>
   <section v-if="isHome && roots.length" class="category-strip" aria-labelledby="category-heading">
     <h2 id="category-heading">商品分类</h2>
     <div>

@@ -1,8 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { portalRoutes } from './portal/routes'
+import { prototypeMode } from './lib/mode'
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
+    ...portalRoutes,
     {
       path: '/',
       name: 'home',
@@ -68,7 +71,7 @@ export const router = createRouter({
   },
 })
 router.beforeEach((to) => {
-  if (to.meta.auth && !sessionStorage.getItem('morrow.accessToken')) {
+  if (to.meta.auth && !prototypeMode && !sessionStorage.getItem('morrow.accessToken')) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
 })

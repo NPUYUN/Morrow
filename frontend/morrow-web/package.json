@@ -1,6 +1,6 @@
 {
   "name": "@morrow/web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,8 +10,13 @@
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "format": "prettier --write src tests *.ts *.json index.html",
-    "format:check": "prettier --check src tests *.ts *.json index.html"
+    "format": "prettier --write src tests scripts *.ts *.json index.html",
+    "format:check": "prettier --check src tests scripts *.ts *.json index.html",
+    "prototype": "vite --mode prototype --host 127.0.0.1 --port 5174",
+    "build:prototype": "vue-tsc --noEmit && vite build --mode prototype --outDir dist-prototype",
+    "test:prototype": "playwright test -c playwright.prototype.config.ts",
+    "check:production": "node scripts/check-production.mjs",
+    "capture:prototype": "node scripts/capture-prototype.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "2.3.2",

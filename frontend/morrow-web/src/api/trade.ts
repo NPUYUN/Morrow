@@ -35,6 +35,8 @@ export interface Quote extends Fees {
 export interface QuoteInput {
   cartItemIds: Id[]
   addressId: Id
+  couponId?: Id
+  points?: number
   remarksByShop?: Record<string, string>
   invoice?: {
     type: 'NONE' | 'ORDINARY' | 'VAT'
@@ -85,6 +87,7 @@ export interface OrderItem {
   spuTotalAmount?: number
 }
 export interface Order {
+  paymentGroupId?: Id
   orderId: Id
   shopName: string
   actualTotal: number
@@ -93,6 +96,7 @@ export interface Order {
   orderItems: OrderItem[]
 }
 export interface OrderDetail {
+  paymentGroupId?: Id
   shopName: string
   status: number
   total: number

@@ -5,6 +5,7 @@ import { ElInputNumber } from 'element-plus'
 import 'element-plus/es/components/input-number/style/css'
 import { shopApi, type ProductDetail, type Sku } from '../api/shop'
 import { errorMessage } from '../api/client'
+import { portalApi } from '../portal/api'
 import { money } from '../lib/money'
 import { useSession } from '../stores/session'
 import ProductImage from '../components/ProductImage.vue'
@@ -15,12 +16,19 @@ const route = useRoute(),
 const product = ref<ProductDetail>(),
   sku = ref<Sku>(),
   quantity = ref<number | undefined>(1),
-  picture = ref('')
+  picture = ref(''),
+  detailTab = ref('商品详情'),
+  shareNotice = ref('')
 const loading = ref(true),
   error = ref(''),
   actionError = ref(''),
   success = ref(false),
   saving = ref(false)
+const favoriteSelected = ref(false),
+  favoriteKnown = ref(false),
+  favoriteBusy = ref(false),
+  favoriteNotice = ref(''),
+  favoriteError = ref('')
 const images = computed(() => [
   ...new Set(
     [product.value?.mainImgUrl, ...(product.value?.imgUrls?.split(',') || [])].filter(
@@ -44,12 +52,56 @@ async function load() {
     if (current.signal.aborted) return
     if (!result?.spuId) throw new Error('商品不存在或已下架。')
     product.value = result
+    favoriteKnown.value = false
+    favoriteNotice.value = ''
+    favoriteError.value = ''
+    if (session.loggedIn)
+      portalApi
+        .member('favorites')
+        .then((data) => {
+          if (current.signal.aborted) return
+          favoriteSelected.value = (data.favorites || []).some(
+            (id: string | number) => String(id) === String(result.spuId),
+          )
+          favoriteKnown.value = true
+        })
+        .catch(() => {
+          if (!current.signal.aborted) favoriteError.value = '收藏状态暂时无法加载，请稍后重试。'
+        })
     picture.value = result.mainImgUrl
     if (result.skus?.length === 1) choose(result.skus[0])
   } catch (reason) {
     if (!current.signal.aborted) error.value = errorMessage(reason)
   } finally {
     if (!current.signal.aborted) loading.value = false
+  }
+}
+async function share() {
+  try {
+    await navigator.clipboard.writeText(location.href)
+    shareNotice.value = '商品链接已复制'
+  } catch {
+    shareNotice.value = '可复制浏览器地址分享此商品'
+  }
+}
+async function favorite() {
+  if (!session.loggedIn) {
+    await router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  if (!favoriteKnown.value || favoriteBusy.value) return
+  favoriteBusy.value = true
+  favoriteNotice.value = ''
+  favoriteError.value = ''
+  const selected = !favoriteSelected.value
+  try {
+    await portalApi.updateMember('favorites', { id: String(product.value?.spuId), selected })
+    favoriteSelected.value = selected
+    favoriteNotice.value = selected ? '已收藏此商品' : '已取消收藏此商品'
+  } catch (e) {
+    favoriteError.value = errorMessage(e)
+  } finally {
+    favoriteBusy.value = false
   }
 }
 function choose(item: Sku) {
@@ -189,10 +241,57 @@ watch(product, () => {
         </button>
       </div>
     </section>
+    <nav class="product-extra-actions">
+      <button class="button" @click="share">分享商品</button
+      ><span v-if="shareNotice" role="status">{{ shareNotice }}</span>
+      <RouterLink v-if="product.shopId" :to="`/shops/${product.shopId}`" class="button"
+        >进入店铺</RouterLink
+      ><button
+        class="button"
+        :aria-pressed="favoriteKnown ? favoriteSelected : undefined"
+        :disabled="favoriteBusy || (session.loggedIn && !favoriteKnown)"
+        @click="favorite"
+      >
+        {{ favoriteBusy ? '正在保存…' : favoriteSelected ? '取消收藏' : '收藏商品' }}</button
+      ><RouterLink to="/account/reviews" class="button">我的评价</RouterLink>
+    </nav>
+    <p v-if="favoriteNotice" class="success-message" role="status">{{ favoriteNotice }}</p>
+    <p v-if="favoriteError" class="field-error" role="alert">{{ favoriteError }}</p>
     <section class="product-description">
-      <h2>商品信息</h2>
-      <p v-if="!product.detail">暂无详细说明</p>
-      <p v-else class="plain-detail">{{ product.detail.replace(/<[^>]*>/g, '') }}</p>
+      <nav class="order-tabs">
+        <button
+          v-for="tab in ['商品详情', '商品参数', '买家评价']"
+          :key="tab"
+          :class="{ selected: detailTab === tab }"
+          @click="detailTab = tab"
+        >
+          {{ tab }}
+        </button>
+      </nav>
+      <template v-if="detailTab === '商品参数'"
+        ><dl class="detail-list">
+          <div v-for="item in product.attributes || []" :key="item.name">
+            <dt>{{ item.name }}</dt>
+            <dd>{{ item.value }}</dd>
+          </div>
+        </dl>
+        <p v-if="!product.attributes?.length">暂无参数信息</p></template
+      >
+      <template v-else-if="detailTab === '买家评价'"
+        ><article v-for="review in product.reviews || []" :key="review.id" class="review-entry">
+          <h3>
+            {{ review.nickname }} <span class="rating-text">{{ review.rating }} / 5</span>
+          </h3>
+          <p>{{ review.content }}</p>
+          <time class="muted">{{ review.date }}</time>
+        </article>
+        <p v-if="!product.reviews?.length">暂无买家评价</p></template
+      >
+      <template v-else
+        ><h2>商品信息</h2>
+        <p v-if="!product.detail">暂无详细说明</p>
+        <p v-else class="plain-detail">{{ product.detail.replace(/<[^>]*>/g, '') }}</p></template
+      >
     </section></template
   >
 </template>

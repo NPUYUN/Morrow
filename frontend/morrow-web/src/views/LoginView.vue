@@ -62,7 +62,13 @@ async function login() {
       />
       <p v-if="error" class="field-error" role="alert">{{ error }}</p>
       <button class="button primary" :disabled="busy" type="submit">
-        {{ busy ? '正在登录…' : '登录' }}</button><RouterLink to="/">返回商城</RouterLink>
+        {{ busy ? '正在登录…' : '登录' }}
+      </button>
+      <nav class="login-links">
+        <RouterLink to="/register">注册账号</RouterLink
+        ><RouterLink to="/forgot-password">忘记密码</RouterLink>
+      </nav>
+      <RouterLink to="/">返回商城</RouterLink>
     </form>
   </div>
 </template>

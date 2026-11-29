@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { prototypeMode } from '../lib/mode'
+import { portalApi } from '../portal/api'
 import { shopApi, type Id } from '../api/shop'
 import { tradeApi, type Address, type Quote, type QuoteInput } from '../api/trade'
 import { ambiguousResult, errorMessage } from '../api/client'
@@ -20,6 +22,9 @@ const loading = ref(true),
   error = ref(''),
   quoteError = ref(''),
   submitError = ref('')
+const couponId = ref(''),
+  points = ref(0),
+  benefits = ref<{ coupons: any[]; points: number }>({ coupons: [], points: 0 })
 const remarks = ref<Record<string, string>>({}),
   invoice = ref<NonNullable<QuoteInput['invoice']>>({ type: 'NONE' })
 const changed = ref(false),
@@ -45,6 +50,13 @@ async function load() {
   error.value = ''
   try {
     const [result, cart] = await Promise.all([tradeApi.addresses(), shopApi.cart()])
+    if (prototypeMode) {
+      const member = await portalApi.member('checkout-benefits')
+      benefits.value = {
+        coupons: member.coupons.filter((c: any) => c.status === '可使用'),
+        points: member.profile.points,
+      }
+    }
     addresses.value = result || []
     cartIds.value = cart.shopCarts
       .flatMap((shop) => shop.shopCartItem)
@@ -79,6 +91,8 @@ async function refreshQuote() {
         addressId: selected.value,
         remarksByShop: remarks.value,
         invoice: { ...invoice.value },
+        ...(couponId.value ? { couponId: couponId.value } : {}),
+        ...(points.value ? { points: points.value } : {}),
       },
       controller.signal,
     )
@@ -98,7 +112,7 @@ watch(selected, () => {
   changed.value = true
 })
 watch(
-  [invoice, remarks],
+  [invoice, remarks, couponId, points],
   () => {
     changed.value = true
   },
@@ -170,12 +184,15 @@ onUnmounted(() => controller?.abort())
     v-else-if="!addresses.length"
     title="还没有收货地址"
     message="请先添加收货地址后再结算。"
-    ><RouterLink to="/cart" class="button">返回购物车</RouterLink></PageState
+    ><RouterLink to="/account/addresses" class="button">添加收货地址</RouterLink></PageState
   >
   <div v-else class="checkout-layout">
     <div class="checkout-sections">
       <section class="trade-section">
-        <h2>收货地址</h2>
+        <div class="results-heading">
+          <h2>收货地址</h2>
+          <RouterLink to="/account/addresses">管理地址</RouterLink>
+        </div>
         <div class="address-list">
           <label
             v-for="address in addresses"
@@ -197,6 +214,33 @@ onUnmounted(() => controller?.abort())
         </div>
       </section>
       <section class="trade-section">
+        <template v-if="prototypeMode"
+          ><h2>优惠与积分</h2>
+          <div class="checkout-benefits">
+            <label
+              >优惠券<select
+                v-model="couponId"
+                aria-label="优惠券"
+                :disabled="quoting || submitting || uncertain"
+              >
+                <option value="">不使用优惠券</option>
+                <option v-for="coupon in benefits.coupons" :key="coupon.id" :value="coupon.id">
+                  {{ coupon.name }} · 满 {{ coupon.threshold }} 减 {{ coupon.amount }}
+                </option>
+              </select></label
+            ><label
+              >使用积分<input
+                v-model.number="points"
+                aria-label="使用积分"
+                type="number"
+                min="0"
+                :max="benefits.points"
+                step="1"
+                :disabled="quoting || submitting || uncertain"
+              />可用 {{ benefits.points }} 积分</label
+            >
+          </div></template
+        >
         <h2>发票</h2>
         <label class="form-field"
           ><span>发票类型</span
