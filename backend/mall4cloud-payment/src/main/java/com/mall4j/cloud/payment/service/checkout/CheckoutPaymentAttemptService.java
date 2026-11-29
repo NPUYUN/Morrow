@@ -5,11 +5,14 @@ import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.payment.dto.PayInfoDTO;
+import com.mall4j.cloud.payment.dto.CheckoutPaymentGroupCloseRequest;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mall4j.cloud.payment.mapper.CheckoutPaymentAttemptMapper;
 import com.mall4j.cloud.payment.model.CheckoutPaymentAttempt;
 import com.mall4j.cloud.payment.service.PayInfoService;
 import com.mall4j.cloud.payment.vo.CheckoutPaymentAttemptVO;
 import com.mall4j.cloud.payment.vo.CheckoutPaymentGroupVO.Channel;
+import com.mall4j.cloud.payment.vo.CheckoutPaymentGroupCloseVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,42 +21,89 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class CheckoutPaymentAttemptService {
+    private static final Logger log = LoggerFactory.getLogger(CheckoutPaymentAttemptService.class);
     @Autowired private CheckoutPaymentAttemptMapper attemptMapper;
     @Autowired private OrderFeignClient orderFeignClient;
     @Autowired private PayInfoService payInfoService;
     @Autowired private PaymentAdapter paymentAdapter;
     @Autowired private CheckoutPaymentSettlementService settlementService;
+    @Autowired private CheckoutPaymentIntentService intentService;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private CheckoutExceptionalRefundService exceptionalRefundService;
 
     public com.mall4j.cloud.payment.vo.CheckoutPaymentGroupVO getGroup(Long userId, String groupId) {
         CheckoutPaymentGroupVO group = loadGroup(groupId);
         requireOwner(group, userId);
-        String status = group.getStatus();
+        long now = Instant.now().toEpochMilli();
+        boolean expired = group.getExpiresAtEpochMs() == null || group.getExpiresAtEpochMs() <= now;
+        if (expired && "OPEN".equals(group.getStatus())) expireGroup(userId, group);
+        List<CheckoutPaymentAttempt> unresolved = attemptMapper.listOpenByGroup(groupId);
+        if (unresolved != null) {
+            for (CheckoutPaymentAttempt attempt : unresolved) {
+                try { getAttempt(userId, attempt.getAttemptId()); }
+                catch (RuntimeException ignored) { }
+            }
+        }
+        group = loadGroup(groupId);
+        if (expired && "FROZEN".equals(group.getStatus())) {
+            List<CheckoutPaymentAttempt> remaining = attemptMapper.listOpenByGroup(groupId);
+            if (remaining == null || remaining.isEmpty()) {
+                transitionGroup(group, "FROZEN", "EXPIRED", null);
+                group = loadGroup(groupId);
+            }
+        }
+        String status = publicGroupStatus(group, expired);
+        var fence = attemptMapper.getFence(groupId);
+        if ("OPEN".equals(group.getStatus()) && fence != null && "FROZEN".equals(fence.getFenceState())
+                && (unresolved == null || unresolved.isEmpty())) status = "PROCESSING";
+        CheckoutPaymentAttempt latest = attemptMapper.getLatestByGroup(groupId);
+        if (latest != null && "SUCCEEDED".equals(latest.getStatus()) && !"PAID".equals(group.getStatus())) {
+            String refundStatus = exceptionalRefundService.status(latest.getAttemptId());
+            status = "SUCCEEDED".equals(refundStatus) ? "CLOSED" : "UNKNOWN";
+        }
+        if ("OPEN".equals(group.getStatus()) && !expired && latest != null
+                && Set.of("FAILED", "CLOSED").contains(latest.getStatus())) status = "FAILED";
         Instant expiresAt = group.getExpiresAtEpochMs() == null ? Instant.EPOCH : Instant.ofEpochMilli(group.getExpiresAtEpochMs());
-        if ("OPEN".equals(status) && expiresAt.isBefore(Instant.now())) status = "EXPIRED";
         List<Channel> channels = List.of(
-                new Channel("ALIPAY", false, "SANDBOX", "官方支付宝沙箱适配器尚未配置"),
-                new Channel("WECHAT", false, "SANDBOX", "官方微信支付沙箱适配器尚未配置"),
-                new Channel("PAYPAL", false, "SANDBOX", "官方 PayPal 沙箱适配器尚未配置"),
-                new Channel("BALANCE", false, "TEST", "余额账户与支付密码能力尚未接入"),
-                new Channel("TEST", paymentAdapter.enabled(), paymentAdapter.mode(), paymentAdapter.enabled() ? null : "仅显式配置测试适配器后可用")
+                new Channel("ALIPAY", paymentAdapter.enabled(), paymentAdapter.enabled() ? "TEST" : "SANDBOX",
+                        paymentAdapter.enabled() ? null : "本地测试适配器未显式启用；官方支付宝沙箱未配置", false),
+                new Channel("WECHAT", false, "SANDBOX", "官方微信支付沙箱适配器尚未配置", false),
+                new Channel("PAYPAL", false, "SANDBOX", "官方 PayPal 沙箱适配器尚未配置", false),
+                new Channel("BALANCE", false, "TEST", "余额账户与支付密码能力尚未接入", true)
         );
         return new com.mall4j.cloud.payment.vo.CheckoutPaymentGroupVO(groupId, status, group.getPayableFee(), "CNY",
-                expiresAt, Instant.now(), channels);
+                expiresAt, Instant.now(), channels, group.getTradeId() == null ? null : String.valueOf(group.getTradeId()),
+                group.getVersion() == null ? 1 : group.getVersion(),
+                group.getOrderIds() == null ? List.of() : group.getOrderIds().stream().map(String::valueOf).toList());
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    public CheckoutPaymentAttemptVO create(Long userId, String groupId, String idempotencyKey, String rawChannel) {
-        if (idempotencyKey == null || idempotencyKey.length() < 16 || idempotencyKey.length() > 128) {
+    public CheckoutPaymentAttemptVO create(Long userId, String groupId, String idempotencyKey, String rawChannel,
+                                           String paymentPassword) {
+        if (idempotencyKey == null || !idempotencyKey.matches("[A-Za-z0-9_-]{16,128}")) {
             throw new CheckoutPaymentException("IDEMPOTENCY_KEY_REQUIRED", "请提供有效的 Idempotency-Key");
         }
         String channel = rawChannel == null ? "" : rawChannel.trim().toUpperCase(Locale.ROOT);
-        String digest = sha256(groupId + "|" + channel);
-        CheckoutPaymentAttempt existing = attemptMapper.getByKey(userId, idempotencyKey);
+        if (!Set.of("ALIPAY", "WECHAT", "PAYPAL", "BALANCE").contains(channel)) {
+            throw new CheckoutPaymentException("PAYMENT_CHANNEL_UNAVAILABLE", "支付渠道代码无效");
+        }
+        if (!"BALANCE".equals(channel) && paymentPassword != null) {
+            throw new CheckoutPaymentException("PAYMENT_PASSWORD_INVALID", "非余额渠道不能提交支付密码");
+        }
+        if ("BALANCE".equals(channel) && (paymentPassword == null || !paymentPassword.matches(".{6,20}"))) {
+            throw new CheckoutPaymentException("PAYMENT_PASSWORD_INVALID", "余额支付需要 6 至 20 位支付密码");
+        }
+        String operationPath = "/mall4cloud_payment/a/payment/groups/" + groupId + "/attempts";
+        String digest = sha256("POST\n" + operationPath + "\n{\"channel\":\""
+                + channel + "\",\"paymentPasswordDigest\":\"" + (paymentPassword == null ? "" : sha256(paymentPassword)) + "\"}");
+        CheckoutPaymentAttempt existing = attemptMapper.getByKey(userId, operationPath, idempotencyKey);
         if (existing != null) {
             if (!digest.equals(existing.getRequestDigest())) throw new CheckoutPaymentException("IDEMPOTENCY_CONFLICT", "该 Idempotency-Key 已用于不同的支付请求");
+            if ("CREATING".equals(existing.getStatus())) existing = intentService.dispatch(existing.getAttemptId(), userId);
             return toView(existing);
         }
         CheckoutPaymentGroupVO group = loadGroup(groupId);
@@ -61,14 +111,11 @@ public class CheckoutPaymentAttemptService {
         if (!"OPEN".equals(group.getStatus()) || group.getExpiresAtEpochMs() == null || group.getExpiresAtEpochMs() <= Instant.now().toEpochMilli()) {
             throw new CheckoutPaymentException("PAYMENT_GROUP_CLOSED", "支付组已关闭或超过支付截止时间");
         }
-        if (group.getPayableFee() == null || group.getPayableFee() < 0) {
+        if (group.getPayableFee() == null || group.getPayableFee() <= 0) {
             throw new CheckoutPaymentException("PAYMENT_CURRENCY_UNSUPPORTED", "支付组金额或币种无效");
         }
-        if (!"TEST".equals(channel) || !paymentAdapter.enabled()) {
-            throw new CheckoutPaymentException("PAYMENT_CHANNEL_UNAVAILABLE", "该支付渠道尚未配置可用的官方沙箱；当前仅支持明确标记的 TEST 适配器");
-        }
-        if (attemptMapper.countOpenByGroup(groupId) > 0) {
-            throw new CheckoutPaymentException("PAYMENT_ATTEMPT_IN_PROGRESS", "已有支付尝试处理中或结果未知，请先查询该尝试");
+        if ("BALANCE".equals(channel) || !"ALIPAY".equals(channel) || !paymentAdapter.enabled()) {
+            throw new CheckoutPaymentException("PAYMENT_CHANNEL_UNAVAILABLE", "该渠道未配置可用的官方沙箱；本地 TEST 适配器仅映射到 ALIPAY 展示项");
         }
 
         PayInfoDTO payInfoDTO = new PayInfoDTO();
@@ -83,46 +130,105 @@ public class CheckoutPaymentAttemptService {
         attempt.setPaymentGroupId(groupId);
         attempt.setUserId(userId);
         attempt.setIdempotencyKey(idempotencyKey);
+        attempt.setOperationPath(operationPath);
         attempt.setRequestDigest(digest);
         attempt.setChannel(channel);
+        attempt.setMode(paymentAdapter.mode());
         attempt.setPayId(payInfo.getPayId());
         attempt.setPayableFee(group.getPayableFee());
         attempt.setCurrency("CNY");
-        attempt.setStatus("PENDING");
+        attempt.setStatus("CREATING");
         attempt.setExpiresAtEpochMs(group.getExpiresAtEpochMs());
-        if (attemptMapper.insertIgnore(attempt) == 0) {
-            CheckoutPaymentAttempt raced = attemptMapper.getByKey(userId, idempotencyKey);
-            if (raced == null || !digest.equals(raced.getRequestDigest())) throw new CheckoutPaymentException("IDEMPOTENCY_CONFLICT", "该 Idempotency-Key 已用于不同的支付请求");
-            // Roll back the just-created legacy pay_info row on the losing concurrent insert.
-            // The client can retry the same key and then read the committed winning attempt.
-            throw new CheckoutPaymentException("PAYMENT_ATTEMPT_IN_PROGRESS", "同一支付请求正在创建，请使用原 Idempotency-Key 重试或查询");
-        }
-
-        PaymentProviderResult created = paymentAdapter.create(attempt);
-        if (!"PENDING".equals(created.status()) && !"PROCESSING".equals(created.status()) && !"UNKNOWN".equals(created.status())) {
-            settlementService.apply(attempt, created);
-        }
-        CheckoutPaymentAttempt stored = attemptMapper.getById(attempt.getAttemptId(), userId);
-        return toView(stored == null ? attempt : stored);
+        CheckoutPaymentAttempt reserved = intentService.reserve(attempt, group);
+        if ("CREATING".equals(reserved.getStatus())) reserved = intentService.dispatch(reserved.getAttemptId(), userId);
+        return toView(reserved);
     }
 
     public CheckoutPaymentAttemptVO getAttempt(Long userId, String attemptId) {
         CheckoutPaymentAttempt attempt = attemptMapper.getById(attemptId, userId);
         if (attempt == null) throw new CheckoutPaymentException("PAYMENT_ATTEMPT_NOT_FOUND", "支付尝试不存在或不属于当前用户");
+        if ("CREATING".equals(attempt.getStatus())) attempt = intentService.dispatch(attemptId, userId);
         if (Set.of("PENDING", "PROCESSING", "UNKNOWN").contains(attempt.getStatus())) {
             PaymentProviderResult result;
             try { result = paymentAdapter.query(attempt); }
             catch (RuntimeException ex) { result = new PaymentProviderResult("UNKNOWN", null, null, null, null, "渠道查询暂不可用，请继续查询"); }
-            settlementService.apply(attempt, result);
+            try {
+                settlementService.apply(attempt, result);
+            } catch (RuntimeException ex) {
+                // Keep UNKNOWN recoverable while retaining a traceable server-side cause.
+                log.error("Payment result reconciliation failed; attemptId={}", attempt.getAttemptId(), ex);
+                throw ex;
+            }
             attempt = attemptMapper.getById(attemptId, userId);
         }
+        if (attempt != null && "SUCCEEDED".equals(attempt.getStatus())) {
+            CheckoutPaymentGroupVO group = loadGroup(attempt.getPaymentGroupId());
+            if (!"PAID".equals(group.getStatus()) || !attempt.getAttemptId().equals(group.getSettlementAttemptId())) {
+                var refund = exceptionalRefundService.refundLatePayment(attempt);
+                if (refund == null || !"SUCCEEDED".equals(refund.getStatus())) {
+                    return new CheckoutPaymentAttemptVO(attempt.getAttemptId(), attempt.getPaymentGroupId(), "UNKNOWN",
+                            attempt.getChannel(), null, instant(attempt.getExpiresAtEpochMs()),
+                            "已收到晚到付款，原订单未恢复；退款尚未核验，请继续查询", attempt.getPaidFee(), instant(attempt.getPaidAtEpochMs()), attempt.getMode());
+                }
+                return new CheckoutPaymentAttemptVO(attempt.getAttemptId(), attempt.getPaymentGroupId(), "CLOSED",
+                        attempt.getChannel(), null, instant(attempt.getExpiresAtEpochMs()),
+                        "旧支付已原路退回，原订单未恢复", attempt.getPaidFee(), instant(attempt.getPaidAtEpochMs()), attempt.getMode());
+            }
+        }
         return toView(attempt);
+    }
+
+    public CheckoutPaymentGroupCloseVO close(Long userId, String groupId, String idempotencyKey,
+                                             CheckoutPaymentGroupCloseRequest request) {
+        if (idempotencyKey == null || !idempotencyKey.matches("[A-Za-z0-9_-]{16,128}")) {
+            throw new CheckoutPaymentException("IDEMPOTENCY_KEY_REQUIRED", "请提供有效的 Idempotency-Key");
+        }
+        CheckoutPaymentGroupVO group = loadGroup(groupId);
+        requireOwner(group, userId);
+        String operationPath = "/mall4cloud_payment/a/payment/groups/" + groupId + "/close";
+        String digest = sha256("POST\n" + operationPath + "\n{\"version\":" + request.getVersion()
+                + ",\"reason\":\"" + request.getReason() + "\"}");
+        String previousDigest = attemptMapper.getOperationDigest(userId, operationPath, idempotencyKey);
+        if (previousDigest != null && !previousDigest.equals(digest)) {
+            throw new CheckoutPaymentException("IDEMPOTENCY_CONFLICT", "该幂等键已用于不同的关组请求");
+        }
+        if (previousDigest == null) {
+            attemptMapper.insertOperationIgnore(userId, operationPath, idempotencyKey, digest);
+            previousDigest = attemptMapper.getOperationDigest(userId, operationPath, idempotencyKey);
+            if (!digest.equals(previousDigest)) throw new CheckoutPaymentException("IDEMPOTENCY_CONFLICT", "该幂等键已用于不同的关组请求");
+        }
+        String previousResult = attemptMapper.getOperationResult(userId, operationPath, idempotencyKey);
+        if (previousResult != null) {
+            try { return objectMapper.readValue(previousResult, CheckoutPaymentGroupCloseVO.class); }
+            catch (Exception ex) { throw new CheckoutPaymentException("PAYMENT_IN_PROGRESS", "关组结果正在核验，请使用同一幂等键重试"); }
+        }
+        if (!Objects.equals(group.getVersion(), request.getVersion())) {
+            throw new CheckoutPaymentException("VERSION_CONFLICT", "支付组版本已变化，请刷新后再关组");
+        }
+        com.mall4j.cloud.api.order.vo.PaymentGroupFreezeVO result = freezeAndVerify(userId, groupId);
+        CheckoutPaymentGroupVO latest = loadGroup(groupId);
+        CheckoutPaymentGroupCloseVO response;
+        if ("PAID".equals(result.getResult()) || "PAID".equals(latest.getStatus())) {
+            response = new CheckoutPaymentGroupCloseVO(groupId, "SUCCEEDED", false, null);
+        } else if ("UNPAID".equals(result.getResult())) {
+            response = new CheckoutPaymentGroupCloseVO(groupId, "CLOSED", true, null);
+        } else {
+            response = new CheckoutPaymentGroupCloseVO(groupId, "UNKNOWN", false, null);
+        }
+        if (!"UNKNOWN".equals(response.status())) {
+            try { attemptMapper.completeOperation(userId, operationPath, idempotencyKey, objectMapper.writeValueAsString(response)); }
+            catch (Exception ex) { throw new CheckoutPaymentException("PAYMENT_IN_PROGRESS", "关组结果未能保存，请使用同一幂等键重试"); }
+        }
+        return response;
     }
 
     public com.mall4j.cloud.api.order.vo.PaymentGroupFreezeVO freezeAndVerify(Long userId, String groupId) {
         CheckoutPaymentGroupVO group = loadGroup(groupId);
         requireOwner(group, userId);
         if ("PAID".equals(group.getStatus())) return freezeResult(groupId, "PAID");
+        String fenceResult = intentService.freezeFence(userId, group);
+        if ("PAID".equals(fenceResult)) return freezeResult(groupId, "PAID");
+        if ("UNKNOWN".equals(fenceResult)) return freezeResult(groupId, "UNKNOWN");
         if ("OPEN".equals(group.getStatus())) {
             var request = new com.mall4j.cloud.api.order.dto.CheckoutPaymentGroupStateDTO();
             request.setPaymentGroupId(groupId);
@@ -137,7 +243,7 @@ public class CheckoutPaymentAttemptService {
         }
         group = loadGroup(groupId);
         if ("PAID".equals(group.getStatus())) return freezeResult(groupId, "PAID");
-        if (!"FROZEN".equals(group.getStatus())) return freezeResult(groupId, "UNKNOWN");
+        if (!Set.of("FROZEN", "REPLACED", "EXPIRED").contains(group.getStatus())) return freezeResult(groupId, "UNKNOWN");
 
         boolean unknown = false;
         for (CheckoutPaymentAttempt attempt : attemptMapper.listOpenByGroup(groupId)) {
@@ -147,7 +253,13 @@ public class CheckoutPaymentAttemptService {
             try { settlementService.apply(attempt, result); }
             catch (CheckoutPaymentException ex) { unknown = true; continue; }
             CheckoutPaymentAttempt refreshed = attemptMapper.getById(attempt.getAttemptId(), userId);
-            if (refreshed != null && "SUCCEEDED".equals(refreshed.getStatus())) return freezeResult(groupId, "PAID");
+            if (refreshed != null && "SUCCEEDED".equals(refreshed.getStatus())) {
+                CheckoutPaymentGroupVO latestGroup = loadGroup(groupId);
+                if ("PAID".equals(latestGroup.getStatus())
+                        && attempt.getAttemptId().equals(latestGroup.getSettlementAttemptId())) return freezeResult(groupId, "PAID");
+                var refund = exceptionalRefundService.refundLatePayment(refreshed);
+                if (refund == null || !"SUCCEEDED".equals(refund.getStatus())) unknown = true;
+            }
             if (refreshed == null || Set.of("PENDING", "PROCESSING", "UNKNOWN").contains(refreshed.getStatus())) unknown = true;
         }
         return freezeResult(groupId, unknown ? "UNKNOWN" : "UNPAID");
@@ -174,6 +286,10 @@ public class CheckoutPaymentAttemptService {
                 if (!"OPEN".equals(latest.getStatus())) return freezeResult(groupId, "UNKNOWN");
             }
         }
+        CheckoutPaymentGroupVO reopened = loadGroup(groupId);
+        if ("OPEN".equals(reopened.getStatus()) && !intentService.resumeFence(userId, reopened)) {
+            return freezeResult(groupId, "UNKNOWN");
+        }
         return freezeResult(groupId, "UNPAID");
     }
 
@@ -197,13 +313,62 @@ public class CheckoutPaymentAttemptService {
     }
 
     private CheckoutPaymentAttemptVO toView(CheckoutPaymentAttempt attempt) {
-        return new CheckoutPaymentAttemptVO(attempt.getAttemptId(), attempt.getPaymentGroupId(), attempt.getStatus(),
-                attempt.getProviderTradeNo(), attempt.getPaidFee(), attempt.getPaidAtEpochMs() == null ? null : Instant.ofEpochMilli(attempt.getPaidAtEpochMs()),
-                attempt.getFailureReason(), null, attempt.getExpiresAtEpochMs() == null ? null : Instant.ofEpochMilli(attempt.getExpiresAtEpochMs()));
+        return new CheckoutPaymentAttemptVO(attempt.getAttemptId(), attempt.getPaymentGroupId(), publicAttemptStatus(attempt.getStatus()),
+                attempt.getChannel(), null, instant(attempt.getExpiresAtEpochMs()),
+                attempt.getFailureReason(), attempt.getPaidFee(), instant(attempt.getPaidAtEpochMs()),
+                attempt.getMode());
     }
+
+    private Instant instant(Long epochMs) { return epochMs == null ? null : Instant.ofEpochMilli(epochMs); }
 
     private String sha256(String value) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); }
         catch (Exception ex) { throw new IllegalStateException(ex); }
+    }
+
+    private String publicAttemptStatus(String status) {
+        if ("CREATING".equals(status)) return "PROCESSING";
+        if (Set.of("PENDING", "PROCESSING", "SUCCEEDED", "FAILED", "UNKNOWN", "CLOSED").contains(status)) return status;
+        return "UNKNOWN";
+    }
+
+    private String publicGroupStatus(CheckoutPaymentGroupVO group, boolean expiredByTime) {
+        if ("PAID".equals(group.getStatus())) return "SUCCEEDED";
+        List<CheckoutPaymentAttempt> open = attemptMapper.listOpenByGroup(group.getPaymentGroupId());
+        if (open != null && !open.isEmpty()) {
+            CheckoutPaymentAttempt attempt = open.get(open.size() - 1);
+            return publicAttemptStatus(attempt.getStatus());
+        }
+        if ("FROZEN".equals(group.getStatus())) return "PROCESSING";
+        if ("OPEN".equals(group.getStatus()) && !expiredByTime) {
+            CheckoutPaymentAttempt latest = attemptMapper.getLatestByGroup(group.getPaymentGroupId());
+            return latest != null && Set.of("FAILED", "CLOSED").contains(latest.getStatus()) ? "FAILED" : "PENDING";
+        }
+        CheckoutPaymentAttempt latest = attemptMapper.getLatestByGroup(group.getPaymentGroupId());
+        if (latest != null && "SUCCEEDED".equals(latest.getStatus())) {
+            return "SUCCEEDED".equals(exceptionalRefundService.status(latest.getAttemptId())) ? "CLOSED" : "UNKNOWN";
+        }
+        return "CLOSED";
+    }
+
+    private void expireGroup(Long userId, CheckoutPaymentGroupVO group) {
+        String fence = intentService.freezeFence(userId, group);
+        if (!"FROZEN".equals(fence)) return;
+        if ("OPEN".equals(group.getStatus())) {
+            transitionGroup(group, "OPEN", "FROZEN", null);
+            group = loadGroup(group.getPaymentGroupId());
+        }
+        List<CheckoutPaymentAttempt> open = attemptMapper.listOpenByGroup(group.getPaymentGroupId());
+        if (open == null || open.isEmpty()) transitionGroup(group, "FROZEN", "EXPIRED", null);
+    }
+
+    private void transitionGroup(CheckoutPaymentGroupVO group, String expected, String next, String attemptId) {
+        var state = new com.mall4j.cloud.api.order.dto.CheckoutPaymentGroupStateDTO();
+        state.setPaymentGroupId(group.getPaymentGroupId());
+        state.setUserId(group.getUserId());
+        state.setExpectedStatus(expected);
+        state.setNextStatus(next);
+        state.setPaymentAttemptId(attemptId);
+        orderFeignClient.transitionCheckoutPaymentGroup(state);
     }
 }

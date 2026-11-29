@@ -34,7 +34,8 @@ h3 { font-size: 14px; font-weight: 500; }
 .utility { display: flex; justify-content: space-between; align-items: center; min-height: 34px; font-size: 12px; }
 .utility > div { display: flex; gap: 18px; align-items: center; }
 .utility button { padding: 4px; color: #fff; }
-.header-main { display: grid; grid-template-columns: 205px 1fr 95px; gap: 30px; align-items: center; padding-block: 19px 27px; }
+.header-main { display: grid; grid-template-columns: 205px minmax(0, 1fr) auto; gap: 30px; align-items: center; padding-block: 19px 27px; }
+.header-actions { display: flex; align-items: center; gap: 18px; }
 .brand { display: flex; align-items: center; gap: 9px; font-size: 27px; font-weight: 500; white-space: nowrap; letter-spacing: 1px; }
 .brand svg { width: 43px; height: 43px; }
 .search-form { display: flex; padding: 3px; background: #fff; border-radius: 3px; box-shadow: 0 2px 4px #99240c26; }
@@ -232,3 +233,76 @@ h3 { font-size: 14px; font-weight: 500; }
   .footer-brand { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+.trade-section { background: #fff; padding: 22px 24px; margin: 18px 0; }
+.trade-section > h2 { margin-bottom: 18px; }
+.address-option { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid #eee; cursor: pointer; }
+.address-option input { margin-top: 5px; }
+.checkout-shop { border-top: 1px solid #eee; padding-block: 12px; }
+.checkout-shop > h3 { font-weight: 600; }
+.trade-item { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(100px, auto); gap: 16px; align-items: center; padding-block: 12px; border-top: 1px solid #f1f1f1; }
+.trade-item > a .product-image, .trade-item > .product-image { width: 64px; }
+.trade-item h2, .trade-item h3, .trade-item p { margin: 0 0 5px; overflow-wrap: anywhere; }
+.trade-item p, .muted { color: var(--muted); }
+.form-row { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 16px; align-items: center; max-width: 760px; margin: 12px 0; }
+.form-row input, .form-row select { width: 100%; min-height: 40px; }
+.trade-actions, .payment-actions, .product-extra-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-block: 20px; }
+.trade-actions .button, .payment-actions .button { min-height: 42px; }
+.payment-note { color: #734b00; background: #fff7df; border-left: 3px solid #d89816; padding: 12px 16px; margin: 12px 0; overflow-wrap: anywhere; }
+.quote-preview header, .payment-heading { display: flex; justify-content: space-between; gap: 20px; align-items: baseline; }
+.quote-preview header > span { color: var(--muted); font-size: 13px; }
+.quote-shop { border-top: 1px solid var(--line); padding-block: 15px; }
+.quote-shop > h3 { font-weight: 600; }
+.quote-line { display: flex; justify-content: space-between; gap: 16px; padding-block: 6px; }
+.quote-shop > p { color: var(--muted); margin: 10px 0 0; }
+.quote-total { display: block; text-align: right; color: var(--action); font-size: 21px; }
+.payment-meta { display: flex; flex-wrap: wrap; gap: 18px 42px; padding-block: 12px; border-block: 1px solid #eee; }
+.payment-meta > div { display: grid; gap: 4px; }
+.payment-meta dt { color: var(--muted); font-size: 12px; }
+.payment-meta dd { margin: 0; overflow-wrap: anywhere; }
+.channel-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border: 0; padding: 0; margin: 22px 0; gap: 12px; }
+.channel-list legend { margin-bottom: 12px; font-weight: 600; }
+.channel-list label { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; padding: 14px; border: 1px solid #ddd; }
+.channel-list label.selected { border-color: var(--action); background: #fff8f5; }
+.channel-list label.unavailable { color: var(--muted); }
+.channel-list small { grid-column: 2 / -1; }
+.channel-mode { font-size: 11px; color: var(--muted); }
+.order-tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 18px; background: #fff; padding: 10px; }
+.order-tabs button { padding: 8px 14px; white-space: nowrap; }
+.order-tabs button.selected { color: #fff; background: var(--action); }
+.order-card { background: #fff; margin-block: 14px; }
+.order-card > header { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; padding: 14px 18px; background: #fafafa; }
+.order-number { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.order-state { margin-left: auto; color: var(--action); }
+.order-card > .trade-item { padding: 14px 18px; }
+.order-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-top: 1px solid #eee; padding: 15px 18px; }
+.order-amounts { display: grid; gap: 2px; margin-left: auto; text-align: right; }
+.order-amounts strong { margin-left: 8px; }
+.order-search { display: flex; gap: 8px; }
+.order-search input { width: min(300px, 52vw); }
+.payment-panel { max-width: 900px; margin-inline: auto; }
+.payment-panel > .button:last-child { margin-top: 16px; }
+.payment-panel .price { font-size: 26px; }
+.success-message { color: #15733b; }
+
+@media (max-width: 1100px) {
+  .header-main { grid-template-columns: 190px minmax(0, 1fr) auto; gap: 20px; }
+  .header-actions { gap: 8px; }
+}
+@media (max-width: 760px) {
+  .header-main { grid-template-columns: minmax(0, 1fr) auto; }
+  .header-actions .cart-link span { display: none; }
+  .header-actions { gap: 4px; }
+  .trade-section { padding: 16px 12px; }
+  .trade-item { grid-template-columns: 54px minmax(0, 1fr); gap: 10px; }
+  .trade-item > span { grid-column: 2; }
+  .trade-item > a .product-image, .trade-item > .product-image { width: 54px; }
+  .form-row { grid-template-columns: 1fr; gap: 5px; }
+  .quote-preview header, .payment-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .order-card > header { gap: 6px 12px; padding: 12px; }
+  .order-state { margin-left: 0; }
+  .order-actions { padding: 12px; gap: 8px; }
+  .order-amounts { width: 100%; margin-left: 0; text-align: left; }
+  .order-search { max-width: 100%; }
+  .order-search input { width: min(56vw, 240px); }
+}

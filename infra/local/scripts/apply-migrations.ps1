@@ -1,0 +1,138 @@
+. (Join-Path $PSScriptRoot 'common.ps1')
+Import-MorrowEnv
+
+function Get-MorrowMysqlQueryResult {
+    param([string] $Sql)
+    $output = Invoke-MorrowCompose -ComposeArgs @(
+        'exec', '-T', 'mysql', 'sh', '-c',
+        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -N -uroot -e "$1"',
+        'sh', $Sql
+    )
+    return ((@($output) -join "`n").Trim() -split '\s+')
+}
+
+$migrationFiles = @(
+    '20261128_auth_phone_username_unique.sql',
+    '20261129_product_stock_permissions.sql',
+    'BE-06-order.sql',
+    'BE-06-payment.sql'
+)
+foreach ($name in $migrationFiles) {
+    $containerPath = "/morrow-seed/migrations/$name"
+    Invoke-MorrowCompose -ComposeArgs @(
+        'exec', '-T', 'mysql', 'sh', '-c',
+        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot < "$1"',
+        'sh', $containerPath
+    )
+    Write-Output "Applied or verified database migration $name."
+}
+
+$orderShape = Get-MorrowMysqlQueryResult @"
+SELECT
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_order' AND table_name='checkout_submission' AND index_name='uk_checkout_submission_quote'),
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_order' AND table_name='checkout_submission' AND index_name='uk_checkout_submission_quote' AND non_unique=0 AND ((seq_in_index=1 AND column_name='user_id') OR (seq_in_index=2 AND column_name='quote_id'))),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_order' AND table_name='checkout_payment_group_order' AND column_name='payable_fee');
+"@
+$orderIndexColumns = [int]$orderShape[0]
+$orderIndexMatch = [int]$orderShape[1]
+$orderAllocationColumn = [int]$orderShape[2]
+if ($orderIndexColumns -eq 0 -and $orderAllocationColumn -eq 0) {
+    $duplicates = Get-MorrowMysqlQueryResult "SELECT COUNT(*) FROM (SELECT user_id,quote_id FROM mall4cloud_order.checkout_submission GROUP BY user_id,quote_id HAVING COUNT(*)>1) AS duplicate_claims;"
+    $duplicateCount = [int]::Parse(([string]$duplicates[0]).Trim())
+    if ($duplicateCount -gt 0) {
+        throw 'BE-06-07 order migration stopped before DDL: duplicate quote claims exist in checkout_submission. Review query results manually; no rows were deleted.'
+    }
+    Invoke-MorrowCompose -ComposeArgs @(
+        'exec', '-T', 'mysql', 'sh', '-c',
+        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot < "$1"',
+        'sh', '/morrow-seed/migrations/BE-06-07-order-idempotency-and-payment-allocation.sql'
+    ) | Out-Null
+    Write-Output 'Applied BE-06-07 order idempotency and payment allocation migration.'
+} elseif ($orderIndexColumns -eq 2 -and $orderIndexMatch -eq 2 -and $orderAllocationColumn -eq 1) {
+    Write-Output 'BE-06-07 order migration is already present; no DDL was repeated.'
+} else {
+    throw 'BE-06-07 order migration is partially present or has a conflicting index definition. Existing rows were preserved; inspect checkout_submission and checkout_payment_group_order before manual completion.'
+}
+
+$paymentShape = Get-MorrowMysqlQueryResult @"
+SELECT
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_one_open_group'),
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_one_open_group' AND non_unique=0 AND seq_in_index=1 AND column_name='open_group_id'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='open_group_id');
+"@
+$paymentIndexColumns = [int]$paymentShape[0]
+$paymentIndexMatch = [int]$paymentShape[1]
+$paymentOpenGroupColumn = [int]$paymentShape[2]
+if ($paymentIndexColumns -eq 0 -and $paymentOpenGroupColumn -eq 0) {
+    $duplicates = Get-MorrowMysqlQueryResult "SELECT COUNT(*) FROM (SELECT payment_group_id FROM mall4cloud_payment.checkout_payment_attempt WHERE status IN ('PENDING','PROCESSING','UNKNOWN') GROUP BY payment_group_id HAVING COUNT(*)>1) AS open_attempt_conflicts;"
+    $duplicateCount = [int]::Parse(([string]$duplicates[0]).Trim())
+    if ($duplicateCount -gt 0) {
+        throw 'BE-06-07 payment migration stopped before DDL: groups with multiple unresolved attempts exist. Verify provider state; no attempts were changed.'
+    }
+    Invoke-MorrowCompose -ComposeArgs @(
+        'exec', '-T', 'mysql', 'sh', '-c',
+        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot < "$1"',
+        'sh', '/morrow-seed/migrations/BE-06-07-payment-one-open-attempt.sql'
+    ) | Out-Null
+    Write-Output 'Applied BE-06-07 payment open-attempt migration.'
+} elseif ($paymentIndexColumns -eq 1 -and $paymentIndexMatch -eq 1 -and $paymentOpenGroupColumn -eq 1) {
+    Write-Output 'BE-06-07 payment migration is already present; no DDL was repeated.'
+} else {
+    throw 'BE-06-07 payment migration is partially present or has a conflicting index definition. Existing attempts were preserved; inspect checkout_payment_attempt before manual completion.'
+}
+
+# BE-06-08 contains ALTER statements that are intentionally not hidden behind
+# destructive retries. Apply only from the complete BE-06-07 shape, recognize
+# the complete upgraded shape on subsequent starts, and stop on partial drift.
+$recoveryShape = Get-MorrowMysqlQueryResult @"
+SELECT
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_order' AND table_name='order' AND column_name='version'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_order' AND table_name='checkout_payment_group' AND column_name='trade_id'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_order' AND table_name='checkout_payment_group' AND column_name='trade_id' AND is_nullable='NO'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='operation_path'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='mode'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='open_group_id' AND extra LIKE '%STORED GENERATED%' AND generation_expression LIKE '%status%'),
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_request' AND non_unique=0 AND seq_in_index=1 AND column_name='user_id'),
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_request' AND non_unique=0 AND seq_in_index=2 AND column_name='operation_path'),
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_request' AND non_unique=0 AND seq_in_index=3 AND column_name='idempotency_key'),
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_one_open_group' AND non_unique=0 AND seq_in_index=1 AND column_name='open_group_id'),
+  (SELECT COUNT(*) FROM information_schema.tables WHERE (table_schema='mall4cloud_order' AND table_name IN ('checkout_order_operation','checkout_trade')) OR (table_schema='mall4cloud_payment' AND table_name IN ('checkout_payment_fence','checkout_payment_operation','checkout_refund_intent','checkout_payment_event','checkout_inside_nonce'))),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='open_group_id' AND extra NOT LIKE '%GENERATED%'),
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_request' AND non_unique=0 AND seq_in_index=2 AND column_name='idempotency_key');
+"@
+if ($recoveryShape.Count -ne 13) { throw 'Could not determine the BE-06-08 transaction recovery schema state.' }
+$shape = @($recoveryShape | ForEach-Object { [int]::Parse(([string]$_).Trim()) })
+$recoveryComplete = $shape[0] -eq 1 -and $shape[1] -eq 1 -and $shape[2] -eq 1 -and
+    $shape[3] -eq 1 -and $shape[4] -eq 1 -and $shape[5] -eq 1 -and
+    $shape[6] -eq 1 -and $shape[7] -eq 1 -and $shape[8] -eq 1 -and
+    $shape[9] -eq 1 -and $shape[10] -eq 7 -and $shape[11] -eq 0 -and $shape[12] -eq 0
+$recoveryFresh = $shape[0] -eq 0 -and $shape[1] -eq 0 -and $shape[3] -eq 0 -and
+    $shape[4] -eq 0 -and $shape[5] -eq 0 -and $shape[10] -eq 0 -and
+    $shape[11] -eq 1 -and $shape[12] -eq 1
+if ($recoveryComplete) {
+    Write-Output 'BE-06-08 transaction recovery migration is already present; no DDL was repeated.'
+} elseif ($recoveryFresh) {
+    $openConflicts = Get-MorrowMysqlQueryResult "SELECT COUNT(*) FROM (SELECT payment_group_id FROM mall4cloud_payment.checkout_payment_attempt WHERE status IN ('CREATING','PENDING','PROCESSING','UNKNOWN') GROUP BY payment_group_id HAVING COUNT(*)>1) AS unresolved_attempt_conflicts;"
+    if ([int]$openConflicts[0] -gt 0) {
+        throw 'BE-06-08 stopped before DDL: duplicate unresolved payment attempts exist. Verify provider state; no attempts were changed.'
+    }
+    Invoke-MorrowCompose -ComposeArgs @(
+        'exec', '-T', 'mysql', 'sh', '-c',
+        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot < "$1"',
+        'sh', '/morrow-seed/migrations/BE-06-08-transaction-recovery.sql'
+    ) | Out-Null
+    $verifiedShape = Get-MorrowMysqlQueryResult @"
+SELECT
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_order' AND table_name='order' AND column_name='version'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_order' AND table_name='checkout_payment_group' AND column_name='trade_id' AND is_nullable='NO'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='operation_path'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='mode'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='open_group_id' AND extra LIKE '%STORED GENERATED%' AND generation_expression LIKE '%status%');
+"@
+    if ($verifiedShape.Count -ne 5 -or @($verifiedShape | ForEach-Object { [int]::Parse(([string]$_).Trim()) } | Where-Object { $_ -ne 1 }).Count -gt 0) {
+        throw 'BE-06-08 DDL returned, but its required columns did not verify. Preserve existing data and inspect the migration state before retrying.'
+    }
+    Write-Output 'Applied and verified BE-06-08 transaction recovery migration.'
+} else {
+    throw 'BE-06-08 transaction recovery migration is partially present or has a conflicting definition. No BE-06-08 DDL was run; inspect order.version, checkout_payment_group.trade_id and checkout_payment_attempt before recovery.'
+}

@@ -2,10 +2,17 @@ package com.mall4j.cloud.order.service.checkout;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mall4j.cloud.api.user.feign.UserAddrFeignClient;
+import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
+import com.mall4j.cloud.api.product.feign.SkuStockLockFeignClient;
+import com.mall4j.cloud.api.product.feign.StockConsumptionResult;
+import com.mall4j.cloud.common.order.vo.UserAddrVO;
+import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteRequest;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
 import com.mall4j.cloud.order.model.CheckoutQuoteEntity;
+import com.mall4j.cloud.order.model.Order;
+import com.mall4j.cloud.order.model.CheckoutTrade;
 import com.mall4j.cloud.order.service.OrderAddrService;
 import com.mall4j.cloud.order.service.OrderService;
 import org.junit.jupiter.api.Test;
@@ -31,6 +38,7 @@ class CheckoutCommitServiceTest {
     @Mock private OrderService orderService;
     @Mock private OrderAddrService orderAddrService;
     @Mock private UserAddrFeignClient userAddrFeignClient;
+    @Mock private SkuStockLockFeignClient skuStockLockFeignClient;
     @Mock private ObjectMapper objectMapper;
     @InjectMocks private CheckoutCommitService service;
 
@@ -84,6 +92,7 @@ class CheckoutCommitServiceTest {
 
     @Test
     void successfulTwoShopSubmitCreatesOneSharedPaymentGroup() throws Exception {
+        String frontendKey = "51bcb39b-c4b8-4ad0-9c2e-543016c851a2";
         CheckoutQuoteEntity quote = quote(Instant.now().plusSeconds(60).toEpochMilli());
         CheckoutQuoteSnapshot twoShopSnapshot = twoShopSnapshot();
         when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote);
@@ -94,9 +103,9 @@ class CheckoutCommitServiceTest {
         when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(1);
         when(orderService.submit(7L, null)).thenReturn(List.of(101L, 202L));
         when(objectMapper.writeValueAsString(any())).thenReturn("result-json");
-        when(checkoutMapper.completeSubmission(7L, "token-1234567890123456", "result-json")).thenReturn(1);
+        when(checkoutMapper.completeSubmission(7L, frontendKey, "result-json")).thenReturn(1);
 
-        var result = service.commit(7L, "q", "token-1234567890123456");
+        var result = service.commit(7L, "q", frontendKey);
 
         assertEquals(2, result.orders().size());
         assertEquals(500L, result.payableFee());
@@ -104,7 +113,144 @@ class CheckoutCommitServiceTest {
                 ArgumentCaptor.forClass(com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO.class);
         verify(checkoutMapper).insertPaymentGroup(group.capture());
         assertEquals(500L, group.getValue().getPayableFee());
-        verify(checkoutMapper).insertPaymentGroupOrders(eq(group.getValue().getPaymentGroupId()), eq(List.of(101L, 202L)));
+        verify(checkoutMapper).insertPaymentGroupOrders(eq(group.getValue().getPaymentGroupId()), eq(List.of(
+                new com.mall4j.cloud.order.model.CheckoutPaymentGroupOrder(101L, 200L),
+                new com.mall4j.cloud.order.model.CheckoutPaymentGroupOrder(202L, 300L))));
+    }
+
+    @Test
+    void zeroPayableSubmissionConsumesStockAndCompletesWithoutAnExternalAttempt() throws Exception {
+        String key = "zero-payable-frontend-key";
+        CheckoutQuoteSnapshot free = snapshot(0L);
+        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(quoteFactory.readRequest("request")).thenReturn(new CheckoutQuoteRequest());
+        when(quoteFactory.readSnapshot("snapshot")).thenReturn(free);
+        when(pricingService.price(eq(7L), any(), eq("q"), anyString()))
+                .thenReturn(new CheckoutPricingResult(free, null));
+        when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(1);
+        when(orderService.submit(7L, null)).thenReturn(List.of(101L));
+        doAnswer(invocation -> {
+            CheckoutTrade trade = invocation.getArgument(0);
+            trade.setTradeId(42L);
+            return 1;
+        }).when(checkoutMapper).insertTrade(any());
+        StockConsumptionResult stock = new StockConsumptionResult();
+        stock.setOrders(List.of(new StockConsumptionResult.OrderResult("101", "CONSUMED")));
+        when(skuStockLockFeignClient.consume(List.of(101L))).thenReturn(ServerResponseEntity.success(stock));
+        when(checkoutMapper.transitionPaymentGroup(anyString(), eq(7L), eq("OPEN"), eq("PAID"), anyString()))
+                .thenReturn(1);
+        when(objectMapper.writeValueAsString(any())).thenReturn("free-result");
+        when(checkoutMapper.completeSubmission(7L, key, "free-result")).thenReturn(1);
+
+        var result = service.commit(7L, "q", key);
+
+        assertEquals(0L, result.payableFee());
+        assertEquals("42", result.tradeId());
+        assertEquals("SUCCEEDED", result.status());
+        var calls = inOrder(skuStockLockFeignClient, checkoutMapper, orderService);
+        calls.verify(skuStockLockFeignClient).consume(List.of(101L));
+        calls.verify(checkoutMapper).transitionPaymentGroup(eq(result.paymentGroupId()), eq(7L), eq("OPEN"),
+                eq("PAID"), argThat(value -> value.startsWith("zero") && value.length() == 36));
+        calls.verify(orderService).completeZeroAmountOrders(List.of(101L));
+        calls.verify(checkoutMapper).setTradeActiveGroup(any(), eq(result.paymentGroupId()), eq("SUCCEEDED"));
+    }
+
+    @Test
+    void freeSubmissionCannotCompleteWhenAStockReservationWasAlreadyReleased() {
+        CheckoutQuoteSnapshot free = snapshot(0L);
+        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(quoteFactory.readRequest("request")).thenReturn(new CheckoutQuoteRequest());
+        when(quoteFactory.readSnapshot("snapshot")).thenReturn(free);
+        when(pricingService.price(eq(7L), any(), eq("q"), anyString()))
+                .thenReturn(new CheckoutPricingResult(free, null));
+        when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(1);
+        when(orderService.submit(7L, null)).thenReturn(List.of(101L));
+        StockConsumptionResult stock = new StockConsumptionResult();
+        stock.setOrders(List.of(new StockConsumptionResult.OrderResult("101", "RELEASED")));
+        when(skuStockLockFeignClient.consume(List.of(101L))).thenReturn(ServerResponseEntity.success(stock));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.commit(7L, "q", "zero-payable-frontend-key"));
+
+        assertEquals("STOCK_STATE_CONFLICT", error.getReason());
+        verify(orderService, never()).updateByToPaySuccess(anyList());
+        verify(orderService, never()).completeZeroAmountOrders(anyList());
+        verify(checkoutMapper, never()).completeSubmission(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void replacementCannotReuseSourceOrdersAfterAnotherQuoteConsumedTheirActiveLinks() {
+        CheckoutQuoteRequest request = new CheckoutQuoteRequest();
+        request.setAddressId("9");
+        CheckoutQuoteSnapshot replacement = replacementSnapshot();
+        CheckoutPaymentGroupVO oldGroup = replacedGroup();
+        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(quoteFactory.readRequest("request")).thenReturn(request);
+        when(quoteFactory.readSnapshot("snapshot")).thenReturn(replacement);
+        when(checkoutMapper.lockPaymentGroup("source-group")).thenReturn(oldGroup);
+        when(userAddrFeignClient.getUserAddrByAddrId(9L)).thenReturn(ServerResponseEntity.success(new UserAddrVO()));
+        // The locking read observes the first replacement's committed deactivation.
+        when(checkoutMapper.lockPaymentGroupOrderIds("source-group")).thenReturn(List.of());
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.commit(7L, "q", "other-replacement-key"));
+
+        assertEquals("PRICE_CHANGED", error.getReason());
+        verify(checkoutMapper, never()).insertPaymentGroup(any());
+        verify(checkoutMapper, never()).setTradeActiveGroup(any(), anyString(), anyString());
+        verify(orderAddrService, never()).save(any());
+    }
+
+    @Test
+    void replacementOfCancelledGroupKeepsTheTradeAndOrdersWithoutReservingStockAgain() throws Exception {
+        CheckoutQuoteRequest request = new CheckoutQuoteRequest();
+        request.setAddressId("9");
+        CheckoutPaymentGroupVO oldGroup = replacedGroup();
+        CheckoutQuoteSnapshot replacement = replacementSnapshot();
+        oldGroup.setExpiresAtEpochMs(replacement.replacementPaymentDeadlineEpochMs());
+        Order order = new Order();
+        order.setOrderId(101L);
+        order.setStatus(1);
+        order.setIsPayed(0);
+        order.setTotal(500L);
+        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(quoteFactory.readRequest("request")).thenReturn(request);
+        when(quoteFactory.readSnapshot("snapshot")).thenReturn(replacement);
+        when(checkoutMapper.lockPaymentGroup("source-group")).thenReturn(oldGroup);
+        when(checkoutMapper.lockPaymentGroupOrderIds("source-group")).thenReturn(List.of(101L));
+        when(userAddrFeignClient.getUserAddrByAddrId(9L)).thenReturn(ServerResponseEntity.success(new UserAddrVO()));
+        when(orderService.getOrderByOrderIdAndUserId(101L, 7L)).thenReturn(order);
+        when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(1);
+        when(objectMapper.writeValueAsString(any())).thenReturn("replacement-result");
+        when(checkoutMapper.completeSubmission(7L, "replacement-client-key", "replacement-result")).thenReturn(1);
+
+        var result = service.commit(7L, "q", "replacement-client-key");
+
+        assertEquals("42", result.tradeId());
+        assertEquals("PENDING", result.status());
+        assertEquals(Instant.ofEpochMilli(oldGroup.getExpiresAtEpochMs()), result.expiresAt());
+        assertEquals(List.of("101"), result.orders().stream().map(item -> item.orderId()).toList());
+        verify(orderService, never()).submit(anyLong(), any());
+        verifyNoInteractions(skuStockLockFeignClient);
+        verify(checkoutMapper).deactivatePaymentGroupOrders("source-group", List.of(101L));
+    }
+
+    private CheckoutPaymentGroupVO replacedGroup() {
+        CheckoutPaymentGroupVO group = new CheckoutPaymentGroupVO();
+        group.setPaymentGroupId("source-group");
+        group.setTradeId(42L);
+        group.setUserId(7L);
+        group.setStatus("REPLACED");
+        group.setExpiresAtEpochMs(Instant.now().plusSeconds(600).toEpochMilli());
+        return group;
+    }
+
+    private CheckoutQuoteSnapshot replacementSnapshot() {
+        CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop("1", "shop", List.of(),
+                500L, 0, 0, 0, 500L);
+        return new CheckoutQuoteSnapshot("q", "token-1234567890123456", "9", List.of(), List.of(shop),
+                500L, 0, 0, 0, 500L, List.of(), 0, Map.of(), Map.of(),
+                "REPLACEMENT", "source-group", List.of("101"), Instant.now().plusSeconds(600).toEpochMilli());
     }
 
     private CheckoutQuoteEntity quote(long expiresAt) {

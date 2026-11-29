@@ -17,6 +17,7 @@ import com.mall4j.cloud.product.model.SkuStock;
 import com.mall4j.cloud.product.service.ProductAvailabilityService;
 import com.mall4j.cloud.product.service.SkuService;
 import com.mall4j.cloud.product.service.ShopCartService;
+import com.mall4j.cloud.product.util.ProductResponseErrors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -56,11 +57,35 @@ public class ShopCartServiceImpl implements ShopCartService {
 
     @Override
     @CacheEvict(cacheNames = CacheNames.SHOP_CART_ITEM_COUNT, key = "#userId")
-    public void deleteShopCartItemsByShopCartItemIds(Long userId,List<Long> shopCartItemIds) {
+    @Transactional(rollbackFor = Exception.class)
+    public ServerResponseEntity<Void> deleteShopCartItemsByShopCartItemIds(Long userId,List<Long> shopCartItemIds) {
         if (userId == null || CollectionUtil.isEmpty(shopCartItemIds)) {
-            return;
+            return userId == null ? ServerResponseEntity.showFailMsg("消费者身份无效") : ServerResponseEntity.success();
         }
-        shopCartItemMapper.deleteShopCartItemsByShopCartItemIds(userId, shopCartItemIds);
+        if (shopCartItemIds.stream().anyMatch(Objects::isNull)) {
+            return ProductResponseErrors.of("VALIDATION_FAILED", "购物车商品 ID 无效");
+        }
+        if (shopCartItemIds.stream().distinct().count() != shopCartItemIds.size()) {
+            return ProductResponseErrors.of("VALIDATION_FAILED", "购物车商品 ID 不能重复");
+        }
+        List<Long> ids = shopCartItemIds.stream().sorted().collect(Collectors.toList());
+        List<Long> ownedIds = new ArrayList<>();
+        for (Long id : ids) {
+            if (shopCartItemMapper.getByIdAndUserIdForUpdate(id, userId) != null) {
+                ownedIds.add(id);
+                continue;
+            }
+            Long ownerId = shopCartItemMapper.getOwnerByCartItemIdForUpdate(id);
+            if (ownerId != null && !Objects.equals(ownerId, userId)) {
+                return ProductResponseErrors.of("NOT_FOUND", "购物车商品不存在");
+            }
+        }
+        if (ownedIds.isEmpty()) return ServerResponseEntity.success();
+        int deleted = shopCartItemMapper.deleteShopCartItemsByShopCartItemIds(userId, ownedIds);
+        if (deleted != ownedIds.size()) {
+            throw new Mall4cloudException("购物车商品已变化，请重试");
+        }
+        return ServerResponseEntity.success();
     }
 
     @Override
@@ -82,10 +107,10 @@ public class ShopCartServiceImpl implements ShopCartService {
     @CacheEvict(cacheNames = CacheNames.SHOP_CART_ITEM_COUNT, key = "#userId")
     public ServerResponseEntity<Void> changeShopCartItem(Long userId, ChangeShopCartItemDTO param) {
         if (userId == null || param == null || param.getSpuId() == null || param.getSkuId() == null || param.getCount() == null) {
-            return ServerResponseEntity.showFailMsg("商品信息不完整");
+            return ProductResponseErrors.of("VALIDATION_FAILED", "商品信息不完整");
         }
         if (param.getCount() == 0) {
-            return ServerResponseEntity.showFailMsg("商品数量增量不能为0");
+            return ProductResponseErrors.of("QUANTITY_INVALID", "商品数量增量不能为0");
         }
         return param.getOldSkuId() == null ? changeCount(userId, param) : changeSku(userId, param);
     }
@@ -127,28 +152,29 @@ public class ShopCartServiceImpl implements ShopCartService {
 
         long targetLineCount = target == null ? (long) delta : (long) target.getCount() + delta;
         long resultingSkuCount = currentSkuCount + delta;
-        if (targetLineCount < 0 || resultingSkuCount < 0) {
-            return ServerResponseEntity.showFailMsg("减少后的商品数量不能小于0");
+        if (targetLineCount < 1 || resultingSkuCount < 0) {
+            return ProductResponseErrors.of("QUANTITY_INVALID", "已有购物项减量后至少保留1件；移除商品请使用删除接口");
         }
         if (targetLineCount > Integer.MAX_VALUE || resultingSkuCount > Integer.MAX_VALUE) {
-            return ServerResponseEntity.showFailMsg("商品数量超出允许范围");
+            return ProductResponseErrors.of("QUANTITY_INVALID", "商品数量超出允许范围");
         }
 
         if (delta > 0) {
             availability = productAvailabilityService.checkAvailability(
                     param.getSpuId(), skuId, (int) resultingSkuCount);
             if (!Boolean.TRUE.equals(availability.getAvailable())) {
-                return ServerResponseEntity.showFailMsg(availability.getUnavailableReason() == null
+                return ProductResponseErrors.of("PRODUCT_UNAVAILABLE", availability.getUnavailableReason() == null
                         ? "商品当前不可购买" : availability.getUnavailableReason());
             }
             if (lockedStock == null || lockedStock.getStock() == null || resultingSkuCount > lockedStock.getStock()) {
-                return ServerResponseEntity.showFailMsg("库存不足，当前可售库存为"
+                return ProductResponseErrors.of("OUT_OF_STOCK", "库存不足，当前可售库存为"
                         + (lockedStock == null || lockedStock.getStock() == null ? 0 : lockedStock.getStock()) + "件");
             }
         } else {
             com.mall4j.cloud.api.product.vo.SkuVO sku = skuService.getSkuBySkuId(skuId);
-            if (sku != null && !Objects.equals(sku.getSpuId(), param.getSpuId())) {
-                return ServerResponseEntity.showFailMsg("商品规格与商品不匹配，无法修改");
+            if (sku == null || Objects.equals(sku.getStatus(), -1)
+                    || !Objects.equals(sku.getSpuId(), param.getSpuId())) {
+                return ProductResponseErrors.of("NOT_FOUND", "购物车商品规格不存在或与商品不匹配，请移除后重新选择");
             }
         }
 
@@ -165,10 +191,6 @@ public class ShopCartServiceImpl implements ShopCartService {
             newItem.setIsChecked(1);
             newItem.setPriceFee(availability.getSkuPriceFee());
             shopCartItemMapper.save(newItem);
-        } else if (targetLineCount == 0) {
-            if (shopCartItemMapper.deleteOneByIdAndUserId(target.getCartItemId(), userId) != 1) {
-                return ServerResponseEntity.showFailMsg("购物车商品已变化，请刷新后重试");
-            }
         } else if (shopCartItemMapper.updateCountByIdAndUserId(target.getCartItemId(), userId,
                 (int) targetLineCount) != 1) {
             return ServerResponseEntity.showFailMsg("购物车商品已变化，请刷新后重试");
@@ -179,7 +201,7 @@ public class ShopCartServiceImpl implements ShopCartService {
     private ServerResponseEntity<Void> changeSku(Long userId, ChangeShopCartItemDTO param) {
         if (param.getShopCartItemId() == null || param.getCount() < 1
                 || Objects.equals(param.getOldSkuId(), param.getSkuId())) {
-            return ServerResponseEntity.showFailMsg("切换商品规格参数无效");
+            return ProductResponseErrors.of("QUANTITY_INVALID", "切换商品规格参数无效");
         }
 
         List<Long> lockSkuIds = new ArrayList<>();
@@ -303,7 +325,8 @@ public class ShopCartServiceImpl implements ShopCartService {
                 item.setAvailable(false);
                 item.setUnavailableReason("商品所属店铺已变化，请刷新购物车后重试");
             }
-            item.setSkuPriceFee(availability.getSkuPriceFee());
+            Long currentPrice = availability.getSkuPriceFee();
+            item.setSkuPriceFee(currentPrice == null ? item.getPriceFee() : currentPrice);
             item.setTotalAmount(item.getSkuPriceFee() == null ? 0L
                     : Math.multiplyExact(item.getSkuPriceFee(), item.getCount().longValue()));
         }
@@ -322,8 +345,29 @@ public class ShopCartServiceImpl implements ShopCartService {
     }
 
     @Override
-    public void checkShopCartItems(Long userId, List<CheckShopCartItemDTO> params) {
+    @Transactional(rollbackFor = Exception.class)
+    public ServerResponseEntity<Void> checkShopCartItems(Long userId, List<CheckShopCartItemDTO> params) {
+        if (userId == null || params == null) {
+            return ServerResponseEntity.showFailMsg("消费者身份或购物车数据无效");
+        }
+        if (params.isEmpty()) {
+            return ServerResponseEntity.success();
+        }
+        if (params.stream().anyMatch(item -> item == null || item.getIsChecked() == null
+                || (item.getIsChecked() != 0 && item.getIsChecked() != 1))) {
+            return ServerResponseEntity.showFailMsg("购物车勾选状态参数无效");
+        }
+        List<Long> ids = params.stream().map(CheckShopCartItemDTO::getShopCartItemId).collect(Collectors.toList());
+        if (ids.stream().anyMatch(Objects::isNull) || ids.stream().distinct().count() != ids.size()) {
+            return ProductResponseErrors.of("VALIDATION_FAILED", "购物车商品 ID 无效或重复");
+        }
+        for (Long id : ids.stream().sorted().collect(Collectors.toList())) {
+            if (shopCartItemMapper.getByIdAndUserIdForUpdate(id, userId) == null) {
+                return ServerResponseEntity.showFailMsg("购物车商品不存在或无权操作");
+            }
+        }
         shopCartItemMapper.checkShopCartItems(userId, params);
+        return ServerResponseEntity.success();
     }
 
 }

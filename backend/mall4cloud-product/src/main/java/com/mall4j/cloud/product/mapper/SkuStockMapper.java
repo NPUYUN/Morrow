@@ -16,32 +16,11 @@ import java.util.List;
  */
 public interface SkuStockMapper {
 
-	/**
-	 * 保存库存信息
-	 *
-	 * @param skuStock 库存信息
-	 */
-	void save(@Param("skuStock") SkuStock skuStock);
-
 	/** Read current sellable stock while serializing cart quantity changes for this SKU. */
 	SkuStock getBySkuIdForUpdate(@Param("skuId") Long skuId);
 
 	/** Read the current sellable stock for availability responses. */
 	SkuStock getBySkuId(@Param("skuId") Long skuId);
-
-	/**
-	 * 更新库存信息
-	 *
-	 * @param skuStock 库存信息
-	 */
-	void update(@Param("skuStock") SkuStock skuStock);
-
-	/**
-	 * 根据库存信息id删除库存信息
-	 *
-	 * @param stockId
-	 */
-	void deleteById(@Param("stockId") Long stockId);
 
 	/**
 	 * 批量保存
@@ -50,19 +29,14 @@ public interface SkuStockMapper {
 	 */
 	void saveBatch(@Param("skuStocks") List<SkuStock> skuStocks);
 
-	/**
-	 * 根据skuIds删除库存
-	 *
-	 * @param skuIds ids
-	 */
-	void deleteBySkuIds(@Param("skuIds") List<Long> skuIds);
+	int reserveByOrder(@Param("skuId") Long skuId, @Param("count") Integer count);
 
-	/**
-	 * 根据列表中的库存数量，增加sku的库存
-	 *
-	 * @param skuStocks 修改信息
-	 */
-	void updateStock(@Param("skuStocks") List<SkuStock> skuStocks);
+	int releaseReservation(@Param("skuId") Long skuId, @Param("count") Integer count);
+
+	int consumeReservation(@Param("skuId") Long skuId, @Param("count") Integer count);
+
+	int adjustInventory(@Param("skuId") Long skuId, @Param("delta") Integer delta,
+			@Param("expectedVersion") Integer expectedVersion);
 
 	/**
 	 * 通过sku集合获取库存信息
@@ -79,27 +53,4 @@ public interface SkuStockMapper {
 	 * @param count 数量
 	 * @return
 	 */
-    int reduceStockByOrder(@Param("skuId") Long skuId, @Param("count") Integer count);
-
-	/**
-	 * 通过订单添加库存
-	 *
-	 * @param skuWithStocks 库存信息
-	 */
-    void addStockByOrder(@Param("skuWithStocks") List<SkuWithStockBO> skuWithStocks);
-
-	/**
-	 * 通过订单减少实际库存
-	 *
-	 * @param skuWithStocks 库存信息
-	 */
-    void reduceActualStockByOrder(@Param("skuWithStocks") List<SkuWithStockBO> skuWithStocks);
-
-	/**
-	 * 通过已经取消的订单减少实际库存
-	 *
-	 * @param skuWithStocks 库存信息
-	 */
-	void reduceActualStockByCancelOrder(@Param("skuWithStocks") List<SkuWithStockBO> skuWithStocks);
-
 }

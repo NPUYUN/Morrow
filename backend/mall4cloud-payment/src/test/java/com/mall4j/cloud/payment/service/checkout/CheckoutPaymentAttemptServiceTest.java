@@ -16,6 +16,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,32 +32,40 @@ class CheckoutPaymentAttemptServiceTest {
     @Mock private PayInfoService payInfoService;
     @Mock private PaymentAdapter paymentAdapter;
     @Mock private CheckoutPaymentSettlementService settlementService;
+    @Mock private CheckoutPaymentIntentService intentService;
+    @Mock private CheckoutExceptionalRefundService exceptionalRefundService;
     @InjectMocks private CheckoutPaymentAttemptService service;
 
     @Test
     void failedAttemptCanBeRetriedWithANewIdempotencyKey() {
         when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group()));
         when(paymentAdapter.enabled()).thenReturn(true);
+        when(paymentAdapter.mode()).thenReturn("TEST");
         when(paymentAdapter.create(any())).thenReturn(
                 new PaymentProviderResult("FAILED", "CNY", null, "declined-1", null, "declined"),
                 new PaymentProviderResult("PENDING", "CNY", null, "pending-2", null, null));
-        when(attemptMapper.getById(anyString(), eq(7L))).thenReturn(null);
-        when(attemptMapper.insertIgnore(any())).thenReturn(1);
-        doAnswer(invocation -> {
+        Map<String, CheckoutPaymentAttempt> reserved = new ConcurrentHashMap<>();
+        AtomicInteger dispatch = new AtomicInteger();
+        when(intentService.reserve(any(), any())).thenAnswer(invocation -> {
             CheckoutPaymentAttempt attempt = invocation.getArgument(0);
-            attempt.setStatus("FAILED");
-            attempt.setFailureReason("declined");
-            return null;
-        }).when(settlementService).apply(any(), argThat(result -> "FAILED".equals(result.status())));
+            reserved.put(attempt.getAttemptId(), attempt);
+            return attempt;
+        });
+        when(intentService.dispatch(anyString(), eq(7L))).thenAnswer(invocation -> {
+            CheckoutPaymentAttempt attempt = reserved.get(invocation.getArgument(0));
+            PaymentProviderResult result = paymentAdapter.create(attempt);
+            attempt.setStatus(result.status());
+            attempt.setFailureReason(result.failureReason());
+            attempt.setProviderTradeNo(result.providerTradeNo());
+            return attempt;
+        });
         when(payInfoService.pay(eq(7L), any())).thenReturn(payInfo(400L), payInfo(401L));
-        when(attemptMapper.countOpenByGroup("group")).thenReturn(0);
 
-        CheckoutPaymentAttemptVO failed = service.create(7L, "group", "failed-key-12345678", "TEST");
-        CheckoutPaymentAttemptVO retry = service.create(7L, "group", "retry-key-123456789", "TEST");
+        CheckoutPaymentAttemptVO failed = service.create(7L, "group", "failed-key-12345678", "ALIPAY", null);
+        CheckoutPaymentAttemptVO retry = service.create(7L, "group", "retry-key-123456789", "ALIPAY", null);
 
         assertEquals("FAILED", failed.status());
         assertEquals("PENDING", retry.status());
-        verify(attemptMapper, times(2)).countOpenByGroup("group");
         verify(paymentAdapter, times(2)).create(any());
         verify(payInfoService, times(2)).pay(eq(7L), argThat((PayInfoDTO dto) -> dto.getOrderIds().equals(List.of(101L, 202L))));
     }
@@ -76,6 +87,48 @@ class CheckoutPaymentAttemptServiceTest {
         assertEquals("UNKNOWN", result.status());
         verify(paymentAdapter).query(attempt);
         verify(settlementService).apply(attempt, new PaymentProviderResult("UNKNOWN", null, null, null, null, "unresolved"));
+    }
+
+    @Test
+    void groupStatusesAreProjectedToThePublicFrontendVocabulary() {
+        CheckoutPaymentGroupVO open = group();
+        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(open));
+        when(paymentAdapter.enabled()).thenReturn(false);
+
+        assertEquals("PENDING", service.getGroup(7L, "group").status());
+
+        open.setStatus("PAID");
+        assertEquals("SUCCEEDED", service.getGroup(7L, "group").status());
+        open.setStatus("REPLACED");
+        assertEquals("CLOSED", service.getGroup(7L, "group").status());
+    }
+
+    @Test
+    void frozenGroupNeverLeaksAnInternalStateOrAllowsAnotherPayment() {
+        CheckoutPaymentGroupVO frozen = group();
+        frozen.setStatus("FROZEN");
+        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(frozen));
+        when(attemptMapper.listOpenByGroup("group")).thenReturn(List.of());
+        when(paymentAdapter.enabled()).thenReturn(false);
+
+        assertEquals("PROCESSING", service.getGroup(7L, "group").status());
+    }
+
+    @Test
+    void databaseOpenSlotCollisionWithAnotherKeyReturnsRecoverableInProgress() {
+        String path = "/mall4cloud_payment/a/payment/groups/group/attempts";
+        when(attemptMapper.getByKey(7L, path, "second-key-123456789")).thenReturn(null);
+        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group()));
+        when(paymentAdapter.enabled()).thenReturn(true);
+        when(paymentAdapter.mode()).thenReturn("TEST");
+        when(payInfoService.pay(eq(7L), any())).thenReturn(payInfo(402L));
+        when(intentService.reserve(any(), any())).thenThrow(new CheckoutPaymentException("PAYMENT_IN_PROGRESS", "open slot busy"));
+
+        CheckoutPaymentException error = assertThrows(CheckoutPaymentException.class,
+                () -> service.create(7L, "group", "second-key-123456789", "ALIPAY", null));
+
+        assertEquals("PAYMENT_IN_PROGRESS", error.getReason());
+        verify(paymentAdapter, never()).create(any());
     }
 
     private CheckoutPaymentGroupVO group() {

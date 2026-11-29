@@ -9,15 +9,20 @@ import com.mall4j.cloud.order.vo.app.CheckoutErrorData;
 import com.mall4j.cloud.order.vo.app.CheckoutQuoteVO;
 import com.mall4j.cloud.order.vo.app.CheckoutSubmissionStatusVO;
 import com.mall4j.cloud.order.vo.app.CheckoutSubmitVO;
+import com.mall4j.cloud.order.vo.app.CheckoutQuoteRecoveryVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.util.HexFormat;
 
 @Service
 public class CheckoutService {
+    private static final Logger log = LoggerFactory.getLogger(CheckoutService.class);
     @Autowired private CheckoutMapper checkoutMapper;
     @Autowired private CheckoutQuoteFactory quoteFactory;
     @Autowired private CheckoutCommitService commitService;
@@ -28,16 +33,29 @@ public class CheckoutService {
     }
 
     public CheckoutSubmitVO submit(Long userId, String quoteId, String idempotencyKey) {
-        if (idempotencyKey == null || idempotencyKey.length() < 16 || idempotencyKey.length() > 128) {
-            throw new CheckoutException("IDEMPOTENCY_KEY_REQUIRED", "请提供有效的 Idempotency-Key 提交令牌");
+        if (idempotencyKey == null || !idempotencyKey.matches("[A-Za-z0-9_-]{16,128}")) {
+            throw new CheckoutException("IDEMPOTENCY_KEY_REQUIRED", "请提供有效的 Idempotency-Key");
         }
-        CheckoutQuoteEntity quote = checkoutMapper.getQuote(quoteId, userId);
-        if (quote == null) throw new CheckoutException("QUOTE_NOT_FOUND", "报价不存在或不属于当前用户");
-        if (!quote.getSubmitToken().equals(idempotencyKey)) {
-            throw new CheckoutException("IDEMPOTENCY_CONFLICT", "提交令牌与 Idempotency-Key 不匹配");
+        String digest = sha256("POST\n/mall4cloud_order/a/checkout/submit\n{\"quoteId\":\"" + quoteId + "\"}");
+        CheckoutSubmissionEntity existing = checkoutMapper.getSubmission(userId, idempotencyKey);
+        if (existing != null) {
+            if (!digest.equals(existing.getRequestDigest()) || !quoteId.equals(existing.getQuoteId())) {
+                throw new CheckoutException("IDEMPOTENCY_CONFLICT", "Idempotency-Key 已用于不同的提交请求");
+            }
+            if (!"PROCESSING".equals(existing.getStatus())) return replay(existing);
+            return resumeProcessing(userId, quoteId, idempotencyKey);
         }
 
-        String digest = sha256(quoteId);
+        CheckoutQuoteEntity quote = checkoutMapper.getQuote(quoteId, userId);
+        if (quote == null) throw new CheckoutException("QUOTE_NOT_FOUND", "报价不存在或不属于当前用户");
+        CheckoutSubmissionEntity quoteSubmission = checkoutMapper.getSubmissionByQuote(userId, quoteId);
+        if (quoteSubmission != null) {
+            if (!digest.equals(quoteSubmission.getRequestDigest())) {
+                throw new CheckoutException("IDEMPOTENCY_CONFLICT", "该报价已绑定到其他提交请求");
+            }
+            throw new CheckoutException("IDEMPOTENCY_CONFLICT", "该报价已使用其他 Idempotency-Key 提交");
+        }
+
         CheckoutSubmissionEntity claim = new CheckoutSubmissionEntity();
         claim.setUserId(userId);
         claim.setIdempotencyKey(idempotencyKey);
@@ -45,24 +63,42 @@ public class CheckoutService {
         claim.setQuoteId(quoteId);
         int inserted = checkoutMapper.insertSubmissionIgnore(claim);
         if (inserted == 0) {
-            CheckoutSubmissionEntity existing = checkoutMapper.getSubmission(userId, idempotencyKey);
-            if (existing == null || !digest.equals(existing.getRequestDigest())) {
-                throw new CheckoutException("IDEMPOTENCY_CONFLICT", "Idempotency-Key 已用于不同的提交请求");
+            CheckoutSubmissionEntity racedByKey = checkoutMapper.getSubmission(userId, idempotencyKey);
+            if (racedByKey != null) {
+                if (!digest.equals(racedByKey.getRequestDigest()) || !quoteId.equals(racedByKey.getQuoteId())) {
+                    throw new CheckoutException("IDEMPOTENCY_CONFLICT", "Idempotency-Key 已用于不同的提交请求");
+                }
+                if (!"PROCESSING".equals(racedByKey.getStatus())) return replay(racedByKey);
+                return resumeProcessing(userId, quoteId, idempotencyKey);
             }
-            return replay(existing);
+            if (checkoutMapper.getSubmissionByQuote(userId, quoteId) != null) {
+                throw new CheckoutException("IDEMPOTENCY_CONFLICT", "该报价已使用其他 Idempotency-Key 提交");
+            }
+            throw new CheckoutException("REQUEST_IN_PROGRESS", "提交正在建立，请使用相同 Idempotency-Key 查询或重试");
         }
+        return executeCommit(userId, quoteId, idempotencyKey, quote);
+    }
 
-        try {
-            return commitService.commit(userId, quoteId, idempotencyKey);
-        } catch (CheckoutException ex) {
-            CheckoutException stored = refreshIfNeeded(userId, quote, ex);
-            persistFailure(userId, idempotencyKey, stored);
-            throw stored;
-        } catch (Exception ex) {
-            CheckoutException failure = new CheckoutException("CHECKOUT_INTERNAL_ERROR", "提交暂时失败，请查询提交结果后再操作");
-            persistFailure(userId, idempotencyKey, failure);
-            throw failure;
+    public CheckoutQuoteRecoveryVO quoteRecovery(Long userId, String quoteId) {
+        CheckoutQuoteEntity quote = checkoutMapper.getQuote(quoteId, userId);
+        if (quote == null) throw new CheckoutException("QUOTE_NOT_FOUND", "报价不存在或不属于当前账号");
+        CheckoutSubmissionEntity submission = checkoutMapper.getSubmissionByQuote(userId, quoteId);
+        if (submission != null) {
+            if ("COMPLETED".equals(submission.getStatus())) {
+                try {
+                    CheckoutSubmitVO trade = objectMapper.readValue(submission.getResultJson(), CheckoutSubmitVO.class);
+                    return new CheckoutQuoteRecoveryVO(null, "SUBMITTED", trade);
+                } catch (Exception ex) {
+                    throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "原提交结果正在核验，请稍后重试");
+                }
+            }
+            if ("FAILED".equals(submission.getStatus())) return new CheckoutQuoteRecoveryVO(null, "REJECTED", null);
+            return new CheckoutQuoteRecoveryVO(null, "SUBMITTING", null);
         }
+        if (quote.getExpiresAtEpochMs() == null || quote.getExpiresAtEpochMs() <= Instant.now().toEpochMilli()) {
+            return new CheckoutQuoteRecoveryVO(null, "EXPIRED", null);
+        }
+        return new CheckoutQuoteRecoveryVO(quoteFactory.toView(quote), "VALID", null);
     }
 
     public CheckoutSubmissionStatusVO submissionStatus(Long userId, String idempotencyKey) {
@@ -103,7 +139,49 @@ public class CheckoutService {
                 throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "原提交失败，请查询提交状态");
             }
         }
-        throw new CheckoutException("REQUEST_IN_PROGRESS", "订单提交处理中，请查询该提交令牌的状态");
+        throw new CheckoutException("REQUEST_IN_PROGRESS", "订单提交处理中，请使用相同 Idempotency-Key 查询或重试");
+    }
+
+    private CheckoutSubmitVO resumeProcessing(Long userId, String quoteId, String key) {
+        CheckoutQuoteEntity quote = checkoutMapper.getQuote(quoteId, userId);
+        if (quote == null) {
+            CheckoutSubmissionEntity latest = checkoutMapper.getSubmission(userId, key);
+            if (latest != null && "COMPLETED".equals(latest.getStatus())) return replay(latest);
+            throw new CheckoutException("REQUEST_IN_PROGRESS", "提交记录仍在核验，请稍后使用相同 Idempotency-Key 查询");
+        }
+        return executeCommit(userId, quoteId, key, quote);
+    }
+
+    private CheckoutSubmitVO executeCommit(Long userId, String quoteId, String key, CheckoutQuoteEntity quote) {
+        try {
+            return commitService.commit(userId, quoteId, key);
+        } catch (CheckoutException ex) {
+            CheckoutSubmissionEntity latest = checkoutMapper.getSubmission(userId, key);
+            if (latest != null && "COMPLETED".equals(latest.getStatus())) return replay(latest);
+            if (!isDefinitiveRejection(ex)) {
+                throw new CheckoutException("REQUEST_IN_PROGRESS", "提交结果正在核验，请使用相同 Idempotency-Key 查询或重试");
+            }
+            CheckoutException stored = refreshIfNeeded(userId, quote, ex);
+            persistFailure(userId, key, stored);
+            throw stored;
+        } catch (Exception ex) {
+            // The order transaction may have committed before a timeout or connection failure.
+            // Keep PROCESSING so a same-key retry can reconcile against the quote CAS/result row.
+            log.error("Checkout submit requires same-key recovery; quoteId={}", quote.getQuoteId(), ex);
+            CheckoutSubmissionEntity latest = checkoutMapper.getSubmission(userId, key);
+            if (latest != null && "COMPLETED".equals(latest.getStatus())) return replay(latest);
+            throw new CheckoutException("REQUEST_IN_PROGRESS", "提交结果暂时无法确认，请使用相同 Idempotency-Key 查询或重试");
+        }
+    }
+
+    private boolean isDefinitiveRejection(CheckoutException ex) {
+        return switch (ex.getReason()) {
+            case "QUOTE_NOT_FOUND", "QUOTE_EXPIRED", "PRICE_CHANGED", "OUT_OF_STOCK", "PRODUCT_UNAVAILABLE",
+                    "ADDRESS_REQUIRED", "COUPON_UNAVAILABLE", "COUPON_SELECTION_CONFLICT", "POINTS_UNAVAILABLE",
+                    "INVALID_POINTS", "INVOICE_FIELD_INVALID", "INVOICE_TYPE_INVALID", "INVOICE_INVALID",
+                    "CART_ITEM_INVALID", "INVALID_QUOTE_TYPE", "AMOUNT_OVERFLOW", "IDEMPOTENCY_CONFLICT" -> true;
+            default -> false;
+        };
     }
 
     private CheckoutException refreshIfNeeded(Long userId, CheckoutQuoteEntity quote, CheckoutException failure) {

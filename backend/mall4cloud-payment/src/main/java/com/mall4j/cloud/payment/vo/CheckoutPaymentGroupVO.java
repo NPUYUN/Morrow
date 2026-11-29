@@ -5,6 +5,7 @@ import java.util.List;
 
 public record CheckoutPaymentGroupVO(String paymentGroupId, String status, long payableFee,
                                      String currency, Instant expiresAt, Instant serverTime,
-                                     List<Channel> channels) {
-    public record Channel(String code, boolean enabled, String mode, String unavailableReason) { }
+                                     List<Channel> channels, String tradeId, long version, List<String> orderIds) {
+    public record Channel(String code, boolean enabled, String mode, String unavailableReason,
+                          boolean requiresPaymentPassword) { }
 }

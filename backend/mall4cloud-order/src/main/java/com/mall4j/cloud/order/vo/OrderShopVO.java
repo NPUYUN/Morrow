@@ -56,6 +56,19 @@ public class OrderShopVO implements Serializable {
     @Schema(description = "订单状态" , requiredMode = Schema.RequiredMode.REQUIRED)
     private Integer status;
 
+    private Long orderId;
+    private Long version;
+    private Long actualTotal;
+    private String paymentGroupId;
+    private String cancelRefundStatus;
+    private List<String> availableActions;
+    private String paymentUnavailableReason;
+    private String actualTotalUnavailableReason;
+    private Boolean afterSaleEligible;
+    private Long refundableFee;
+    private Integer refundableQuantity;
+    private String afterSaleUnavailableReason;
+
     public Long getShopId() {
         return shopId;
     }
@@ -167,6 +180,31 @@ public class OrderShopVO implements Serializable {
     public void setDeliveryType(Integer deliveryType) {
         this.deliveryType = deliveryType;
     }
+
+    public Long getOrderId() { return orderId; }
+    public void setOrderId(Long orderId) { this.orderId = orderId; }
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
+    public Long getActualTotal() { return actualTotal; }
+    public void setActualTotal(Long actualTotal) { this.actualTotal = actualTotal; }
+    public String getPaymentGroupId() { return paymentGroupId; }
+    public void setPaymentGroupId(String paymentGroupId) { this.paymentGroupId = paymentGroupId; }
+    public String getCancelRefundStatus() { return cancelRefundStatus; }
+    public void setCancelRefundStatus(String cancelRefundStatus) { this.cancelRefundStatus = cancelRefundStatus; }
+    public List<String> getAvailableActions() { return availableActions; }
+    public void setAvailableActions(List<String> availableActions) { this.availableActions = availableActions; }
+    public String getPaymentUnavailableReason() { return paymentUnavailableReason; }
+    public void setPaymentUnavailableReason(String paymentUnavailableReason) { this.paymentUnavailableReason = paymentUnavailableReason; }
+    public String getActualTotalUnavailableReason() { return actualTotalUnavailableReason; }
+    public void setActualTotalUnavailableReason(String actualTotalUnavailableReason) { this.actualTotalUnavailableReason = actualTotalUnavailableReason; }
+    public Boolean getAfterSaleEligible() { return afterSaleEligible; }
+    public void setAfterSaleEligible(Boolean afterSaleEligible) { this.afterSaleEligible = afterSaleEligible; }
+    public Long getRefundableFee() { return refundableFee; }
+    public void setRefundableFee(Long refundableFee) { this.refundableFee = refundableFee; }
+    public Integer getRefundableQuantity() { return refundableQuantity; }
+    public void setRefundableQuantity(Integer refundableQuantity) { this.refundableQuantity = refundableQuantity; }
+    public String getAfterSaleUnavailableReason() { return afterSaleUnavailableReason; }
+    public void setAfterSaleUnavailableReason(String afterSaleUnavailableReason) { this.afterSaleUnavailableReason = afterSaleUnavailableReason; }
 
     @Override
     public String toString() {

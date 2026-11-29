@@ -9,11 +9,14 @@ import com.mall4j.cloud.order.dto.app.CheckoutSubmitRequest;
 import com.mall4j.cloud.order.dto.app.CheckoutReplacementQuoteRequest;
 import com.mall4j.cloud.order.service.checkout.CheckoutReplacementService;
 import com.mall4j.cloud.order.service.checkout.CheckoutException;
+import com.mall4j.cloud.order.service.checkout.CheckoutRequestValidation;
+import com.mall4j.cloud.order.service.checkout.CheckoutPublicErrorCode;
 import com.mall4j.cloud.order.service.checkout.CheckoutService;
 import com.mall4j.cloud.order.vo.app.CheckoutErrorData;
 import com.mall4j.cloud.order.vo.app.CheckoutQuoteVO;
 import com.mall4j.cloud.order.vo.app.CheckoutSubmissionStatusVO;
 import com.mall4j.cloud.order.vo.app.CheckoutSubmitVO;
+import com.mall4j.cloud.order.vo.app.CheckoutQuoteRecoveryVO;
 import com.mall4j.cloud.order.vo.app.CheckoutCancellationVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,13 +34,29 @@ public class CheckoutController {
     @PostMapping("/quote")
     @Operation(summary = "创建五分钟结算报价")
     public ServerResponseEntity<CheckoutQuoteVO> quote(@Valid @RequestBody CheckoutQuoteRequest request) {
+        CheckoutRequestValidation.rejectUnknownFields(request);
         return ServerResponseEntity.success(checkoutService.quote(AuthUserContext.get().getUserId(), request));
+    }
+
+    @GetMapping("/quotes/{quoteId}")
+    @Operation(summary = "按报价恢复提交状态")
+    public ServerResponseEntity<CheckoutQuoteRecoveryVO> quoteRecovery(@PathVariable String quoteId) {
+        return ServerResponseEntity.success(checkoutService.quoteRecovery(AuthUserContext.get().getUserId(), quoteId));
+    }
+
+    @PostMapping("/requote")
+    @Operation(summary = "关闭旧支付组后为剩余子订单报价")
+    public ServerResponseEntity<CheckoutQuoteVO> requote(@Valid @RequestBody CheckoutReplacementQuoteRequest request) {
+        CheckoutRequestValidation.rejectUnknownFields(request);
+        return ServerResponseEntity.success(replacementService.replacementQuote(
+                AuthUserContext.get().getUserId(), request.getPaymentGroupId(), request, true));
     }
 
     @PostMapping("/submit")
     @Operation(summary = "按报价令牌幂等提交订单")
     public ServerResponseEntity<CheckoutSubmitVO> submit(@RequestHeader("Idempotency-Key") String idempotencyKey,
                                                          @Valid @RequestBody CheckoutSubmitRequest request) {
+        CheckoutRequestValidation.rejectUnknownFields(request);
         return ServerResponseEntity.success(checkoutService.submit(AuthUserContext.get().getUserId(), request.getQuoteId(), idempotencyKey));
     }
 
@@ -51,6 +70,7 @@ public class CheckoutController {
     @Operation(summary = "改地址前冻结并核验旧支付组，创建剩余订单报价")
     public ServerResponseEntity<CheckoutQuoteVO> replacementQuote(@PathVariable String paymentGroupId,
                                                                   @Valid @RequestBody CheckoutReplacementQuoteRequest request) {
+        CheckoutRequestValidation.rejectUnknownFields(request);
         return ServerResponseEntity.success(replacementService.replacementQuote(
                 AuthUserContext.get().getUserId(), paymentGroupId, request));
     }
@@ -69,11 +89,15 @@ public class CheckoutController {
     }
 
     @ExceptionHandler(CheckoutException.class)
-    public ServerResponseEntity<CheckoutErrorData> checkoutError(CheckoutException ex) {
-        ServerResponseEntity<CheckoutErrorData> response = new ServerResponseEntity<>();
-        response.setCode(ResponseEnum.SHOW_FAIL.value());
+    public ServerResponseEntity<?> checkoutError(CheckoutException ex) {
+        String code = CheckoutPublicErrorCode.normalize(ex.getReason());
+        ServerResponseEntity<Object> response = new ServerResponseEntity<>();
+        response.setCode(code);
         response.setMsg(ex.getMessage());
-        response.setData(ex.getData());
+        CheckoutErrorData source = ex.getData();
+        var fieldErrors = CheckoutPublicErrorCode.fieldErrors(source);
+        response.setData(fieldErrors.isEmpty() ? new CheckoutErrorData(code, source.skuId(), source.requestedCount(),
+                source.availableStock(), source.latestQuote(), source.details()) : fieldErrors);
         return response;
     }
 }

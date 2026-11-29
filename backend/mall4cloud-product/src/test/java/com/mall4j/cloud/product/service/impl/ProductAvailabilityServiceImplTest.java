@@ -62,7 +62,7 @@ class ProductAvailabilityServiceImplTest {
         ShopDetailVO shop = new ShopDetailVO();
         shop.setShopId(77L);
         shop.setShopStatus(0);
-        when(shopClient.listByShopIds(Collections.singletonList(77L)))
+        when(shopClient.getShopDetailByShopIdAndShopName(Collections.singletonList(77L), ""))
                 .thenReturn(ServerResponseEntity.success(Collections.singletonList(shop)));
         ProductAvailabilityVO closed = service.getSpuSaleability(SPU_ID);
         assertEquals(ProductSaleStatusEnum.SHOP_CLOSED.name(), closed.getSaleStatus());
@@ -121,7 +121,7 @@ class ProductAvailabilityServiceImplTest {
         ShopDetailVO shop = new ShopDetailVO();
         shop.setShopId(77L);
         shop.setShopStatus(1);
-        when(shopClient.listByShopIds(Collections.singletonList(77L)))
+        when(shopClient.getShopDetailByShopIdAndShopName(Collections.singletonList(77L), ""))
                 .thenReturn(ServerResponseEntity.success(Collections.singletonList(shop)));
         when(categoryMapper.getByIdAndShopId(10L, 0L)).thenReturn(enabledCategory());
         CategoryVO inactiveMerchantCategory = new CategoryVO();

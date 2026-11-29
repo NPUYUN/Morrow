@@ -31,7 +31,8 @@ public class CheckoutQuoteFactory {
         SECURE_RANDOM.nextBytes(tokenBytes);
         String submitToken = HexFormat.of().formatHex(tokenBytes);
         CheckoutPricingResult price = pricingService.price(userId, request, quoteId, submitToken);
-        Instant expiresAt = Instant.now().plus(5, ChronoUnit.MINUTES);
+        Instant createdAt = Instant.now();
+        Instant expiresAt = createdAt.plus(5, ChronoUnit.MINUTES);
         CheckoutQuoteEntity quote = new CheckoutQuoteEntity();
         quote.setQuoteId(quoteId);
         quote.setUserId(userId);
@@ -47,7 +48,7 @@ public class CheckoutQuoteFactory {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "报价暂时无法保存，请稍后重试");
         }
         checkoutMapper.insertQuote(quote);
-        return toView(price.snapshot(), expiresAt);
+        return toView(price.snapshot(), createdAt, expiresAt);
     }
 
     public CheckoutQuoteVO createReplacement(Long userId, CheckoutQuoteRequest request,
@@ -76,7 +77,7 @@ public class CheckoutQuoteFactory {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "替换报价暂时无法保存，请稍后重试");
         }
         checkoutMapper.insertQuote(quote);
-        return toView(snapshot, expiresAt);
+        return toView(snapshot, Instant.now(), expiresAt);
     }
 
     public CheckoutQuoteSnapshot readSnapshot(String json) {
@@ -95,10 +96,24 @@ public class CheckoutQuoteFactory {
         }
     }
 
-    public CheckoutQuoteVO toView(CheckoutQuoteSnapshot snapshot, Instant expiresAt) {
-        return new CheckoutQuoteVO(snapshot.quoteId(), snapshot.submitToken(), expiresAt, snapshot.shops(),
+    public CheckoutQuoteVO toView(CheckoutQuoteSnapshot snapshot, Instant createdAt, Instant expiresAt) {
+        var shops = snapshot.shops().stream().map(shop -> new CheckoutQuoteVO.Shop(shop.shopId(), shop.shopName(),
+                shop.items().stream().map(item -> new CheckoutQuoteVO.Item(item.skuId(), item.name(), item.skuName(),
+                        item.count(), item.unitPriceFee(), item.itemTotalFee(), item.imageUrl(), item.availableStock(), item.priceSource())).toList(),
+                shop.goodsFee(), shop.discountFee(), shop.pointsFee(), shop.freightFee(), shop.payableFee())).toList();
+        var allocations = snapshot.shops().stream().flatMap(shop -> shop.items().stream().map(item ->
+                new CheckoutQuoteVO.Allocation(item.cartItemId(), item.skuId(), item.itemTotalFee(), 0, 0, 0,
+                        item.itemTotalFee(), Math.max(0, item.itemTotalFee() / 100)))).toList();
+        return new CheckoutQuoteVO(snapshot.quoteId(), createdAt, expiresAt, Instant.now(), shops,
                 snapshot.goodsFee(), snapshot.discountFee(), snapshot.pointsFee(), snapshot.freightFee(),
-                snapshot.payableFee(), snapshot.availableCoupons(), snapshot.availablePoints(),
-                snapshot.remarksByShop(), snapshot.invoice());
+                snapshot.payableFee(), snapshot.availableCoupons(), snapshot.availablePoints(), 0, allocations,
+                snapshot.sourcePaymentGroupId());
+    }
+
+    public CheckoutQuoteVO toView(CheckoutQuoteEntity entity) {
+        CheckoutQuoteSnapshot snapshot = readSnapshot(entity.getSnapshotJson());
+        Instant createdAt = entity.getCreateTime() == null ? Instant.now() : entity.getCreateTime().toInstant();
+        Instant expiresAt = entity.getExpiresAtEpochMs() == null ? Instant.EPOCH : Instant.ofEpochMilli(entity.getExpiresAtEpochMs());
+        return toView(snapshot, createdAt, expiresAt);
     }
 }

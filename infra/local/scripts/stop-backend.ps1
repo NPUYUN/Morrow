@@ -4,8 +4,15 @@ $pidPath = Join-Path $script:MorrowRuntimeRoot 'backend-pids.json'
 if (Test-Path -LiteralPath $pidPath) {
     $pids = Get-Content -LiteralPath $pidPath -Raw | ConvertFrom-Json
     foreach ($entry in $pids.PSObject.Properties) {
-        $process = Get-Process -Id ([int]$entry.Value) -ErrorAction SilentlyContinue
-        if ($process -and $process.ProcessName -eq 'java') { Stop-Process -Id $process.Id -Force }
+        if ($entry.Name -notin @('mall4cloud-leaf', 'mall4cloud-rbac', 'mall4cloud-user', 'mall4cloud-multishop', 'mall4cloud-product', 'mall4cloud-search', 'mall4cloud-auth', 'mall4cloud-order', 'mall4cloud-payment', 'mall4cloud-gateway')) { continue }
+        if ($entry.Value -notmatch '^\d+$') { continue }
+        $processId = [int]$entry.Value
+        $processInfo = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
+        $expectedJar = (Join-Path $script:MorrowRepoRoot "backend\$($entry.Name)\target\$($entry.Name).jar").Replace('/', '\')
+        if ($processInfo -and $processInfo.Name -match '^java(w)?\.exe$' -and
+            $processInfo.CommandLine.IndexOf($expectedJar, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            Stop-Process -Id $processId -Force
+        }
     }
     Remove-Item -LiteralPath $pidPath -Force
 }
@@ -13,4 +20,4 @@ if (Test-Path -LiteralPath $script:MorrowEnvFile) {
     Import-MorrowEnv
     Invoke-MorrowCompose -ComposeArgs @('stop')
 }
-Write-Output 'Stopped local Java services and containers. Named volumes were retained.'
+Write-Output 'Stopped managed local Java services and project containers. Named volumes were retained.'

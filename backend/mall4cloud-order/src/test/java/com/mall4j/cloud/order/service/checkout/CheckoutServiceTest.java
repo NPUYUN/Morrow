@@ -29,8 +29,7 @@ class CheckoutServiceTest {
     @InjectMocks private CheckoutService service;
 
     @Test
-    void completedSameKeyReturnsTheOriginalResultWithoutResubmitting() throws Exception {
-        CheckoutQuoteEntity quote = quote("q1", KEY);
+    void completedSameKeyIsRecoveredBeforeReadingAnExpiredOrDeletedQuote() throws Exception {
         CheckoutSubmissionEntity existing = new CheckoutSubmissionEntity();
         existing.setUserId(7L);
         existing.setIdempotencyKey(KEY);
@@ -40,25 +39,88 @@ class CheckoutServiceTest {
         existing.setResultJson("original");
         CheckoutSubmitVO result = new CheckoutSubmitVO("trade", "group", java.util.List.of(), 500L,
                 java.time.Instant.parse("2026-11-28T10:00:00Z"), "UNPAID");
-        when(checkoutMapper.getQuote("q1", 7L)).thenReturn(quote);
-        when(checkoutMapper.insertSubmissionIgnore(any())).thenReturn(0);
         when(checkoutMapper.getSubmission(7L, KEY)).thenReturn(existing);
         when(objectMapper.readValue("original", CheckoutSubmitVO.class)).thenReturn(result);
 
         CheckoutSubmitVO replay = service.submit(7L, "q1", KEY);
 
         assertSame(result, replay);
+        verify(checkoutMapper, never()).getQuote(anyString(), anyLong());
+        verify(checkoutMapper, never()).insertSubmissionIgnore(any());
         verify(commitService, never()).commit(anyLong(), anyString(), anyString());
     }
 
     @Test
-    void sameKeyWithDifferentQuoteIsRejectedAsConflict() {
-        when(checkoutMapper.getQuote("q2", 7L)).thenReturn(quote("q2", "different-submit-token-0123456789"));
+    void frontendRandomUuidIsAcceptedWithoutMatchingServerSubmitToken() {
+        String uuid = "51bcb39b-c4b8-4ad0-9c2e-543016c851a2";
+        CheckoutQuoteEntity quote = quote("q2", "different-submit-token-0123456789");
+        CheckoutSubmitVO result = new CheckoutSubmitVO("trade", "group", java.util.List.of(), 500L,
+                java.time.Instant.parse("2026-11-28T10:00:00Z"), "UNPAID");
+        when(checkoutMapper.getSubmission(7L, uuid)).thenReturn(null);
+        when(checkoutMapper.getQuote("q2", 7L)).thenReturn(quote);
+        when(checkoutMapper.getSubmissionByQuote(7L, "q2")).thenReturn(null);
+        when(checkoutMapper.insertSubmissionIgnore(any())).thenReturn(1);
+        when(commitService.commit(7L, "q2", uuid)).thenReturn(result);
+
+        CheckoutSubmitVO submitted = service.submit(7L, "q2", uuid);
+
+        assertSame(result, submitted);
+        verify(commitService).commit(7L, "q2", uuid);
+    }
+
+    @Test
+    void sameKeyWithDifferentQuoteIsRejectedBeforeLoadingTheNewQuote() throws Exception {
+        CheckoutSubmissionEntity existing = new CheckoutSubmissionEntity();
+        existing.setRequestDigest(digest("q1"));
+        existing.setQuoteId("q1");
+        existing.setStatus("COMPLETED");
+        when(checkoutMapper.getSubmission(7L, KEY)).thenReturn(existing);
 
         CheckoutException error = assertThrows(CheckoutException.class, () -> service.submit(7L, "q2", KEY));
 
         assertEquals("IDEMPOTENCY_CONFLICT", error.getReason());
+        verify(checkoutMapper, never()).getQuote(anyString(), anyLong());
+    }
+
+    @Test
+    void sameQuoteCannotBeSubmittedWithASecondKey() {
+        String uuid = "51bcb39b-c4b8-4ad0-9c2e-543016c851a2";
+        CheckoutSubmissionEntity existing = new CheckoutSubmissionEntity();
+        existing.setRequestDigest(digestUnchecked("q1"));
+        existing.setQuoteId("q1");
+        existing.setIdempotencyKey(KEY);
+        existing.setStatus("COMPLETED");
+        when(checkoutMapper.getSubmission(7L, uuid)).thenReturn(null);
+        when(checkoutMapper.getQuote("q1", 7L)).thenReturn(quote("q1", "legacy-submit-token-123456789"));
+        when(checkoutMapper.getSubmissionByQuote(7L, "q1")).thenReturn(existing);
+
+        CheckoutException error = assertThrows(CheckoutException.class, () -> service.submit(7L, "q1", uuid));
+
+        assertEquals("IDEMPOTENCY_CONFLICT", error.getReason());
         verify(checkoutMapper, never()).insertSubmissionIgnore(any());
+        verify(commitService, never()).commit(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void processingRequestCanResumeUsingTheSameKeyAfterATransientFailure() {
+        CheckoutSubmissionEntity processing = new CheckoutSubmissionEntity();
+        processing.setRequestDigest(digestUnchecked("q1"));
+        processing.setQuoteId("q1");
+        processing.setStatus("PROCESSING");
+        CheckoutQuoteEntity quote = quote("q1", "legacy-submit-token-123456789");
+        CheckoutSubmitVO result = new CheckoutSubmitVO("trade", "group", java.util.List.of(), 500L,
+                java.time.Instant.parse("2026-11-28T10:00:00Z"), "UNPAID");
+        when(checkoutMapper.getSubmission(7L, KEY)).thenReturn(processing);
+        when(checkoutMapper.getQuote("q1", 7L)).thenReturn(quote);
+        when(commitService.commit(7L, "q1", KEY)).thenReturn(result);
+
+        assertSame(result, service.submit(7L, "q1", KEY));
+        verify(checkoutMapper, never()).insertSubmissionIgnore(any());
+    }
+
+    private String digestUnchecked(String quoteId) {
+        try { return digest(quoteId); }
+        catch (Exception ex) { throw new AssertionError(ex); }
     }
 
     private CheckoutQuoteEntity quote(String quoteId, String token) {
@@ -71,6 +133,7 @@ class CheckoutServiceTest {
 
     private String digest(String quoteId) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                .digest(quoteId.getBytes(StandardCharsets.UTF_8)));
+                .digest(("POST\n/mall4cloud_order/a/checkout/submit\n{\"quoteId\":\"" + quoteId + "\"}")
+                        .getBytes(StandardCharsets.UTF_8)));
     }
 }

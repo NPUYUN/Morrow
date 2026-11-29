@@ -1,13 +1,13 @@
 import { request } from './client'
 
-export type Id = string | number
+export type Id = string
 export interface Category { categoryId: Id; name: string; parentId?: Id; level?: number; imgUrl?: string; categories?: Category[] }
 export interface Product { spuId: Id; spuName: string; priceFee: number; marketPriceFee?: number; mainImgUrl: string; hasStock: boolean; saleNum?: number }
 export interface Sku { skuId: Id; skuName: string; stock: number; priceFee: number; marketPriceFee?: number; imgUrl?: string; properties?: string }
 export interface ProductDetail { spuId: Id; name: string; sellingPoint?: string; priceFee: number; mainImgUrl: string; imgUrls?: string; detail?: string; totalStock: number; saleNum?: number; skus: Sku[] }
 export interface SearchGroup { spus?: Product[] }
 export interface SearchResult { list: SearchGroup[]; pages: number; total: number }
-export interface CartItem { cartItemId: Id; spuId: Id; skuId: Id; spuName: string; skuName: string; imgUrl: string; count: number; isChecked: number; skuPriceFee: number; totalAmount: number }
+export interface CartItem { cartItemId: Id; spuId: Id; skuId: Id; spuName: string; skuName: string; imgUrl: string; count: number; isChecked: number; skuPriceFee: number; totalAmount: number; available?: boolean; availableStock?: number; unavailableReason?: string }
 export interface CartShop { shopId: Id; shopName: string; shopCartItem: CartItem[] }
 export interface Cart { shopCarts: CartShop[]; totalMoney: number }
 export interface Banner { imgUrl: string; spuId?: Id; title?: string }

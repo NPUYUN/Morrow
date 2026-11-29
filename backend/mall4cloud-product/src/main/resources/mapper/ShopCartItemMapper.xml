@@ -26,7 +26,7 @@
         `user_id`,
         `count`,
         `price_fee`,
-        `distribution_user_id`,
+        NULL AS distribution_user_id,
         is_checked
     </sql>
     <select id="list" resultType="com.mall4j.cloud.common.order.vo.ShopCartItemVO">
@@ -51,6 +51,9 @@
         from shop_cart_item
         where cart_item_id = #{cartItemId} and user_id = #{userId}
         for update
+    </select>
+    <select id="getOwnerByCartItemIdForUpdate" resultType="java.lang.Long">
+        select user_id from shop_cart_item where cart_item_id=#{cartItemId} for update
     </select>
     <select id="listByUserIdAndSkuIdForUpdate" resultMap="shopCartItemMap">
         select <include refid="Vo_Column_List"/>
@@ -179,8 +182,16 @@
     </select>
 
     <update id="checkShopCartItems">
-        <foreach collection="checkShopCartItems" separator=";" item="item">
-            update shop_cart_item set is_checked = #{item.isChecked} where cart_item_id = #{item.shopCartItemId} and user_id = #{userId}
+        UPDATE shop_cart_item
+        SET is_checked = CASE cart_item_id
+        <foreach collection="checkShopCartItems" item="item">
+            WHEN #{item.shopCartItemId} THEN #{item.isChecked}
+        </foreach>
+        ELSE is_checked END
+        WHERE user_id = #{userId}
+          AND cart_item_id IN
+        <foreach collection="checkShopCartItems" item="item" open="(" separator="," close=")">
+            #{item.shopCartItemId}
         </foreach>
     </update>
 </mapper>

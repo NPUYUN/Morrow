@@ -7,6 +7,18 @@ $script:MorrowEnvFile = Join-Path $script:MorrowRepoRoot '.env'
 $script:MorrowRuntimeRoot = Join-Path $script:MorrowRepoRoot 'infra\local\.runtime'
 
 function Import-MorrowEnv {
+    $localDefaults = @{
+        MORROW_PAYMENT_ADAPTER = 'disabled'
+        MORROW_PAYMENT_TEST_OUTCOME = 'PENDING'
+        MORROW_TEST_PHONE = '19900000004'
+        MORROW_TEST_SHOP_ID = '9910000000008'
+        MORROW_TEST_SHOP_USER_ID = '9910000000009'
+        MORROW_TEST_SHOP_AUTH_UID = '9910000000010'
+        MORROW_TEST_SHOP_USERNAME = 'morrow_shop2'
+    }
+    foreach ($key in $localDefaults.Keys) {
+        Set-Item -Path "Env:$key" -Value $localDefaults[$key]
+    }
     if (-not (Test-Path -LiteralPath $script:MorrowEnvFile)) {
         throw 'Missing .env. Copy .env.example to .env and set local credentials first.'
     }
@@ -22,6 +34,18 @@ function Import-MorrowEnv {
     if ([string]::IsNullOrWhiteSpace($env:NACOS_HOST)) { $env:NACOS_HOST = '127.0.0.1' }
     if ([string]::IsNullOrWhiteSpace($env:NACOS_PORT)) { $env:NACOS_PORT = '8848' }
     if ([string]::IsNullOrWhiteSpace($env:MORROW_MYSQL_PORT)) { $env:MORROW_MYSQL_PORT = '13306' }
+    if ($env:MORROW_PAYMENT_ADAPTER -notin @('disabled', 'test')) {
+        throw 'MORROW_PAYMENT_ADAPTER must be disabled or test in the local .env.'
+    }
+    if ($env:MORROW_PAYMENT_TEST_OUTCOME -notin @('PENDING', 'SUCCEEDED', 'FAILED', 'UNKNOWN')) {
+        throw 'MORROW_PAYMENT_TEST_OUTCOME must be PENDING, SUCCEEDED, FAILED, or UNKNOWN.'
+    }
+    if ($env:MORROW_TEST_PHONE -notmatch '^1[3-9]\d{9}$') {
+        throw 'MORROW_TEST_PHONE must be a synthetic 11-digit mainland mobile number.'
+    }
+    if ($env:MORROW_TEST_SHOP_USERNAME -notmatch '^[A-Za-z0-9_]{4,16}$') {
+        throw 'MORROW_TEST_SHOP_USERNAME must be 4–16 letters, numbers, or underscores.'
+    }
     if ([string]::IsNullOrWhiteSpace($env:MORROW_HOST_IP) -or $env:MORROW_HOST_IP -eq 'auto') {
         $hostIp = [System.Net.Dns]::GetHostAddresses('host.docker.internal') |
             Where-Object { $_.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork } |

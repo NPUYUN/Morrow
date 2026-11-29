@@ -16,8 +16,10 @@ import com.mall4j.cloud.common.database.dto.PageDTO;
 import com.mall4j.cloud.common.database.util.PageUtil;
 import com.mall4j.cloud.common.database.vo.PageVO;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
+import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
 import com.mall4j.cloud.product.dto.SpuDTO;
 import com.mall4j.cloud.product.dto.SpuPageSearchDTO;
 import com.mall4j.cloud.product.mapper.SpuMapper;
@@ -80,6 +82,10 @@ public class SpuServiceImpl implements SpuService {
 
     @Override
     public PageVO<SpuVO> page(PageDTO pageDTO, SpuPageSearchDTO spuDTO) {
+        if (AuthUserContext.get() != null
+                && Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.MULTISHOP.value())) {
+            spuDTO.setShopId(AuthUserContext.get().getTenantId());
+        }
         PageVO<SpuVO> spuPage = PageUtil.doPage(pageDTO, () -> spuMapper.list(spuDTO));
         return spuPage;
     }
@@ -113,10 +119,15 @@ public class SpuServiceImpl implements SpuService {
     @Override
     @GlobalTransactional(rollbackFor = Exception.class)
     public void changeSpuStatus(Long spuId, Integer status) {
+        requireMerchantShopId();
+        if (!Objects.equals(status, StatusEnum.ENABLE.value()) && !Objects.equals(status, StatusEnum.DISABLE.value())) {
+            throw new Mall4cloudException("商品状态无效");
+        }
+        SpuVO spu = getBySpuId(spuId);
+        assertSpuWriteAccess(spu);
         spuMapper.changeSpuStatus(spuId, status);
-        if (!Objects.equals(status, StatusEnum.ENABLE)) {
-            SpuVO spuVO = spuMapper.getBySpuId(spuId);
-            ServerResponseEntity<Void> imgRes = indexImgFeignClient.deleteBySpuId(spuVO.getSpuId(), spuVO.getShopId());
+        if (!Objects.equals(status, StatusEnum.ENABLE.value())) {
+            ServerResponseEntity<Void> imgRes = indexImgFeignClient.deleteBySpuId(spu.getSpuId(), spu.getShopId());
             if (!imgRes.isSuccess()) {
                 throw new Mall4cloudException("服务异常");
             }
@@ -124,12 +135,36 @@ public class SpuServiceImpl implements SpuService {
     }
 
     @Override
+    @GlobalTransactional(rollbackFor = Exception.class)
+    public void batchChangeSpuStatus(List<Long> spuIds, Integer status) {
+        requireMerchantShopId();
+        if (CollUtil.isEmpty(spuIds)
+                || (!Objects.equals(status, StatusEnum.ENABLE.value()) && !Objects.equals(status, StatusEnum.DISABLE.value()))) {
+            throw new Mall4cloudException("商品状态或商品列表无效");
+        }
+        List<Long> distinctIds = spuIds.stream().filter(Objects::nonNull).distinct().sorted().collect(Collectors.toList());
+        List<SpuVO> products = spuMapper.listBySpuIds(distinctIds, null, null);
+        if (products.size() != distinctIds.size()) throw new Mall4cloudException("商品不存在或不可访问");
+        for (SpuVO product : products) assertSpuWriteAccess(product);
+        if (spuMapper.batchChangeSpuStatusBySpuIdsAndStatus(distinctIds, status) != distinctIds.size()) {
+            throw new Mall4cloudException("商品状态更新失败");
+        }
+        if (Objects.equals(status, StatusEnum.DISABLE.value())) {
+            for (SpuVO product : products) {
+                ServerResponseEntity<Void> imgRes = indexImgFeignClient.deleteBySpuId(product.getSpuId(), product.getShopId());
+                if (!imgRes.isSuccess()) throw new Mall4cloudException("服务异常");
+            }
+        }
+        batchRemoveSpuCacheBySpuId(distinctIds);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void save(SpuDTO spuDTO) {
+        Long shopId = requireMerchantShopId();
         Spu spu = BeanUtil.map(spuDTO, Spu.class);
-        spu.setShopId(AuthUserContext.get().getTenantId());
+        spu.setShopId(shopId);
         spu.setStatus(StatusEnum.ENABLE.value());
-        spu.setShopId(AuthUserContext.get().getTenantId());
         // 1.保存商品信息
         spuMapper.save(spu);
         // 2.保存商品其他信息，规格、详细、扩展信息
@@ -159,9 +194,14 @@ public class SpuServiceImpl implements SpuService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(SpuDTO spuDTO) {
+        requireMerchantShopId();
+        if (spuDTO.getChangeStock() != null && spuDTO.getChangeStock() != 0) {
+            throw new Mall4cloudException("已有商品库存请通过库存调整接口修改");
+        }
         Spu spu = BeanUtil.map(spuDTO, Spu.class);
         SpuServiceImpl spuService = (SpuServiceImpl) AopContext.currentProxy();
         SpuVO dbSpu = spuService.getBySpuId(spu.getSpuId());
+        assertSpuWriteAccess(dbSpu);
         // 1.修改商品信息
         spuMapper.update(spu);
         List<SpuAttrValue> spuAttrValues = BeanUtil.mapAsList(spuDTO.getSpuAttrValues(), SpuAttrValue.class);
@@ -173,15 +213,7 @@ public class SpuServiceImpl implements SpuService {
         spuDetail.setDetail(spuDTO.getDetail());
         spuDetailService.update(spuDetail);
 
-        // 3.修改商品库存
-        if (Objects.nonNull(spuDTO.getChangeStock()) && spuDTO.getChangeStock() > 0) {
-            SpuExtension spuExtension = new SpuExtension();
-            spuExtension.setSpuId(spu.getSpuId());
-            spuExtension.setStock(spuDTO.getChangeStock());
-            spuExtensionService.updateStock(spu.getSpuId(), spuDTO.getTotalStock());
-        }
-
-        // 4.修改商品sku信息
+        // 3.修改商品sku信息; existing stock can only change through the inventory ledger.
         skuService.update(spu.getSpuId(),spuDTO.getSkuList());
     }
 
@@ -189,10 +221,12 @@ public class SpuServiceImpl implements SpuService {
     @Transactional(rollbackFor = Exception.class)
     @GlobalTransactional(rollbackFor = Exception.class)
     public void deleteById(Long spuId) {
+        requireMerchantShopId();
         SpuVO spuVO = getBySpuId(spuId);
         if(Objects.isNull(spuVO) || Objects.equals(spuVO.getStatus(), StatusEnum.DELETE.value())){
             throw new Mall4cloudException("商品不存在或者已被删除！");
         }
+        assertSpuWriteAccess(spuVO);
         // 删除商品、sku信息(逻辑删除)
         spuMapper.updateStatusBySpuId(spuId);
         skuService.deleteBySpuId(spuId);
@@ -204,17 +238,19 @@ public class SpuServiceImpl implements SpuService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateSpuOrSku(SpuDTO spuDTO) {
+        requireMerchantShopId();
+        assertSpuWriteAccess(getBySpuId(spuDTO.getSpuId()));
+        if (spuDTO.getChangeStock() != null && spuDTO.getChangeStock() != 0) {
+            throw new Mall4cloudException("已有商品库存请通过库存调整接口修改");
+        }
         Spu spu = new Spu();
         spu.setSpuId(spuDTO.getSpuId());
         spu.setName(spuDTO.getName());
         spu.setSeq(spuDTO.getSeq());
         if (CollUtil.isNotEmpty(spuDTO.getSkuList())) {
             skuService.updateAmountOrStock(spuDTO);
-        }
-        if (Objects.nonNull(spuDTO.getChangeStock()) && spuDTO.getChangeStock() > 0) {
-            spuExtensionService.updateStock(spuDTO.getSpuId(), spuDTO.getChangeStock());
-            return;
         }
         spu.setPriceFee(spuDTO.getPriceFee());
         spuMapper.update(spu);
@@ -297,6 +333,15 @@ public class SpuServiceImpl implements SpuService {
 
     @Override
     public void batchChangeSpuStatusByCids(List<Long> cidList, Long shopId, Integer status) {
+        if (AuthUserContext.get() == null || AuthUserContext.get().getSysType() == null
+                || (Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.MULTISHOP.value())
+                    && (AuthUserContext.get().getTenantId() == null || !Objects.equals(AuthUserContext.get().getTenantId(), shopId)))
+                || (Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.PLATFORM.value())
+                    && !Objects.equals(Constant.PLATFORM_SHOP_ID, shopId))
+                || (!Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.MULTISHOP.value())
+                    && !Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.PLATFORM.value()))) {
+            throw new Mall4cloudException("商品不存在或不可访问");
+        }
         List<Long> spuIdList;
         if (Objects.equals(shopId, Constant.PLATFORM_SHOP_ID)) {
             spuIdList = spuMapper.listIdsByCidListAndTypeAndShopId(cidList, 1, shopId);
@@ -308,5 +353,21 @@ public class SpuServiceImpl implements SpuService {
         }
         spuMapper.batchChangeSpuStatusBySpuIdsAndStatus(spuIdList, status);
         this.batchRemoveSpuCacheBySpuId(spuIdList);
+    }
+
+    private void assertSpuWriteAccess(SpuVO spu) {
+        Long shopId = requireMerchantShopId();
+        if (spu == null || !Objects.equals(spu.getShopId(), shopId)) {
+            throw ApiV1Exception.rejected("NOT_FOUND");
+        }
+    }
+
+    private Long requireMerchantShopId() {
+        if (AuthUserContext.get() == null
+                || !Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.MULTISHOP.value())
+                || AuthUserContext.get().getTenantId() == null) {
+            throw ApiV1Exception.rejected("FORBIDDEN");
+        }
+        return AuthUserContext.get().getTenantId();
     }
 }

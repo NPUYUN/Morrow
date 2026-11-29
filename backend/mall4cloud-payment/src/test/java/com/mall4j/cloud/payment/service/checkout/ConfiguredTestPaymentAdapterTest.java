@@ -29,12 +29,25 @@ class ConfiguredTestPaymentAdapterTest {
         assertEquals("SUCCEEDED", result.status());
         assertEquals("CNY", result.currency());
         assertEquals(880L, result.amount());
-        assertNotNull(result.providerTradeNo());
+        assertEquals(attempt().getAttemptId().replace("-", ""), result.providerTradeNo());
+        assertTrue(result.providerTradeNo().length() <= 36);
+    }
+
+    @Test
+    void createUsesStableProviderTradeNumberWithinLegacyColumnLimit() {
+        ConfiguredTestPaymentAdapter adapter = new ConfiguredTestPaymentAdapter();
+        ReflectionTestUtils.setField(adapter, "configuredAdapter", "test");
+
+        PaymentProviderResult result = adapter.create(attempt());
+
+        assertEquals("PENDING", result.status());
+        assertEquals(attempt().getAttemptId().replace("-", ""), result.providerTradeNo());
+        assertTrue(result.providerTradeNo().length() <= 36);
     }
 
     private CheckoutPaymentAttempt attempt() {
         CheckoutPaymentAttempt attempt = new CheckoutPaymentAttempt();
-        attempt.setAttemptId("attempt-1");
+        attempt.setAttemptId("5f22a023-4a30-4860-9213-68af2b1dda10");
         attempt.setPayableFee(880L);
         return attempt;
     }

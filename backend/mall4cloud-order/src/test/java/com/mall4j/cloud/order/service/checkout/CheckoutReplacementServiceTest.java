@@ -34,7 +34,7 @@ class CheckoutReplacementServiceTest {
     @InjectMocks private CheckoutReplacementService service;
 
     @Test
-    void cancellingOneChildClosesOldAttemptAndRecomposesRemainingOrders() {
+    void cancellingOneChildClosesOldGroupAndLeavesRemainingOrdersForConfirmedRequote() {
         long deadline = Instant.now().plusSeconds(900).toEpochMilli();
         CheckoutPaymentGroupVO oldGroup = group("old", deadline);
         when(orderService.getOrderByOrderIdAndUserId(101L, 7L)).thenReturn(order(101L, 1, 300L));
@@ -49,13 +49,12 @@ class CheckoutReplacementServiceTest {
 
         assertEquals("101", result.cancelledOrderId());
         assertEquals(List.of("202"), result.remainingOrderIds());
-        assertNotNull(result.replacementPaymentGroupId());
+        assertNull(result.replacementPaymentGroupId());
+        assertTrue(result.replacementQuoteRequired());
         verify(orderService).cancelOrderAndGetCancelOrderIds(List.of(101L));
-        ArgumentCaptor<CheckoutPaymentGroupVO> groupCaptor = ArgumentCaptor.forClass(CheckoutPaymentGroupVO.class);
-        verify(checkoutMapper).insertPaymentGroup(groupCaptor.capture());
-        assertEquals(700L, groupCaptor.getValue().getPayableFee());
-        assertEquals(deadline, groupCaptor.getValue().getExpiresAtEpochMs());
-        verify(checkoutMapper).deactivatePaymentGroupOrders("old", List.of(101L, 202L));
+        verify(checkoutMapper, never()).insertPaymentGroup(any());
+        verify(checkoutMapper).deactivatePaymentGroupOrders("old", List.of(101L));
+        verify(checkoutMapper).getPaymentGroupOrderIds("old");
     }
 
     @Test

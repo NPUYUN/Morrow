@@ -5,6 +5,7 @@ Import-MorrowEnv
 Invoke-MorrowCompose -ComposeArgs @('up', '-d', '--wait', '--wait-timeout', '300', 'mysql', 'redis', 'elasticsearch', 'minio', 'rocketmq-namesrv')
 Wait-MorrowTcpPort -Name 'MySQL' -HostName 127.0.0.1 -Port ([int]$env:MORROW_MYSQL_PORT) -TimeoutSeconds 300
 Invoke-MorrowCompose -ComposeArgs @('exec', '-T', 'mysql', 'sh', '-c', 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot < /morrow-seed/mysql-users.sql')
+& (Join-Path $PSScriptRoot 'apply-migrations.ps1')
 Invoke-MorrowCompose -ComposeArgs @('run', '--rm', '--no-deps', '--user', '0:0', '--entrypoint', 'sh', 'rocketmq-namesrv', '-c', 'chown -R 3000:3000 /home/rocketmq/store')
 Invoke-MorrowCompose -ComposeArgs @('run', '--rm', '--no-deps', '--user', '0:0', '--entrypoint', 'sh', 'rocketmq-broker', '-c', 'chown -R 3000:3000 /home/rocketmq/store')
 Invoke-MorrowCompose -ComposeArgs @('up', '-d', 'rocketmq-broker')

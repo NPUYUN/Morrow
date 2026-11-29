@@ -104,6 +104,69 @@ class CheckoutPricingServiceTest {
         assertEquals("CART_ITEM_INVALID", error.getReason());
     }
 
+    @Test
+    void oldSingleCouponIsCompatibleButUnavailableWithoutMarketing() {
+        CheckoutQuoteRequest request = request(List.of("11"));
+        request.setCouponId("coupon-7");
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.price(77L, request, "quote", "token"));
+
+        assertEquals("COUPON_UNAVAILABLE", error.getReason());
+        verifyNoInteractions(shopCartFeignClient, productFeignClient, shopCartAdapter);
+    }
+
+    @Test
+    void rejectsRemovedCouponIdsFieldEvenWhenLegacySingleCouponIsPresent() {
+        CheckoutQuoteRequest request = request(List.of("11"));
+        request.setCouponId("coupon-new");
+        request.setCouponIds(List.of("coupon-old"));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.price(77L, request, "quote", "token"));
+
+        assertEquals("VALIDATION_FAILED", error.getReason());
+        verifyNoInteractions(shopCartFeignClient, productFeignClient, shopCartAdapter);
+    }
+
+    @Test
+    void rejectsLegacySingleCouponCombinedWithV1CouponFields() {
+        CheckoutQuoteRequest request = request(List.of("11"));
+        request.setCouponId("coupon-old");
+        request.setPlatformCouponId("coupon-platform");
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.price(77L, request, "quote", "token"));
+        assertEquals("VALIDATION_FAILED", error.getReason());
+        verifyNoInteractions(shopCartFeignClient, productFeignClient, shopCartAdapter);
+    }
+
+    @Test
+    void positivePointsAreExplicitlyRejectedUntilMarketingIsIntegrated() {
+        CheckoutQuoteRequest request = request(List.of("11"));
+        request.setPoints(1L);
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.price(77L, request, "quote", "token"));
+
+        assertEquals("POINTS_INSUFFICIENT", error.getReason());
+        verifyNoInteractions(shopCartFeignClient, productFeignClient, shopCartAdapter);
+    }
+
+    @Test
+    void invoiceErrorsIdentifyTheMissingField() {
+        CheckoutQuoteRequest request = request(List.of("11"));
+        request.setInvoice(java.util.Map.of("type", "VAT", "title", "鑫动商城"));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.price(77L, request, "quote", "token"));
+
+        assertEquals("INVOICE_FIELD_INVALID", error.getReason());
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, String> fieldErrors = (java.util.Map<String, String>) error.getData().details().get("fieldErrors");
+        assertEquals("请填写纳税人识别号", fieldErrors.get("invoice.taxNumber"));
+        verifyNoInteractions(shopCartFeignClient, productFeignClient, shopCartAdapter);
+    }
+
     private CheckoutQuoteRequest request(List<String> cartIds) {
         CheckoutQuoteRequest request = new CheckoutQuoteRequest();
         request.setAddressId("9");

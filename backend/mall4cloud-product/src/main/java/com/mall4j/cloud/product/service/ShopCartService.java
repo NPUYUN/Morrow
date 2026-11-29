@@ -21,7 +21,7 @@ public interface ShopCartService {
 	 * @param shopCartItemIds 购物车项id
 	 * @param userId 用户id
 	 */
-	void deleteShopCartItemsByShopCartItemIds(Long userId,List<Long> shopCartItemIds);
+	ServerResponseEntity<Void> deleteShopCartItemsByShopCartItemIds(Long userId,List<Long> shopCartItemIds);
 
 	/**
 	 * 添加购物项
@@ -87,5 +87,5 @@ public interface ShopCartService {
 	 * @param userId 用户id
 	 * @param params 参数
 	 */
-    void checkShopCartItems(Long userId, List<CheckShopCartItemDTO> params);
+    ServerResponseEntity<Void> checkShopCartItems(Long userId, List<CheckShopCartItemDTO> params);
 }

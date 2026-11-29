@@ -1,0 +1,126 @@
+package com.mall4j.cloud.order.service;
+
+import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
+import com.mall4j.cloud.api.vo.search.EsOrderVO;
+import com.mall4j.cloud.order.mapper.CheckoutMapper;
+import com.mall4j.cloud.order.mapper.OrderMapper;
+import com.mall4j.cloud.order.model.Order;
+import com.mall4j.cloud.order.vo.OrderItemVO;
+import com.mall4j.cloud.order.vo.OrderShopVO;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Instant;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class OrderTransactionProjectionServiceTest {
+    @Mock private CheckoutMapper checkoutMapper;
+    @Mock private OrderMapper orderMapper;
+    @InjectMocks private OrderTransactionProjectionService service;
+
+    @Test
+    void listAndDetailUseTheSameVerifiedChildAllocationAndDoNotAdvertiseMissingAfterSales() {
+        Order order = order(101L, 3, 1, 1000L);
+        CheckoutPaymentGroupVO group = group("PAID", 475L);
+        when(checkoutMapper.getPaymentGroupByOrder(101L, 7L)).thenReturn(group);
+        when(orderMapper.getOrderByOrderIdAndUserId(101L, 7L)).thenReturn(order);
+
+        OrderShopVO detail = new OrderShopVO();
+        OrderItemVO detailItem = new OrderItemVO();
+        detail.setOrderItems(List.of(detailItem));
+        service.enrich(detail, order, 7L);
+
+        EsOrderVO listRow = new EsOrderVO();
+        listRow.setOrderId(101L);
+        listRow.setActualTotal(1000L); // stale ES value must be overwritten
+        service.enrich(listRow, 7L);
+
+        assertEquals(475L, detail.getActualTotal());
+        assertEquals(3L, detail.getVersion());
+        assertEquals(475L, listRow.getActualTotal());
+        assertEquals(3L, listRow.getVersion());
+        assertEquals("paid-group", detail.getPaymentGroupId());
+        assertEquals(detail.getPaymentGroupId(), listRow.getPaymentGroupId());
+        assertEquals(detail.getAvailableActions(), listRow.getAvailableActions());
+        assertEquals(List.of("CONFIRM_RECEIPT", "VIEW_LOGISTICS"), detail.getAvailableActions());
+        assertFalse(detail.getAfterSaleEligible());
+        assertNull(detail.getRefundableFee());
+        assertNull(detail.getRefundableQuantity());
+        assertNotNull(detail.getAfterSaleUnavailableReason());
+        assertFalse(detailItem.getAfterSaleEligible());
+        assertNull(detailItem.getRefundableFee());
+    }
+
+    @Test
+    void missingAllocationDoesNotFallBackToOrderTotalOrExposeARefundAmount() {
+        Order order = order(202L, 2, 1, 800L);
+        when(checkoutMapper.getPaymentGroupByOrder(202L, 7L)).thenReturn(group("PAID", null));
+
+        OrderShopVO detail = new OrderShopVO();
+        service.enrich(detail, order, 7L);
+
+        assertNull(detail.getActualTotal());
+        assertEquals("支付已确认，但没有该子订单的权威实付分摊快照", detail.getActualTotalUnavailableReason());
+        assertFalse(detail.getAfterSaleEligible());
+        assertNull(detail.getRefundableFee());
+    }
+
+    @Test
+    void legacyUnpaidOrderRemainsReadableButCannotContinueThroughANonexistentGroup() {
+        Order order = order(303L, 1, 0, 600L);
+        when(checkoutMapper.getPaymentGroupByOrder(303L, 7L)).thenReturn(null);
+
+        OrderShopVO detail = new OrderShopVO();
+        service.enrich(detail, order, 7L);
+
+        assertEquals(303L, detail.getOrderId());
+        assertNull(detail.getPaymentGroupId());
+        assertEquals(List.of("CANCEL_UNPAID"), detail.getAvailableActions());
+        assertEquals("历史订单没有有效支付组，不能通过新收银台继续付款", detail.getPaymentUnavailableReason());
+        assertEquals("订单尚未支付", detail.getActualTotalUnavailableReason());
+    }
+
+    @Test
+    void openUnexpiredGroupEnablesPayFromTheServerProjection() {
+        Order order = order(404L, 1, 0, 300L);
+        CheckoutPaymentGroupVO group = group("OPEN", 300L);
+        group.setExpiresAtEpochMs(Instant.now().plusSeconds(300).toEpochMilli());
+        when(checkoutMapper.getPaymentGroupByOrder(404L, 7L)).thenReturn(group);
+
+        OrderShopVO detail = new OrderShopVO();
+        service.enrich(detail, order, 7L);
+
+        assertEquals("paid-group", detail.getPaymentGroupId());
+        assertEquals(List.of("PAY", "CANCEL_UNPAID"), detail.getAvailableActions());
+        assertNull(detail.getActualTotal());
+    }
+
+    private Order order(long id, int status, int isPaid, long total) {
+        Order order = new Order();
+        order.setOrderId(id);
+        order.setVersion(3L);
+        order.setUserId(7L);
+        order.setStatus(status);
+        order.setIsPayed(isPaid);
+        order.setTotal(total);
+        return order;
+    }
+
+    private CheckoutPaymentGroupVO group(String status, Long orderPayableFee) {
+        CheckoutPaymentGroupVO group = new CheckoutPaymentGroupVO();
+        group.setPaymentGroupId("paid-group");
+        group.setUserId(7L);
+        group.setStatus(status);
+        group.setSettlementAttemptId("verified-attempt");
+        group.setOrderPayableFee(orderPayableFee);
+        group.setExpiresAtEpochMs(Instant.now().plusSeconds(300).toEpochMilli());
+        return group;
+    }
+}

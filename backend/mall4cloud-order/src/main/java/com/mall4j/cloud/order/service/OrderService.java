@@ -60,6 +60,7 @@ public interface OrderService {
 	 * @param orderIds 订单ids
 	 */
     void updateByToPaySuccess(List<Long> orderIds);
+    void completeZeroAmountOrders(List<Long> orderIds);
 
 	/**
 	 * 获取订单中的金额信息，不包含退款
@@ -73,6 +74,7 @@ public interface OrderService {
 	 * @param orderId 订单id
 	 */
 	void cancelOrderAndGetCancelOrderIds(List<Long> orderId);
+	void cancelOrderAtVersion(Long orderId, Long userId, Long version);
 
 	/**
 	 * 根据订单号和用户id获取订单

@@ -39,6 +39,8 @@ public interface ShopCartItemMapper {
 
 	ShopCartItem getByIdAndUserIdForUpdate(@Param("cartItemId") Long cartItemId, @Param("userId") Long userId);
 
+	Long getOwnerByCartItemIdForUpdate(@Param("cartItemId") Long cartItemId);
+
 	List<ShopCartItem> listByUserIdAndSkuIdForUpdate(@Param("userId") Long userId, @Param("skuId") Long skuId);
 
 	int updateCountByIdAndUserId(@Param("cartItemId") Long cartItemId, @Param("userId") Long userId,
@@ -113,5 +115,5 @@ public interface ShopCartItemMapper {
 	 * @param userId 用户id
 	 * @param checkShopCartItems 参数
 	 */
-    void checkShopCartItems(@Param("userId") Long userId, @Param("checkShopCartItems") List<CheckShopCartItemDTO> checkShopCartItems);
+    int checkShopCartItems(@Param("userId") Long userId, @Param("checkShopCartItems") List<CheckShopCartItemDTO> checkShopCartItems);
 }

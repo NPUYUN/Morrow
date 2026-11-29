@@ -31,3 +31,21 @@ spring:
             - Path=/mall4cloud_multishop/**
           filters:
             - StripPrefix=1
+        - id: morrow-user
+          uri: lb://mall4cloud-user
+          predicates:
+            - Path=/mall4cloud_user/**
+          filters:
+            - StripPrefix=1
+        - id: morrow-order
+          uri: lb://mall4cloud-order
+          predicates:
+            - Path=/mall4cloud_order/**
+          filters:
+            - StripPrefix=1
+        - id: morrow-payment
+          uri: lb://mall4cloud-payment
+          predicates:
+            - Path=/mall4cloud_payment/**
+          filters:
+            - StripPrefix=1

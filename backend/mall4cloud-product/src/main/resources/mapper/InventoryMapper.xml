@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.product.mapper.InventoryMapper">
+    <resultMap id="adjustmentClaimMap" type="com.mall4j.cloud.product.model.InventoryAdjustmentClaim">
+        <result column="request_hash" property="requestHash"/>
+        <result column="result_json" property="resultJson"/>
+        <result column="status" property="status"/>
+    </resultMap>
+    <resultMap id="skuOwnerMap" type="com.mall4j.cloud.product.model.SkuOwner">
+        <id column="sku_id" property="skuId"/>
+        <result column="spu_id" property="spuId"/>
+        <result column="shop_id" property="shopId"/>
+        <result column="name" property="name"/>
+        <result column="sku_name" property="skuName"/>
+    </resultMap>
+    <sql id="inventoryFilter">
+        from sku_stock st
+        join sku s on s.sku_id=st.sku_id
+        join spu p on p.spu_id=s.spu_id
+        where p.shop_id=#{shopId} and s.status != -1 and p.status != -1
+        <if test="spuId != null">and p.spu_id=#{spuId}</if>
+        <if test="keyword != null and keyword != ''">
+            and (p.name like concat('%',#{keyword},'%') or s.sku_name like concat('%',#{keyword},'%'))
+        </if>
+        <if test="lowStockOnly != null and lowStockOnly">and st.stock &lt;= 10</if>
+    </sql>
+    <select id="listInventory" resultType="com.mall4j.cloud.product.vo.InventoryItemVO">
+        select cast(s.sku_id as char) sku_id, cast(p.spu_id as char) spu_id, p.name,
+               coalesce(s.sku_name, p.name) sku_name, st.actual_stock actual_stock,
+               st.lock_stock reserved_stock, st.stock available_stock, st.version
+        <include refid="inventoryFilter"/>
+        order by p.spu_id desc, s.sku_id desc limit #{limit} offset #{offset}
+    </select>
+    <select id="countInventory" resultType="java.lang.Long">
+        select count(*) <include refid="inventoryFilter"/>
+    </select>
+    <select id="getSkuOwner" resultMap="skuOwnerMap">
+        select s.sku_id,s.spu_id,p.shop_id,p.name,s.sku_name
+        from sku s join spu p on p.spu_id=s.spu_id
+        where s.sku_id=#{skuId} and p.shop_id=#{shopId} and s.status != -1 and p.status != -1
+    </select>
+    <insert id="insertAdjustmentClaim">
+        insert ignore into inventory_adjustment_idempotency(shop_id,user_id,idempotency_key,request_hash,status)
+        values(#{shopId},#{userId},#{key},#{requestHash},'PROCESSING')
+    </insert>
+    <select id="getAdjustmentClaimForUpdate" resultMap="adjustmentClaimMap">
+        select request_hash,result_json,status from inventory_adjustment_idempotency
+        where shop_id=#{shopId} and user_id=#{userId} and idempotency_key=#{key} for update
+    </select>
+    <update id="completeAdjustmentClaim">
+        update inventory_adjustment_idempotency set status='SUCCEEDED',result_json=#{resultJson}
+        where shop_id=#{shopId} and user_id=#{userId} and idempotency_key=#{key}
+          and request_hash=#{requestHash} and status='PROCESSING'
+    </update>
+    <sql id="ledgerFilter">
+        from inventory_ledger l join sku s on s.sku_id=l.sku_id
+        join spu p on p.spu_id=s.spu_id
+        where p.shop_id=#{shopId}
+        <if test="skuId != null">and l.sku_id=#{skuId}</if>
+        <if test="kind != null and kind != ''">and l.kind=#{kind}</if>
+    </sql>
+    <select id="listLedger" resultType="com.mall4j.cloud.product.model.InventoryLedgerRow">
+        select l.entry_id,l.sku_id,l.business_id,l.kind,l.actual_delta,l.reserved_delta,
+               l.actual_after,l.reserved_after,
+               date_format(l.created_at,'%Y-%m-%dT%H:%i:%s.%fZ') created_at,l.reason
+        <include refid="ledgerFilter"/>
+        order by l.entry_id desc limit #{limit} offset #{offset}
+    </select>
+    <select id="countLedger" resultType="java.lang.Long">
+        select count(*) <include refid="ledgerFilter"/>
+    </select>
+</mapper>

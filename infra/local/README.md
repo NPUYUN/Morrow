@@ -1,61 +1,87 @@
-# Morrow local backend
+# Morrow 本机后端联调环境
 
-This setup runs the Mall4Cloud backend on the Windows host and its infrastructure in Docker Desktop. Docker ports and Java services bind to `127.0.0.1`, and Nacos advertises loopback addresses for same-host Feign calls. Docker Compose here is for local integration and does not define the production deployment method. It uses MySQL 8.0.35 with row/full binlogs, Redis 7.0, Nacos 2.3.2, Elasticsearch 7.17.21 plus the repository's matching IK plugin, RocketMQ 5.2.0, Canal 1.1.7, Seata 2.0.0 with local file storage, and MinIO RELEASE.2024-04-18 from the upstream mirror images.
+本配置用于本机开发和集成验收：中间件运行在 Docker Desktop，Mall4Cloud Java 服务运行在 Windows 主机，所有对外映射端口限制在 `127.0.0.1`。使用 Docker 是为了在本地复现 MySQL、Redis、Nacos、Elasticsearch、RocketMQ、Canal、Seata、MinIO 依赖，不代表生产上线必须使用 Docker。生产部署方式由项目部署方案决定。
 
-## Prerequisites
+## 环境要求
 
-- Docker Desktop using the Linux engine, Docker Compose v2 or later
-- JDK 17 or newer and Maven 3.9+ (the backend compiles for Java 17)
-- Python 3.10+ for BCrypt seed-password generation
-- Ports 13306, 6379, 8000, 8091, 8848, 9000–9001, 9100–9108, 9200, 9876, 10909, 10911–10912, and 11111 free (`MORROW_MYSQL_PORT` can be changed if needed)
+- Windows PowerShell、Docker Desktop Linux Engine 和 Docker Compose v2。
+- JDK 17（Maven reactor 使用 Java 17 编译目标）及 Maven 3.9+。
+- Python 3.10+，用于生成消费者密码 BCrypt hash。
+- 可用端口：13306、6379、8000、8091、8848、9000–9001、9100–9108、9200、9876、10909、10911–10912、11111、9113。主机 MySQL 占用 3306 时保留默认映射 13306；需要调整时修改本机 `.env` 的 `MORROW_MYSQL_PORT`。
 
-## First start
+## 首次启动
 
-From the repository root in PowerShell:
+在仓库根目录运行：
 
 ```powershell
 Copy-Item .env.example .env
+# 编辑 .env：仅填入本机专用随机凭据，不要提交或粘贴到日志
 python -m pip install -r infra/local/requirements.txt
-```
-
-Replace every `replace-me` value in `.env` with local-only credentials, then run:
-
-```powershell
+$env:JAVA_HOME = 'D:\path\to\jdk-17'
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+java -version
+mvn -version
 ./infra/local/scripts/start-backend.ps1
 ./infra/local/scripts/verify-local.ps1
 ```
 
-`start-backend.ps1` creates the ignored `infra/local/.runtime` directory, imports the repository and middleware SQL on a new MySQL volume, applies local database grants, fixes RocketMQ volume ownership for its non-root container user, starts middleware, publishes Nacos configs, and creates the product index mapping. It then clean-builds the eight backend services and starts them in dependency order. After Search is listening, it renders and imports the synthetic demo records so Canal events are consumed by the running search service. A per-JVM hosts file maps `host.docker.internal` to loopback for Windows services so they can reach the locally published RocketMQ broker; Docker containers keep their normal host-gateway resolution. Repeat the same command to reuse named volumes and reapply the demo seed. The fixed demo IDs, guarded inserts, explicit `spu_extension` de-duplication, and targeted demo-cache eviction make repeated runs restore the demo state.
+`start-backend.ps1` 会：
 
-To have PowerShell generate a fresh ignored `.env` instead, leave `.env` absent and run `./infra/local/scripts/new-env.ps1`; it writes independent random local credentials and a valid Nacos signing key.
+1. 准备忽略目录 `infra/local/.runtime`，检查 Docker/JDK/Maven/端口，然后启动或复用本地 Compose 中间件。
+2. 在新卷导入本仓库数据库结构和上游中间件 SQL；对已有卷执行 auth 唯一索引检查及 BE-06、BE-06/07、BE-06/08 order/payment migration。BE-06/08 仅从完整 BE-06/07 表结构升级；已完整应用时按列、生成列和唯一索引形状识别并跳过，部分存在或定义冲突时停止，不重复执行 `ALTER`，不清空已有数据。
+3. 发布本机 Nacos 配置，创建/检查 Elasticsearch `product`、`order` 索引。订单 `orderItems` 使用 `nested` mapping。已有索引不兼容时脚本给出版本化索引、重建和 alias 切换提示，不会静默删索引。
+4. 对后端 POM、`src` 源码和资源计算 SHA-256 指纹；与 `.runtime/backend-build.json` 中的源码和十个 JAR 指纹比较。启动要求 Maven 与 Java 命令都使用 JDK 17，并记录 Java 可执行路径和版本；源码、JAR 或运行时 JDK 改变时不运行 `clean`，先备份并停止本脚本登记且命令行确认为本项目 JAR 的服务，再构建和逐个启动。若构建期间源码指纹变化，则不登记本次构建为最新版本，恢复此前受管服务并要求重试。构建阶段跳过测试编译；测试由单独 Maven 验收命令运行。构建或启动失败会恢复原 JAR 并尝试重启此前受管服务。进程清单保存 PID、JAR 路径、JAR SHA-256、源码指纹和 Java 运行时；仅当前源码、JAR 与运行时都匹配且 PID 仍运行本项目 JAR 的服务才复用。未登记的端口占用不会被停止。
+5. 服务可用后导入两家商户、两名手机号消费者、各自独立地址及商品分类和课程商品种子，使商品改动产生的 binlog 可被 Canal/RocketMQ/Search 消费。
 
-The consumer PC already has a Vite `/api` proxy that removes `/api` and preserves the `/mall4cloud_*` service prefix. Its default target is `http://127.0.0.1:8000`. Start it separately with `cd frontend/morrow-web; npm run dev -- --host 127.0.0.1`.
+当前端口：gateway 8000；leaf 9100；auth 9101；rbac 9102；multishop 9103；product 9104；user 9105；order 9106；search 9108；payment 9113。
 
-Stop processes and containers while retaining local database/index volumes:
+需要单独生成一套随机本机 `.env` 时，可在尚未创建 `.env` 的前提下运行 `./infra/local/scripts/new-env.ps1`。`.env`、Nacos 运行时文件、PID 和日志均留在本机或被忽略的 `.runtime`。
+
+## 重复启动、种子和停止
+
+可重复执行 `./infra/local/scripts/start-backend.ps1`。普通 seed 只补缺少的合成数据，不重置现有 SKU 的 `stock`、`actual_stock`、`lock_stock`，也不清理订单或库存预占。
+
+`-SkipBuild` 仅在源码指纹和所有已记录 JAR 指纹都与最近一次构建记录相同时可用；否则脚本会在停止服务前退出并要求正常构建。运行证据保存在忽略目录 `infra/local/.runtime/backend-build.json` 和 `backend-pids.json`，包含指纹与 PID，不包含 `.env` 凭据。
+
+仅在确需恢复演示 SKU 初始库存时使用：
+
+```powershell
+./infra/local/scripts/start-backend.ps1 -ResetDemoInventory
+```
+
+显式重置在检测到 demo 订单明细、SKU 库存锁记录或非零 `lock_stock` 时会停止。对旧卷遗留的重复 demo `sku_stock` 行，脚本只在确认没有上述订单/预占数据后保留最新行，并保留其库存数值；其他不确定数据会停止等待人工处理。
+
+停止本地 Java 和 Compose 服务但保留 Docker named volumes：
 
 ```powershell
 ./infra/local/scripts/stop-backend.ps1
 ```
 
-Logs and process IDs stay under ignored `infra/local/.runtime`. The script does not delete Docker volumes.
+脚本不执行 `docker compose down -v`，不会删除数据库、ES 或 RocketMQ 数据卷。PID 清单只管理允许列表中的 Morrow JVM，并核对进程 jar 路径与监听端口，不会结束占用端口的外部程序。
 
-## Synthetic accounts and fixtures
+## 合成账号和测试数据
 
-- The consumer logs in with `MORROW_DEMO_PHONE` as `auth_account.username` and `MORROW_DEMO_PASSWORD`. The seed stores the BCrypt hash and creates a synthetic address. The synthetic seller username is `morrow_demo_shop` (system type 1).
-- Four demo SPUs cover two platform secondary categories and three tertiary categories, with three on-sale products and one off-shelf product. The demo SKU stock values include positive and zero stock. A merchant taxonomy, platform hot search, and platform banner also seed API-02 through API-05.
-- `MORROW_DEMO_SPU_ID`, `MORROW_DEMO_SKU_ID`, and taxonomy IDs are defined in `.env.example` and `database/seed/morrow-demo.sql.template`; do not reuse them outside this disposable local environment.
-- Credentials live only in ignored `.env`; generated Canal and MySQL runtime files are under ignored `.runtime`.
+- 消费者使用 `MORROW_DEMO_PHONE` 和本机 `MORROW_DEMO_PASSWORD` 登录；第二名消费者手机号通过 `MORROW_TEST_PHONE` 配置。SQL 只保存 BCrypt hash。
+- 两个合成店铺各有商家账号；测试数据包含独立店铺地址、平台一级/二级/三级课程分类、商家分类、上架/下架课程、正库存和零库存 SKU、热搜及轮播图。
+- 固定 ID 只在本机验收数据中使用，定义在 `.env.example` 和 `database/seed/morrow-demo.sql.template`。不要将其当成生产数据。
+- 真实本机凭据只放 `.env`；不要将 `.env`、访问 token、密码 hash 或运行时渲染配置提交或写进验收输出。
 
-## Service URLs
+## 支付配置
 
-| Service | Local endpoint |
+`MORROW_PAYMENT_ADAPTER` 默认为 `disabled`，旧支付入口保持服务端禁用。只有本机明确将 adapter 设为 `test` 才启用本地测试支付适配器；`MORROW_PAYMENT_TEST_OUTCOME` 可设为 `PENDING`、`SUCCEEDED`、`FAILED` 或 `UNKNOWN`。不能通过公开 simulate-payment 接口触发。联调期间未启用测试支付时，不会对外产生支付行为。
+
+## 本机地址
+
+| 服务 | 地址 |
 | --- | --- |
 | Gateway | `http://127.0.0.1:8000` |
-| Nacos console | `http://127.0.0.1:8848/nacos` |
+| Nacos 控制台 | `http://127.0.0.1:8848/nacos` |
 | Elasticsearch | `http://127.0.0.1:9200` |
-| MinIO console | `http://127.0.0.1:9001` |
-| MySQL | `127.0.0.1:13306` (`MORROW_MYSQL_PORT`) |
+| MinIO 控制台 | `http://127.0.0.1:9001` |
+| MySQL | `127.0.0.1:13306`（可由 `MORROW_MYSQL_PORT` 调整） |
 | Redis | `127.0.0.1:6379` |
 | Canal | `127.0.0.1:11111` |
 
-`verify-local.ps1` calls API-01 through API-11 through the gateway, checks primary/secondary/tertiary descendants, sibling isolation, on-sale filtering, cent-precision price, stock, sort, and pagination, then uses the seller status action to turn a fixture off/on sale and waits for consumer search to reflect each binlog-to-index transition. It uses the synthetic consumer's phone login for the cart requests. The loopback Nacos config allows HTTP for local tests. Auth requires HTTPS by default.
+消费者 PC 的 Vite 代理将 `/api` 剥除并保留 `/mall4cloud_*` 服务前缀，默认目标是 `http://127.0.0.1:8000`。前端从 `D:\Code\web_university\Morrow-frontend` 独立启动；如需确认浏览器代理，应先在前端工作副本安装依赖，再使用普通模式，原型夹具不能作为后端验收证据。
+
+完整网关验收命令为 `./infra/local/scripts/verify-local.ps1`。它检查 API-01—11、三层分类及后代和兄弟分类隔离、登录锁定/会话失效、购物车整数增量和库存边界、两个店铺报价及用户地址隔离，并通过商家下架/上架操作检查 MySQL → binlog → Canal → RocketMQ → Search → Elasticsearch 同步。

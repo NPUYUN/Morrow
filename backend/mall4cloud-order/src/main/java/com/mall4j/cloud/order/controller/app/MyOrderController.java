@@ -15,8 +15,14 @@ import com.mall4j.cloud.order.service.*;
 import com.mall4j.cloud.order.service.OrderAddrService;
 import com.mall4j.cloud.order.service.OrderItemService;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.order.service.OrderTransactionProjectionService;
 import com.mall4j.cloud.order.service.checkout.CheckoutException;
+import com.mall4j.cloud.order.service.checkout.CheckoutRequestValidation;
+import com.mall4j.cloud.order.service.checkout.CheckoutPublicErrorCode;
 import com.mall4j.cloud.order.service.checkout.CheckoutReplacementService;
+import com.mall4j.cloud.order.service.checkout.CheckoutOrderActionService;
+import com.mall4j.cloud.order.dto.app.CancelOrderRequest;
+import com.mall4j.cloud.order.vo.app.CancelOrderResultVO;
 import com.mall4j.cloud.order.vo.app.CheckoutErrorData;
 import com.mall4j.cloud.order.vo.OrderAddrVO;
 import com.mall4j.cloud.order.vo.OrderCountVO;
@@ -54,6 +60,10 @@ public class MyOrderController {
 
     @Autowired
     private CheckoutReplacementService checkoutReplacementService;
+    @Autowired
+    private CheckoutOrderActionService orderActionService;
+    @Autowired
+    private OrderTransactionProjectionService transactionProjectionService;
 
 
     /**
@@ -87,6 +97,7 @@ public class MyOrderController {
         orderShopDto.setOrderItems(BeanUtil.mapAsList(orderItems, OrderItemVO.class));
         orderShopDto.setTotal(order.getTotal());
         orderShopDto.setTotalNum(order.getAllCount());
+        transactionProjectionService.enrich(orderShopDto, order, userId);
 
         return ServerResponseEntity.success(orderShopDto);
     }
@@ -117,7 +128,11 @@ public class MyOrderController {
             }
         }
         orderSearchDTO.setUserId(userId);
-        return searchOrderFeignClient.getOrderPage(orderSearchDTO);
+        ServerResponseEntity<EsPageVO<EsOrderVO>> result = searchOrderFeignClient.getOrderPage(orderSearchDTO);
+        if (result != null && result.isSuccess() && result.getData() != null && result.getData().getList() != null) {
+            for (EsOrderVO item : result.getData().getList()) transactionProjectionService.enrich(item, userId);
+        }
+        return result;
     }
 
     /**
@@ -126,22 +141,28 @@ public class MyOrderController {
     @PutMapping("/cancel/{orderId}")
     @Operation(summary = "根据订单号取消订单" , description = "根据订单号取消订单")
     @Parameter(name = "orderId", description = "订单号" , required = true)
-    public ServerResponseEntity<String> cancel(@PathVariable("orderId") Long orderId) {
+    public ServerResponseEntity<CancelOrderResultVO> cancel(@PathVariable("orderId") Long orderId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestBody(required = false) CancelOrderRequest request) {
+        if (request != null) CheckoutRequestValidation.rejectUnknownFields(request);
         Long userId = AuthUserContext.get().getUserId();
         Order order = orderService.getOrderByOrderIdAndUserId(orderId, userId);
         if (!Objects.equals(order.getStatus(), OrderStatus.UNPAY.value())) {
-            return ServerResponseEntity.fail(ResponseEnum.ORDER_PAYED);
+            if (idempotencyKey == null || idempotencyKey.isBlank()) return ServerResponseEntity.fail(ResponseEnum.ORDER_PAYED);
         }
-        checkoutReplacementService.cancelAndRecompose(userId, orderId);
-        return ServerResponseEntity.success();
+        return ServerResponseEntity.success(orderActionService.cancel(userId, orderId, idempotencyKey, request));
     }
 
     @ExceptionHandler(CheckoutException.class)
-    public ServerResponseEntity<CheckoutErrorData> checkoutError(CheckoutException ex) {
-        ServerResponseEntity<CheckoutErrorData> response = new ServerResponseEntity<>();
-        response.setCode(ResponseEnum.SHOW_FAIL.value());
+    public ServerResponseEntity<?> checkoutError(CheckoutException ex) {
+        String code = CheckoutPublicErrorCode.normalize(ex.getReason());
+        ServerResponseEntity<Object> response = new ServerResponseEntity<>();
+        response.setCode(code);
         response.setMsg(ex.getMessage());
-        response.setData(ex.getData());
+        CheckoutErrorData source = ex.getData();
+        var fieldErrors = CheckoutPublicErrorCode.fieldErrors(source);
+        response.setData(fieldErrors.isEmpty() ? new CheckoutErrorData(code, source.skuId(), source.requestedCount(),
+                source.availableStock(), source.latestQuote(), source.details()) : fieldErrors);
         return response;
     }
 

@@ -78,14 +78,14 @@ public class MenuPermissionServiceImpl implements MenuPermissionService {
 
 	@Override
 	@Caching(evict = {
-			@CacheEvict(cacheNames = CacheNames.USER_PERMISSIONS_KEY, key = "#sysType + ':' + #userId"),
-			@CacheEvict(cacheNames = CacheNames.MENU_ID_LIST_KEY, key = "#userId")
+			@CacheEvict(cacheNames = CacheNames.USER_PERMISSIONS_KEY, allEntries = true),
+			@CacheEvict(cacheNames = CacheNames.MENU_ID_LIST_KEY, allEntries = true)
 	})
 	public void clearUserPermissionsCache(Long userId, Integer sysType) {
 	}
 
 	@Override
-	public List<String> listUserPermissions(Long userId, Integer sysType, boolean isAdmin) {
+	public List<String> listUserPermissions(Long userId, Integer sysType, Long tenantId, boolean isAdmin) {
 		MenuPermissionServiceImpl menuPermissionService = (MenuPermissionServiceImpl)AopContext.currentProxy();
 		List<String> permsList;
 
@@ -94,7 +94,7 @@ public class MenuPermissionServiceImpl implements MenuPermissionService {
 			permsList = menuPermissionService.listAllPermission(sysType);
 		}
 		else {
-			permsList = menuPermissionService.listPermissionByUserIdAndSysType(userId, sysType);
+			permsList = menuPermissionService.listPermissionByUserIdAndSysType(userId, sysType, tenantId);
 		}
 		return permsList;
 	}
@@ -125,9 +125,9 @@ public class MenuPermissionServiceImpl implements MenuPermissionService {
 	 * @param sysType 系统类型
 	 * @return 权限列表
 	 */
-	@Cacheable(cacheNames = CacheNames.USER_PERMISSIONS_KEY, key = "#sysType + ':' + #userId")
-	public List<String> listPermissionByUserIdAndSysType(Long userId, Integer sysType) {
-		return menuPermissionMapper.listPermissionByUserIdAndSysType(userId, sysType);
+	@Cacheable(cacheNames = CacheNames.USER_PERMISSIONS_KEY, key = "#sysType + ':' + #tenantId + ':' + #userId")
+	public List<String> listPermissionByUserIdAndSysType(Long userId, Integer sysType, Long tenantId) {
+		return menuPermissionMapper.listPermissionByUserIdAndSysType(userId, sysType, tenantId);
 	}
 
 }

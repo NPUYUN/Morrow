@@ -3,7 +3,6 @@ package com.mall4j.cloud.rbac.feign;
 import com.mall4j.cloud.api.rbac.bo.UriPermissionBO;
 import com.mall4j.cloud.api.rbac.dto.ClearUserPermissionsCacheDTO;
 import com.mall4j.cloud.api.rbac.feign.PermissionFeignClient;
-import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.util.BooleanUtil;
 import com.mall4j.cloud.rbac.service.MenuPermissionService;
@@ -30,10 +29,13 @@ public class PermissionFeignController implements PermissionFeignClient {
 	private MenuPermissionService menuPermissionService;
 
 	@Override
-	public ServerResponseEntity<Boolean> checkPermission(@RequestParam("userId") Long userId, @RequestParam("sysType") Integer sysType, @RequestParam("uri") String uri, @RequestParam("isAdmin") Integer isAdmin, @RequestParam("method") Integer method) {
+	public ServerResponseEntity<Boolean> checkPermission(@RequestParam("userId") Long userId,
+			@RequestParam("sysType") Integer sysType, @RequestParam("uri") String uri,
+			@RequestParam("isAdmin") Integer isAdmin, @RequestParam("tenantId") Long tenantId,
+			@RequestParam("method") Integer method) {
 		// 目前该用户拥有的权限
 		List<String> userPermissions = menuPermissionService.listUserPermissions(userId,
-				sysType, BooleanUtil.isTrue(isAdmin));
+				sysType, tenantId, BooleanUtil.isTrue(isAdmin));
 
 		// uri,方法对应的权限 map
 		List<UriPermissionBO> uriPermissions = menuPermissionService.listUriPermissionInfo(sysType);
@@ -49,13 +51,29 @@ public class PermissionFeignController implements PermissionFeignClient {
 					return ServerResponseEntity.success(Boolean.TRUE);
 				}
 				else {
-					return ServerResponseEntity.fail(ResponseEnum.UNAUTHORIZED);
+					return forbidden();
 				}
 			}
 		}
 
-		// 如果uri 没有匹配到，则说明uri不需要权限，直接校验成功
+		// Product management APIs are closed by default while legacy management modules retain their mappings.
+		if (isProductManagementUri(uri)) {
+			return forbidden();
+		}
 		return ServerResponseEntity.success(Boolean.TRUE);
+	}
+
+	private boolean isProductManagementUri(String uri) {
+		return uri.matches("^(/[^/]+)*/admin/(sku_stock_lock|spu|category|attr|brand)(/.*)?$")
+				|| uri.matches("^(/[^/]+)*/platform/brand(/.*)?$")
+				|| uri.matches("^(/[^/]+)*/m/inventory(/.*)?$");
+	}
+
+	private ServerResponseEntity<Boolean> forbidden() {
+		ServerResponseEntity<Boolean> response = new ServerResponseEntity<>();
+		response.setCode("FORBIDDEN");
+		response.setMsg("当前账号无权访问该资源");
+		return response;
 	}
 
 	@Override

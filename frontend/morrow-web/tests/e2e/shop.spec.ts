@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { fixtures } from './fixtures'
-import { resolve } from 'node:path'
+import { failure, fixtures, success } from './fixtures'
 import { writeFile } from 'node:fs/promises'
 
 test('search, price filter, pagination and browser back retain URL state', async ({ page }) => {
@@ -64,8 +63,8 @@ test('network error can retry and an empty response stays actionable', async ({ 
   await fixtures(page)
   let failed = true
   await page.route('**/api/**/simple_page*', async route => {
-    if (failed) await route.fulfill({ status: 503, body: '' })
-    else await route.fulfill({ json: { code: '00000', data: { list: [], total: 0, pages: 0 } } })
+    if (failed) await route.fulfill({ status: 503, json: failure('SERVICE_UNAVAILABLE', '服务暂不可用', 'UNKNOWN') })
+    else await route.fulfill({ status: 200, json: success({ list: [], total: 0, pages: 0, pageNum: 1, pageSize: 20 }) })
   })
   await page.goto('/search')
   await expect(page.getByRole('alert')).toContainText('商品暂时无法加载')
@@ -77,7 +76,7 @@ test('network error can retry and an empty response stays actionable', async ({ 
 test('expired sessions return to login and do not show a successful cart update', async ({ page }) => {
   await fixtures(page)
   await page.addInitScript(() => sessionStorage.setItem('morrow.accessToken', 'expired'))
-  await page.route('**/api/**/shop_cart/info', route => route.fulfill({ json: { code: 'A00004', msg: 'unauthorized' } }))
+  await page.route('**/api/**/shop_cart/info', route => route.fulfill({ status: 401, json: failure('A00004', '登录已过期，请重新登录。') }))
   await page.goto('/cart')
   await expect(page).toHaveURL(/login\?redirect=/)
   await expect(page.getByRole('alert')).toContainText('登录已过期')
@@ -97,7 +96,7 @@ test('nested category tree uses first and third level upstream fields', async ({
   await expect(page.getByRole('heading', { name: '保温杯', exact: true })).toBeVisible()
 })
 
-test('capture desktop and narrow-screen contract states', async ({ page }) => {
+test('capture desktop and narrow-screen contract states', async ({ page }, testInfo) => {
   await fixtures(page)
   const captures = [
     { route: '/', name: 'catalog-desktop', width: 1366, height: 900 },
@@ -115,7 +114,7 @@ test('capture desktop and narrow-screen contract states', async ({ page }) => {
     await expect(page.getByRole('heading').first()).toBeVisible()
     if (capture.route === '/' || capture.route === '/search') await expect(page.locator('.product-card').first()).toBeVisible()
     if (capture.route.startsWith('/products')) await page.getByRole('button', { name: '米白色 · 500ml', exact: true }).click()
-    await page.screenshot({ path: resolve('../../docs/testing/screenshots', `${capture.name}.png`), fullPage: true })
+    await page.screenshot({ path: testInfo.outputPath(`${capture.name}.png`), fullPage: true })
     if (capture.route === '/') {
       const cdp = await page.context().newCDPSession(page)
       await cdp.send('DOM.enable'); await cdp.send('CSS.enable')
@@ -125,21 +124,21 @@ test('capture desktop and narrow-screen contract states', async ({ page }) => {
         const node = await cdp.send('DOM.querySelector', { nodeId: document.root.nodeId, selector })
         evidence[selector] = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId })
       }
-      await writeFile(resolve('../../docs/testing/rendered-fonts.json'), JSON.stringify(evidence, null, 2))
+      await writeFile(testInfo.outputPath('rendered-fonts.json'), JSON.stringify(evidence, null, 2))
       await cdp.detach()
     }
   }
   await page.goto('/search')
   await page.getByRole('button', { name: '筛选', exact: true }).click()
-  await page.screenshot({ path: resolve('../../docs/testing/screenshots/filters-mobile.png'), fullPage: true })
+  await page.screenshot({ path: testInfo.outputPath('filters-mobile.png'), fullPage: true })
   await page.setViewportSize({ width: 1366, height: 900 })
   await page.goto('/search')
   await page.getByRole('button', { name: '销量', exact: true }).focus()
-  await page.screenshot({ path: resolve('../../docs/testing/screenshots/focus-desktop.png'), fullPage: false })
-  await page.route('**/api/**/simple_page*', route => route.fulfill({ status: 503, body: '' }))
+  await page.screenshot({ path: testInfo.outputPath('focus-desktop.png'), fullPage: false })
+  await page.route('**/api/**/simple_page*', route => route.fulfill({ status: 503, json: failure('SERVICE_UNAVAILABLE', '服务暂不可用', 'UNKNOWN') }))
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('商品暂时无法加载')
-  await page.screenshot({ path: resolve('../../docs/testing/screenshots/error-desktop.png'), fullPage: true })
+  await page.screenshot({ path: testInfo.outputPath('error-desktop.png'), fullPage: true })
 })
 
 for (const width of [360, 390, 430, 1366, 1440, 1920]) {

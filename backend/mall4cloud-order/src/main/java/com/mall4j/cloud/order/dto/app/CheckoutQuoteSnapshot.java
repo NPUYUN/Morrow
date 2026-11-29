@@ -26,5 +26,6 @@ public record CheckoutQuoteSnapshot(
     public record Shop(String shopId, String shopName, List<Item> items, long goodsFee,
                        long discountFee, long pointsFee, long freightFee, long payableFee) { }
     public record Item(String cartItemId, String spuId, String skuId, String name, String skuName,
-                       String imageUrl, int count, long unitPriceFee, long itemTotalFee) { }
+                       String imageUrl, int count, long unitPriceFee, long itemTotalFee,
+                       Integer availableStock, String priceSource) { }
 }

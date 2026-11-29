@@ -282,6 +282,10 @@
                 <version>${maven-resources-plugin.version}</version>
                 <configuration>
                     <encoding>${project.encoding}</encoding>
+                    <useDefaultDelimiters>true</useDefaultDelimiters>
+                    <delimiters>
+                        <delimiter>@</delimiter>
+                    </delimiters>
                 </configuration>
             </plugin>
         </plugins>

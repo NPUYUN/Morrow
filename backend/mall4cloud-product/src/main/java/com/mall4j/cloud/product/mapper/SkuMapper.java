@@ -27,7 +27,7 @@ public interface SkuMapper {
 	 *
 	 * @param sku sku信息
 	 */
-	void update(@Param("sku") Sku sku);
+	int update(@Param("sku") Sku sku);
 
 	/**
 	 * 根据sku信息id删除sku信息
@@ -57,13 +57,6 @@ public interface SkuMapper {
 	 * @param spuId spuId
 	 */
 	void updateBySpuId(Long spuId);
-
-	/**
-	 * 批量修改
-	 *
-	 * @param skus 修改后的信息
-	 */
-	void updateBatch(@Param("skus") List<Sku> skus);
 
 	/**
 	 * 获取商品详细信息

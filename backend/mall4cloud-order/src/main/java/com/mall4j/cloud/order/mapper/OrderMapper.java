@@ -62,6 +62,7 @@ public interface OrderMapper {
 	 * @param orderIds 订单ids
 	 */
 	void updateByToPaySuccess(@Param("orderIds") List<Long> orderIds);
+    int completeZeroAmountOrders(@Param("orderIds") List<Long> orderIds);
 
 	/**
 	 * 获取订单中的金额信息
@@ -77,6 +78,8 @@ public interface OrderMapper {
 	 * @param orderIds 订单ids
 	 */
 	int cancelOrders(@Param("orderIds") List<Long> orderIds);
+	int cancelOrderAtVersion(@Param("orderId") Long orderId, @Param("userId") Long userId,
+	                         @Param("version") Long version);
 
 	/**
 	 * 根据订单号和用户id获取订单

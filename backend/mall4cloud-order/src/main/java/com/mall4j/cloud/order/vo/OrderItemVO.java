@@ -58,6 +58,11 @@ public class OrderItemVO extends BaseVO{
 	@Schema(description = "发货改变的数量" )
 	private Integer changeNum;
 
+    private Boolean afterSaleEligible;
+    private Long refundableFee;
+    private Integer refundableQuantity;
+    private String afterSaleUnavailableReason;
+
 	public Long getOrderItemId() {
 		return orderItemId;
 	}
@@ -177,6 +182,15 @@ public class OrderItemVO extends BaseVO{
 	public void setChangeNum(Integer changeNum) {
 		this.changeNum = changeNum;
 	}
+
+	public Boolean getAfterSaleEligible() { return afterSaleEligible; }
+	public void setAfterSaleEligible(Boolean afterSaleEligible) { this.afterSaleEligible = afterSaleEligible; }
+	public Long getRefundableFee() { return refundableFee; }
+	public void setRefundableFee(Long refundableFee) { this.refundableFee = refundableFee; }
+	public Integer getRefundableQuantity() { return refundableQuantity; }
+	public void setRefundableQuantity(Integer refundableQuantity) { this.refundableQuantity = refundableQuantity; }
+	public String getAfterSaleUnavailableReason() { return afterSaleUnavailableReason; }
+	public void setAfterSaleUnavailableReason(String afterSaleUnavailableReason) { this.afterSaleUnavailableReason = afterSaleUnavailableReason; }
 
 	@Override
 	public String toString() {

@@ -85,7 +85,7 @@ public class ShopCartController {
     public ServerResponseEntity<Void> deleteItem(@RequestBody List<Long> shopCartItemIds) {
         Long userId = AuthUserContext.get().getUserId();
         if (CollectionUtil.isNotEmpty(shopCartItemIds)) {
-            shopCartService.deleteShopCartItemsByShopCartItemIds(userId, shopCartItemIds);
+            return shopCartService.deleteShopCartItemsByShopCartItemIds(userId, shopCartItemIds);
         }
         return ServerResponseEntity.success();
     }
@@ -106,8 +106,7 @@ public class ShopCartController {
             return ServerResponseEntity.success();
         }
         Long userId = AuthUserContext.get().getUserId();
-        shopCartService.checkShopCartItems(userId,params);
-        return ServerResponseEntity.success();
+        return shopCartService.checkShopCartItems(userId,params);
     }
 
 

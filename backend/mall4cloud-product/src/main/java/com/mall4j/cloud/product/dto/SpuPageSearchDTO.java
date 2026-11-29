@@ -14,6 +14,9 @@ public class SpuPageSearchDTO {
 	@Schema(description = "spuId" )
 	private Long spuId;
 
+	@Schema(description = "商家店铺ID；由服务端从当前登录租户覆盖" )
+	private Long shopId;
+
 	@Schema(description = "品牌ID" )
 	private Long brandId;
 
@@ -73,6 +76,10 @@ public class SpuPageSearchDTO {
 	public void setSpuId(Long spuId) {
 		this.spuId = spuId;
 	}
+
+	public Long getShopId() { return shopId; }
+
+	public void setShopId(Long shopId) { this.shopId = shopId; }
 
 	public Long getBrandId() {
 		return brandId;
@@ -214,6 +221,7 @@ public class SpuPageSearchDTO {
 	public String toString() {
 		return "SpuPageSearchDTO{" +
 				"spuId=" + spuId +
+				", shopId=" + shopId +
 				", brandId=" + brandId +
 				", categoryId=" + categoryId +
 				", name='" + name + '\'' +

@@ -5,6 +5,7 @@ import com.mall4j.cloud.api.product.vo.SkuVO;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.product.dto.shopcart.ChangeShopCartItemDTO;
+import com.mall4j.cloud.product.dto.shopcart.CheckShopCartItemDTO;
 import com.mall4j.cloud.product.mapper.ShopCartItemMapper;
 import com.mall4j.cloud.product.mapper.SkuStockMapper;
 import com.mall4j.cloud.product.model.ShopCartItem;
@@ -17,7 +18,9 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.util.Collections;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -66,7 +69,7 @@ class ShopCartServiceImplTest {
     }
 
     @Test
-    void allowsSignedDecrementAndDeletesWhenLegacyClientDecrementsToZero() {
+    void rejectsDecrementToZeroAndRequiresTheDeleteOperation() {
         ShopCartItem line = item(CART_ITEM_ID, USER_ID, OLD_SKU_ID, 3);
         SkuVO sku = new SkuVO();
         sku.setSpuId(SPU_ID);
@@ -75,13 +78,22 @@ class ShopCartServiceImplTest {
         when(cartMapper.getByIdAndUserIdForUpdate(CART_ITEM_ID, USER_ID)).thenReturn(line);
         when(skuService.getSkuBySkuId(OLD_SKU_ID)).thenReturn(sku);
         when(cartMapper.updateCountByIdAndUserId(CART_ITEM_ID, USER_ID, 2)).thenReturn(1);
-        when(cartMapper.deleteOneByIdAndUserId(CART_ITEM_ID, USER_ID)).thenReturn(1);
 
         assertTrue(service.changeShopCartItem(USER_ID, change(OLD_SKU_ID, -1, CART_ITEM_ID)).isSuccess());
         verify(cartMapper).updateCountByIdAndUserId(CART_ITEM_ID, USER_ID, 2);
 
-        assertTrue(service.changeShopCartItem(USER_ID, change(OLD_SKU_ID, -3, CART_ITEM_ID)).isSuccess());
-        verify(cartMapper).deleteOneByIdAndUserId(CART_ITEM_ID, USER_ID);
+        ServerResponseEntity<Void> zero = service.changeShopCartItem(USER_ID,
+                change(OLD_SKU_ID, -3, CART_ITEM_ID));
+        assertFalse(zero.isSuccess());
+        assertEquals("QUANTITY_INVALID", zero.getCode());
+        verify(cartMapper, never()).deleteOneByIdAndUserId(CART_ITEM_ID, USER_ID);
+
+        when(cartMapper.getByIdAndUserIdForUpdate(CART_ITEM_ID, USER_ID)).thenReturn(line);
+        when(cartMapper.deleteShopCartItemsByShopCartItemIds(USER_ID, Collections.singletonList(CART_ITEM_ID)))
+                .thenReturn(1);
+        assertTrue(service.deleteShopCartItemsByShopCartItemIds(USER_ID,
+                Collections.singletonList(CART_ITEM_ID)).isSuccess());
+        verify(cartMapper).deleteShopCartItemsByShopCartItemIds(USER_ID, Collections.singletonList(CART_ITEM_ID));
     }
 
     @Test
@@ -96,6 +108,22 @@ class ShopCartServiceImplTest {
         verify(cartMapper, never()).deleteOneByIdAndUserId(CART_ITEM_ID, USER_ID);
         verify(cartMapper, never()).updateCountByIdAndUserId(anyLong(), anyLong(), anyInt());
         verify(cartMapper, never()).getByIdAndUserIdForUpdate(CART_ITEM_ID, OTHER_USER_ID);
+    }
+
+    @Test
+    void rejectsDecrementWhenSkuWasRemovedInsteadOfMutatingAnUnresolvableLine() {
+        ShopCartItem line = item(CART_ITEM_ID, USER_ID, OLD_SKU_ID, 3);
+        when(stockMapper.getBySkuIdForUpdate(OLD_SKU_ID)).thenReturn(stock(OLD_SKU_ID, 4));
+        when(cartMapper.listByUserIdAndSkuIdForUpdate(USER_ID, OLD_SKU_ID)).thenReturn(Collections.singletonList(line));
+        when(cartMapper.getByIdAndUserIdForUpdate(CART_ITEM_ID, USER_ID)).thenReturn(line);
+        when(skuService.getSkuBySkuId(OLD_SKU_ID)).thenReturn(null);
+
+        ServerResponseEntity<Void> response = service.changeShopCartItem(USER_ID,
+                change(OLD_SKU_ID, -1, CART_ITEM_ID));
+
+        assertFalse(response.isSuccess());
+        assertEquals("NOT_FOUND", response.getCode());
+        verify(cartMapper, never()).updateCountByIdAndUserId(anyLong(), anyLong(), anyInt());
     }
 
     @Test
@@ -131,6 +159,30 @@ class ShopCartServiceImplTest {
                 () -> service.getShopCartItemsByUserIdAndIds(USER_ID, Collections.singletonList(CART_ITEM_ID)));
 
         verify(cartMapper).getShopCartItemsByIds(USER_ID, Collections.singletonList(CART_ITEM_ID));
+    }
+
+    @Test
+    void rejectsDeletingAnyCartItemThatBelongsToAnotherAccount() {
+        when(cartMapper.getByIdAndUserIdForUpdate(CART_ITEM_ID, USER_ID)).thenReturn(null);
+
+        ServerResponseEntity<Void> response = service.deleteShopCartItemsByShopCartItemIds(
+                USER_ID, Collections.singletonList(CART_ITEM_ID));
+
+        assertFalse(response.isSuccess());
+        verify(cartMapper, never()).deleteShopCartItemsByShopCartItemIds(anyLong(), anyList());
+    }
+
+    @Test
+    void rejectsCheckingAnyCartItemThatBelongsToAnotherAccount() {
+        CheckShopCartItemDTO check = new CheckShopCartItemDTO();
+        check.setShopCartItemId(CART_ITEM_ID);
+        check.setIsChecked(1);
+        when(cartMapper.getByIdAndUserIdForUpdate(CART_ITEM_ID, USER_ID)).thenReturn(null);
+
+        ServerResponseEntity<Void> response = service.checkShopCartItems(USER_ID, Collections.singletonList(check));
+
+        assertFalse(response.isSuccess());
+        verify(cartMapper, never()).checkShopCartItems(anyLong(), anyList());
     }
 
     private static ChangeShopCartItemDTO change(long skuId, int count, Long cartItemId) {

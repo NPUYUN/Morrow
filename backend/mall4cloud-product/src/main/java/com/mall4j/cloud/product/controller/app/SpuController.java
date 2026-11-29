@@ -55,8 +55,10 @@ public class SpuController {
         }
         SpuAppVO spuAppVO = BeanUtil.map(spu, SpuAppVO.class);
         SpuExtension spuExtension = spuService.getSpuExtension(spuId);
-        spuAppVO.setTotalStock(spuExtension.getActualStock());
-        spuAppVO.setSaleNum(spuExtension.getSaleNum());
+        spuAppVO.setTotalStock(spuExtension == null || spuExtension.getActualStock() == null
+                ? 0 : spuExtension.getActualStock());
+        spuAppVO.setSaleNum(spuExtension == null || spuExtension.getSaleNum() == null
+                ? 0 : spuExtension.getSaleNum());
         List<SkuAppVO> skuAppVO = skuService.getSkuBySpuId(spu.getSpuId());
         spuAppVO.setSkus(skuAppVO);
         com.mall4j.cloud.api.product.vo.ProductAvailabilityVO saleability = productAvailabilityService.getSpuSaleability(spuId);

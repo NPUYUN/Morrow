@@ -145,6 +145,15 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void completeZeroAmountOrders(List<Long> orderIds) {
+        if (CollectionUtil.isEmpty(orderIds) || orderMapper.completeZeroAmountOrders(orderIds) != orderIds.size()) {
+            throw new com.mall4j.cloud.order.service.checkout.CheckoutException(
+                    "ORDER_STATE_CONFLICT", "零元子订单金额或支付状态已变化，提交已回滚");
+        }
+    }
+
+    @Override
     public List<OrderSimpleAmountInfoBO> getOrdersSimpleAmountInfo(List<Long> orderIds) {
         return orderMapper.getOrdersSimpleAmountInfo(orderIds);
     }
@@ -175,6 +184,17 @@ public class OrderServiceImpl implements OrderService {
             // 消息发不出去就抛异常，发的出去无所谓
             throw new Mall4cloudException(ResponseEnum.EXCEPTION);
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void cancelOrderAtVersion(Long orderId, Long userId, Long version) {
+        int changed = orderMapper.cancelOrderAtVersion(orderId, userId, version);
+        if (changed != 1) throw new com.mall4j.cloud.order.service.checkout.CheckoutException(
+                "VERSION_CONFLICT", "订单状态或版本已变化，请刷新后重试");
+        SendStatus status = stockMqTemplate.syncSend(RocketMqConstant.STOCK_UNLOCK_TOPIC,
+                new GenericMessage<>(List.of(orderId))).getSendStatus();
+        if (!Objects.equals(status, SendStatus.SEND_OK)) throw new Mall4cloudException(ResponseEnum.EXCEPTION);
     }
 
     @Override
@@ -258,12 +278,14 @@ public class OrderServiceImpl implements OrderService {
             // 每个店铺生成一个订单
             for (ShopCartOrderVO shopCartOrderDto : shopCartOrders) {
                 Order order = getOrder(userId, mergerOrder.getDvyType(), shopCartOrderDto);
+                List<OrderItem> shopOrderItems = new ArrayList<>();
                 for (ShopCartItemVO shopCartItemVO : shopCartOrderDto.getShopCartItemVO()) {
                     OrderItem orderItem = getOrderItem(order, shopCartItemVO);
+                    shopOrderItems.add(orderItem);
                     orderItems.add(orderItem);
                     shopCartItemIds.add(shopCartItemVO.getCartItemId());
                 }
-                order.setOrderItems(orderItems);
+                order.setOrderItems(shopOrderItems);
                 order.setOrderAddrId(orderAddr.getOrderAddrId());
                 orders.add(order);
             }

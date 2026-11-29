@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search, ShoppingCart, Goods } from '@element-plus/icons-vue'
+import { Search, ShoppingCart, Goods, Tickets } from '@element-plus/icons-vue'
 import { useSession } from './stores/session'
 import { errorMessage } from './api/client'
 const route = useRoute(), router = useRouter(), session = useSession()
@@ -28,10 +28,10 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
     <div class="header-main container">
       <RouterLink to="/" class="brand" aria-label="鑫动商城首页"><Goods aria-hidden="true" /><span>鑫动商城</span></RouterLink>
       <form class="search-form" role="search" @submit.prevent="search"><label class="sr-only" for="site-search">搜索商品</label><input id="site-search" v-model="keyword" type="search" placeholder="搜索商品" maxlength="100" /><button aria-label="搜索" type="submit"><Search aria-hidden="true" /></button></form>
-      <RouterLink to="/cart" class="cart-link" aria-label="购物车"><ShoppingCart aria-hidden="true" /><span>购物车</span></RouterLink>
+      <div class="header-actions"><RouterLink v-if="session.loggedIn" to="/orders" class="cart-link" aria-label="我的订单"><Tickets aria-hidden="true" /><span>我的订单</span></RouterLink><RouterLink to="/cart" class="cart-link" aria-label="购物车"><ShoppingCart aria-hidden="true" /><span>购物车</span></RouterLink></div>
     </div>
   </header>
   <p v-if="notice" class="global-notice container" role="alert">{{ notice }}<button @click="notice = ''" aria-label="关闭提示">关闭</button></p>
   <main id="main" class="container main-content" tabindex="-1"><RouterView /></main>
-  <footer class="site-footer"><div class="container"><span class="footer-brand">鑫动商城</span><RouterLink to="/">全部商品</RouterLink><RouterLink to="/cart">购物车</RouterLink></div></footer>
+  <footer class="site-footer"><div class="container"><span class="footer-brand">鑫动商城</span><RouterLink to="/">全部商品</RouterLink><RouterLink to="/cart">购物车</RouterLink><RouterLink v-if="session.loggedIn" to="/orders">我的订单</RouterLink></div></footer>
 </template>

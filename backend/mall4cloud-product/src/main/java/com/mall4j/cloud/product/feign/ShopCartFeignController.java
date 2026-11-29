@@ -44,7 +44,7 @@ public class ShopCartFeignController implements ShopCartFeignClient {
     public ServerResponseEntity<Void> deleteItem(List<Long> shopCartItemIds) {
         Long userId = com.mall4j.cloud.common.security.AuthUserContext.get().getUserId();
         if (CollectionUtil.isNotEmpty(shopCartItemIds)) {
-            shopCartService.deleteShopCartItemsByShopCartItemIds(userId,shopCartItemIds);
+            return shopCartService.deleteShopCartItemsByShopCartItemIds(userId, shopCartItemIds);
         }
         return ServerResponseEntity.success();
     }

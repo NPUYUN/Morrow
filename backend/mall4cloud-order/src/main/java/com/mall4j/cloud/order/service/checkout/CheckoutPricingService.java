@@ -28,19 +28,16 @@ public class CheckoutPricingService {
     @Autowired private UserAddrFeignClient userAddrFeignClient;
 
     public CheckoutPricingResult price(Long userId, CheckoutQuoteRequest request, String quoteId, String submitToken) {
-        if (request.getCouponIds() != null && request.getCouponIds().stream().anyMatch(Objects::nonNull)) {
-            throw new CheckoutException("COUPON_UNAVAILABLE", "优惠券服务尚未接入，请移除优惠券后重新报价");
+        validateCouponSelection(request);
+        Map<String, Object> invoiceSnapshot = validateAndSnapshotInvoice(request.getInvoice());
+        if (request.getPoints() != null && (request.getPoints() < 0 || request.getPoints() > Integer.MAX_VALUE)) {
+            throw new CheckoutException("VALIDATION_FAILED", "积分数量超出允许范围",
+                    new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
+                            Map.of("fieldErrors", Map.of("points", "积分数量超出允许范围"))));
         }
         if (request.getPoints() != null && request.getPoints() > 0) {
-            throw new CheckoutException("POINTS_UNAVAILABLE", "积分抵扣服务尚未接入，请重新报价");
+            throw new CheckoutException("POINTS_INSUFFICIENT", "积分服务尚未接入，当前不可使用积分抵扣");
         }
-        if (request.getPoints() != null && request.getPoints() < 0) {
-            throw new CheckoutException("INVALID_POINTS", "积分数量不能为负数");
-        }
-        if (request.getSourcePaymentGroupId() != null || request.getSourceOrderIds() != null) {
-            throw new CheckoutException("INVALID_QUOTE_TYPE", "不能通过普通商品报价请求指定已有支付组或订单");
-        }
-
         List<Long> cartItemIds = parseCartIds(request.getCartItemIds());
         Long addressId = parseAddressId(request.getAddressId());
         ServerResponseEntity<UserAddrVO> addressResult = userAddrFeignClient.getUserAddrByAddrId(addressId);
@@ -106,7 +103,7 @@ public class CheckoutPricingService {
             currentItems.add(item);
             snapshotItems.add(new CheckoutQuoteSnapshot.Item(String.valueOf(cartItemId), String.valueOf(item.getSpuId()),
                     String.valueOf(item.getSkuId()), item.getSpuName(), item.getSkuName(), item.getImgUrl(), item.getCount(),
-                    priceFee, itemTotal));
+                    priceFee, itemTotal, product.getAvailableStock(), "BASE"));
         }
 
         List<CheckoutQuoteSnapshot.Shop> shopSnapshots = new ArrayList<>();
@@ -139,8 +136,95 @@ public class CheckoutPricingService {
         CheckoutQuoteSnapshot snapshot = new CheckoutQuoteSnapshot(quoteId, submitToken, String.valueOf(addressId),
                 cartItemIds.stream().map(String::valueOf).toList(), shopSnapshots, goodsFee, 0, 0, 0, goodsFee,
                 List.of(), 0, request.getRemarksByShop() == null ? Map.of() : request.getRemarksByShop(),
-                request.getInvoice() == null ? Map.of() : request.getInvoice(), "CART", null, List.of(), null);
+                invoiceSnapshot, "CART", null, List.of(), null);
         return new CheckoutPricingResult(snapshot, merger);
+    }
+
+    private void validateCouponSelection(CheckoutQuoteRequest request) {
+        String couponId = request.getCouponId();
+        List<String> couponIds = request.getCouponIds();
+        boolean hasSingle = couponId != null && !couponId.isBlank();
+        boolean hasV1 = request.getPlatformCouponId() != null && !request.getPlatformCouponId().isBlank()
+                || request.getShopCouponIds() != null && !request.getShopCouponIds().isEmpty();
+        if (hasSingle && hasV1) {
+            throw new CheckoutException("VALIDATION_FAILED", "旧版 couponId 与 platformCouponId/shopCouponIds 不能同时使用",
+                    new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
+                            Map.of("fieldErrors", Map.of("couponId", "旧版 couponId 不能与 v1 优惠券字段同时使用"))));
+        }
+        if (request.isCouponIdsPresent()) {
+            throw new CheckoutException("VALIDATION_FAILED", "couponIds 不属于 v1 请求，请改用 platformCouponId 和 shopCouponIds",
+                    new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
+                            Map.of("fieldErrors", Map.of("couponIds", "v1 不接受 couponIds"))));
+        }
+        if (hasSingle || hasV1) {
+            throw new CheckoutException("COUPON_UNAVAILABLE", "优惠券服务尚未接入，请移除优惠券后重新报价");
+        }
+    }
+
+    private Map<String, Object> validateAndSnapshotInvoice(Map<String, Object> invoice) {
+        if (invoice == null || invoice.isEmpty()) return Map.of("type", "NONE");
+        Object rawType = invoice.get("type");
+        if (!(rawType instanceof String type)) {
+            throw invoiceError("invoice.type", "请选择有效的发票类型");
+        }
+        type = type.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("NONE", "ORDINARY", "VAT").contains(type)) {
+            throw new CheckoutException("INVOICE_TYPE_INVALID", "发票类型仅支持 NONE、ORDINARY 或 VAT",
+                    new CheckoutErrorData("INVOICE_TYPE_INVALID", null, null, null, null,
+                            Map.of("fieldErrors", Map.of("invoice.type", "请选择有效的发票类型"))));
+        }
+        Set<String> allowedFields = switch (type) {
+            case "NONE" -> Set.of("type");
+            case "ORDINARY" -> Set.of("type", "title", "taxNumber");
+            case "VAT" -> Set.of("type", "title", "taxNumber", "bankName", "bankAccount", "companyAddress", "companyPhone");
+            default -> Set.of();
+        };
+        for (String field : invoice.keySet()) {
+            if (!allowedFields.contains(field)) {
+                throw invoiceError("invoice." + field, "该发票类型不接受此字段");
+            }
+        }
+        Map<String, Object> normalized = new LinkedHashMap<>();
+        normalized.put("type", type);
+        if ("NONE".equals(type)) return Map.copyOf(normalized);
+        putRequiredInvoiceField(invoice, normalized, "title", 100);
+        putRequiredInvoiceField(invoice, normalized, "taxNumber", 32);
+        if ("VAT".equals(type)) {
+            putRequiredInvoiceField(invoice, normalized, "bankName", 100);
+            putRequiredInvoiceField(invoice, normalized, "bankAccount", 64);
+            putRequiredInvoiceField(invoice, normalized, "companyAddress", 256);
+            putRequiredInvoiceField(invoice, normalized, "companyPhone", 32);
+        }
+        return Map.copyOf(normalized);
+    }
+
+    private void putRequiredInvoiceField(Map<String, Object> source, Map<String, Object> target,
+                                         String field, int maxLength) {
+        Object rawValue = source.get(field);
+        if (!(rawValue instanceof String value) || value.isBlank()) {
+            throw invoiceError("invoice." + field, "请填写" + invoiceFieldName(field));
+        }
+        String trimmed = value.trim();
+        if (trimmed.length() > maxLength) throw invoiceError("invoice." + field, invoiceFieldName(field) + "长度超出限制");
+        target.put(field, trimmed);
+    }
+
+    private String invoiceFieldName(String field) {
+        return switch (field) {
+            case "title" -> "发票抬头";
+            case "taxNumber" -> "纳税人识别号";
+            case "bankName" -> "开户银行";
+            case "bankAccount" -> "银行账户";
+            case "companyAddress" -> "企业地址";
+            case "companyPhone" -> "企业电话";
+            default -> "发票信息";
+        };
+    }
+
+    private CheckoutException invoiceError(String field, String message) {
+        return new CheckoutException("INVOICE_FIELD_INVALID", message,
+                new CheckoutErrorData("INVOICE_FIELD_INVALID", null, null, null, null,
+                        Map.of("fieldErrors", Map.of(field, message))));
     }
 
     public static List<Long> parseCartIds(List<String> rawIds) {

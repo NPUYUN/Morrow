@@ -36,18 +36,28 @@ public class CheckoutReplacementService {
     @Autowired private CheckoutQuoteFactory quoteFactory;
 
     /** Freeze and verify the shared attempt before cancelling one child order. Remaining children
-     * are moved to a new group with the original deadline so they can still be paid together. */
+     * stay attached to the stable trade until a replacement quote is explicitly confirmed. */
     @GlobalTransactional(name = "morrow-checkout-cancel-child", rollbackFor = Exception.class)
     @Transactional(rollbackFor = Exception.class)
     public CheckoutCancellationVO cancelAndRecompose(Long userId, Long orderId) {
+        return cancelAndRecompose(userId, orderId, null);
+    }
+
+    @GlobalTransactional(name = "morrow-checkout-cancel-child", rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class)
+    public CheckoutCancellationVO cancelAndRecompose(Long userId, Long orderId, Long expectedVersion) {
         Order target = orderService.getOrderByOrderIdAndUserId(orderId, userId);
+        if (expectedVersion != null && !expectedVersion.equals(target.getVersion())) {
+            throw new CheckoutException("VERSION_CONFLICT", "订单版本已变化，请刷新后重试");
+        }
         if (!Objects.equals(target.getStatus(), OrderStatus.UNPAY.value()) || Objects.equals(target.getIsPayed(), 1)) {
             throw new CheckoutException("ORDER_NOT_PAYABLE", "只有未支付订单可以取消");
         }
         CheckoutPaymentGroupVO group = checkoutMapper.getPaymentGroupByOrder(orderId, userId);
         if (group == null) {
             // Pre-BE-06 orders have no group. Preserve their legacy cancel route.
-            orderService.cancelOrderAndGetCancelOrderIds(List.of(orderId));
+            if (expectedVersion == null) orderService.cancelOrderAndGetCancelOrderIds(List.of(orderId));
+            else orderService.cancelOrderAtVersion(orderId, userId, expectedVersion);
             return new CheckoutCancellationVO(String.valueOf(orderId), null, "CANCELLED", null,
                     List.of(), false, null);
         }
@@ -60,7 +70,6 @@ public class CheckoutReplacementService {
         boolean groupExpired = group.getExpiresAtEpochMs() == null
                 || group.getExpiresAtEpochMs() <= Instant.now().toEpochMilli();
         List<Long> remainingIds = new ArrayList<>();
-        long remainingAmount = 0L;
         for (Long activeId : activeIds) {
             Order child = orderService.getOrderByOrderIdAndUserId(activeId, userId);
             if (!Objects.equals(child.getStatus(), OrderStatus.UNPAY.value()) || Objects.equals(child.getIsPayed(), 1)) {
@@ -68,7 +77,6 @@ public class CheckoutReplacementService {
             }
             if (!groupExpired && !activeId.equals(orderId)) {
                 remainingIds.add(activeId);
-                remainingAmount = Math.addExact(remainingAmount, child.getTotal());
             }
         }
 
@@ -80,8 +88,14 @@ public class CheckoutReplacementService {
         // Claim the group before cancelling any child. Product-side lock status keeps the
         // unlock idempotent when the delayed expiry message races with this request.
         List<Long> cancelIds = groupExpired ? activeIds : List.of(orderId);
-        orderService.cancelOrderAndGetCancelOrderIds(cancelIds);
-        checkoutMapper.deactivatePaymentGroupOrders(group.getPaymentGroupId(), activeIds);
+        if (expectedVersion == null) {
+            orderService.cancelOrderAndGetCancelOrderIds(cancelIds);
+        } else if (cancelIds.contains(orderId)) {
+            orderService.cancelOrderAtVersion(orderId, userId, expectedVersion);
+            List<Long> otherIds = cancelIds.stream().filter(id -> !id.equals(orderId)).toList();
+            if (!otherIds.isEmpty()) orderService.cancelOrderAndGetCancelOrderIds(otherIds);
+        }
+        checkoutMapper.deactivatePaymentGroupOrders(group.getPaymentGroupId(), groupExpired ? activeIds : List.of(orderId));
 
         if (groupExpired) {
             return new CheckoutCancellationVO(String.valueOf(orderId), group.getPaymentGroupId(), "EXPIRED",
@@ -89,29 +103,38 @@ public class CheckoutReplacementService {
         }
 
         String replacementGroupId = null;
-        if (!remainingIds.isEmpty()) {
-            replacementGroupId = UUID.randomUUID().toString();
-            CheckoutPaymentGroupVO replacement = new CheckoutPaymentGroupVO();
-            replacement.setPaymentGroupId(replacementGroupId);
-            replacement.setUserId(userId);
-            replacement.setPayableFee(remainingAmount);
-            replacement.setExpiresAtEpochMs(group.getExpiresAtEpochMs());
-            replacement.setStatus("OPEN");
-            replacement.setOrderIds(remainingIds);
-            checkoutMapper.insertPaymentGroup(replacement);
-            checkoutMapper.insertPaymentGroupOrders(replacementGroupId, remainingIds);
-        }
         return new CheckoutCancellationVO(String.valueOf(orderId), group.getPaymentGroupId(), "REPLACED",
-                replacementGroupId, remainingIds.stream().map(String::valueOf).toList(), false, null);
+                replacementGroupId, remainingIds.stream().map(String::valueOf).toList(), !remainingIds.isEmpty(), null);
     }
 
     public CheckoutQuoteVO replacementQuote(Long userId, String paymentGroupId, CheckoutReplacementQuoteRequest request) {
+        return replacementQuote(userId, paymentGroupId, request, false);
+    }
+
+    public CheckoutQuoteVO replacementQuote(Long userId, String paymentGroupId, CheckoutReplacementQuoteRequest request,
+                                             boolean requireV1Contract) {
+        if (paymentGroupId == null || !Objects.equals(paymentGroupId, request.getPaymentGroupId()) && requireV1Contract) {
+            throw new CheckoutException("PAYMENT_GROUP_NOT_FOUND", "支付组不存在或请求路径与正文不一致");
+        }
+        if (requireV1Contract && (request.getVersion() == null || request.getOrderIds() == null || request.getOrderIds().isEmpty())) {
+            throw new CheckoutException("VALIDATION_ERROR", "TRD-004 必须提供支付组版本和全部剩余订单 ID");
+        }
+        if (request.getPlatformCouponId() != null && !request.getPlatformCouponId().isBlank()
+                || request.getShopCouponIds() != null && !request.getShopCouponIds().isEmpty()) {
+            throw new CheckoutException("COUPON_UNAVAILABLE", "重报价暂未接入优惠券，请清除优惠选择后再试");
+        }
+        if (request.getPoints() != null && request.getPoints() != 0) {
+            throw new CheckoutException("POINTS_INSUFFICIENT", "重报价暂未接入积分抵扣，请将 points 设为 0");
+        }
         CheckoutPaymentGroupVO group = checkoutMapper.getPaymentGroup(paymentGroupId);
         if (group == null || !Objects.equals(group.getUserId(), userId)) {
             throw new CheckoutException("PAYMENT_GROUP_NOT_FOUND", "支付组不存在");
         }
         if (group.getExpiresAtEpochMs() == null || group.getExpiresAtEpochMs() <= Instant.now().toEpochMilli()) {
             throw new CheckoutException("QUOTE_EXPIRED", "原支付截止时间已过，剩余订单不能重组");
+        }
+        if (requireV1Contract && !Objects.equals(group.getVersion(), request.getVersion())) {
+            throw new CheckoutException("VERSION_CONFLICT", "支付组版本已变化，请重新读取剩余订单");
         }
         verifyFrozenUnpaid(userId, paymentGroupId);
 
@@ -123,6 +146,14 @@ public class CheckoutReplacementService {
 
         List<Long> orderIds = checkoutMapper.getPaymentGroupOrderIds(paymentGroupId);
         if (orderIds == null || orderIds.isEmpty()) throw new CheckoutException("PAYMENT_GROUP_CLOSED", "支付组没有可重组的待支付子订单");
+        if (requireV1Contract) {
+            List<Long> requested;
+            try { requested = request.getOrderIds().stream().map(Long::parseLong).distinct().sorted().toList(); }
+            catch (RuntimeException ex) { throw new CheckoutException("VALIDATION_ERROR", "orderIds 必须为正整数 ID"); }
+            if (!requested.equals(orderIds.stream().distinct().sorted().toList())) {
+                throw new CheckoutException("VERSION_CONFLICT", "orderIds 必须与当前交易全部剩余子订单一致");
+            }
+        }
         List<CheckoutQuoteSnapshot.Shop> shops = new ArrayList<>();
         long amount = 0;
         for (Long orderId : orderIds) {
@@ -135,7 +166,7 @@ public class CheckoutReplacementService {
                 long lineTotal = item.getSpuTotalAmount() == null ? Math.multiplyExact(item.getPrice(), item.getCount().longValue()) : item.getSpuTotalAmount();
                 items.add(new CheckoutQuoteSnapshot.Item(String.valueOf(item.getOrderItemId()), String.valueOf(item.getSpuId()),
                         String.valueOf(item.getSkuId()), item.getSpuName(), item.getSkuName(), item.getPic(),
-                        item.getCount(), item.getPrice(), lineTotal));
+                        item.getCount(), item.getPrice(), lineTotal, null, "BASE"));
             }
             long shopAmount = order.getTotal() == null ? items.stream().mapToLong(CheckoutQuoteSnapshot.Item::itemTotalFee).sum() : order.getTotal();
             amount = Math.addExact(amount, shopAmount);
@@ -146,8 +177,11 @@ public class CheckoutReplacementService {
         CheckoutQuoteRequest storedRequest = new CheckoutQuoteRequest();
         storedRequest.setAddressId(String.valueOf(addressId));
         storedRequest.setCartItemIds(List.of());
-        storedRequest.setSourcePaymentGroupId(paymentGroupId);
-        storedRequest.setSourceOrderIds(orderIds.stream().map(String::valueOf).toList());
+        storedRequest.setPlatformCouponId(request.getPlatformCouponId());
+        storedRequest.setShopCouponIds(request.getShopCouponIds());
+        storedRequest.setPoints(request.getPoints());
+        storedRequest.setInvoice(request.getInvoice());
+        storedRequest.setRemarksByShop(request.getRemarksByShop());
         CheckoutQuoteSnapshot source = new CheckoutQuoteSnapshot(null, null, String.valueOf(addressId), List.of(), shops,
                 amount, 0, 0, 0, amount, List.of(), 0, Map.of(), Map.of(), "REPLACEMENT", paymentGroupId,
                 orderIds.stream().map(String::valueOf).toList(), group.getExpiresAtEpochMs());

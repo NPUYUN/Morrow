@@ -130,5 +130,5 @@ public interface SpuMapper {
 	 * @param spuIdList
 	 * @param status
 	 */
-	void batchChangeSpuStatusBySpuIdsAndStatus(@Param("spuIdList") List<Long> spuIdList, @Param("status") Integer status);
+	int batchChangeSpuStatusBySpuIdsAndStatus(@Param("spuIdList") List<Long> spuIdList, @Param("status") Integer status);
 }

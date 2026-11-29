@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
+    "check:normal-isolation": "node scripts/check-normal-isolation.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

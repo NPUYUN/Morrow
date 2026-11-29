@@ -8,6 +8,7 @@ import com.mall4j.cloud.common.database.vo.PageVO;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
+import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
 import com.mall4j.cloud.product.constant.AttrType;
 import com.mall4j.cloud.product.constant.SearchType;
 import com.mall4j.cloud.product.dto.AttrDTO;
@@ -51,13 +52,14 @@ public class AttrController {
 	@GetMapping
     @Operation(summary = "获取属性信息" , description = "根据attrId获取属性信息")
     public ServerResponseEntity<AttrVO> getByAttrId(@RequestParam Long attrId) {
-        return ServerResponseEntity.success(attrService.getByAttrId(attrId));
+        return ServerResponseEntity.success(attrService.getByAttrIdForShop(attrId,
+                currentShopId()));
     }
 
     @PostMapping
     @Operation(summary = "保存属性信息" , description = "保存属性信息")
     public ServerResponseEntity<Void> save(@Valid @RequestBody AttrDTO attrDTO) {
-        if (Objects.equals(Constant.PLATFORM_SHOP_ID, AuthUserContext.get().getTenantId()) && Objects.isNull(attrDTO.getAttrType())) {
+        if (Objects.equals(Constant.PLATFORM_SHOP_ID, currentShopId()) && Objects.isNull(attrDTO.getAttrType())) {
             throw new Mall4cloudException("属性类型不能为空");
         }
 	    checkAttrInfo(attrDTO);
@@ -107,7 +109,7 @@ public class AttrController {
     @GetMapping("/get_shop_attrs")
     @Operation(summary = "获取店铺中的销售属性" , description = "获取店铺中的销售属性")
     public ServerResponseEntity<List<AttrVO>> getShopAttrs () {
-        return ServerResponseEntity.success(attrService.getShopAttrs(AuthUserContext.get().getTenantId()));
+        return ServerResponseEntity.success(attrService.getShopAttrs(currentShopId()));
     }
 
     /**
@@ -115,7 +117,7 @@ public class AttrController {
      * @param attrDTO
      */
     private void checkAttrInfo(AttrDTO attrDTO) {
-        if (!Objects.equals(Constant.PLATFORM_SHOP_ID, AuthUserContext.get().getTenantId())) {
+        if (!Objects.equals(Constant.PLATFORM_SHOP_ID, currentShopId())) {
             attrDTO.setAttrType(AttrType.SALES.value());
         }
         if (Objects.equals(AttrType.SALES.value(), attrDTO.getAttrType())) {
@@ -135,10 +137,20 @@ public class AttrController {
      */
     private void removeCacheAttrUnionCategory(List<Long> categoryIds) {
         // 清除分类缓存
-        if (!Objects.equals(Constant.PLATFORM_SHOP_ID, AuthUserContext.get().getTenantId()) || CollUtil.isEmpty(categoryIds)) {
+        if (!Objects.equals(Constant.PLATFORM_SHOP_ID, currentShopId()) || CollUtil.isEmpty(categoryIds)) {
             return;
         }
         attrService.removeAttrByCategoryId(categoryIds);
+    }
+
+    private Long currentShopId() {
+        if (AuthUserContext.get() == null || AuthUserContext.get().getSysType() == null) {
+            throw new Mall4cloudException("当前账号无权访问属性");
+        }
+        if (Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.PLATFORM.value())) return Constant.PLATFORM_SHOP_ID;
+        if (Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.MULTISHOP.value())
+                && AuthUserContext.get().getTenantId() != null) return AuthUserContext.get().getTenantId();
+        throw new Mall4cloudException("当前账号无权访问属性");
     }
 
 }

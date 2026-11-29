@@ -7,8 +7,10 @@ public class CheckoutPaymentAttempt {
     private String paymentGroupId;
     private Long userId;
     private String idempotencyKey;
+    private String operationPath;
     private String requestDigest;
     private String channel;
+    private String mode;
     private Long payId;
     private Long payableFee;
     private String currency;
@@ -27,10 +29,14 @@ public class CheckoutPaymentAttempt {
     public void setUserId(Long userId) { this.userId = userId; }
     public String getIdempotencyKey() { return idempotencyKey; }
     public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
+    public String getOperationPath() { return operationPath; }
+    public void setOperationPath(String operationPath) { this.operationPath = operationPath; }
     public String getRequestDigest() { return requestDigest; }
     public void setRequestDigest(String requestDigest) { this.requestDigest = requestDigest; }
     public String getChannel() { return channel; }
     public void setChannel(String channel) { this.channel = channel; }
+    public String getMode() { return mode; }
+    public void setMode(String mode) { this.mode = mode; }
     public Long getPayId() { return payId; }
     public void setPayId(Long payId) { this.payId = payId; }
     public Long getPayableFee() { return payableFee; }

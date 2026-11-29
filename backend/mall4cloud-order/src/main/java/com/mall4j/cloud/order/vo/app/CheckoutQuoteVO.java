@@ -1,15 +1,14 @@
 package com.mall4j.cloud.order.vo.app;
 
-import com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 
 public record CheckoutQuoteVO(
         String quoteId,
-        String submitToken,
+        Instant createdAt,
         Instant expiresAt,
-        List<CheckoutQuoteSnapshot.Shop> shops,
+        Instant serverTime,
+        List<Shop> shops,
         long goodsFee,
         long discountFee,
         long pointsFee,
@@ -17,5 +16,13 @@ public record CheckoutQuoteVO(
         long payableFee,
         List<Object> availableCoupons,
         long availablePoints,
-        Map<String, String> remarksByShop,
-        Map<String, Object> invoice) { }
+        long pointsUsed,
+        List<Allocation> allocations,
+        String replacementOf) {
+    public record Shop(String shopId, String shopName, List<Item> items, long goodsFee, long discountFee,
+                       long pointsFee, long freightFee, long payableFee) { }
+    public record Item(String skuId, String name, String skuName, int count, long unitPriceFee,
+                       long itemTotalFee, String imgUrl, Integer availableStock, String priceSource) { }
+    public record Allocation(String orderItemId, String skuId, long goodsFee, long shopCouponFee,
+                             long platformCouponFee, long pointsFee, long payableGoodsFee, long rewardPoints) { }
+}

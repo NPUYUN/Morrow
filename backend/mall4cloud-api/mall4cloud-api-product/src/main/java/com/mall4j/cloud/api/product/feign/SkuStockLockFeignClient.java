@@ -21,7 +21,11 @@ public interface SkuStockLockFeignClient {
      * @param skuStockLocks 参数
      * @return 是否成功
      */
-    @PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/skuStockLock/lock")
+    @PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/skuStockLock/lock")
     ServerResponseEntity<Void> lock(@RequestBody List<SkuStockLockDTO> skuStockLocks);
+
+    /** Payment settlement must inspect stock state before marking orders paid. */
+    @PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/skuStockLock/consume")
+    ServerResponseEntity<StockConsumptionResult> consume(@RequestBody List<Long> orderIds);
 
 }

@@ -10,6 +10,7 @@
         <result column="actual_stock" property="actualStock"/>
         <result column="lock_stock" property="lockStock"/>
         <result column="stock" property="stock"/>
+        <result column="version" property="version"/>
     </resultMap>
     <sql id="Vo_Column_List">
         `stock_id`,
@@ -18,7 +19,8 @@
         `sku_id`,
         `actual_stock`,
         `lock_stock`,
-        `stock`
+        `stock`,
+        `version`
     </sql>
 
     <select id="listBySkuList" resultType="com.mall4j.cloud.product.vo.SkuStockVO">
@@ -44,11 +46,6 @@
         for update
     </select>
 
-    <insert id="save">
-        insert into sku_stock (`sku_id`, `actual_stock`, `lock_stock`, `stock`)
-        values (#{skuStock.skuId}, #{skuStock.actualStock}, #{skuStock.lockStock}, #{skuStock.stock});
-    </insert>
-
     <insert id="saveBatch">
         insert into sku_stock (`sku_id`, `actual_stock`, `lock_stock`, `stock`) values
         <foreach collection="skuStocks" item="skuStock" separator=",">
@@ -56,82 +53,35 @@
         </foreach>
     </insert>
 
-    <update id="update">
-        update sku_stock
-        <set>
-            <if test="skuStock.skuId != null">
-                `sku_id` = #{skuStock.skuId},
-            </if>
-            <if test="skuStock.actualStock != null">
-                `actual_stock` = #{skuStock.actualStock},
-            </if>
-            <if test="skuStock.lockStock != null">
-                `lock_stock` = #{skuStock.lockStock},
-            </if>
-            <if test="skuStock.stock != null">
-                "stock" = #{skuStock.stock},
-            </if>
-        </set>
-        where stock_id = #{skuStock.stockId}
-    </update>
-
-    <update id="updateStock">
-        <foreach collection="skuStocks" item="skuStock" separator=";">
-            update sku_stock
-            set stock = #{skuStock.stock} + stock,
-            actual_stock = #{skuStock.stock} + actual_stock
-            where sku_id = #{skuStock.skuId}
-        </foreach>
-    </update>
-
-    <delete id="deleteById">
-        delete
-        from sku_stock
-        where stock_id = #{stockId}
-    </delete>
-
-    <delete id="deleteBySkuIds">
-        delete
-        from sku_stock where sku_id in (
-        <foreach collection="skuIds" item="skuId" separator=",">
-            #{skuId}
-        </foreach>
-        )
-    </delete>
-
-    <update id="reduceStockByOrder">
+    <update id="reserveByOrder">
         update sku_stock
         set `stock`      = `stock` - #{count},
-            `lock_stock` = `lock_stock` + #{count}
-        where sku_id = #{skuId}
-          and #{count} &lt;= `stock`
+            `lock_stock` = `lock_stock` + #{count},
+            `version` = `version` + 1
+        where sku_id = #{skuId} and `stock` &gt;= #{count}
+          and `lock_stock` + #{count} &lt;= `actual_stock`
+          and `lock_stock` &lt;= 2147483647 - #{count}
     </update>
-    <update id="addStockByOrder">
-        <foreach collection="skuWithStocks" item="skuWithStock" separator=";">
-            update sku_stock
-            set `stock` = `stock` + #{skuWithStock.count},
-            `lock_stock` = `lock_stock` - #{skuWithStock.count}
-            where sku_id  = #{skuWithStock.skuId}
-        </foreach>
+    <update id="releaseReservation">
+        update sku_stock
+        set `stock` = `stock` + #{count}, `lock_stock` = `lock_stock` - #{count},
+            `version` = `version` + 1
+        where sku_id = #{skuId} and `lock_stock` &gt;= #{count}
+          and `stock` &lt;= 2147483647 - #{count}
     </update>
-
-    <update id="reduceActualStockByOrder">
-        <foreach collection="skuWithStocks" item="skuWithStock" separator=";">
-            update sku_stock
-            set `actual_stock` = `actual_stock` - #{skuWithStock.count},
-            `lock_stock` = `lock_stock` - #{skuWithStock.count}
-            where sku_id = #{skuWithStock.skuId}
-        </foreach>
+    <update id="consumeReservation">
+        update sku_stock
+        set `actual_stock` = `actual_stock` - #{count}, `lock_stock` = `lock_stock` - #{count},
+            `version` = `version` + 1
+        where sku_id = #{skuId} and `lock_stock` &gt;= #{count} and `actual_stock` &gt;= #{count}
     </update>
-
-    <update id="reduceActualStockByCancelOrder">
-
-        <foreach collection="skuWithStocks" item="skuWithStock" separator=";">
-            update sku_stock
-            set `actual_stock` = `actual_stock` - #{skuWithStock.count},
-            `lock_stock` = `lock_stock` - #{skuWithStock.count},
-            stock = stock - #{skuWithStock.count}
-            where sku_id = #{skuWithStock.skuId}
-        </foreach>
+    <update id="adjustInventory">
+        update sku_stock
+        set `actual_stock` = `actual_stock` + #{delta}, `stock` = `stock` + #{delta},
+            `version` = `version` + 1
+        where sku_id = #{skuId} and `version` = #{expectedVersion}
+          and `actual_stock` + #{delta} &gt;= `lock_stock`
+          and `actual_stock` + #{delta} between 0 and 2147483647
+          and `stock` + #{delta} between 0 and 2147483647
     </update>
 </mapper>

@@ -4,8 +4,11 @@ import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.payment.dto.CheckoutPaymentAttemptRequest;
+import com.mall4j.cloud.payment.dto.CheckoutPaymentGroupCloseRequest;
 import com.mall4j.cloud.payment.service.checkout.CheckoutPaymentAttemptService;
 import com.mall4j.cloud.payment.service.checkout.CheckoutPaymentException;
+import com.mall4j.cloud.payment.service.checkout.CheckoutPaymentRequestValidation;
+import com.mall4j.cloud.payment.service.checkout.CheckoutPaymentPublicErrorCode;
 import com.mall4j.cloud.payment.vo.CheckoutPaymentAttemptVO;
 import com.mall4j.cloud.payment.vo.CheckoutPaymentGroupVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,8 +38,20 @@ public class CheckoutPaymentController {
             @PathVariable String paymentGroupId,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody CheckoutPaymentAttemptRequest request) {
+        CheckoutPaymentRequestValidation.rejectUnknownFields(request);
         return ServerResponseEntity.success(paymentService.create(AuthUserContext.get().getUserId(), paymentGroupId,
-                idempotencyKey, request.getChannel()));
+                idempotencyKey, request.getChannel(), request.getPaymentPassword()));
+    }
+
+    @PostMapping("/groups/{paymentGroupId}/close")
+    @Operation(summary = "冻结支付组并核验全部支付尝试")
+    public ServerResponseEntity<com.mall4j.cloud.payment.vo.CheckoutPaymentGroupCloseVO> closeGroup(
+            @PathVariable String paymentGroupId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody CheckoutPaymentGroupCloseRequest request) {
+        CheckoutPaymentRequestValidation.rejectUnknownFields(request);
+        return ServerResponseEntity.success(paymentService.close(AuthUserContext.get().getUserId(), paymentGroupId,
+                idempotencyKey, request));
     }
 
     @GetMapping("/attempts/{attemptId}")
@@ -46,12 +61,18 @@ public class CheckoutPaymentController {
     }
 
     @ExceptionHandler(CheckoutPaymentException.class)
-    public ServerResponseEntity<Map<String, Object>> paymentError(CheckoutPaymentException ex) {
-        ServerResponseEntity<Map<String, Object>> response = new ServerResponseEntity<>();
-        response.setCode(ResponseEnum.SHOW_FAIL.value());
+    public ServerResponseEntity<?> paymentError(CheckoutPaymentException ex) {
+        String code = CheckoutPaymentPublicErrorCode.normalize(ex.getReason());
+        ServerResponseEntity<Object> response = new ServerResponseEntity<>();
+        response.setCode(code);
         response.setMsg(ex.getMessage());
+        if ("VALIDATION_FAILED".equals(code) && ex.getDetails().get("unknownFields") instanceof java.util.List<?> fields) {
+            response.setData(fields.stream().filter(String.class::isInstance).map(String.class::cast)
+                    .map(name -> name + ":不支持此请求字段").toList());
+            return response;
+        }
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("reason", ex.getReason());
+        data.put("reason", code);
         data.putAll(ex.getDetails());
         response.setData(data);
         return response;

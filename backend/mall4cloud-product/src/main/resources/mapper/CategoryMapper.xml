@@ -53,11 +53,11 @@
         `seq` = #{category.seq},
       </if>
     </set>
-    where category_id = #{category.categoryId}
+      where category_id = #{category.categoryId} and shop_id = #{category.shopId}
   </update>
-  <delete id="deleteById">
-    delete from category where category_id = #{categoryId}
-  </delete>
+    <delete id="deleteById">
+      delete from category where category_id = #{categoryId} and shop_id = #{shopId}
+    </delete>
 
   <select id="getCategoryUseNum" parameterType="java.lang.Long" resultType="int">
     SELECT SUM(c.num) FROM
@@ -91,7 +91,7 @@
   </select>
 
   <update id="updateBatchOfStatus">
-    UPDATE category SET `status` = #{status} WHERE `category_id` in
+    UPDATE category SET `status` = #{status} WHERE `shop_id` = #{shopId} AND `category_id` in
     <foreach collection="categoryIds" item="categoryId" open="(" close=")" separator=",">
       #{categoryId}
     </foreach>

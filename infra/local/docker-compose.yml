@@ -146,7 +146,7 @@ services:
       - "127.0.0.1:11111:11111"
     volumes:
       - ./.runtime/canal/conf/canal.properties:/home/admin/canal-server/conf/canal.properties:ro
-      - ./.runtime/canal/conf/example:/home/admin/canal-server/conf/example:ro
+      - ./.runtime/canal/conf/example:/home/admin/canal-server/conf/example
       - canal-logs:/home/admin/canal-server/logs
 
   seata:

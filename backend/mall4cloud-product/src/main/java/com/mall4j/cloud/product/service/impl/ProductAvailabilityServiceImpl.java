@@ -140,7 +140,12 @@ public class ProductAvailabilityServiceImpl implements ProductAvailabilityServic
         if (spu.getShopId() != 0L) {
             ServerResponseEntity<java.util.List<ShopDetailVO>> shops;
             try {
-                shops = shopDetailFeignClient.listByShopIds(Collections.singletonList(spu.getShopId()));
+                // listByShopIds currently selects only the display fields and leaves
+                // shopStatus null. Use the existing richer internal endpoint so
+                // checkout reflects the live shop status instead of rejecting all
+                // merchant products as closed.
+                shops = shopDetailFeignClient.getShopDetailByShopIdAndShopName(
+                        Collections.singletonList(spu.getShopId()), "");
             } catch (RuntimeException exception) {
                 result.setSaleStatus(ProductSaleStatusEnum.SHOP_CLOSED.name());
                 result.setUnavailableReason("店铺状态暂不可确认，请稍后重试");
