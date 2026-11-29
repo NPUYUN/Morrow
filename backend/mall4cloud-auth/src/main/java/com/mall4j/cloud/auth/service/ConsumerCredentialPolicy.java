@@ -18,16 +18,18 @@ public final class ConsumerCredentialPolicy {
         if (password.equals(principal)) {
             return "密码不能与手机号相同";
         }
-        boolean letter = false;
+        boolean upper = false;
+        boolean lower = false;
         boolean digit = false;
         boolean symbol = false;
         for (int i = 0; i < password.length(); i++) {
             char c = password.charAt(i);
-            letter |= Character.isLetter(c);
+            upper |= Character.isUpperCase(c);
+            lower |= Character.isLowerCase(c);
             digit |= Character.isDigit(c);
             symbol |= !Character.isLetterOrDigit(c);
         }
-        int categories = (letter ? 1 : 0) + (digit ? 1 : 0) + (symbol ? 1 : 0);
-        return categories >= 2 ? null : "消费者密码须包含字母、数字、特殊符号中的至少两类";
+        int categories = (upper ? 1 : 0) + (lower ? 1 : 0) + (digit ? 1 : 0) + (symbol ? 1 : 0);
+        return categories >= 2 ? null : "消费者密码须包含大写、小写、数字、特殊符号中的至少两类";
     }
 }

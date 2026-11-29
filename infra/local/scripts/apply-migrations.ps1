@@ -14,6 +14,7 @@ function Get-MorrowMysqlQueryResult {
 $migrationFiles = @(
     '20261128_auth_phone_username_unique.sql',
     '20261129_product_stock_permissions.sql',
+    '20261129_dashboard_permissions.sql',
     'BE-06-order.sql',
     'BE-06-payment.sql'
 )

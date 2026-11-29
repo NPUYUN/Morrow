@@ -28,7 +28,8 @@ biz:
     bucket: mall4cloud
     access-key-id: ${MINIO_ROOT_USER}
     access-key-secret: ${MINIO_ROOT_PASSWORD}
-    type: minio
+    # OssConfig binds this value to an Integer; 1 selects MinIO in Mall4Cloud.
+    type: 1
     maxLength: 20
 
 seata:

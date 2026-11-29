@@ -5,6 +5,8 @@ import com.mall4j.cloud.api.rbac.feign.PermissionFeignClient;
 import com.mall4j.cloud.auth.dto.AuthenticationDTO;
 import com.mall4j.cloud.auth.manager.TokenStore;
 import com.mall4j.cloud.auth.service.AuthAccountService;
+import com.mall4j.cloud.auth.service.LoginCredentialPolicy;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
@@ -53,12 +55,16 @@ public class LoginController {
 		if (requireHttps && !isSecure(request)) {
 			return ServerResponseEntity.showFailMsg("请通过HTTPS安全连接登录");
 		}
+		if (!LoginCredentialPolicy.supports(authenticationDTO.getSysType())) {
+			throw ApiV1Exception.fieldError("VALIDATION_FAILED", "sysType", "sysType仅支持0、1或2");
+		}
 
 		// 这边获取了用户的用户信息，那么根据sessionid对应一个user的原则，我应该要把这个东西存起来，然后校验，那么存到哪里呢？
 		// redis，redis有天然的自动过期的机制，有key value的形式
 		ServerResponseEntity<UserInfoInTokenBO> userInfoInTokenResponse = authAccountService
 				.getUserInfoInTokenByInputUserNameAndPassword(authenticationDTO.getPrincipal(),
-						authenticationDTO.getCredentials(), authenticationDTO.getSysType(), IpHelper.getIpAddr());
+						authenticationDTO.getCredentials(), authenticationDTO.getSysType(), IpHelper.getIpAddr(),
+						authenticationDTO.getCaptchaVerification());
 
 
 		if (!userInfoInTokenResponse.isSuccess()) {
@@ -66,6 +72,10 @@ public class LoginController {
 		}
 
 		UserInfoInTokenBO data = userInfoInTokenResponse.getData();
+		if (data == null || !LoginCredentialPolicy.supports(data.getSysType())
+				|| !data.getSysType().equals(authenticationDTO.getSysType())) {
+			throw ApiV1Exception.rejected("A00004");
+		}
 
 		ClearUserPermissionsCacheDTO clearUserPermissionsCacheDTO = new ClearUserPermissionsCacheDTO();
 		clearUserPermissionsCacheDTO.setSysType(data.getSysType());

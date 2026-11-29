@@ -1,0 +1,95 @@
+import type { RouteRecordRaw } from 'vue-router'
+import { prototypeMode } from '../lib/mode'
+
+const notMigrated = () => import('./UnavailableFeatureView.vue')
+export const portalRoutes: RouteRecordRaw[] = [
+  {
+    path: '/categories',
+    name: 'categories',
+    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    meta: { title: '商品分类' },
+  },
+  {
+    path: '/shops/:id',
+    name: 'shop',
+    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    meta: { title: '店铺首页' },
+  },
+  {
+    path: '/promotions',
+    name: 'promotions',
+    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    meta: { title: '限时活动' },
+  },
+  {
+    path: '/promotions/:id',
+    name: 'promotion',
+    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    meta: { title: '活动详情' },
+  },
+  {
+    path: '/coupons',
+    name: 'coupons',
+    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    meta: { title: '领券中心' },
+  },
+  {
+    path: '/account/:section?',
+    name: 'account',
+    component: prototypeMode ? () => import('./AccountView.vue') : notMigrated,
+    meta: { title: '会员中心', auth: true },
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: prototypeMode ? () => import('./AuthView.vue') : notMigrated,
+    meta: { title: '注册' },
+  },
+  {
+    path: '/forgot-password',
+    name: 'forgot-password',
+    component: prototypeMode ? () => import('./AuthView.vue') : notMigrated,
+    meta: { title: '找回密码' },
+  },
+  {
+    path: '/aftersales',
+    name: 'aftersales',
+    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    meta: { title: '售后记录', auth: true },
+  },
+  {
+    path: '/aftersales/apply/:id',
+    name: 'refund-apply',
+    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    meta: { title: '申请售后', auth: true },
+  },
+  {
+    path: '/aftersales/:id',
+    name: 'refund-detail',
+    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    meta: { title: '售后进度', auth: true },
+  },
+  {
+    path: '/orders/:id/logistics',
+    name: 'logistics',
+    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    meta: { title: '物流轨迹', auth: true },
+  },
+  {
+    path: '/orders/:id/review',
+    name: 'review',
+    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    meta: { title: '评价晒单', auth: true },
+  },
+  {
+    path: '/open-shop',
+    name: 'open-shop',
+    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    meta: { title: '申请开店' },
+  },
+  {
+    path: '/errors/:code',
+    component: () => import('./ErrorView.vue'),
+    meta: { title: '访问提示' },
+  },
+]

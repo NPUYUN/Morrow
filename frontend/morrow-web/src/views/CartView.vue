@@ -9,40 +9,157 @@ import { errorMessage, operationState } from '../api/client'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
-const cart = ref<Cart>({ shopCarts: [], totalMoney: 0 }), loading = ref(true), busy = ref(false), error = ref(''), actionError = ref('')
+const cart = ref<Cart>({ shopCarts: [], totalMoney: 0 }),
+  loading = ref(true),
+  busy = ref(false),
+  error = ref(''),
+  actionError = ref('')
 const router = useRouter()
-const items = computed(() => cart.value.shopCarts.flatMap(shop => shop.shopCartItem))
-const selected = computed(() => items.value.filter(item => item.isChecked === 1))
-const allChecked = computed(() => items.value.length > 0 && selected.value.length === items.value.length)
-const checkoutBlocked = computed(() => !selected.value.length || selected.value.some(item => item.available !== true))
-async function load() { loading.value = true; error.value = ''; try { cart.value = await shopApi.cart() } catch (reason) { error.value = errorMessage(reason) } finally { loading.value = false } }
+const items = computed(() => cart.value.shopCarts.flatMap((shop) => shop.shopCartItem))
+const selected = computed(() => items.value.filter((item) => item.isChecked === 1))
+const allChecked = computed(
+  () => items.value.length > 0 && selected.value.length === items.value.length,
+)
+const checkoutBlocked = computed(
+  () => !selected.value.length || selected.value.some((item) => item.available !== true),
+)
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    cart.value = await shopApi.cart()
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    loading.value = false
+  }
+}
 async function mutate(action: () => Promise<void>) {
   if (busy.value) return
-  busy.value = true; actionError.value = ''
-  try { await action(); cart.value = await shopApi.cart() }
-  catch (reason) {
-    actionError.value = operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING'
-      ? `${errorMessage(reason)} 已刷新购物车状态，请核对数量后再决定下一步。`
-      : errorMessage(reason)
+  busy.value = true
+  actionError.value = ''
+  try {
+    await action()
+    cart.value = await shopApi.cart()
+  } catch (reason) {
+    actionError.value =
+      operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING'
+        ? `${errorMessage(reason)} 已刷新购物车状态，请核对数量后再决定下一步。`
+        : errorMessage(reason)
     await load()
+  } finally {
+    busy.value = false
   }
-  finally { busy.value = false }
 }
-function check(rows: CartItem[], checked: boolean) { mutate(() => shopApi.checkCart(rows.map(item => ({ shopCartItemId: item.cartItemId, isChecked: checked ? 1 : 0 })))) }
+function check(rows: CartItem[], checked: boolean) {
+  mutate(() =>
+    shopApi.checkCart(
+      rows.map((item) => ({ shopCartItemId: item.cartItemId, isChecked: checked ? 1 : 0 })),
+    ),
+  )
+}
 function count(item: CartItem, value: number | undefined) {
   if (!value || !Number.isInteger(value) || value < 1 || value === item.count) return
   // The upstream endpoint accepts a quantity delta, not an absolute quantity.
-  mutate(() => shopApi.changeCart({ spuId: item.spuId, skuId: item.skuId, shopCartItemId: item.cartItemId, count: value - item.count }))
+  mutate(() =>
+    shopApi.changeCart({
+      spuId: item.spuId,
+      skuId: item.skuId,
+      shopCartItemId: item.cartItemId,
+      count: value - item.count,
+    }),
+  )
 }
 async function remove(rows: CartItem[]) {
-  try { await ElMessageBox.confirm(`删除选中的 ${rows.length} 件商品？`, '删除商品', { confirmButtonText: '删除', cancelButtonText: '保留', type: 'warning' }); await mutate(() => shopApi.deleteCart(rows.map(item => item.cartItemId))) } catch { /* User cancelled the confirmation. */ }
+  try {
+    await ElMessageBox.confirm(`删除选中的 ${rows.length} 件商品？`, '删除商品', {
+      confirmButtonText: '删除',
+      cancelButtonText: '保留',
+      type: 'warning',
+    })
+    await mutate(() => shopApi.deleteCart(rows.map((item) => item.cartItemId)))
+  } catch {
+    /* User cancelled the confirmation. */
+  }
 }
 onMounted(load)
 </script>
 <template>
-  <div class="results-heading"><h1>购物车</h1><span v-if="!loading && !error">{{ items.length }} 件商品</span></div>
+  <div class="results-heading">
+    <h1>购物车</h1>
+    <span v-if="!loading && !error">{{ items.length }} 件商品</span>
+  </div>
   <div v-if="loading" class="detail-loading" role="status">正在加载购物车…</div>
   <PageState v-else-if="error" title="购物车暂时无法加载" :message="error" error @retry="load" />
-  <PageState v-else-if="!items.length" title="购物车还是空的"><RouterLink to="/" class="button primary">去逛逛</RouterLink></PageState>
-  <template v-else><p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p><section v-for="shop in cart.shopCarts" :key="shop.shopId" class="cart-shop"><h2><label class="check-label"><input type="checkbox" :disabled="busy" :checked="shop.shopCartItem.every(item => item.isChecked === 1)" @change="check(shop.shopCartItem, ($event.target as HTMLInputElement).checked)" />{{ shop.shopName }}</label></h2><div v-for="item in shop.shopCartItem" :key="item.cartItemId" class="cart-row"><input type="checkbox" :aria-label="`选择 ${item.spuName}`" :checked="item.isChecked === 1" :disabled="busy" @change="check([item], ($event.target as HTMLInputElement).checked)" /><RouterLink :to="`/products/${item.spuId}`" class="cart-product"><ProductImage :src="item.imgUrl" :alt="item.spuName" /><div><h3>{{ item.spuName }}</h3><p>{{ item.skuName }}</p><p v-if="item.available !== true" class="field-error">{{ item.unavailableReason || '当前商品状态未知' }}；可售库存 {{ item.availableStock ?? '未知' }}</p></div></RouterLink><span>{{ money(item.skuPriceFee) }}</span><ElInputNumber :model-value="item.count" :min="1" :max="999" :precision="0" :disabled="busy" :aria-label="`${item.spuName} 数量`" @change="value => count(item, value)" /><strong class="price">{{ money(item.totalAmount) }}</strong><button class="text-button" :disabled="busy" @click="remove([item])">删除</button></div></section><div class="cart-summary"><label class="check-label"><input type="checkbox" :checked="allChecked" :disabled="busy" @change="check(items, ($event.target as HTMLInputElement).checked)" />全选</label><button class="text-button" :disabled="busy || !selected.length" @click="remove(selected)">删除所选</button><span class="cart-total">已选 {{ selected.length }} 件 <strong class="price">{{ money(cart.totalMoney) }}</strong></span><button class="button primary" :disabled="busy || checkoutBlocked" @click="router.push('/checkout')">去结算</button></div><p v-if="selected.some(item => item.available !== true)" class="checkout-status">所选商品包含不可售或状态未知的条目，刷新商品状态后才能结算。</p></template>
+  <PageState v-else-if="!items.length" title="购物车还是空的"
+    ><RouterLink to="/" class="button primary">去逛逛</RouterLink></PageState
+  >
+  <template v-else
+    ><p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
+    <section v-for="shop in cart.shopCarts" :key="shop.shopId" class="cart-shop">
+      <h2>
+        <label class="check-label"
+          ><input
+            type="checkbox"
+            :disabled="busy"
+            :checked="shop.shopCartItem.every((item) => item.isChecked === 1)"
+            @change="check(shop.shopCartItem, ($event.target as HTMLInputElement).checked)"
+          />{{ shop.shopName }}</label
+        >
+      </h2>
+      <div v-for="item in shop.shopCartItem" :key="item.cartItemId" class="cart-row">
+        <input
+          type="checkbox"
+          :aria-label="`选择 ${item.spuName}`"
+          :checked="item.isChecked === 1"
+          :disabled="busy"
+          @change="check([item], ($event.target as HTMLInputElement).checked)"
+        /><RouterLink :to="`/products/${item.spuId}`" class="cart-product"
+          ><ProductImage :src="item.imgUrl" :alt="item.spuName" />
+          <div>
+            <h3>{{ item.spuName }}</h3>
+            <p>{{ item.skuName }}</p>
+            <p v-if="item.available !== true" class="field-error">
+              {{ item.unavailableReason || '当前商品状态未知' }}；可售库存
+              {{ item.availableStock ?? '未知' }}
+            </p>
+          </div></RouterLink
+        ><span>{{ money(item.skuPriceFee) }}</span
+        ><ElInputNumber
+          :model-value="item.count"
+          :min="1"
+          :max="999"
+          :precision="0"
+          :disabled="busy"
+          :aria-label="`${item.spuName} 数量`"
+          @change="(value) => count(item, value)"
+        /><strong class="price">{{ money(item.totalAmount) }}</strong
+        ><button class="text-button" :disabled="busy" @click="remove([item])">删除</button>
+      </div>
+    </section>
+    <div class="cart-summary">
+      <label class="check-label"
+        ><input
+          type="checkbox"
+          :checked="allChecked"
+          :disabled="busy"
+          @change="check(items, ($event.target as HTMLInputElement).checked)"
+        />全选</label
+      ><button class="text-button" :disabled="busy || !selected.length" @click="remove(selected)">
+        删除所选</button
+      ><span class="cart-total"
+        >已选 {{ selected.length }} 件
+        <strong class="price">{{ money(cart.totalMoney) }}</strong></span
+      ><button
+        class="button primary"
+        :disabled="busy || checkoutBlocked"
+        @click="router.push('/checkout')"
+      >
+        去结算
+      </button>
+    </div>
+    <p v-if="selected.some((item) => item.available !== true)" class="checkout-status">
+      所选商品包含不可售或状态未知的条目，刷新商品状态后才能结算。
+    </p></template
+  >
 </template>

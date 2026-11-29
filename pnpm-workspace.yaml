@@ -1,0 +1,10 @@
+packages:
+  - frontend/morrow-web
+  - frontend/morrow-consumer
+  - frontend/morrow-merchant
+  - frontend/morrow-platform
+
+allowBuilds:
+  '@parcel/watcher': true
+  esbuild: true
+  vue-demi: true

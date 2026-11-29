@@ -7,11 +7,14 @@ import com.mall4j.cloud.api.order.bo.OrderStatusBO;
 import com.mall4j.cloud.api.order.constant.OrderStatus;
 import com.mall4j.cloud.api.order.dto.CheckoutPaymentGroupStateDTO;
 import com.mall4j.cloud.api.order.feign.OrderFeignClient;
+import com.mall4j.cloud.api.order.feign.OrderDashboardFeignClient;
 import com.mall4j.cloud.api.order.vo.OrderAmountVO;
 import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
+import com.mall4j.cloud.api.order.vo.DashboardOrderCountsVO;
 import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.order.service.OrderDashboardService;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,7 +27,7 @@ import java.util.Objects;
  * @date 2020/12/25
  */
 @RestController
-public class OrderFeignController implements OrderFeignClient {
+public class OrderFeignController implements OrderFeignClient, OrderDashboardFeignClient {
 
 
     @Autowired
@@ -32,6 +35,16 @@ public class OrderFeignController implements OrderFeignClient {
 
     @Autowired
     private CheckoutMapper checkoutMapper;
+
+    @Autowired
+    private OrderDashboardService orderDashboardService;
+
+    @Override
+    public ServerResponseEntity<DashboardOrderCountsVO> getMerchantDashboardOrderCounts(Long shopId) {
+        DashboardOrderCountsVO counts = new DashboardOrderCountsVO();
+        counts.setPendingOrders(orderDashboardService.countPendingShipment(shopId));
+        return ServerResponseEntity.success(counts);
+    }
 
     @Override
     public ServerResponseEntity<OrderAmountVO> getOrdersAmountAndIfNoCancel(List<Long> orderIds) {

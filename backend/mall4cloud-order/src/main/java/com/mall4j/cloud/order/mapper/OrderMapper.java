@@ -146,4 +146,7 @@ public interface OrderMapper {
 	 * @return
 	 */
     OrderCountVO countNumberOfStatus(@Param("userId") Long userId);
+
+	/** Count visible, paid orders that still await shipment for one merchant shop. */
+	long countDashboardPendingShipmentByShopId(@Param("shopId") Long shopId);
 }

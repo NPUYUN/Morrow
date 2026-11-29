@@ -1,17 +1,15 @@
-name: Consumer frontend
+name: Three frontend sites
 on:
   push:
-    paths: ['frontend/morrow-web/**', '.github/workflows/frontend.yml', '.npmrc', 'package.json']
+    branches: ['**']
+    paths: ['frontend/morrow-*/**', '.github/workflows/frontend.yml', '.npmrc', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.prettier*']
   pull_request:
-    paths: ['frontend/morrow-web/**', '.github/workflows/frontend.yml', '.npmrc', 'package.json']
+    paths: ['frontend/morrow-*/**', '.github/workflows/frontend.yml', '.npmrc', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.prettier*']
 permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend/morrow-web
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -21,12 +19,19 @@ jobs:
         with:
           node-version: '22.20.0'
           cache: pnpm
-          cache-dependency-path: frontend/morrow-web/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm format:check
+      - run: pnpm build:sites
+      - run: pnpm check:sites
+      - run: pnpm --dir frontend/morrow-web build
+      - run: pnpm --dir frontend/morrow-web check:production
+      - run: pnpm check:normal-isolation
       - run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --dir frontend/morrow-web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - run: pnpm build:sites:prototype
+      - run: pnpm test:sites
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

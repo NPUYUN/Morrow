@@ -291,4 +291,13 @@
     </foreach>
   </select>
 
+  <select id="countDashboardProducts" resultType="long">
+    SELECT COUNT(*)
+    FROM spu
+    WHERE status = #{status}
+    <if test="shopId != null">
+      AND shop_id = #{shopId}
+    </if>
+  </select>
+
 </mapper>

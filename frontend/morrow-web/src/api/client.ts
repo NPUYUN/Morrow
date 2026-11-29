@@ -1,8 +1,12 @@
 import axios, { type AxiosResponse } from 'axios'
 import { parseResponse } from '../lib/json'
+import { clearSiteSessionStorage, tokenKey } from '../lib/site'
 
 export type OperationState = 'REJECTED' | 'PROCESSING' | 'UNKNOWN'
-export interface FieldError { field: string; message: string }
+export interface FieldError {
+  field: string
+  message: string
+}
 export interface ApiErrorDetails {
   fieldErrors?: FieldError[]
   relatedIds?: string[]
@@ -44,16 +48,36 @@ function fallbackState(status: number): OperationState {
   return status >= 500 || status === 0 || status === 200 ? 'UNKNOWN' : 'REJECTED'
 }
 
-export function apiErrorFrom(status: number, payload: unknown, fallback = '请求未完成。'): ApiError {
+export function apiErrorFrom(
+  status: number,
+  payload: unknown,
+  fallback = '请求未完成。',
+): ApiError {
   if (payload && typeof payload === 'object' && 'code' in payload) {
     const body = payload as Partial<ApiErrorEnvelope>
     const legacyState = body.code === 'A00005' ? 'UNKNOWN' : fallbackState(status)
-    const details = body.details || { operationState: legacyState, retryable: legacyState === 'UNKNOWN' }
-    return new ApiError(body.msg || fallback, body.code || `HTTP_${status}`, status, details, body.requestId, payload)
+    const details = body.details || {
+      operationState: legacyState,
+      retryable: legacyState === 'UNKNOWN',
+    }
+    return new ApiError(
+      body.msg || fallback,
+      body.code || `HTTP_${status}`,
+      status,
+      details,
+      body.requestId,
+      payload,
+    )
   }
   const state = fallbackState(status)
-  return new ApiError(fallback, status >= 500 || status === 0 ? 'SERVICE_UNAVAILABLE' : `HTTP_${status}`,
-    status || 503, { fieldErrors: [], relatedIds: [], retryable: state === 'UNKNOWN', operationState: state }, undefined, payload)
+  return new ApiError(
+    fallback,
+    status >= 500 || status === 0 ? 'SERVICE_UNAVAILABLE' : `HTTP_${status}`,
+    status || 503,
+    { fieldErrors: [], relatedIds: [], retryable: state === 'UNKNOWN', operationState: state },
+    undefined,
+    payload,
+  )
 }
 
 export function operationState(error: unknown): OperationState | undefined {
@@ -70,51 +94,79 @@ export function mayStartCorrectedIntent(error: unknown): boolean {
 }
 
 function clearExpiredSession(error: ApiError) {
-  if (!['A00004', 'A00008', 'A00009'].includes(error.code)) return
-  sessionStorage.removeItem('morrow.accessToken')
+  if (error.status === 403) return
+  if (error.status !== 401 && !['A00004', 'A00008', 'A00009'].includes(error.code)) return
+  clearSiteSessionStorage(sessionStorage)
   window.dispatchEvent(new Event('morrow:session-expired'))
 }
 
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 12000,
-  transformResponse: [value => {
-    try { return typeof value === 'string' ? parseResponse(value) : value }
-    catch { throw new ApiError('商城服务返回的数据无法读取。', 'INVALID_RESPONSE', 502) }
-  }],
+  transformResponse: [
+    (value) => {
+      try {
+        return typeof value === 'string' ? parseResponse(value) : value
+      } catch {
+        throw new ApiError('商城服务返回的数据无法读取。', 'INVALID_RESPONSE', 502)
+      }
+    },
+  ],
 })
 
-http.interceptors.request.use(config => {
+http.interceptors.request.use((config) => {
   config.headers.locale = 'zh_CN'
-  const token = sessionStorage.getItem('morrow.accessToken')
+  const token = sessionStorage.getItem(tokenKey)
   if (token) config.headers.Authorization = token
   return config
 })
 
-http.interceptors.response.use((response: AxiosResponse) => {
-  const body = response.data
-  if (!body || typeof body !== 'object' || typeof body.code !== 'string' || !('data' in body)
-    || typeof body.msg !== 'string' || typeof body.requestId !== 'string' || typeof body.serverTime !== 'string') {
-    throw apiErrorFrom(response.status, body, '商城服务响应不符合接口契约。')
-  }
-  if (body.code === '00000') return response
-  const error = apiErrorFrom(response.status, body)
-  clearExpiredSession(error)
-  throw error
-}, error => {
-  if (axios.isCancel(error)) return Promise.reject(error)
-  if (error instanceof ApiError) return Promise.reject(error)
-  const status = error.response?.status || 0
-  const apiError = apiErrorFrom(status, error.response?.data, status ? '请求未完成。' : '商城服务暂不可用，请查询本次操作状态。')
-  clearExpiredSession(apiError)
-  return Promise.reject(apiError)
-})
+http.interceptors.response.use(
+  (response: AxiosResponse) => {
+    const body = response.data
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      typeof body.code !== 'string' ||
+      !('data' in body) ||
+      typeof body.msg !== 'string' ||
+      typeof body.requestId !== 'string' ||
+      typeof body.serverTime !== 'string'
+    ) {
+      throw apiErrorFrom(response.status, body, '商城服务响应不符合接口契约。')
+    }
+    if (body.code === '00000') return response
+    const error = apiErrorFrom(response.status, body)
+    clearExpiredSession(error)
+    throw error
+  },
+  (error) => {
+    if (axios.isCancel(error)) return Promise.reject(error)
+    if (error instanceof ApiError) return Promise.reject(error)
+    const status = error.response?.status || 0
+    const apiError = apiErrorFrom(
+      status,
+      error.response?.data,
+      status ? '请求未完成。' : '商城服务暂不可用，请查询本次操作状态。',
+    )
+    clearExpiredSession(apiError)
+    return Promise.reject(apiError)
+  },
+)
 
-export async function request<T>(method: string, url: string, options: {
-  params?: object; data?: unknown; signal?: AbortSignal; headers?: Record<string, string>
-} = {}): Promise<T> {
+export async function request<T>(
+  method: string,
+  url: string,
+  options: {
+    params?: object
+    data?: unknown
+    signal?: AbortSignal
+    headers?: Record<string, string>
+  } = {},
+): Promise<T> {
   const response = await http.request<ApiEnvelope<T>>({ method, url, ...options })
   return response.data.data
 }
 
-export const errorMessage = (error: unknown) => error instanceof Error ? error.message : '请求未完成。'
+export const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : '请求未完成。'

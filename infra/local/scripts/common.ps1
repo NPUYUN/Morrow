@@ -14,7 +14,12 @@ function Import-MorrowEnv {
         MORROW_TEST_SHOP_ID = '9910000000008'
         MORROW_TEST_SHOP_USER_ID = '9910000000009'
         MORROW_TEST_SHOP_AUTH_UID = '9910000000010'
+        MORROW_DEMO_SHOP_AUTH_UID = '9910000000003'
+        MORROW_DEMO_SHOP_USERNAME = 'morrow_demo_shop'
         MORROW_TEST_SHOP_USERNAME = 'morrow_shop2'
+        MORROW_PLATFORM_USER_ID = '9910000000013'
+        MORROW_PLATFORM_AUTH_UID = '9910000000014'
+        MORROW_PLATFORM_USERNAME = 'morrow_platform'
     }
     foreach ($key in $localDefaults.Keys) {
         Set-Item -Path "Env:$key" -Value $localDefaults[$key]

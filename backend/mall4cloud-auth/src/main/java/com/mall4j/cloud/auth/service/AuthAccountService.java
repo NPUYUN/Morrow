@@ -19,8 +19,13 @@ public interface AuthAccountService {
 	 * @param sysType 系统类型 @see SysTypeEnum
 	 * @return 用户在token中信息
 	 */
+	default ServerResponseEntity<UserInfoInTokenBO> getUserInfoInTokenByInputUserNameAndPassword(String inputUserName,
+			String password, Integer sysType, String clientIp) {
+		return getUserInfoInTokenByInputUserNameAndPassword(inputUserName, password, sysType, clientIp, null);
+	}
+
 	ServerResponseEntity<UserInfoInTokenBO> getUserInfoInTokenByInputUserNameAndPassword(String inputUserName,
-			String password, Integer sysType, String clientIp);
+			String password, Integer sysType, String clientIp, String captchaVerification);
 
 	/**
 	 * 根据用户id 和系统类型获取平台唯一用户

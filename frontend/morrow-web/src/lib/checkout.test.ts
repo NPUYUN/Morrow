@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InvoiceInput, QuoteInput } from '../api/trade'
-import { buildInvoiceInput, invoiceValidationError, quoteInputMatches, useCheckoutSubmissionRecovery } from './checkout'
+import {
+  buildInvoiceInput,
+  invoiceValidationError,
+  quoteInputMatches,
+  useCheckoutSubmissionRecovery,
+} from './checkout'
 import { idempotencyKey, markIntentState } from './trade'
 
 beforeEach(() => {
@@ -14,7 +19,11 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-const input = (): QuoteInput => ({ cartItemIds: ['11'], addressId: '21', invoice: { type: 'NONE' } })
+const input = (): QuoteInput => ({
+  cartItemIds: ['11'],
+  addressId: '21',
+  invoice: { type: 'NONE' },
+})
 
 describe('checkout submission recovery', () => {
   it('persists and freezes the original quote input across a reload after a lost response', () => {
@@ -45,32 +54,49 @@ describe('checkout submission recovery', () => {
     expect(state.pending.value?.quoteId).toBe('quote-2')
   })
 
-  it.each(['address', 'coupon', 'points', 'invoice', 'remarks', 'items'])('invalidates the quote when %s changes', kind => {
-    const quoted = input()
-    const snapshot = JSON.stringify(quoted)
-    const changed = input()
-    if (kind === 'address') changed.addressId = '22'
-    if (kind === 'coupon') changed.platformCouponId = '31'
-    if (kind === 'points') changed.points = 1
-    if (kind === 'invoice') changed.invoice = { type: 'ORDINARY', title: '企业', taxNumber: 'TAX' }
-    if (kind === 'remarks') changed.remarksByShop = { '41': '修改备注' }
-    if (kind === 'items') changed.cartItemIds = ['12']
-    expect(quoteInputMatches(snapshot, quoted)).toBe(true)
-    expect(quoteInputMatches(snapshot, changed)).toBe(false)
-  })
+  it.each(['address', 'coupon', 'points', 'invoice', 'remarks', 'items'])(
+    'invalidates the quote when %s changes',
+    (kind) => {
+      const quoted = input()
+      const snapshot = JSON.stringify(quoted)
+      const changed = input()
+      if (kind === 'address') changed.addressId = '22'
+      if (kind === 'coupon') changed.platformCouponId = '31'
+      if (kind === 'points') changed.points = 1
+      if (kind === 'invoice')
+        changed.invoice = { type: 'ORDINARY', title: '企业', taxNumber: 'TAX' }
+      if (kind === 'remarks') changed.remarksByShop = { '41': '修改备注' }
+      if (kind === 'items') changed.cartItemIds = ['12']
+      expect(quoteInputMatches(snapshot, quoted)).toBe(true)
+      expect(quoteInputMatches(snapshot, changed)).toBe(false)
+    },
+  )
 })
 
 describe('invoice input', () => {
   it('emits only the fields allowed by NONE and ORDINARY', () => {
     expect(buildInvoiceInput({ type: 'NONE', title: 'stale' })).toEqual({ type: 'NONE' })
-    expect(buildInvoiceInput({ type: 'ORDINARY', title: ' 企业 ', taxNumber: ' TAX ', bankName: 'stale' }))
-      .toEqual({ type: 'ORDINARY', title: '企业', taxNumber: 'TAX' })
+    expect(
+      buildInvoiceInput({
+        type: 'ORDINARY',
+        title: ' 企业 ',
+        taxNumber: ' TAX ',
+        bankName: 'stale',
+      }),
+    ).toEqual({ type: 'ORDINARY', title: '企业', taxNumber: 'TAX' })
     expect(invoiceValidationError({ type: 'ORDINARY', title: '企业' })).toContain('纳税人识别号')
   })
 
   it('requires all VAT fields and enforces the contract lengths without changing account digits', () => {
-    const vat: InvoiceInput = { type: 'VAT', title: '企业', taxNumber: 'TAX', bankName: '银行',
-      bankAccount: '000123', companyAddress: '注册地址', companyPhone: '01000000000' }
+    const vat: InvoiceInput = {
+      type: 'VAT',
+      title: '企业',
+      taxNumber: 'TAX',
+      bankName: '银行',
+      bankAccount: '000123',
+      companyAddress: '注册地址',
+      companyPhone: '01000000000',
+    }
     expect(invoiceValidationError(buildInvoiceInput(vat))).toBeNull()
     expect(buildInvoiceInput(vat).bankAccount).toBe('000123')
     expect(invoiceValidationError({ ...vat, companyAddress: '' })).toContain('企业地址')

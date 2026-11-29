@@ -173,6 +173,14 @@ public class AuthFilter implements Filter {
 				|| !isSystemTypeAllowed(userInfoInToken.getSysType(), uri)) {
 			return false;
 		}
+		// A valid session can always revoke itself or change its own password. These
+		// controllers derive the target identity from AuthUserContext, not request IDs.
+		if (("POST".equalsIgnoreCase(method)
+				&& ("/login_out".equals(uri) || "/mall4cloud_auth/login_out".equals(uri)))
+				|| ("PUT".equalsIgnoreCase(method)
+				&& ("/update_password".equals(uri) || "/mall4cloud_auth/update_password".equals(uri)))) {
+			return true;
+		}
 
 		if (!Objects.equals(SysTypeEnum.PLATFORM.value(), userInfoInToken.getSysType())
 				&& !Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())) {
@@ -233,6 +241,8 @@ public class AuthFilter implements Filter {
 		if ((matcher.match("/m/**", uri) || matcher.match("/**/m/**", uri))
 				&& !Objects.equals(sysType, SysTypeEnum.MULTISHOP.value())) return false;
 		if ((matcher.match("/platform/**", uri) || matcher.match("/**/platform/**", uri))
+				&& !Objects.equals(sysType, SysTypeEnum.PLATFORM.value())) return false;
+		if (uri.matches("^(/[^/]+)*/(sys_user|sys_config)(/.*)?$")
 				&& !Objects.equals(sysType, SysTypeEnum.PLATFORM.value())) return false;
 		if ((matcher.match("/a/**", uri) || matcher.match("/**/a/**", uri))
 				&& !Objects.equals(sysType, SysTypeEnum.ORDINARY.value())) return false;

@@ -31,8 +31,23 @@ public class PermissionFeignController implements PermissionFeignClient {
 	@Override
 	public ServerResponseEntity<Boolean> checkPermission(@RequestParam("userId") Long userId,
 			@RequestParam("sysType") Integer sysType, @RequestParam("uri") String uri,
-			@RequestParam("isAdmin") Integer isAdmin, @RequestParam("tenantId") Long tenantId,
+			@RequestParam("isAdmin") Integer isAdmin, @RequestParam(value = "tenantId", required = false) Long tenantId,
 			@RequestParam("method") Integer method) {
+		boolean platformManagement = isPlatformManagementUri(uri);
+		if (platformManagement && !Integer.valueOf(2).equals(sysType)) {
+			return forbidden();
+		}
+		// This endpoint reads only the authenticated platform user's own profile.
+		// Other staff/account/configuration reads need an explicit resource grant.
+		if (Integer.valueOf(2).equals(sysType) && Integer.valueOf(1).equals(method)
+				&& ("/sys_user/info".equals(uri) || "/mall4cloud_platform/sys_user/info".equals(uri))) {
+			return ServerResponseEntity.success(Boolean.TRUE);
+		}
+		// Platform roles are global (tenant_id IS NULL); merchant permissions always
+		// require a concrete shop, including legacy routes without a URI mapping.
+		if (Integer.valueOf(1).equals(sysType) && (tenantId == null || tenantId <= 0)) {
+			return forbidden();
+		}
 		// 目前该用户拥有的权限
 		List<String> userPermissions = menuPermissionService.listUserPermissions(userId,
 				sysType, tenantId, BooleanUtil.isTrue(isAdmin));
@@ -56,11 +71,15 @@ public class PermissionFeignController implements PermissionFeignClient {
 			}
 		}
 
-		// Product management APIs are closed by default while legacy management modules retain their mappings.
-		if (isProductManagementUri(uri)) {
+		// Sensitive management families are closed until a URI and method have an explicit grant.
+		if (isProductManagementUri(uri) || platformManagement) {
 			return forbidden();
 		}
 		return ServerResponseEntity.success(Boolean.TRUE);
+	}
+
+	private boolean isPlatformManagementUri(String uri) {
+		return uri.matches("^(/[^/]+)*/(sys_user|sys_config)(/.*)?$");
 	}
 
 	private boolean isProductManagementUri(String uri) {

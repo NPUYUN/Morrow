@@ -58,10 +58,24 @@ export interface Quote extends FeeBreakdown {
   expiresAt: string
   shops: QuoteShop[]
   serverTime: string
-  availableCoupons: { couponId: Id; shopId: Id | null; name: string; discountFee: number; available: boolean; unavailableReason?: string | null }[]
+  availableCoupons: {
+    couponId: Id
+    shopId: Id | null
+    name: string
+    discountFee: number
+    available: boolean
+    unavailableReason?: string | null
+  }[]
   availablePoints: number
   pointsUsed: number
-  allocations: { shopId: Id; goodsFee: number; discountFee: number; pointsFee: number; freightFee: number; payableFee: number }[]
+  allocations: {
+    shopId: Id
+    goodsFee: number
+    discountFee: number
+    pointsFee: number
+    freightFee: number
+    payableFee: number
+  }[]
   replacementOf: string | null
 }
 export type QuoteRecoveryStatus = 'VALID' | 'EXPIRED' | 'SUBMITTING' | 'SUBMITTED' | 'REJECTED'
@@ -73,7 +87,11 @@ export interface TradeCreated {
   status: string
   orderIds: Id[]
 }
-export interface QuoteRecovery { quote: Quote | null; status: QuoteRecoveryStatus; trade: TradeCreated | null }
+export interface QuoteRecovery {
+  quote: Quote | null
+  status: QuoteRecoveryStatus
+  trade: TradeCreated | null
+}
 export interface PaymentChannel {
   code: 'ALIPAY' | 'WECHAT' | 'PAYPAL' | 'BALANCE'
   enabled: boolean
@@ -140,16 +158,29 @@ export interface Order {
 export interface OrderDetail extends Order {
   totalNum: number
   orderAddr?: {
-    consignee: string; mobile: string; province: string; city: string; area: string; addr: string
+    consignee: string
+    mobile: string
+    province: string
+    city: string
+    area: string
+    addr: string
   } | null
   payTime?: string | null
   deliveryTime?: string | null
   finallyTime?: string | null
   cancelTime?: string | null
 }
-export interface CancelInput { version: number; reason: string }
-export interface VersionInput { version: number }
-export interface CloseGroupInput { version: number; reason: string }
+export interface CancelInput {
+  version: number
+  reason: string
+}
+export interface VersionInput {
+  version: number
+}
+export interface CloseGroupInput {
+  version: number
+  reason: string
+}
 export interface RequoteInput {
   paymentGroupId: string
   orderIds: Id[]
@@ -166,22 +197,43 @@ const order = '/mall4cloud_order'
 const payment = '/mall4cloud_payment/a/payment'
 export const tradeApi = {
   addresses: () => request<Address[]>('GET', '/mall4cloud_user/user_addr/list'),
-  quote: (data: QuoteInput, signal?: AbortSignal) => request<Quote>('POST', `${order}/a/checkout/quote`, { data, signal }),
-  quoteRecovery: (quoteId: string) => request<QuoteRecovery>('GET', `${order}/a/checkout/quotes/${encodeURIComponent(quoteId)}`),
-  submit: (quoteId: string, key: string) => request<TradeCreated>('POST', `${order}/a/checkout/submit`, {
-    data: { quoteId }, headers: { 'Idempotency-Key': key },
-  }),
+  quote: (data: QuoteInput, signal?: AbortSignal) =>
+    request<Quote>('POST', `${order}/a/checkout/quote`, { data, signal }),
+  quoteRecovery: (quoteId: string) =>
+    request<QuoteRecovery>('GET', `${order}/a/checkout/quotes/${encodeURIComponent(quoteId)}`),
+  submit: (quoteId: string, key: string) =>
+    request<TradeCreated>('POST', `${order}/a/checkout/submit`, {
+      data: { quoteId },
+      headers: { 'Idempotency-Key': key },
+    }),
   requote: (data: RequoteInput) => request<Quote>('POST', `${order}/a/checkout/requote`, { data }),
-  group: (id: string) => request<PaymentGroup>('GET', `${payment}/groups/${encodeURIComponent(id)}`),
-  closeGroup: (id: string, data: CloseGroupInput, key: string) => request<CloseGroupResult>('POST', `${payment}/groups/${encodeURIComponent(id)}/close`, {
-    data, headers: { 'Idempotency-Key': key },
-  }),
-  attempt: (id: string, channel: string, key: string, paymentPassword?: string) => request<PaymentAttempt>('POST', `${payment}/groups/${encodeURIComponent(id)}/attempts`, {
-    data: paymentPassword ? { channel, paymentPassword } : { channel }, headers: { 'Idempotency-Key': key },
-  }),
-  attemptStatus: (id: string) => request<PaymentAttempt>('GET', `${payment}/attempts/${encodeURIComponent(id)}`),
-  orders: (params: object, signal?: AbortSignal) => request<{ list: Order[]; total: number; pages: number }>('GET', `${order}/p/myOrder/search_order`, { params, signal }),
-  order: (orderId: Id) => request<OrderDetail>('GET', `${order}/p/myOrder/order_detail`, { params: { orderId } }),
-  cancel: (id: Id, data: CancelInput, key: string) => request<void>('PUT', `${order}/p/myOrder/cancel/${encodeURIComponent(id)}`, { data, headers: { 'Idempotency-Key': key } }),
-  receipt: (id: Id, data: VersionInput) => request<void>('PUT', `${order}/p/myOrder/receipt/${encodeURIComponent(id)}`, { data }),
+  group: (id: string) =>
+    request<PaymentGroup>('GET', `${payment}/groups/${encodeURIComponent(id)}`),
+  closeGroup: (id: string, data: CloseGroupInput, key: string) =>
+    request<CloseGroupResult>('POST', `${payment}/groups/${encodeURIComponent(id)}/close`, {
+      data,
+      headers: { 'Idempotency-Key': key },
+    }),
+  attempt: (id: string, channel: string, key: string, paymentPassword?: string) =>
+    request<PaymentAttempt>('POST', `${payment}/groups/${encodeURIComponent(id)}/attempts`, {
+      data: paymentPassword ? { channel, paymentPassword } : { channel },
+      headers: { 'Idempotency-Key': key },
+    }),
+  attemptStatus: (id: string) =>
+    request<PaymentAttempt>('GET', `${payment}/attempts/${encodeURIComponent(id)}`),
+  orders: (params: object, signal?: AbortSignal) =>
+    request<{ list: Order[]; total: number; pages: number }>(
+      'GET',
+      `${order}/p/myOrder/search_order`,
+      { params, signal },
+    ),
+  order: (orderId: Id) =>
+    request<OrderDetail>('GET', `${order}/p/myOrder/order_detail`, { params: { orderId } }),
+  cancel: (id: Id, data: CancelInput, key: string) =>
+    request<void>('PUT', `${order}/p/myOrder/cancel/${encodeURIComponent(id)}`, {
+      data,
+      headers: { 'Idempotency-Key': key },
+    }),
+  receipt: (id: Id, data: VersionInput) =>
+    request<void>('PUT', `${order}/p/myOrder/receipt/${encodeURIComponent(id)}`, { data }),
 }

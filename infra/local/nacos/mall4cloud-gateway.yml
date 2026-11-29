@@ -31,6 +31,24 @@ spring:
             - Path=/mall4cloud_multishop/**
           filters:
             - StripPrefix=1
+        - id: morrow-platform
+          uri: lb://mall4cloud-platform
+          predicates:
+            - Path=/mall4cloud_platform/**
+          filters:
+            - StripPrefix=1
+        - id: morrow-rbac
+          uri: lb://mall4cloud-rbac
+          predicates:
+            - Path=/mall4cloud_rbac/**
+          filters:
+            - StripPrefix=1
+        - id: morrow-biz
+          uri: lb://mall4cloud-biz
+          predicates:
+            - Path=/mall4cloud_biz/**
+          filters:
+            - StripPrefix=1
         - id: morrow-user
           uri: lb://mall4cloud-user
           predicates:

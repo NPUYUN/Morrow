@@ -293,4 +293,11 @@
                COUNT(CASE WHEN o.status = 5 THEN o.order_id ELSE NULL END)        AS success
         FROM `order` o WHERE o.user_id = #{userId} AND o.delete_status = 0
     </select>
+    <select id="countDashboardPendingShipmentByShopId" resultType="long">
+        SELECT COUNT(*)
+        FROM `order`
+        WHERE shop_id = #{shopId}
+          AND status = 2
+          AND delete_status = 0
+    </select>
 </mapper>

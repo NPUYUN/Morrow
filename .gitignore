@@ -11,6 +11,7 @@
 **/node_modules/
 **/target/
 **/dist/
+**/dist-prototype/
 **/unpackage/
 **/.idea/
 **/.vscode/

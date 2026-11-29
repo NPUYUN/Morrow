@@ -7,7 +7,7 @@
 - Windows PowerShell、Docker Desktop Linux Engine 和 Docker Compose v2。
 - JDK 17（Maven reactor 使用 Java 17 编译目标）及 Maven 3.9+。
 - Python 3.10+，用于生成消费者密码 BCrypt hash。
-- 可用端口：13306、6379、8000、8091、8848、9000–9001、9100–9108、9200、9876、10909、10911–10912、11111、9113。主机 MySQL 占用 3306 时保留默认映射 13306；需要调整时修改本机 `.env` 的 `MORROW_MYSQL_PORT`。
+- 可用端口：13306、6379、8000、8091、8848、9000–9001、9100–9108、9112–9114、9200、9876、10909、10911–10912、11111。主机 MySQL 占用 3306 时保留默认映射 13306；需要调整时修改本机 `.env` 的 `MORROW_MYSQL_PORT`。Biz 使用 9114，因为 9000/9001 留给 MinIO。
 
 ## 首次启动
 
@@ -30,10 +30,10 @@ mvn -version
 1. 准备忽略目录 `infra/local/.runtime`，检查 Docker/JDK/Maven/端口，然后启动或复用本地 Compose 中间件。
 2. 在新卷导入本仓库数据库结构和上游中间件 SQL；对已有卷执行 auth 唯一索引检查及 BE-06、BE-06/07、BE-06/08 order/payment migration。BE-06/08 仅从完整 BE-06/07 表结构升级；已完整应用时按列、生成列和唯一索引形状识别并跳过，部分存在或定义冲突时停止，不重复执行 `ALTER`，不清空已有数据。
 3. 发布本机 Nacos 配置，创建/检查 Elasticsearch `product`、`order` 索引。订单 `orderItems` 使用 `nested` mapping。已有索引不兼容时脚本给出版本化索引、重建和 alias 切换提示，不会静默删索引。
-4. 对后端 POM、`src` 源码和资源计算 SHA-256 指纹；与 `.runtime/backend-build.json` 中的源码和十个 JAR 指纹比较。启动要求 Maven 与 Java 命令都使用 JDK 17，并记录 Java 可执行路径和版本；源码、JAR 或运行时 JDK 改变时不运行 `clean`，先备份并停止本脚本登记且命令行确认为本项目 JAR 的服务，再构建和逐个启动。若构建期间源码指纹变化，则不登记本次构建为最新版本，恢复此前受管服务并要求重试。构建阶段跳过测试编译；测试由单独 Maven 验收命令运行。构建或启动失败会恢复原 JAR 并尝试重启此前受管服务。进程清单保存 PID、JAR 路径、JAR SHA-256、源码指纹和 Java 运行时；仅当前源码、JAR 与运行时都匹配且 PID 仍运行本项目 JAR 的服务才复用。未登记的端口占用不会被停止。
-5. 服务可用后导入两家商户、两名手机号消费者、各自独立地址及商品分类和课程商品种子，使商品改动产生的 binlog 可被 Canal/RocketMQ/Search 消费。
+4. 对后端 POM、`src` 源码和资源计算 SHA-256 指纹；与 `.runtime/backend-build.json` 中的源码和十二个 JAR 指纹比较。启动要求 Maven 与 Java 命令都使用 JDK 17，并记录 Java 可执行路径和版本；源码、JAR 或运行时 JDK 改变时不运行 `clean`，先备份并停止本脚本登记且命令行确认为本项目 JAR 的服务，再构建和逐个启动。若构建期间源码指纹变化，则不登记本次构建为最新版本，恢复此前受管服务并要求重试。构建阶段跳过测试编译；测试由单独 Maven 验收命令运行。构建或启动失败会恢复原 JAR 并尝试重启此前受管服务。进程清单保存 PID、JAR 路径、JAR SHA-256、源码指纹和 Java 运行时；仅当前源码、JAR 与运行时都匹配且 PID 仍运行本项目 JAR 的服务才复用。未登记的端口占用不会被停止。
+5. 服务可用后导入三端合成账号、两家商户、两名手机号消费者、各自独立地址及商品分类和课程商品种子，使商品改动产生的 binlog 可被 Canal/RocketMQ/Search 消费。商家账号仅得到各自 tenant_id 下的库存测试权限；平台账号关联无菜单授权的本机测试角色。
 
-当前端口：gateway 8000；leaf 9100；auth 9101；rbac 9102；multishop 9103；product 9104；user 9105；order 9106；search 9108；payment 9113。
+当前端口：gateway 8000；leaf 9100；auth 9101；rbac 9102；multishop 9103；product 9104；user 9105；order 9106；search 9108；platform 9112；payment 9113；biz 9114。
 
 需要单独生成一套随机本机 `.env` 时，可在尚未创建 `.env` 的前提下运行 `./infra/local/scripts/new-env.ps1`。`.env`、Nacos 运行时文件、PID 和日志均留在本机或被忽略的 `.runtime`。
 
@@ -61,7 +61,8 @@ mvn -version
 
 ## 合成账号和测试数据
 
-- 消费者使用 `MORROW_DEMO_PHONE` 和本机 `MORROW_DEMO_PASSWORD` 登录；第二名消费者手机号通过 `MORROW_TEST_PHONE` 配置。SQL 只保存 BCrypt hash。
+- 消费者凭据来自 `MORROW_DEMO_PHONE`/`MORROW_DEMO_PASSWORD` 与 `MORROW_TEST_PHONE`/`MORROW_TEST_PASSWORD`；商家使用 `MORROW_DEMO_SHOP_USERNAME`/`MORROW_DEMO_SHOP_PASSWORD` 和 `MORROW_TEST_SHOP_USERNAME`/`MORROW_TEST_SHOP_PASSWORD`；平台使用 `MORROW_PLATFORM_USERNAME`/`MORROW_PLATFORM_PASSWORD`。密码只从忽略的本机 `.env` 读取，种子过程生成 BCrypt hash，SQL 只保存 hash。消费者、商家、平台分别执行 v1 密码规则。
+- 每次普通 seed 会重新应用这些本机合成账号的凭据并只清除这五个账号在 Redis 中登记的会话；不会清空其他 Redis 会话或业务数据。改密、禁用和移除账户也按 uid 索引逐会话失效。
 - 两个合成店铺各有商家账号；测试数据包含独立店铺地址、平台一级/二级/三级课程分类、商家分类、上架/下架课程、正库存和零库存 SKU、热搜及轮播图。
 - 固定 ID 只在本机验收数据中使用，定义在 `.env.example` 和 `database/seed/morrow-demo.sql.template`。不要将其当成生产数据。
 - 真实本机凭据只放 `.env`；不要将 `.env`、访问 token、密码 hash 或运行时渲染配置提交或写进验收输出。

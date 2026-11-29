@@ -108,6 +108,85 @@ class AuthFilterTest {
     }
 
     @Test
+    void consumerAndMerchantCannotEnterUnprefixedPlatformStaffAndConfigurationRoutes() {
+        for (Integer sysType : List.of(SysTypeEnum.ORDINARY.value(), SysTypeEnum.MULTISHOP.value())) {
+            UserInfoInTokenBO identity = user(sysType, 21L, sysType == 1 ? 301L : null);
+            for (String uri : List.of("/sys_user/info", "/sys_user/page", "/sys_user/account",
+                    "/sys_config/info/payment", "/sys_config/save",
+                    "/mall4cloud_platform/sys_user/info", "/mall4cloud_platform/sys_user/page",
+                    "/mall4cloud_platform/sys_config/info/payment")) {
+                assertFalse(filter.checkRbac(identity, uri, "GET"));
+            }
+        }
+        verifyNoInteractions(permissionClient);
+    }
+
+    @Test
+    void platformStaffProfileAccessStillUsesItsPlatformIdentity() {
+        UserInfoInTokenBO platform = user(SysTypeEnum.PLATFORM.value(), 22L, null);
+        when(permissionClient.checkPermission(22L, 2, "/sys_user/info", 0, null, 1))
+                .thenReturn(ServerResponseEntity.success(Boolean.TRUE));
+
+        assertTrue(filter.checkRbac(platform, "/sys_user/info", "GET"));
+        verify(permissionClient).checkPermission(22L, 2, "/sys_user/info", 0, null, 1);
+    }
+
+    @Test
+    void everyAuthenticatedSystemCanManageItsOwnSessionWithoutMenuPermissions() throws Exception {
+        when(authConfigAdapter.excludePathPatterns()).thenReturn(Collections.emptyList());
+        for (int sysType : List.of(0, 1, 2)) {
+            String token = "synthetic-session-token-" + sysType;
+            when(tokenClient.checkToken(token)).thenReturn(ServerResponseEntity.success(
+                    user(sysType, 17L + sysType, sysType == 1 ? 301L : null)));
+            for (String path : List.of("/login_out", "/mall4cloud_auth/login_out",
+                    "/update_password", "/mall4cloud_auth/update_password")) {
+                MockHttpServletRequest request = new MockHttpServletRequest(
+                        path.endsWith("login_out") ? "POST" : "PUT", path);
+                request.addHeader("Authorization", token);
+                MockHttpServletResponse response = new MockHttpServletResponse();
+                FilterChain chain = mock(FilterChain.class);
+
+                filter.doFilter(request, response, chain);
+
+                verify(chain).doFilter(request, response);
+            }
+        }
+        verifyNoInteractions(permissionClient, httpHandler);
+    }
+
+    @Test
+    void ownSessionRoutesStillRejectMissingAndInvalidSessions() throws Exception {
+        when(authConfigAdapter.excludePathPatterns()).thenReturn(Collections.emptyList());
+        MockHttpServletRequest missing = new MockHttpServletRequest("POST", "/login_out");
+        FilterChain missingChain = mock(FilterChain.class);
+        filter.doFilter(missing, new MockHttpServletResponse(), missingChain);
+
+        MockHttpServletRequest invalid = new MockHttpServletRequest("POST", "/login_out");
+        invalid.addHeader("Authorization", "invalid-session-token");
+        when(tokenClient.checkToken("invalid-session-token"))
+                .thenReturn(ServerResponseEntity.showFailMsg("invalid session"));
+        FilterChain invalidChain = mock(FilterChain.class);
+        filter.doFilter(invalid, new MockHttpServletResponse(), invalidChain);
+
+        verifyNoInteractions(missingChain, invalidChain, permissionClient);
+        verify(httpHandler, times(2)).printServerResponseToWeb(any());
+    }
+
+    @Test
+    void sessionPermissionExceptionDoesNotAllowOtherMethodsOrNestedManagementRoutes() {
+        UserInfoInTokenBO platform = user(SysTypeEnum.PLATFORM.value(), 22L, null);
+        when(permissionClient.checkPermission(anyLong(), anyInt(), anyString(), anyInt(), isNull(), anyInt()))
+                .thenReturn(ServerResponseEntity.success(Boolean.FALSE));
+
+        assertFalse(filter.checkRbac(platform, "/login_out", "DELETE"));
+        assertFalse(filter.checkRbac(platform, "/update_password", "POST"));
+        assertFalse(filter.checkRbac(platform, "/admin/login_out", "POST"));
+        assertFalse(filter.checkRbac(platform, "/mall4cloud_auth/admin/update_password", "PUT"));
+        verify(permissionClient, times(4))
+                .checkPermission(anyLong(), anyInt(), anyString(), anyInt(), isNull(), anyInt());
+    }
+
+    @Test
     void internalRoutesRequireTheConfiguredSecretBeforeAllowPathMatching() throws Exception {
         when(authConfigAdapter.excludePathPatterns()).thenReturn(List.of("/feign/insider/**"));
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/feign/insider/skuStockLock/consume");
@@ -133,6 +212,25 @@ class AuthFilterTest {
         filter.doFilter(forged, rejectedResponse, rejectedChain);
         verifyNoInteractions(rejectedChain);
         verify(httpHandler, times(2)).printServerResponseToWeb(any());
+    }
+
+    @Test
+    void browserCannotCallInternalDashboardCountRoutesWithoutServiceSecret() throws Exception {
+        when(authConfigAdapter.excludePathPatterns()).thenReturn(List.of("/feign/insider/**"));
+        for (String path : List.of(
+                "/feign/insider/dashboard/orders/merchant/301",
+                "/feign/insider/dashboard/products/merchant/301",
+                "/feign/insider/dashboard/products/platform")) {
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            FilterChain chain = mock(FilterChain.class);
+
+            filter.doFilter(request, response, chain);
+
+            verifyNoInteractions(chain);
+        }
+        verifyNoInteractions(tokenClient, permissionClient);
+        verify(httpHandler, times(3)).printServerResponseToWeb(any());
     }
 
     @Test

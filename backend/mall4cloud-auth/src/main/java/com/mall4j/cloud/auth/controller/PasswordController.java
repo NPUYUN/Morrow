@@ -6,8 +6,8 @@ import com.mall4j.cloud.auth.dto.UpdatePasswordDTO;
 import com.mall4j.cloud.auth.manager.TokenStore;
 import com.mall4j.cloud.auth.model.AuthAccount;
 import com.mall4j.cloud.auth.service.AuthAccountService;
-import com.mall4j.cloud.auth.service.ConsumerCredentialPolicy;
-import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
+import com.mall4j.cloud.auth.service.LoginCredentialPolicy;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -43,13 +43,12 @@ public class PasswordController {
 		UserInfoInTokenBO userInfoInToken = AuthUserContext.get();
 		AuthAccount authAccount = authAccountService.getByUserIdAndType(userInfoInToken.getUserId(), userInfoInToken.getSysType());
 		if (!passwordEncoder.matches(updatePasswordDTO.getOldPassword(), authAccount.getPassword())) {
-			return ServerResponseEntity.showFailMsg("旧密码不正确");
+			throw ApiV1Exception.rejected("PASSWORD_INCORRECT");
 		}
-		if (userInfoInToken.getSysType() == SysTypeEnum.ORDINARY.value()) {
-			String passwordError = ConsumerCredentialPolicy.validatePassword(authAccount.getUsername(), updatePasswordDTO.getNewPassword());
-			if (passwordError != null) {
-				return ServerResponseEntity.showFailMsg(passwordError);
-			}
+		String passwordError = LoginCredentialPolicy.validateCredentials(
+				authAccount.getUsername(), updatePasswordDTO.getNewPassword(), userInfoInToken.getSysType());
+		if (passwordError != null) {
+			throw ApiV1Exception.fieldError("VALIDATION_FAILED", "newPassword", passwordError);
 		}
 		authAccountService.updatePassword(userInfoInToken.getUserId(), userInfoInToken.getSysType(), updatePasswordDTO.getNewPassword());
 		authAccountService.clearLoginProtection(authAccount.getUsername(), userInfoInToken.getSysType());

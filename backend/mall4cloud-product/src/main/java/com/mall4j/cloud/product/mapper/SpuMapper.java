@@ -131,4 +131,7 @@ public interface SpuMapper {
 	 * @param status
 	 */
 	int batchChangeSpuStatusBySpuIdsAndStatus(@Param("spuIdList") List<Long> spuIdList, @Param("status") Integer status);
+
+	/** Count non-deleted merchant-disabled or platform-review SPUs from the authoritative product table. */
+	long countDashboardProducts(@Param("status") Integer status, @Param("shopId") Long shopId);
 }

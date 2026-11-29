@@ -21,6 +21,9 @@
   <select id="getByUserId" resultType="com.mall4j.cloud.multishop.vo.ShopUserVO">
     select shop_user_id,nick_name,`code`,phone_num,has_account,shop_id  from shop_user where shop_user_id = #{userId}
   </select>
+  <select id="getShopIdByUserId" resultType="java.lang.Long">
+    select shop_id from shop_user where shop_user_id = #{userId}
+  </select>
   <select id="listByShopId" resultType="com.mall4j.cloud.multishop.vo.ShopUserVO">
     select shop_user_id,nick_name,`code`,phone_num,has_account from shop_user
     where shop_id = #{shopId}

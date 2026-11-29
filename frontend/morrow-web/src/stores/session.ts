@@ -1,25 +1,24 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { shopApi } from '../api/shop'
+import { authApi } from '../api/auth'
+import { clearSiteSessionStorage, tokenKey } from '../lib/site'
 
 export const useSession = defineStore('session', () => {
-  const token = ref(sessionStorage.getItem('morrow.accessToken') || '')
+  const token = ref(sessionStorage.getItem(tokenKey) || '')
   const loggedIn = computed(() => Boolean(token.value))
   function clear() {
     token.value = ''
-    sessionStorage.removeItem('morrow.accessToken')
-    for (const key of Object.keys(sessionStorage)) {
-      if (key.startsWith('morrow.idempotency.') || key.startsWith('morrow.payment.') || key.startsWith('morrow.checkout.')) {
-        sessionStorage.removeItem(key)
-      }
-    }
+    clearSiteSessionStorage(sessionStorage)
   }
   async function login(principal: string, credentials: string) {
-    const result = await shopApi.login(principal, credentials)
+    const result = await authApi.login(principal, credentials)
     if (!result.accessToken) throw new Error('登录响应缺少会话信息，请重试。')
     token.value = result.accessToken
-    sessionStorage.setItem('morrow.accessToken', token.value)
+    sessionStorage.setItem(tokenKey, token.value)
   }
-  async function logout() { await shopApi.logout(); clear() }
+  async function logout() {
+    await authApi.logout()
+    clear()
+  }
   return { loggedIn, login, logout, clear }
 })

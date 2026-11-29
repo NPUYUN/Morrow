@@ -15,19 +15,19 @@ ON DUPLICATE KEY UPDATE nick_name = VALUES(nick_name);
 INSERT INTO mall4cloud_auth.auth_account
   (uid, username, password, create_ip, status, sys_type, user_id, tenant_id, is_admin)
 VALUES
-  (__DEMO_USER_ID__, '__DEMO_PHONE__', '__DEMO_BCRYPT__', '127.0.0.1', 1, 0, __DEMO_USER_ID__, NULL, 0)
-ON DUPLICATE KEY UPDATE uid = VALUES(uid);
+  (__DEMO_USER_ID__, '__DEMO_PHONE__', '__DEMO_CONSUMER_BCRYPT__', '127.0.0.1', 1, 0, __DEMO_USER_ID__, NULL, 0)
+ON DUPLICATE KEY UPDATE uid = VALUES(uid), username = VALUES(username), password = VALUES(password),
+                        status = 1, user_id = VALUES(user_id), tenant_id = NULL, is_admin = 0;
 
--- Upgrade the old synthetic username fixture in place. auth_account has one
--- account per (sys_type,user_id), so this preserves its password/status and uid
--- while making the second phone number its login principal.
+-- Upgrade the second synthetic account in place, keeping its stable uid while
+-- applying the phone principal and its own local-only password hash.
 UPDATE mall4cloud_auth.auth_account
-SET username = '__TEST_PHONE__'
-WHERE sys_type = 0 AND user_id = __TEST_USER_ID__ AND username = '__TEST_USERNAME__';
+SET username = '__TEST_PHONE__', password = '__TEST_CONSUMER_BCRYPT__', status = 1
+WHERE sys_type = 0 AND user_id = __TEST_USER_ID__;
 
 INSERT INTO mall4cloud_auth.auth_account
   (uid, username, password, create_ip, status, sys_type, user_id, tenant_id, is_admin)
-SELECT __TEST_USER_ID__, '__TEST_PHONE__', '__DEMO_BCRYPT__', '127.0.0.1', 1, 0, __TEST_USER_ID__, NULL, 0
+SELECT __TEST_USER_ID__, '__TEST_PHONE__', '__TEST_CONSUMER_BCRYPT__', '127.0.0.1', 1, 0, __TEST_USER_ID__, NULL, 0
 WHERE NOT EXISTS (
   SELECT 1 FROM mall4cloud_auth.auth_account WHERE sys_type = 0 AND user_id = __TEST_USER_ID__
 );
@@ -98,16 +98,33 @@ ON DUPLICATE KEY UPDATE shop_id = 0, img_url = VALUES(img_url), status = 1, seq 
 INSERT INTO mall4cloud_auth.auth_account
   (uid, username, password, create_ip, status, sys_type, user_id, tenant_id, is_admin)
 VALUES
-  (9910000000003, 'morrow_demo_shop', '__DEMO_BCRYPT__', '127.0.0.1', 1, 1,
-   __DEMO_SHOP_USER_ID__, __DEMO_SHOP_ID__, 1)
-ON DUPLICATE KEY UPDATE uid = VALUES(uid);
+  (__DEMO_SHOP_AUTH_UID__, '__DEMO_SHOP_USERNAME__', '__DEMO_SHOP_BCRYPT__', '127.0.0.1', 1, 1,
+   __DEMO_SHOP_USER_ID__, __DEMO_SHOP_ID__, 0)
+ON DUPLICATE KEY UPDATE uid = VALUES(uid), username = VALUES(username), password = VALUES(password), status = 1,
+                        user_id = VALUES(user_id), tenant_id = VALUES(tenant_id), is_admin = 0;
 
 INSERT INTO mall4cloud_auth.auth_account
   (uid, username, password, create_ip, status, sys_type, user_id, tenant_id, is_admin)
 VALUES
-  (__TEST_SHOP_AUTH_UID__, '__TEST_SHOP_USERNAME__', '__DEMO_BCRYPT__', '127.0.0.1', 1, 1,
-   __TEST_SHOP_USER_ID__, __TEST_SHOP_ID__, 1)
-ON DUPLICATE KEY UPDATE uid = VALUES(uid);
+  (__TEST_SHOP_AUTH_UID__, '__TEST_SHOP_USERNAME__', '__TEST_SHOP_BCRYPT__', '127.0.0.1', 1, 1,
+   __TEST_SHOP_USER_ID__, __TEST_SHOP_ID__, 0)
+ON DUPLICATE KEY UPDATE uid = VALUES(uid), username = VALUES(username), password = VALUES(password), status = 1,
+                        user_id = VALUES(user_id), tenant_id = VALUES(tenant_id), is_admin = 0;
+
+-- A least-privilege synthetic platform account; only dashboard read is granted below.
+INSERT INTO mall4cloud_platform.sys_user
+  (sys_user_id, nick_name, avatar, code, phone_num, has_account)
+VALUES
+  (__MORROW_PLATFORM_USER_ID__, 'Morrow本机平台联调', '', 'LOCAL-PLATFORM', NULL, 1)
+ON DUPLICATE KEY UPDATE nick_name = VALUES(nick_name), code = VALUES(code), has_account = 1;
+
+INSERT INTO mall4cloud_auth.auth_account
+  (uid, username, password, create_ip, status, sys_type, user_id, tenant_id, is_admin)
+VALUES
+  (__MORROW_PLATFORM_AUTH_UID__, '__MORROW_PLATFORM_USERNAME__', '__PLATFORM_BCRYPT__', '127.0.0.1', 1, 2,
+   __MORROW_PLATFORM_USER_ID__, NULL, 0)
+ON DUPLICATE KEY UPDATE uid = VALUES(uid), username = VALUES(username), password = VALUES(password), status = 1,
+                        user_id = VALUES(user_id), tenant_id = NULL, is_admin = 0;
 
 -- Platform taxonomy: level 0 root, level 1 secondary, level 2 tertiary.
 INSERT INTO mall4cloud_product.category
@@ -191,7 +208,8 @@ VALUES
   (9910000000117, '<p>下架状态筛选样本。</p>')
 ON DUPLICATE KEY UPDATE detail = VALUES(detail);
 
--- Grant inventory permissions only to the synthetic test merchant.
+-- The two synthetic merchants receive the same narrow inventory role in their
+-- own tenant scopes; neither account is a tenant administrator.
 INSERT INTO mall4cloud_rbac.role
   (role_id,role_name,remark,create_user_id,biz_type,tenant_id)
 VALUES
@@ -199,10 +217,41 @@ VALUES
 ON DUPLICATE KEY UPDATE role_name=VALUES(role_name),remark=VALUES(remark),
   create_user_id=VALUES(create_user_id),biz_type=VALUES(biz_type),tenant_id=VALUES(tenant_id);
 
+INSERT INTO mall4cloud_rbac.role
+  (role_id,role_name,remark,create_user_id,biz_type,tenant_id)
+VALUES
+  (39002,'Morrow demo inventory integration','Synthetic local integration role',__DEMO_SHOP_USER_ID__,1,__DEMO_SHOP_ID__)
+ON DUPLICATE KEY UPDATE role_name=VALUES(role_name),remark=VALUES(remark),
+  create_user_id=VALUES(create_user_id),biz_type=VALUES(biz_type),tenant_id=VALUES(tenant_id);
+
 INSERT INTO mall4cloud_rbac.role_menu(role_id,menu_id,menu_permission_id)
-VALUES (39001,39001,39001),(39001,39001,39002)
+VALUES (39001,39001,39001),(39001,39001,39002),(39002,39001,39001),(39002,39001,39002)
 ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);
 
 INSERT INTO mall4cloud_rbac.user_role(user_id,role_id)
-VALUES (__TEST_SHOP_USER_ID__,39001)
+VALUES (__TEST_SHOP_USER_ID__,39001),(__DEMO_SHOP_USER_ID__,39002)
+ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);
+
+INSERT INTO mall4cloud_rbac.role
+  (role_id,role_name,remark,create_user_id,biz_type,tenant_id)
+VALUES
+  (39003,'Morrow platform dashboard test','Synthetic local platform dashboard-read-only role',__MORROW_PLATFORM_USER_ID__,2,NULL)
+ON DUPLICATE KEY UPDATE role_name=VALUES(role_name),remark=VALUES(remark),
+  create_user_id=VALUES(create_user_id),biz_type=VALUES(biz_type),tenant_id=NULL;
+
+DELETE FROM mall4cloud_rbac.role_menu WHERE role_id=39003;
+
+-- Migrations run before first-time seed creates these roles. Grant only the
+-- matching dashboard read resource here as well; platform has no write grants.
+INSERT INTO mall4cloud_rbac.role_menu(role_id,menu_id,menu_permission_id)
+SELECT r.role_id,mp.menu_id,mp.menu_permission_id
+FROM mall4cloud_rbac.role r
+JOIN mall4cloud_rbac.menu_permission mp ON mp.biz_type=r.biz_type
+WHERE mp.permission='dashboard:read'
+  AND ((r.role_id IN (39001,39002) AND r.biz_type=1 AND r.tenant_id IS NOT NULL)
+       OR (r.role_id=39003 AND r.biz_type=2 AND r.tenant_id IS NULL))
+ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);
+
+INSERT INTO mall4cloud_rbac.user_role(user_id,role_id)
+VALUES (__MORROW_PLATFORM_USER_ID__,39003)
 ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);

@@ -32,7 +32,7 @@ public interface PermissionFeignClient {
 	@GetMapping(value = Auth.CHECK_RBAC_URI)
 	ServerResponseEntity<Boolean> checkPermission(@RequestParam("userId") Long userId,
 			@RequestParam("sysType") Integer sysType, @RequestParam("uri") String uri,
-			@RequestParam("isAdmin") Integer isAdmin, @RequestParam("tenantId") Long tenantId,
+			@RequestParam("isAdmin") Integer isAdmin, @RequestParam(value = "tenantId", required = false) Long tenantId,
 			@RequestParam("method") Integer method);
 
 	/**

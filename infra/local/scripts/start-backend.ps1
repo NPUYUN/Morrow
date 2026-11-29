@@ -95,6 +95,8 @@ $services = @(
     @{ name = 'mall4cloud-rbac'; port = 9102 },
     @{ name = 'mall4cloud-user'; port = 9105 },
     @{ name = 'mall4cloud-multishop'; port = 9103 },
+    @{ name = 'mall4cloud-platform'; port = 9112 },
+    @{ name = 'mall4cloud-biz'; port = 9114 },
     @{ name = 'mall4cloud-product'; port = 9104 },
     @{ name = 'mall4cloud-search'; port = 9108 },
     @{ name = 'mall4cloud-auth'; port = 9101 },
@@ -113,7 +115,11 @@ try {
     foreach ($service in $services) {
         $name = [string]$service.name
         $currentJarHash = Get-MorrowJarHash $name
-        $previousJarHash = if ($previousBuild -and $previousBuild.jarSha256) { [string]$previousBuild.jarSha256.$name } else { '' }
+        $previousJarHash = ''
+        if ($previousBuild -and $previousBuild.jarSha256) {
+            $jarHashProperty = $previousBuild.jarSha256.PSObject.Properties[$name]
+            if ($jarHashProperty) { $previousJarHash = [string]$jarHashProperty.Value }
+        }
         if (-not $currentJarHash -or -not $previousJarHash -or $currentJarHash -ne $previousJarHash) { $needsBuild = $true }
     }
     if ($SkipBuild -and $needsBuild) {
@@ -152,7 +158,7 @@ try {
         }
         Push-Location (Join-Path $script:MorrowRepoRoot 'backend')
         try {
-            & mvn -ntp -B -pl mall4cloud-gateway,mall4cloud-auth,mall4cloud-rbac,mall4cloud-leaf,mall4cloud-multishop,mall4cloud-product,mall4cloud-search,mall4cloud-user,mall4cloud-order,mall4cloud-payment -am '-Dmaven.test.skip=true' '-Dprofiles.active=local' package
+            & mvn -ntp -B -pl mall4cloud-gateway,mall4cloud-auth,mall4cloud-rbac,mall4cloud-leaf,mall4cloud-multishop,mall4cloud-platform,mall4cloud-biz,mall4cloud-product,mall4cloud-search,mall4cloud-user,mall4cloud-order,mall4cloud-payment -am '-Dmaven.test.skip=true' '-Dprofiles.active=local' package
             if ($LASTEXITCODE -ne 0) { throw "Maven package failed (exit $LASTEXITCODE)." }
         } finally { Pop-Location }
         $currentFingerprint = Get-MorrowBuildFingerprint
@@ -232,11 +238,23 @@ try {
         $startedThisRun[$name] = $process.Id
         Save-MorrowBackendPids
 
-        Wait-MorrowTcpPort -Name $name -HostName 127.0.0.1 -Port $port -TimeoutSeconds 240
         if ($process.HasExited) {
             throw "$name exited during startup. Inspect its local error log at $err."
         }
-        $listener = Get-MorrowPortListener $port
+        $startupDeadline = [DateTime]::UtcNow.AddSeconds(240)
+        $listener = $null
+        while ([DateTime]::UtcNow -lt $startupDeadline) {
+            if ($process.HasExited) {
+                throw "$name exited during startup. Inspect its local error log at $err."
+            }
+            $listener = Get-MorrowPortListener $port
+            if ($listener) { break }
+            Start-Sleep -Seconds 2
+        }
+        if (-not $listener) { throw "Timed out waiting for $name at 127.0.0.1:$port." }
+        if ($process.HasExited) {
+            throw "$name exited during startup. Inspect its local error log at $err."
+        }
         if (-not $listener -or [int]$listener.OwningProcess -ne $process.Id) {
             throw "$name did not own its expected port $port after startup; inspect $err."
         }

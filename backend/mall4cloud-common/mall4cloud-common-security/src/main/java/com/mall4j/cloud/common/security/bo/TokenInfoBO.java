@@ -24,6 +24,10 @@ public class TokenInfoBO {
 	 */
 	private Integer expiresIn;
 
+	private Integer refreshExpiresIn;
+
+	private Integer sysType;
+
 	public UserInfoInTokenBO getUserInfoInToken() {
 		return userInfoInToken;
 	}
@@ -56,10 +60,27 @@ public class TokenInfoBO {
 		this.expiresIn = expiresIn;
 	}
 
+	public Integer getRefreshExpiresIn() {
+		return refreshExpiresIn;
+	}
+
+	public void setRefreshExpiresIn(Integer refreshExpiresIn) {
+		this.refreshExpiresIn = refreshExpiresIn;
+	}
+
+	public Integer getSysType() {
+		return sysType;
+	}
+
+	public void setSysType(Integer sysType) {
+		this.sysType = sysType;
+	}
+
 	@Override
 	public String toString() {
-		return "TokenInfoBO{" + "userInfoInToken=" + userInfoInToken + ", accessToken='" + accessToken + '\''
-				+ ", refreshToken='" + refreshToken + '\'' + ", expiresIn=" + expiresIn + '}';
+		return "TokenInfoBO{userInfoInToken=" + userInfoInToken
+				+ ", accessToken='[REDACTED]', refreshToken='[REDACTED]', expiresIn=" + expiresIn
+				+ ", refreshExpiresIn=" + refreshExpiresIn + ", sysType=" + sysType + '}';
 	}
 
 }

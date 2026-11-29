@@ -15,6 +15,7 @@ Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\upstream-midd
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\upstream-middleware\mall4cloud_seata.sql') -Destination (Join-Path $mysqlInit '21-seata.sql') -Force
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\20261128_auth_phone_username_unique.sql') -Destination (Join-Path $mysqlMigrations '20261128_auth_phone_username_unique.sql') -Force
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\20261129_product_stock_permissions.sql') -Destination (Join-Path $mysqlMigrations '20261129_product_stock_permissions.sql') -Force
+Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\20261129_dashboard_permissions.sql') -Destination (Join-Path $mysqlMigrations '20261129_dashboard_permissions.sql') -Force
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-order.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-order.sql') -Force
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-payment.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-payment.sql') -Force
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-07-order-idempotency-and-payment-allocation.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-07-order-idempotency-and-payment-allocation.sql') -Force

@@ -1,15 +1,27 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { actualPaidTotal, hasOrderAction, idempotencyKey, markIntentState, normalizePaymentStatus } from './trade'
+import {
+  actualPaidTotal,
+  hasOrderAction,
+  idempotencyKey,
+  markIntentState,
+  normalizePaymentStatus,
+} from './trade'
 
 function memoryStorage() {
   const values = new Map<string, string>()
   return {
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value) },
-    removeItem: (key: string) => { values.delete(key) },
+    setItem: (key: string, value: string) => {
+      values.set(key, value)
+    },
+    removeItem: (key: string) => {
+      values.delete(key)
+    },
     clear: () => values.clear(),
     key: (index: number) => [...values.keys()][index] ?? null,
-    get length() { return values.size },
+    get length() {
+      return values.size
+    },
   }
 }
 

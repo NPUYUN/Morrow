@@ -21,6 +21,9 @@ public interface ShopUserMapper {
      */
     ShopUserSimpleVO getSimpleByUserId(@Param("userId") Long userId);
 
+    /** Resolve the shop attached to a merchant identity for token tenant ownership checks. */
+    Long getShopIdByUserId(@Param("userId") Long userId);
+
     /**
      * 获取店铺用户列表
      *

@@ -1,23 +1,31 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useSession } from './session'
+import { clearSiteSessionStorage, isSiteRecoveryKey, siteStorageKeyFor } from '../lib/site'
 
-vi.mock('../api/shop', () => ({ shopApi: {} }))
+vi.mock('../api/auth', () => ({ authApi: {} }))
 
 class MemoryStorage {
-  [key: string]: unknown
+  private values: Record<string, string> = {}
+
+  get length() {
+    return Object.keys(this.values).length
+  }
+
+  key(index: number) {
+    return Object.keys(this.values)[index] ?? null
+  }
 
   getItem(key: string): string | null {
-    const value = this[key]
-    return typeof value === 'string' ? value : null
+    return this.values[key] ?? null
   }
 
   setItem(key: string, value: string) {
-    this[key] = value
+    this.values[key] = value
   }
 
   removeItem(key: string) {
-    delete this[key]
+    delete this.values[key]
   }
 }
 
@@ -43,4 +51,40 @@ it('clears the previous account checkout snapshot along with payment recovery on
   expect(session.loggedIn).toBe(false)
   for (const key of accountKeys) expect(storage.getItem(key)).toBeNull()
   expect(storage.getItem('unrelated-preference')).toBe('keep')
+})
+
+it('uses distinct token and recovery keys for the three standalone roles', () => {
+  const roles = ['consumer', 'merchant', 'platform'] as const
+  const tokens = roles.map((role) => siteStorageKeyFor(role, 'accessToken'))
+  const attempts = roles.map((role) => siteStorageKeyFor(role, 'idempotency.payment-attempt'))
+  expect(new Set(tokens).size).toBe(3)
+  expect(new Set(attempts).size).toBe(3)
+  expect(tokens).not.toContain('morrow.accessToken')
+  for (const [index, role] of roles.entries()) {
+    expect(isSiteRecoveryKey(attempts[index], role)).toBe(true)
+    expect(isSiteRecoveryKey(attempts[index], roles[(index + 1) % roles.length])).toBe(false)
+  }
+})
+
+it('clears only the selected standalone role and its checkout/payment recovery data', () => {
+  const storage = new MemoryStorage() as MemoryStorage & Storage
+  const owned = [
+    siteStorageKeyFor('merchant', 'accessToken'),
+    siteStorageKeyFor('merchant', 'checkout.pendingSubmission'),
+    siteStorageKeyFor('merchant', 'payment.intent.group-1'),
+    siteStorageKeyFor('merchant', 'idempotency.submit'),
+  ]
+  const other = [
+    siteStorageKeyFor('consumer', 'accessToken'),
+    siteStorageKeyFor('consumer', 'checkout.pendingSubmission'),
+    siteStorageKeyFor('platform', 'accessToken'),
+    'morrow.accessToken',
+    'unrelated-preference',
+  ]
+  for (const key of [...owned, ...other]) storage.setItem(key, 'kept')
+
+  clearSiteSessionStorage(storage, 'merchant')
+
+  for (const key of owned) expect(storage.getItem(key)).toBeNull()
+  for (const key of other) expect(storage.getItem(key)).toBe('kept')
 })

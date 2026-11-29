@@ -11,7 +11,8 @@ import com.mall4j.cloud.auth.manager.TokenStore;
 import com.mall4j.cloud.auth.mapper.AuthAccountMapper;
 import com.mall4j.cloud.auth.model.AuthAccount;
 import com.mall4j.cloud.auth.service.AuthAccountService;
-import com.mall4j.cloud.auth.service.ConsumerCredentialPolicy;
+import com.mall4j.cloud.auth.service.LoginCredentialPolicy;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
@@ -53,9 +54,8 @@ public class AccountFeignController implements AccountFeignClient {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ServerResponseEntity<Long> save(AuthAccountDTO authAccountDTO) {
-        if (Objects.equals(authAccountDTO.getSysType(), SysTypeEnum.ORDINARY.value())
-                && StrUtil.isBlank(authAccountDTO.getPassword())) {
-            return ServerResponseEntity.showFailMsg("消费者密码不能为空");
+        if (StrUtil.isBlank(authAccountDTO.getPassword())) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "password", "密码不能为空");
         }
         ServerResponseEntity<Long> segmentIdResponse = segmentFeignClient.getSegmentId("mall4cloud-auth-account");
         if (!segmentIdResponse.isSuccess()) {
@@ -140,21 +140,18 @@ public class AccountFeignController implements AccountFeignClient {
     }
 
     private ServerResponseEntity<AuthAccount> verify(AuthAccountDTO authAccountDTO) {
-
-        boolean consumer = Objects.equals(authAccountDTO.getSysType(), SysTypeEnum.ORDINARY.value());
-        if (consumer && !ConsumerCredentialPolicy.isPhone(authAccountDTO.getUsername())) {
-            return ServerResponseEntity.showFailMsg("消费者账号须为11位大陆手机号");
-        }
-        if (!consumer && !PrincipalUtil.isUserName(authAccountDTO.getUsername())) {
-            return ServerResponseEntity.showFailMsg("用户名格式不正确");
-        }
-
-        if (consumer && StrUtil.isNotBlank(authAccountDTO.getPassword())) {
-            String passwordError = ConsumerCredentialPolicy.validatePassword(authAccountDTO.getUsername(), authAccountDTO.getPassword());
-            if (passwordError != null) {
-                return ServerResponseEntity.showFailMsg(passwordError);
-            }
-        }
+		boolean consumer = Objects.equals(authAccountDTO.getSysType(), SysTypeEnum.ORDINARY.value());
+		String principalError = LoginCredentialPolicy.validatePrincipal(authAccountDTO.getUsername(), authAccountDTO.getSysType());
+		if (principalError != null) {
+			throw ApiV1Exception.fieldError("VALIDATION_FAILED", "username", principalError);
+		}
+		if (StrUtil.isNotBlank(authAccountDTO.getPassword())) {
+			String passwordError = LoginCredentialPolicy.validateCredentials(
+					authAccountDTO.getUsername(), authAccountDTO.getPassword(), authAccountDTO.getSysType());
+			if (passwordError != null) {
+				throw ApiV1Exception.fieldError("VALIDATION_FAILED", "password", passwordError);
+			}
+		}
 
         Integer accountType = consumer ? InputUserNameEnum.PHONE.value() : InputUserNameEnum.USERNAME.value();
         AuthAccountInVerifyBO userNameBo = authAccountMapper.getAuthAccountInVerifyByInputUserName(accountType, authAccountDTO.getUsername(), authAccountDTO.getSysType());
@@ -201,6 +198,11 @@ public class AccountFeignController implements AccountFeignClient {
     public ServerResponseEntity<Void> updateShopPassword(AuthAccountDTO authAccountDTO) {
         AuthAccount previous = authAccountMapper.getByUserIdAndType(authAccountDTO.getUserId(), authAccountDTO.getSysType());
         if (StrUtil.isNotBlank(authAccountDTO.getPassword())) {
+            String passwordError = LoginCredentialPolicy.validateCredentials(
+                    previous == null ? null : previous.getUsername(), authAccountDTO.getPassword(), authAccountDTO.getSysType());
+            if (passwordError != null) {
+                throw ApiV1Exception.fieldError("VALIDATION_FAILED", "password", passwordError);
+            }
             authAccountDTO.setPassword(passwordEncoder.encode(authAccountDTO.getPassword()));
         }
         authAccountMapper.updatePassword(authAccountDTO.getUserId(), authAccountDTO.getSysType(), authAccountDTO.getPassword());

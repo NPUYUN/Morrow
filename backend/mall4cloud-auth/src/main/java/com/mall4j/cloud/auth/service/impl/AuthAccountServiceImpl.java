@@ -1,7 +1,11 @@
 package com.mall4j.cloud.auth.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.anji.captcha.model.common.ResponseModel;
+import com.anji.captcha.model.vo.CaptchaVO;
+import com.anji.captcha.service.CaptchaService;
 import com.mall4j.cloud.auth.constant.AuthAccountStatusEnum;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.auth.model.AuthAccount;
 import com.mall4j.cloud.common.security.bo.AuthAccountInVerifyBO;
 import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
@@ -9,6 +13,7 @@ import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
 import com.mall4j.cloud.common.security.constant.InputUserNameEnum;
 import com.mall4j.cloud.auth.mapper.AuthAccountMapper;
 import com.mall4j.cloud.auth.service.AuthAccountService;
+import com.mall4j.cloud.auth.service.LoginCredentialPolicy;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.util.PrincipalUtil;
 import jakarta.annotation.Resource;
@@ -42,8 +47,12 @@ public class AuthAccountServiceImpl implements AuthAccountService {
 	@Autowired
 	private StringRedisTemplate stringRedisTemplate;
 
+	@Autowired
+	private CaptchaService captchaService;
+
 	private static final long CONSUMER_FAILURE_WINDOW_SECONDS = 10 * 60;
 	private static final long CONSUMER_LOCK_SECONDS = 15 * 60;
+	private static final long CAPTCHA_AFTER_FAILURES = 3;
 	private static final DefaultRedisScript<Long> INCREMENT_WITH_TTL = new DefaultRedisScript<>(
 			"local value = redis.call('INCR', KEYS[1]); if value == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; return value",
 			Long.class);
@@ -55,40 +64,53 @@ public class AuthAccountServiceImpl implements AuthAccountService {
 
 	@Override
 	public ServerResponseEntity<UserInfoInTokenBO> getUserInfoInTokenByInputUserNameAndPassword(String inputUserName,
-			String password, Integer sysType, String clientIp) {
+			String password, Integer sysType, String clientIp, String captchaVerification) {
 
-		if (StrUtil.isBlank(inputUserName)) {
-			return ServerResponseEntity.showFailMsg("用户名不能为空");
+		if (!LoginCredentialPolicy.supports(sysType)) {
+			throw ApiV1Exception.fieldError("VALIDATION_FAILED", "sysType", "sysType仅支持0、1或2");
 		}
-		if (StrUtil.isBlank(password)) {
-			return ServerResponseEntity.showFailMsg("密码不能为空");
+		String principalError = LoginCredentialPolicy.validatePrincipal(inputUserName, sysType);
+		if (principalError != null) {
+			throw ApiV1Exception.fieldError("VALIDATION_FAILED", "principal", principalError);
+		}
+		String credentialsError = LoginCredentialPolicy.validateCredentials(inputUserName, password, sysType);
+		if (credentialsError != null) {
+			throw ApiV1Exception.fieldError("VALIDATION_FAILED", "credentials", credentialsError);
 		}
 
 		if (isRateLimited(inputUserName, sysType, clientIp)) {
-			return ServerResponseEntity.showFailMsg("登录请求过于频繁，请稍后再试");
+			throw ApiV1Exception.rejected("RATE_LIMITED");
 		}
 
 		boolean consumer = Objects.equals(sysType, SysTypeEnum.ORDINARY.value());
 		String lockKey = consumer ? protectionKey("auth:login:locked:", sysType, inputUserName) : null;
 		if (consumer && Boolean.TRUE.equals(stringRedisTemplate.hasKey(lockKey))) {
-			Long remaining = stringRedisTemplate.getExpire(lockKey, TimeUnit.SECONDS);
-			long minutes = Math.max(1, (remaining == null ? CONSUMER_LOCK_SECONDS : remaining + 59) / 60);
-			return ServerResponseEntity.showFailMsg("密码错误次数过多，账号已临时锁定，请" + minutes + "分钟后再试");
+			throw ApiV1Exception.rejected("ACCOUNT_LOCKED");
 		}
 
-		InputUserNameEnum inputUserNameEnum = null;
-
-		// Consumer accounts store the verified phone number in auth_account.username.
-		// Keep legacy username login available to existing uni-app accounts.
-		if (consumer && PrincipalUtil.isMobile(inputUserName)) {
-			inputUserNameEnum = InputUserNameEnum.PHONE;
-		} else if (PrincipalUtil.isUserName(inputUserName)) {
-			inputUserNameEnum = InputUserNameEnum.USERNAME;
+		String failureKey = protectionKey("auth:login:fail:", sysType, inputUserName);
+		if (getFailureCount(failureKey) >= CAPTCHA_AFTER_FAILURES && StrUtil.isBlank(captchaVerification)) {
+			throw ApiV1Exception.rejected("CAPTCHA_REQUIRED");
+		}
+		if (StrUtil.isNotBlank(captchaVerification)) {
+			try {
+				CaptchaVO captchaVO = new CaptchaVO();
+				captchaVO.setCaptchaVerification(captchaVerification);
+				ResponseModel captchaResult = captchaService.verification(captchaVO);
+				if (captchaResult == null || !captchaResult.isSuccess()) {
+					throw ApiV1Exception.rejected("CAPTCHA_INVALID");
+				}
+			}
+			catch (ApiV1Exception exception) {
+				throw exception;
+			}
+			catch (RuntimeException exception) {
+				// Fail closed when the challenge service is unavailable; never treat an opaque string as proof.
+				throw ApiV1Exception.rejected("CAPTCHA_INVALID");
+			}
 		}
 
-		if (inputUserNameEnum == null) {
-			return ServerResponseEntity.showFailMsg(consumer ? "请输入正确的手机号" : "请输入正确的用户名");
-		}
+		InputUserNameEnum inputUserNameEnum = consumer ? InputUserNameEnum.PHONE : InputUserNameEnum.USERNAME;
 
 		AuthAccountInVerifyBO authAccountInVerifyBO = authAccountMapper
 				.getAuthAccountInVerifyByInputUserName(inputUserNameEnum.value(), inputUserName, sysType);
@@ -99,33 +121,51 @@ public class AuthAccountServiceImpl implements AuthAccountService {
 			// 计时攻击（Timing
 			// attack），通过设备运算的用时来推断出所使用的运算操作，或者通过对比运算的时间推定数据位于哪个存储设备，或者利用通信的时间差进行数据窃取。
 			mitigateAgainstTimingAttack(password);
-			return ServerResponseEntity.showFailMsg("用户名或密码不正确");
+			recordFailedLogin(inputUserName, sysType, consumer, failureKey);
+			throw ApiV1Exception.rejected("PASSWORD_INCORRECT");
 		}
 
 		if (!Objects.equals(authAccountInVerifyBO.getStatus(), AuthAccountStatusEnum.ENABLE.value())) {
-			return Objects.equals(authAccountInVerifyBO.getStatus(), AuthAccountStatusEnum.DISABLE.value())
-					? ServerResponseEntity.showFailMsg("用户已禁用，请联系客服")
-					: ServerResponseEntity.showFailMsg("用户名或密码不正确");
+			if (Objects.equals(authAccountInVerifyBO.getStatus(), AuthAccountStatusEnum.DISABLE.value())) {
+				throw ApiV1Exception.rejected("ACCOUNT_DISABLED");
+			}
+			recordFailedLogin(inputUserName, sysType, consumer, failureKey);
+			throw ApiV1Exception.rejected("PASSWORD_INCORRECT");
 		}
 
 		if (!passwordEncoder.matches(password, authAccountInVerifyBO.getPassword())) {
-			if (consumer) {
-				Long failures = incrementWithExpiry(protectionKey("auth:login:fail:", sysType, inputUserName),
-						CONSUMER_FAILURE_WINDOW_SECONDS);
-				if (failures != null && failures >= 5) {
-					stringRedisTemplate.opsForValue().set(lockKey, "1", CONSUMER_LOCK_SECONDS, TimeUnit.SECONDS);
-					stringRedisTemplate.delete(protectionKey("auth:login:fail:", sysType, inputUserName));
-					return ServerResponseEntity.showFailMsg("密码错误次数过多，账号已临时锁定，请15分钟后再试");
-				}
-			}
-			return ServerResponseEntity.showFailMsg("用户名或密码不正确");
+			recordFailedLogin(inputUserName, sysType, consumer, failureKey);
+			throw ApiV1Exception.rejected("PASSWORD_INCORRECT");
+		}
+		if (!Objects.equals(authAccountInVerifyBO.getSysType(), sysType)) {
+			throw ApiV1Exception.rejected("A00004");
 		}
 
-		if (consumer) {
-			stringRedisTemplate.delete(protectionKey("auth:login:fail:", sysType, inputUserName));
-		}
+		stringRedisTemplate.delete(failureKey);
 
 		return ServerResponseEntity.success(BeanUtil.map(authAccountInVerifyBO, UserInfoInTokenBO.class));
+	}
+
+	private long getFailureCount(String failureKey) {
+		String value = stringRedisTemplate.opsForValue().get(failureKey);
+		if (value == null) return 0L;
+		try {
+			return Long.parseLong(value);
+		}
+		catch (NumberFormatException ignored) {
+			return 0L;
+		}
+	}
+
+	private void recordFailedLogin(String principal, Integer sysType, boolean consumer, String failureKey) {
+		Long failures = incrementWithExpiry(failureKey, CONSUMER_FAILURE_WINDOW_SECONDS);
+		if (consumer && failures != null && failures >= 5) {
+			stringRedisTemplate.opsForValue().set(
+					protectionKey("auth:login:locked:", sysType, principal), "1", CONSUMER_LOCK_SECONDS,
+					TimeUnit.SECONDS);
+			stringRedisTemplate.delete(failureKey);
+			throw ApiV1Exception.rejected("ACCOUNT_LOCKED");
+		}
 	}
 
 	private boolean isRateLimited(String principal, Integer sysType, String clientIp) {
