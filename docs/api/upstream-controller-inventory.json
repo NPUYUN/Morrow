@@ -52,6 +52,22 @@
     },
     {
       "method": "GET",
+      "path": "/mall4cloud_biz/oss/info",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/OssController.java",
+      "line": 47,
+      "handler": "info",
+      "signature": "public ServerResponseEntity<OssVO> info(@RequestParam(\"fileNum\") Integer fileNum) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_biz/oss/upload_minio",
+      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/OssController.java",
+      "line": 79,
+      "handler": "uploadFile",
+      "signature": "public ServerResponseEntity<OssVO> uploadFile(@RequestParam(\"file\") MultipartFile file) throws IOException { if (file.isEmpty()) {"
+    },
+    {
+      "method": "GET",
       "path": "/mall4cloud_biz/m/attach_file/page",
       "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/multishop/AttachFileController.java",
       "line": 38,
@@ -124,19 +140,27 @@
     },
     {
       "method": "GET",
-      "path": "/mall4cloud_biz/oss/info",
-      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/OssController.java",
-      "line": 47,
-      "handler": "info",
-      "signature": "public ServerResponseEntity<OssVO> info(@RequestParam(\"fileNum\") Integer fileNum) {"
+      "path": "/mall4cloud_multishop/shop_user/account",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
+      "line": 36,
+      "handler": "getAccount",
+      "signature": "public ServerResponseEntity<AuthAccountVO> getAccount(Long shopUserId) {"
     },
     {
       "method": "POST",
-      "path": "/mall4cloud_biz/oss/upload_minio",
-      "source": "backend/mall4cloud-biz/src/main/java/com/mall4j/cloud/biz/controller/OssController.java",
-      "line": 79,
-      "handler": "uploadFile",
-      "signature": "public ServerResponseEntity<OssVO> uploadFile(@RequestParam(\"file\") MultipartFile file) throws IOException { if (file.isEmpty()) {"
+      "path": "/mall4cloud_multishop/shop_user/account",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
+      "line": 43,
+      "handler": "addAccount",
+      "signature": "public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/shop_user/account",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
+      "line": 59,
+      "handler": "updateAccount",
+      "signature": "public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
     },
     {
       "method": "GET",
@@ -361,30 +385,6 @@
       "line": 73,
       "handler": "resetShopPassword",
       "signature": "public ServerResponseEntity<Void> resetShopPassword(@Valid @RequestBody UpdateShopPasswordDTO updateShopPasswordDTO) {"
-    },
-    {
-      "method": "GET",
-      "path": "/mall4cloud_multishop/shop_user/account",
-      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
-      "line": 36,
-      "handler": "getAccount",
-      "signature": "public ServerResponseEntity<AuthAccountVO> getAccount(Long shopUserId) {"
-    },
-    {
-      "method": "POST",
-      "path": "/mall4cloud_multishop/shop_user/account",
-      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
-      "line": 43,
-      "handler": "addAccount",
-      "signature": "public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
-    },
-    {
-      "method": "PUT",
-      "path": "/mall4cloud_multishop/shop_user/account",
-      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
-      "line": 59,
-      "handler": "updateAccount",
-      "signature": "public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
     },
     {
       "method": "GET",

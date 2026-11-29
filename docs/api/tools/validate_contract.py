@@ -9,8 +9,11 @@ def run():
     spec=json.loads((OUT/'openapi-v1.json').read_text(encoding='utf-8'))
     inventory=json.loads((OUT/'interface-inventory-v1.json').read_text(encoding='utf-8'))['operations']
     errors=json.loads((OUT/'error-codes-v1.json').read_text(encoding='utf-8'))
+    source_inventory=json.loads((OUT/'upstream-controller-inventory.json').read_text(encoding='utf-8'))['operations']
     issues=[];checks=0
     def fail(path,msg):issues.append(path+': '+msg)
+    sources=list(dict.fromkeys(row['source'] for row in source_inventory))
+    if sources!=sorted(sources):fail('source ordering','must use normalized, case-sensitive source strings on all operating systems')
     def validate(schema,example,path):
         nonlocal checks
         root={**schema,'components':spec['components']}

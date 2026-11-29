@@ -9,7 +9,9 @@ def mapping_paths(args):
     return paths or ['']
 def scan(root):
     rows=[]
-    for f in sorted((root/'backend').rglob('*Controller.java')):
+    # Path ordering is case-insensitive on WindowsPath but case-sensitive on PosixPath.
+    # Sort normalized strings explicitly so generated evidence is byte-stable on both.
+    for f in sorted((root/'backend').rglob('*Controller.java'),key=lambda p:p.relative_to(root).as_posix()):
         if '/controller/' not in f.as_posix():continue
         s=f.read_text(encoding='utf-8');cls=s.find('public class ')
         if cls<0:continue
