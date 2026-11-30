@@ -292,7 +292,7 @@ test('unknown product status is recovered by reading the same product, never rep
 
   await page.reload()
   await page.getByRole('button', { name: '恢复本次操作' }).click()
-  await expect(page.getByRole('status')).toContainText('服务器当前版本已反映该上下架目标')
+  await expect(page.locator('.inline-notice')).toContainText('服务器当前版本已反映该上下架目标')
   expect(statusWrites).toBe(1)
   expect(currentProduct.version).toBe(3)
   expect(
@@ -701,7 +701,7 @@ test('empty product results remain usable and fit phone widths', async ({ page }
     route.fulfill({ json: envelope({ list: [], total: 0, pages: 0, pageNum: 1, pageSize: 20 }) }),
   )
   await page.goto('/products')
-  await expect(page.getByRole('status')).toContainText('暂无符合条件的商品')
+  await expect(page.locator('.empty-state')).toContainText('暂无符合条件的商品')
   await expect(page.getByRole('button', { name: '导出当前页' })).toBeEnabled()
   expect(await page.evaluate((key) => sessionStorage.getItem(key), tokenKey)).toBe(
     'merchant-fixture-token',
