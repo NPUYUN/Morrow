@@ -157,3 +157,145 @@ test('login rejects external redirect destinations', async ({ page }, info) => {
   await fillLogin(page, role)
   await expect(page).toHaveURL(/:\d+\/$/)
 })
+
+test('failed remote logout always clears this local session', async ({ page }, info) => {
+  const { role, key, protectedPath } = identity(info.project.name)
+  await mockApi(page, role)
+  await page.addInitScript((key) => sessionStorage.setItem(key, 'temporary-test-session'), key)
+  await page.route('**/api/mall4cloud_auth/login_out', (route) => route.abort())
+  await page.goto(protectedPath)
+  await page.getByRole('button', { name: '退出登录', exact: true }).first().click()
+  await expect.poll(() => page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
+  if (role !== 'consumer') await expect(page).toHaveURL(/\/login\?logout=local$/)
+})
+
+test('consumer evidence upload sends file bytes without the mall session to storage', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.startsWith('consumer'))
+  const image = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7x8AAAAASUVORK5CYII=',
+    'base64',
+  )
+  await page.addInitScript(() =>
+    sessionStorage.setItem('morrow.consumer.accessToken', 'mall-only-secret'),
+  )
+  await page.route('**/api/**', (route) => route.fulfill({ json: { code: '00000', data: {} } }))
+  await page.route('**/api/**/order_detail?*', (route) =>
+    route.fulfill({
+      json: {
+        code: '00000',
+        data: {
+          orderId: '904',
+          status: 5,
+          orderItems: [
+            {
+              orderItemId: '404',
+              spuName: '通勤耳机',
+              skuName: '标准款',
+              count: 1,
+              reviewable: true,
+            },
+          ],
+        },
+      },
+    }),
+  )
+  let hash = '',
+    uploaded = false,
+    failUpload = true,
+    submitted: any
+  await page.route('**/api/mall4cloud_biz/a/files/upload-ticket', (route) => {
+    if (failUpload)
+      return route.fulfill({
+        status: 503,
+        json: { code: 'UPLOAD_UNAVAILABLE', msg: '上传暂不可用，请重试。', data: null },
+      })
+    const body = route.request().postDataJSON()
+    hash = body.sha256
+    expect(body.scene).toBe('REVIEW')
+    expect(body.size).toBe(image.length)
+    expect(hash).toHaveLength(64)
+    return route.fulfill({
+      json: {
+        code: '00000',
+        data: {
+          fileId: '7001',
+          uploadUrl: 'https://storage.example.test/proof',
+          method: 'PUT',
+          headers: { 'Content-Type': 'image/png' },
+          maxSize: 10485760,
+          expiresAt: new Date(Date.now() + 600000).toISOString(),
+        },
+      },
+    })
+  })
+  await page.route('https://storage.example.test/proof', (route) => {
+    expect(route.request().method()).toBe('PUT')
+    expect(route.request().headers().authorization).toBeUndefined()
+    expect(route.request().headers().cookie).toBeUndefined()
+    expect(route.request().postDataBuffer()).toEqual(image)
+    uploaded = true
+    return route.fulfill({ status: 200, body: '' })
+  })
+  await page.route('**/api/mall4cloud_biz/a/files/7001/complete', (route) => {
+    expect(uploaded).toBe(true)
+    expect(route.request().postDataJSON()).toEqual({ sha256: hash })
+    return route.fulfill({
+      json: {
+        code: '00000',
+        data: {
+          fileId: '7001',
+          url: 'https://storage.example.test/view',
+          status: 'READY',
+          contentType: 'image/png',
+          size: image.length,
+        },
+      },
+    })
+  })
+  await page.route('**/api/mall4cloud_product/a/reviews', (route) => {
+    submitted = route.request().postDataJSON()
+    return route.fulfill({ json: { code: '00000', data: {} } })
+  })
+  await page.goto('/orders/904/review')
+  await page.getByLabel('评价内容').fill('附件包含实际文件内容')
+  await page
+    .getByLabel('上传图片')
+    .setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: image })
+  await expect(page.getByRole('button', { name: '提交评价', exact: true })).toBeDisabled()
+  await expect(page.getByRole('alert')).not.toBeEmpty()
+  await expect(page.getByLabel('评价内容')).toHaveValue('附件包含实际文件内容')
+  failUpload = false
+  await page
+    .getByLabel('上传图片')
+    .setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: image })
+  await expect(page.getByRole('alert')).toContainText('已上传 1 个文件')
+  await page.getByRole('button', { name: '提交评价', exact: true }).click()
+  await expect.poll(() => submitted?.imageFileIds).toEqual(['7001'])
+  expect(submitted.orderItemId).toBe('404')
+})
+
+test('consumer account requests never carry an administrator role', async ({ page }, info) => {
+  test.skip(!info.project.name.startsWith('consumer'))
+  const submissions: any[] = []
+  await page.route('**/api/**', (route) => {
+    if (route.request().method() === 'POST') submissions.push(route.request().postDataJSON())
+    return route.fulfill({ json: { code: '00000', data: null } })
+  })
+  for (const path of ['/register', '/forgot-password']) {
+    await page.goto(path)
+    await page.getByLabel('手机号', { exact: true }).fill('13800000000')
+    await page.getByLabel('短信验证码').fill('123456')
+    await page
+      .getByLabel(path === '/register' ? '设置密码' : '密码', { exact: true })
+      .fill('Example_123')
+    await page.getByLabel('确认密码', { exact: true }).fill('Example_123')
+    if (path === '/register') await page.getByRole('checkbox').check()
+    await page
+      .getByRole('button', { name: path === '/register' ? '注册' : '重设密码', exact: true })
+      .click()
+    await expect.poll(() => submissions.length).toBe(path === '/register' ? 1 : 2)
+  }
+  for (const body of submissions) expect(body.role).toBeUndefined()
+})

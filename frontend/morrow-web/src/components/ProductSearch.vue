@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import { shopApi } from '../api/shop'
@@ -53,7 +53,7 @@ function search(value = keyword.value) {
   active.value = -1
   router.push({ name: 'search', query: term ? { keyword: term } : {} })
 }
-function keydown(event: KeyboardEvent) {
+async function keydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
     if (open.value) event.preventDefault()
     open.value = false
@@ -69,6 +69,10 @@ function keydown(event: KeyboardEvent) {
           : suggestions.value.length - 1
         : (active.value + (event.key === 'ArrowDown' ? 1 : -1) + suggestions.value.length) %
           suggestions.value.length
+  }
+  if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    await nextTick()
+    root.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }
   if (event.key === 'Enter' && !event.isComposing && open.value && active.value >= 0) {
     event.preventDefault()

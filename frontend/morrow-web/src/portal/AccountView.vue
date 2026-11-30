@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElDialog, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
@@ -22,6 +22,8 @@ const data = ref<Record<string, any>>({}),
   saving = ref(false),
   tab = ref('可使用'),
   dialog = ref(false),
+  addressError = ref(''),
+  addressAlert = ref<HTMLElement>(),
   address = ref<Record<string, any>>({}),
   profile = ref<Record<string, any>>({}),
   security = ref({ current: '', password: '', confirm: '' })
@@ -46,7 +48,11 @@ async function update(key: string, body: object, message = '已保存') {
     dialog.value = false
     await load()
   } catch (e) {
-    notice.value = errorMessage(e)
+    if (key === 'addresses' && dialog.value) {
+      addressError.value = errorMessage(e)
+      await nextTick()
+      addressAlert.value?.focus()
+    } else notice.value = errorMessage(e)
   } finally {
     saving.value = false
   }
@@ -65,6 +71,7 @@ function avatar(event: Event) {
   reader.readAsDataURL(file)
 }
 function editAddress(value?: Record<string, any>) {
+  addressError.value = ''
   address.value = value
     ? { ...value }
     : {
@@ -386,7 +393,10 @@ onMounted(load)
             <p>{{ review.content }}</p>
             <p class="muted">{{ review.date }}</p>
             <p v-if="review.reply" class="review-reply">商家回复：{{ review.reply }}</p>
-            <RouterLink :to="`/orders/904/review?append=${review.id}`" class="text-button"
+            <RouterLink
+              v-if="review.orderId && review.orderItemId"
+              :to="`/orders/${review.orderId}/review?append=${review.id}&item=${review.orderItemId}`"
+              class="text-button"
               >追加评价</RouterLink
             >
           </article></template
@@ -409,8 +419,8 @@ onMounted(load)
               <time>{{ message.date }}</time>
             </div>
             <RouterLink
-              v-if="message.name.includes('订单')"
-              to="/orders/903/logistics"
+              v-if="message.orderId"
+              :to="`/orders/${message.orderId}/logistics`"
               class="text-button"
               >查看物流</RouterLink
             >
@@ -452,7 +462,21 @@ onMounted(load)
     </section>
   </div>
   <ElDialog v-model="dialog" :title="address.addrId ? '编辑收货地址' : '新增收货地址'" width="560px"
-    ><form class="member-form address-form" @submit.prevent="update('addresses', address)">
+    ><form
+      class="member-form address-form"
+      @submit.prevent="update('addresses', address)"
+      :aria-describedby="addressError ? 'address-error' : undefined"
+    >
+      <p
+        v-if="addressError"
+        id="address-error"
+        ref="addressAlert"
+        class="field-error"
+        role="alert"
+        tabindex="-1"
+      >
+        {{ addressError }}
+      </p>
       <label>收货人<input v-model="address.consignee" maxlength="20" required /></label
       ><label
         >手机号<input

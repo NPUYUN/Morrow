@@ -7,7 +7,7 @@ import { adminRole, adminPath, siteUrl, standaloneSite } from '../lib/site'
 import { prototypeMode } from '../lib/mode'
 import PreviewDirectoryLink from '@prototype/directory-link'
 import { useSession } from '../stores/session'
-import { errorMessage } from '../api/client'
+import { focusPage } from '../lib/focus'
 const route = useRoute(),
   open = ref(false)
 const router = useRouter(),
@@ -23,7 +23,7 @@ async function logout() {
     await session.logout()
     await router.replace({ name: 'admin-login' })
   } catch (e) {
-    error.value = errorMessage(e)
+    await router.replace({ name: 'admin-login', query: { logout: 'local' } })
   } finally {
     busy.value = false
   }
@@ -81,6 +81,22 @@ onUnmounted(() => {
   const toolbar = document.querySelector<HTMLElement>('.prototype-toolbar')
   if (toolbar) toolbar.inert = false
 })
+let focusAfterNavigation = false
+function followMenu() {
+  focusAfterNavigation = true
+  closeMenu(false)
+}
+const stopNavigation = router.afterEach(async () => {
+  const moving =
+    focusAfterNavigation || open.value || Boolean(menu.value?.contains(document.activeElement))
+  focusAfterNavigation = false
+  closeMenu(false)
+  if (moving) {
+    await nextTick()
+    focusPage()
+  }
+})
+onUnmounted(stopNavigation)
 const groups = computed(() => [...new Set(resources.value.map((resource) => resource.group))])
 </script>
 <template>
@@ -105,15 +121,13 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
       <button ref="dismiss" class="menu-dismiss" @click="closeMenu()">
         <Close aria-hidden="true" />关闭菜单
       </button>
-      <RouterLink :to="adminPath(role)" class="admin-brand"
+      <RouterLink :to="adminPath(role)" class="admin-brand" @click="followMenu"
         ><Goods /><span
           >鑫动商城<small>{{ role === 'merchant' ? '商家工作台' : '平台管理' }}</small></span
         ></RouterLink
       >
       <nav>
-        <RouterLink :to="adminPath(role)" class="admin-home" @click="closeMenu(false)"
-          >工作台</RouterLink
-        >
+        <RouterLink :to="adminPath(role)" class="admin-home" @click="followMenu">工作台</RouterLink>
         <template v-if="role === 'merchant'"
           ><details
             v-for="group in groups"
@@ -132,8 +146,8 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
               v-for="item in resources.filter((resource) => resource.group === group)"
               :key="item.key"
               :to="adminPath(role, item.key)"
+              @click="followMenu"
               :class="{ active: (route.meta.resource || route.params.resource) === item.key }"
-              @click="closeMenu(false)"
               >{{ item.title }}<ArrowRight
             /></RouterLink></details></template
         ><template v-else>
@@ -143,8 +157,8 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
               v-for="item in resources.filter((resource) => resource.group === group)"
               :key="item.key"
               :to="adminPath(role, item.key)"
+              @click="followMenu"
               :class="{ active: (route.meta.resource || route.params.resource) === item.key }"
-              @click="closeMenu(false)"
               >{{ item.title }}<ArrowRight
             /></RouterLink></section
         ></template>

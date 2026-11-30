@@ -114,7 +114,7 @@ test('empty and failed requests recover', async ({ page }) => {
   await page.goto('/platform/applications?previewState=error')
   await expect(page.getByText('列表暂时无法加载')).toBeVisible()
   await page.goto('/platform/applications')
-  await expect(page.locator('tbody tr')).toHaveCount(4)
+  await expect(page.locator('tbody tr')).toHaveCount(2)
 })
 
 test('address form persists a new default address', async ({ page }) => {

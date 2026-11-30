@@ -1,3 +1,4 @@
+import { platformResources } from './schema'
 import { describe, expect, it } from 'vitest'
 import { merchantAction, csvText, validateResource } from './resource-ux'
 import type { Resource } from './schema'
@@ -35,4 +36,26 @@ describe('merchant operations', () => {
     expect(text).toContain('"\'=HYPERLINK(""x"")"')
     expect(text).toContain('"含,逗号\n换行"')
   })
+})
+
+it('platform activity validates its visible fields without a merchant-only price', () => {
+  const schema = platformResources.find((r) => r.key === 'activities')!
+  expect(
+    validateResource(schema, {
+      name: '通勤活动',
+      product: '耳机',
+      start: '2026-11-30',
+      expiry: '2026-12-15',
+      status: '启用',
+    }),
+  ).toBe('')
+  expect(
+    validateResource(schema, {
+      name: '通勤活动',
+      product: '耳机',
+      start: '2026-12-15',
+      expiry: '2026-11-30',
+      status: '启用',
+    }),
+  ).toContain('结束日期')
 })

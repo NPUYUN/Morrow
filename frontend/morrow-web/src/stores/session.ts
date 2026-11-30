@@ -17,8 +17,11 @@ export const useSession = defineStore('session', () => {
     sessionStorage.setItem(tokenKey, token.value)
   }
   async function logout() {
-    await authApi.logout()
-    clear()
+    try {
+      await authApi.logout()
+    } finally {
+      clear()
+    }
   }
   return { loggedIn, login, logout, clear }
 })

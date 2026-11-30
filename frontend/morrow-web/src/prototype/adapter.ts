@@ -1,3 +1,4 @@
+import { platformData } from './platform-data'
 import type { AxiosAdapter } from 'axios'
 import { merchantData } from './merchant-data'
 import { merchantAction } from '../portal/resource-ux'
@@ -9,7 +10,7 @@ function restore() {
     const saved = sessionStorage.getItem('morrow.prototype.state')
     if (saved) {
       const parsed = JSON.parse(saved)
-      if ([1, 2, 3].includes(parsed.prototypeVersion)) {
+      if ([1, 2, 3, 4].includes(parsed.prototypeVersion)) {
         if (parsed.prototypeVersion === 1) {
           const fresh = createState()
           for (const item of parsed.products || []) {
@@ -40,10 +41,46 @@ function restore() {
           }
           parsed.prototypeVersion = 3
         }
+        if (parsed.prototypeVersion < 4) {
+          try {
+            sessionStorage.setItem('morrow.prototype.backup.v3', saved)
+          } catch {}
+          for (const [key, rows] of Object.entries(platformData(parsed.products))) {
+            const custom = (parsed.resources[key] || []).filter((row: any) => Number(row.id) > 1008)
+            parsed.resources[key] = [...custom, ...rows]
+          }
+          parsed.prototypeVersion = 4
+        }
+        for (const order of parsed.orders || []) {
+          order.version ||= 1
+          for (const item of order.orderItems || []) {
+            item.refundableFee ??= [2, 3, 5].includes(order.status)
+              ? (item.paidGoodsFee ?? (order.orderItems.length === 1 ? order.actualTotal : 0))
+              : 0
+            item.refundableQuantity ??= [2, 3, 5].includes(order.status) ? item.count : 0
+          }
+        }
         for (const row of parsed.resources['merchant.inventory'] || []) {
           const product = parsed.products.find((p: any) => p.name === row.name)
           row.skuId ||= product?.skus?.[0]?.skuId
           row.version ||= 1
+          const sku = product?.skus?.find((s: any) => String(s.skuId) === String(row.skuId))
+          if (sku) {
+            sku.stock = row.stock
+            const projected = (parsed.resources['merchant.products'] || []).find(
+              (p: any) => p.spuId === product.spuId,
+            )
+            if (projected) {
+              const line = projected.skus?.find(
+                (s: any) => s.skuId === row.skuId || s.code === 'XD-' + row.skuId,
+              )
+              if (line) line.stock = row.stock
+              projected.stock = projected.skus?.reduce(
+                (sum: number, s: any) => sum + Number(s.stock),
+                0,
+              )
+            }
+          }
         }
         return parsed
       }
@@ -87,8 +124,136 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
   })
   const scenario = new URLSearchParams(location.search).get('previewState')
   if (scenario === 'error') return response(null, 'PROTOTYPE_ERROR', '暂时无法连接，请稍后重试。')
+  const keyedMutation =
+    method === 'POST' &&
+    (path === '/mall4cloud_order/a/aftersales' ||
+      path === '/mall4cloud_product/a/reviews' ||
+      /\/a\/reviews\/[^/]+\/append$/.test(path))
+  const mutationKey = keyedMutation ? String(config.headers?.['Idempotency-Key'] || '') : ''
+  const mutationFingerprint = JSON.stringify({ path, body })
+  if (mutationKey) {
+    state.consumerMutations ||= {}
+    const prior = state.consumerMutations[mutationKey]
+    if (prior)
+      return prior.fingerprint === mutationFingerprint
+        ? response(prior.result)
+        : response(null, 'IDEMPOTENCY_CONFLICT', '请求内容已变化，请刷新核对。')
+  }
   let result: any = null
-  if (path.endsWith('/ua/login'))
+  if (path.endsWith('/files/upload-ticket')) {
+    state.files ||= {}
+    const id = String(Date.now())
+    state.files[id] = { ...body, fileId: id, status: 'UPLOADING', url: null }
+    result = {
+      fileId: id,
+      uploadUrl: '/mall4cloud_biz/a/files/__prototype_content/' + id,
+      method: 'PUT',
+      headers: { 'Content-Type': body.contentType },
+      maxSize: 10485760,
+      expiresAt: new Date(Date.now() + 600000).toISOString(),
+    }
+  } else if (path.includes('/files/__prototype_content/') && method === 'PUT') {
+    const file = config.data as Blob,
+      record = state.files?.[path.split('/').at(-1)!]
+    if (!record || !(file instanceof Blob) || file.size !== record.size)
+      return response(null, 'FILE_INVALID', '文件内容不完整。')
+    const sha = Array.from(
+      new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())),
+      (b) => b.toString(16).padStart(2, '0'),
+    ).join('')
+    if (sha !== record.sha256) return response(null, 'FILE_INVALID', '文件内容校验失败。')
+    record.url = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = reject
+      reader.readAsDataURL(file)
+    })
+    record.contentReceived = true
+  } else if (/\/files\/[^/]+\/complete$/.test(path)) {
+    const record = state.files?.[path.split('/').at(-2)!]
+    if (!record?.contentReceived || record.sha256 !== body.sha256)
+      return response(null, 'FILE_INVALID', '文件尚未上传完成。')
+    record.status = 'READY'
+    result = record
+  } else if (/\/a\/orders\/[^/]+\/logistics$/.test(path)) {
+    const id = path.split('/').at(-2),
+      order = state.orders.find((o: any) => o.orderId === id)
+    if (!order) return response(null, 'NOT_FOUND', '订单不存在或无权访问。')
+    const shipped = [3, 5].includes(order.status)
+    result = {
+      carrierCode: shipped ? 'YTO' : '',
+      carrierName: shipped ? '圆通速递' : '',
+      trackingNumber: shipped ? 'YD20261128' + id : '',
+      mode: 'TEST',
+      status: shipped ? 'IN_TRANSIT' : 'UNAVAILABLE',
+      events: shipped
+        ? state.logistics.map((event: any) => ({
+            time: event.date,
+            status: 'IN_TRANSIT',
+            description: event.content + '（订单' + id + '）',
+            location: '西安',
+          }))
+        : [],
+      updatedAt: new Date().toISOString(),
+      unavailableReason: shipped ? null : '该订单尚未发货。',
+    }
+  } else if (path === '/mall4cloud_order/a/aftersales' && method === 'POST') {
+    const order = state.orders.find((o: any) => o.orderId === body.orderId)
+    const line = order?.orderItems.find((i: any) => i.orderItemId === body.items?.[0]?.orderItemId),
+      item = body.items?.[0]
+    if (
+      !line ||
+      ![2, 3, 5].includes(order.status) ||
+      !Number.isSafeInteger(item.quantity) ||
+      item.quantity < 1 ||
+      item.quantity > line.refundableQuantity ||
+      item.refundGoodsFee <= 0 ||
+      item.refundGoodsFee > line.refundableFee
+    )
+      return response(null, 'STATE_CONFLICT', '该商品的可退数量或金额已变化。')
+    state.aftersales.unshift({
+      id: 'AS' + Date.now(),
+      ...body,
+      product: line.spuName,
+      image: line.pic,
+      amountFee: item.refundGoodsFee,
+      reason: (
+        {
+          QUALITY: '商品质量问题',
+          NOT_AS_DESCRIBED: '收到商品与描述不符',
+          NOT_RECEIVED: '未收到商品',
+          CHANGE_MIND: '不喜欢 / 不合适',
+          OTHER: '其他',
+        } as Record<string, string>
+      )[body.reasonCode],
+      status: '待审核',
+      date: new Date().toISOString(),
+    })
+    result = state.aftersales[0]
+  } else if (path === '/mall4cloud_product/a/reviews' && method === 'POST') {
+    const order = state.orders.find((o: any) =>
+      o.orderItems.some((i: any) => i.orderItemId === body.orderItemId),
+    )
+    const line = order?.orderItems.find((i: any) => i.orderItemId === body.orderItemId)
+    if (!line || order.status !== 5) return response(null, 'STATE_CONFLICT', '该商品暂不能评价。')
+    state.reviews.unshift({
+      ...body,
+      id: String(Date.now()),
+      orderId: order.orderId,
+      product: line.spuName,
+      status: '待审核',
+      date: new Date().toISOString(),
+      version: 1,
+    })
+    line.reviewable = false
+    result = state.reviews[0]
+  } else if (/\/a\/reviews\/[^/]+\/append$/.test(path)) {
+    const record = state.reviews.find((r: any) => r.id === path.split('/').at(-2))
+    if (!record || record.version !== body.version || record.append)
+      return response(null, 'STATE_CONFLICT', '评价不存在或已追加。')
+    record.append = body
+    record.version++
+  } else if (path.endsWith('/ua/login'))
     result = { accessToken: 'prototype-session', expiresIn: 1800, sysType: body.sysType }
   else if (path.endsWith('/login_out')) result = null
   else if (path.endsWith('/simple_page')) {
@@ -531,6 +696,24 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
         if (row.version !== body.version)
           return response(null, 'VERSION_CONFLICT', '库存已变化，请刷新后重新填写。')
         row.stock += body.delta
+        const product = state.products.find((p: any) =>
+          p.skus.some((s: any) => String(s.skuId) === String(body.skuId)),
+        )
+        const sku = product?.skus.find((s: any) => String(s.skuId) === String(body.skuId))
+        if (sku) {
+          sku.stock = row.stock
+          product.totalStock = product.skus.reduce((sum: number, s: any) => sum + s.stock, 0)
+        }
+        const projected = state.resources['merchant.products'].find(
+          (p: any) => p.spuId === product?.spuId,
+        )
+        const line = projected?.skus?.find(
+          (s: any) => s.skuId === body.skuId || s.code === 'XD-' + body.skuId,
+        )
+        if (line) {
+          line.stock = row.stock
+          projected.stock = projected.skus.reduce((sum: number, s: any) => sum + Number(s.stock), 0)
+        }
         row.physicalStock += body.delta
         row.version++
         row.updated = new Date().toISOString()
@@ -583,8 +766,8 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
                 {
                   审核: '已通过',
                   发货: '待收货',
-                  下架: '停用',
-                  上架: '启用',
+                  下架: '已下架',
+                  上架: '已上架',
                   回复: '已回复',
                   处理: '已处理',
                 } as Record<string, string>
@@ -594,6 +777,8 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
       }
     } else return response(null, 'PROTOTYPE_UNMAPPED', '页面暂时无法打开，请返回首页重试。')
   }
+  if (mutationKey)
+    state.consumerMutations[mutationKey] = { fingerprint: mutationFingerprint, result }
   try {
     save()
   } catch {

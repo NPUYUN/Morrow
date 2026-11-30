@@ -1,3 +1,4 @@
+import { platformData } from './platform-data'
 import headphones from './assets/headphones.jpg'
 import watch from './assets/watch.jpg'
 import sneakers from './assets/sneakers.jpg'
@@ -171,6 +172,7 @@ export function createState() {
   ]
   const orders = [1, 2, 3, 5, 6].map((status, index) => ({
     orderId: String(901 + index),
+    version: 1,
     paymentGroupId: status === 1 ? 'G901' : undefined,
     shopId: '1',
     shopName: '鑫动数码生活馆',
@@ -184,6 +186,12 @@ export function createState() {
     orderItems: [
       {
         orderItemId: String(401 + index),
+        skuId: products[index].skus[0].skuId,
+        refundableFee: status !== 1 && status !== 6 ? products[index].priceFee : 0,
+        refundableQuantity: status !== 1 && status !== 6 ? 1 : 0,
+        paidGoodsFee: products[index].priceFee,
+        reviewable: status === 5,
+        appendReviewable: status === 5,
         spuId: products[index].spuId,
         spuName: products[index].name,
         skuName: '标准款',
@@ -301,9 +309,9 @@ export function createState() {
           return row
         },
       )
-  Object.assign(resources, merchantData(products, addresses))
+  Object.assign(resources, merchantData(products, addresses), platformData(products))
   return {
-    prototypeVersion: 3,
+    prototypeVersion: 4,
     shops: [
       { id: '1', name: '鑫动数码生活馆', description: '数码、影音与日常配件' },
       { id: '2', name: '日常生活馆', description: '穿搭、香氛与咖啡好物' },
@@ -391,6 +399,9 @@ export function createState() {
     reviews: [
       {
         id: 'rv1',
+        orderId: '904',
+        orderItemId: '404',
+        version: 1,
         product: '简约腕表',
         rating: 5,
         content: '包装完整，日常佩戴很合适，款式简洁。',
@@ -402,6 +413,7 @@ export function createState() {
     messages: [
       {
         id: 'm1',
+        orderId: '903',
         name: '订单已发货',
         content: '订单 903 已发货，可以查看物流进度。',
         date: '2026-11-28 10:00',

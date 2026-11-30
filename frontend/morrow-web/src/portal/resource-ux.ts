@@ -88,9 +88,11 @@ export function validateResource(schema: Resource, form: Record<string, any>, ac
       !form.start ||
       !form.expiry ||
       form.start >= form.expiry ||
-      !(Number(form.discount) > 0))
+      (schema.fields.some((f) => f.key === 'discount') && !(Number(form.discount) > 0)))
   )
-    return '请填写活动商品、正数活动价，结束日期须晚于开始日期。'
+    return schema.fields.some((f) => f.key === 'discount')
+      ? '请填写活动商品、正数活动价，结束日期须晚于开始日期。'
+      : '请填写活动商品，结束日期须晚于开始日期。'
   if (schema.key === 'employees' && (!/^1\d{10}$/.test(String(form.phone || '')) || !form.account))
     return '请填写登录账号和11位手机号。'
   return ''

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch, onUnmounted } from 'vue'
+import { computed, ref, watch, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ShoppingCart, Goods } from '@element-plus/icons-vue'
 import { useSession } from './stores/session'
 import { errorMessage } from './api/client'
+import { focusPage } from './lib/focus'
 import ProductSearch from './components/ProductSearch.vue'
 import { useCart } from './stores/cart'
 import ConsumerNav from './components/ConsumerNav.vue'
@@ -26,7 +27,9 @@ watch(
 watch(
   () => route.fullPath,
   () => {
+    const fromMenu = Boolean(accountMenu.value?.open)
     if (accountMenu.value) accountMenu.value.open = false
+    if (fromMenu) nextTick(() => focusPage())
   },
 )
 function closeAccount(event: Event) {
@@ -53,7 +56,8 @@ async function logout() {
     notice.value = ''
     await router.push('/')
   } catch (error) {
-    notice.value = errorMessage(error)
+    notice.value = '已退出本机登录，服务器会话注销未确认。'
+    await router.push('/')
   } finally {
     busy.value = false
   }

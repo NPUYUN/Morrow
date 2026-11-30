@@ -1875,26 +1875,26 @@ textarea {
   color: var(--muted);
 }
 @media (max-width: 760px) {
-  .merchant-resource .table-scroll,
+  .admin-surface .table-scroll,
   .merchant-home .table-scroll {
     border: 0;
     overflow: visible;
   }
-  .merchant-resource .data-table,
+  .admin-surface .data-table,
   .merchant-home .data-table {
     min-width: 0;
     width: 100%;
   }
-  .merchant-resource .data-table thead,
+  .admin-surface .data-table thead,
   .merchant-home .data-table thead {
     display: none;
   }
-  .merchant-resource .data-table tbody,
+  .admin-surface .data-table tbody,
   .merchant-home .data-table tbody {
     display: grid;
     gap: 14px;
   }
-  .merchant-resource .data-table tr,
+  .admin-surface .data-table tr,
   .merchant-home .data-table tr {
     display: grid;
     grid-template-columns: 1fr;
@@ -1902,7 +1902,7 @@ textarea {
     border-radius: 12px;
     padding: 12px;
   }
-  .merchant-resource .data-table td,
+  .admin-surface .data-table td,
   .merchant-home .data-table td {
     display: flex;
     align-items: flex-start;
@@ -1915,13 +1915,13 @@ textarea {
     border: 0;
     white-space: normal;
   }
-  .merchant-resource .data-table td[data-label]::before,
+  .admin-surface .data-table td[data-label]::before,
   .merchant-home .data-table td[data-label]::before {
     content: attr(data-label);
     color: var(--muted);
     flex: 0 0 92px;
   }
-  .merchant-resource .data-table .row-actions {
+  .admin-surface .data-table .row-actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-start;
@@ -1930,12 +1930,12 @@ textarea {
     padding-top: 8px;
     border-top: 1px solid var(--line);
   }
-  .merchant-resource .data-table .row-actions button,
+  .admin-surface .data-table .row-actions button,
   .merchant-home .text-button {
     min-height: 44px;
     padding: 8px 12px;
   }
-  .merchant-resource .data-table .selection-cell {
+  .admin-surface .data-table .selection-cell {
     min-height: 44px;
     padding: 4px 0;
   }
@@ -1943,7 +1943,7 @@ textarea {
     min-width: 0;
     width: 100%;
   }
-  .merchant-resource .data-table td:has(.resource-product)::before {
+  .admin-surface .data-table td:has(.resource-product)::before {
     display: none;
   }
   .resource-product > .product-image {
@@ -1957,5 +1957,41 @@ textarea {
   }
   .table-pagination {
     flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 760px) {
+  .row-actions button,
+  .admin-session-actions a,
+  .admin-session-actions button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .admin-session-actions {
+    flex-wrap: wrap;
+  }
+  .el-overlay-dialog .el-dialog {
+    margin: 12px auto;
+    max-height: calc(100dvh - 24px);
+    display: flex;
+    flex-direction: column;
+  }
+  .el-dialog__header {
+    flex-shrink: 0;
+  }
+  .el-dialog__body {
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 420px) {
+  .region-fields,
+  .permission-options {
+    grid-template-columns: 1fr;
+  }
+  .el-dialog {
+    --el-dialog-padding-primary: 16px;
   }
 }

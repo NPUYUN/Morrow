@@ -36,6 +36,7 @@ export function merchantData(products: any[], addresses: any[]) {
         status: ['已上架', '已下架', '待审核', '已上架'][i % 4],
         description: p.detail,
         skus: p.skus.map((s: any) => ({
+          skuId: s.skuId,
           name: s.skuName,
           price: s.priceFee / 100,
           stock: s.stock,
@@ -61,10 +62,10 @@ export function merchantData(products: any[], addresses: any[]) {
         sku: p.skus[0].skuName,
         skuId: p.skus[0].skuId,
         version: 1,
-        stock: 80 - i * 3,
+        stock: p.skus[0].stock,
         reserved: 3 + i,
         reason: '到货补充',
-        physicalStock: 83 - i * 2,
+        physicalStock: p.skus[0].stock + 3 + i,
       })),
     ),
     'merchant.orders': rows(

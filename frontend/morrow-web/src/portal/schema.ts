@@ -301,7 +301,7 @@ export const platformResources: Resource[] = [
       field('shop', '店铺'),
       field('category', '分类'),
       field('price', '销售价（元）', 'number'),
-      status,
+      field('status', '销售状态', 'select', ['已上架', '已下架']),
     ],
     '',
     '下架',

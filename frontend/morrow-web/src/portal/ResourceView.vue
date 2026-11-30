@@ -45,6 +45,8 @@ const bulkBusy = ref(false),
   imageBusy = ref(false)
 const applied = ref({ keyword: '', status: '' })
 const isMerchant = computed(() => role.value === 'merchant')
+const statusField = computed(() => schema.value?.fields.find((f) => f.key === 'status'))
+const columns = computed(() => [...new Set([...(schema.value?.columns || []), 'updated'])])
 const batchable = computed(() => isMerchant.value && schema.value?.key === 'products')
 const selectedRows = computed(() => rows.value.filter((r) => checked.value.includes(r.id)))
 const dialog = ref(false),
@@ -93,7 +95,7 @@ function sortable(key: string) {
 }
 function label(key: string) {
   return key === 'updated'
-    ? '更新时间'
+    ? schema.value?.fields.find((f) => f.key === key)?.label || '更新时间'
     : schema.value?.fields.find((field) => field.key === key)?.label || key
 }
 function rowAction(row: Row) {
@@ -102,7 +104,8 @@ function rowAction(row: Row) {
     ['products', 'orders', 'aftersales', 'reviews'].includes(schema.value?.key || '')
   )
     return merchantAction(schema.value!.key, row)
-  return schema.value?.action || ''
+  if (schema.value?.key === 'products') return row.status === '已上架' ? '下架' : ''
+  return schema.value?.action === '查看' ? '' : schema.value?.action || ''
 }
 let revision = 0
 onUnmounted(() => revision++)
@@ -237,6 +240,11 @@ function create() {
     router.push(adminPath(role.value, 'products/new'))
     return
   }
+  if (isMerchant.value && schema.value?.key === 'settings') {
+    if (rows.value[0]) show(rows.value[0], 'edit')
+    else notice.value = '店铺资料尚未加载，请刷新后重试。'
+    return
+  }
   show(null, 'edit')
 }
 async function save() {
@@ -294,8 +302,9 @@ async function save() {
       await portalApi.action(schema.value.api, selected.value!.id, activeAction.value, form.value)
     else await portalApi.save(schema.value.api, form.value, Boolean(selected.value))
     dialog.value = false
-    notice.value =
-      mode.value === 'action'
+    notice.value = adjusting
+      ? `已为${inventoryRow!.name}（${inventoryRow!.sku}）补充 ${form.value.delta} 件库存`
+      : mode.value === 'action'
         ? activeAction.value + '操作已完成'
         : selected.value
           ? '修改已保存'
@@ -386,16 +395,10 @@ watch(
     <section class="admin-surface" :class="{ 'merchant-resource': isMerchant }">
       <form class="admin-filter" @submit.prevent="searchRows">
         <label>关键词<input v-model="keyword" placeholder="名称、编号或账号" /></label
-        ><label
+        ><label v-if="statusField?.options?.length"
           >状态<select v-model="status" aria-label="状态">
             <option value="">全部</option>
-            <option
-              v-for="item in schema.fields.find((field) => field.key === 'status')?.options || [
-                '启用',
-                '停用',
-              ]"
-              :key="item"
-            >
+            <option v-for="item in statusField?.options" :key="item">
               {{ item }}
             </option>
           </select></label
@@ -435,7 +438,7 @@ watch(
       <p v-if="loading" class="table-empty" role="status">正在加载…</p>
       <PageState v-else-if="error" title="列表暂时无法加载" :message="error" error @retry="load" />
       <div v-else class="table-scroll">
-        <table class="data-table" :class="{ 'merchant-table': isMerchant }">
+        <table class="data-table responsive-resource-table">
           <thead>
             <tr>
               <th v-if="batchable" class="selection-cell">
@@ -452,7 +455,7 @@ watch(
                 />
               </th>
               <th
-                v-for="key in [...schema.columns, 'updated']"
+                v-for="key in columns"
                 :key="key"
                 :aria-sort="
                   sortable(key)
@@ -466,9 +469,10 @@ watch(
               >
                 <button v-if="sortable(key)" class="column-sort" @click="sort(key)">
                   {{ label(key) }}
-                  <span aria-hidden="true">{{
-                    sortBy === key ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'
-                  }}</span></button
+                  <component
+                    :is="sortBy === key ? (sortOrder === 'asc' ? SortUp : SortDown) : Sort"
+                    aria-hidden="true"
+                  /></button
                 ><template v-else>{{ label(key) }}</template>
               </th>
               <th class="operation-column">操作</th>
@@ -485,7 +489,11 @@ watch(
                   :disabled="bulkBusy"
                 />
               </td>
-              <td v-for="key in schema.columns" :key="key" :data-label="label(key)">
+              <td
+                v-for="key in columns.filter((key) => key !== 'updated')"
+                :key="key"
+                :data-label="label(key)"
+              >
                 <div v-if="isMerchant && key === 'name' && row.image" class="resource-product">
                   <ProductImage :src="String(row.image)" :alt="String(row.name)" />
                   <div>
@@ -499,7 +507,7 @@ watch(
                   >{{ format(row[key]) }}</span
                 >
               </td>
-              <td class="muted" data-label="更新时间">
+              <td class="muted" :data-label="label('updated')">
                 {{ row.updated ? displayTime(String(row.updated)) : '—' }}
               </td>
               <td class="row-actions">
@@ -526,7 +534,15 @@ watch(
         </table>
         <div v-if="!rows.length" class="table-empty">
           <h2>暂无相关记录</h2>
-          <p>调整查询条件，或创建第一条记录。</p>
+          <p>
+            {{
+              applied.keyword || applied.status
+                ? '调整查询条件后重试。'
+                : schema.create
+                  ? '点击上方按钮创建记录。'
+                  : '有新的记录时会显示在这里。'
+            }}
+          </p>
         </div>
       </div>
       <div class="table-pagination">
