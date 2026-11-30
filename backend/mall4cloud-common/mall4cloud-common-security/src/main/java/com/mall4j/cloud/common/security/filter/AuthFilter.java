@@ -170,8 +170,14 @@ public class AuthFilter implements Filter {
 			return false;
 		}
 		if (userInfoInToken == null || userInfoInToken.getUserId() == null
-				|| !isSystemTypeAllowed(userInfoInToken.getSysType(), uri)) {
+				|| !isSystemTypeAllowed(userInfoInToken.getSysType(), uri, method)) {
 			return false;
+		}
+		// FILE-001..004 operate on token-owned objects; the file service checks scene,
+		// owner identity and tenant. No management permission or other /a route is inherited.
+		if (isFileSelfOperation(uri, method)) {
+			return !Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())
+					|| (userInfoInToken.getTenantId() != null && userInfoInToken.getTenantId() > 0);
 		}
 		// A valid session can always revoke itself or change its own password. These
 		// controllers derive the target identity from AuthUserContext, not request IDs.
@@ -240,11 +246,21 @@ public class AuthFilter implements Filter {
 		return path;
 	}
 
-	private boolean isSystemTypeAllowed(Integer sysType, String uri) {
+	private boolean isFileSelfOperation(String uri, String method) {
+		if (uri == null || method == null) return false;
+		if ("POST".equalsIgnoreCase(method)) {
+			return uri.matches("^(/mall4cloud_biz)?/a/files/(upload-ticket|[1-9][0-9]{0,18}/complete)$");
+		}
+		return ("GET".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method))
+				&& uri.matches("^(/mall4cloud_biz)?/a/files/[1-9][0-9]{0,18}$");
+	}
+
+	private boolean isSystemTypeAllowed(Integer sysType, String uri, String method) {
 		if (sysType == null || StrUtil.isBlank(uri)) return false;
 		if (!Objects.equals(sysType, SysTypeEnum.ORDINARY.value())
 				&& !Objects.equals(sysType, SysTypeEnum.MULTISHOP.value())
 				&& !Objects.equals(sysType, SysTypeEnum.PLATFORM.value())) return false;
+		if (isFileSelfOperation(uri, method)) return true;
 		AntPathMatcher matcher = new AntPathMatcher();
 		if (matcher.match("/admin/**", uri) || matcher.match("/**/admin/**", uri)) {
 			if (!Objects.equals(sysType, SysTypeEnum.MULTISHOP.value())

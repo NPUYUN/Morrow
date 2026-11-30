@@ -1,6 +1,8 @@
 package com.mall4j.cloud.order.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.io.Serializable;
@@ -15,6 +17,7 @@ import java.util.List;
 public class OrderShopVO implements Serializable {
 
     @Schema(description = "店铺id" , requiredMode = Schema.RequiredMode.REQUIRED)
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long shopId;
 
     @Schema(description = "店铺名称" , requiredMode = Schema.RequiredMode.REQUIRED)
@@ -66,6 +69,7 @@ public class OrderShopVO implements Serializable {
     /** Whether this database order row is marked paid; retained for legacy consumers. */
     private Integer isPayed;
 
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long orderId;
     private Long version;
     private Long actualTotal;

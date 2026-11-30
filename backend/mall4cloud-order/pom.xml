@@ -70,6 +70,11 @@
         </dependency>
         <dependency>
             <groupId>com.mall4j.cloud</groupId>
+            <artifactId>mall4cloud-api-biz</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mall4j.cloud</groupId>
             <artifactId>mall4cloud-api-search</artifactId>
             <version>${project.version}</version>
         </dependency>

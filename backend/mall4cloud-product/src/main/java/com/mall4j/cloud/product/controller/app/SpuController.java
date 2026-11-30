@@ -7,6 +7,7 @@ import com.mall4j.cloud.product.model.SpuExtension;
 import com.mall4j.cloud.product.service.SkuService;
 import com.mall4j.cloud.product.service.SpuService;
 import com.mall4j.cloud.product.service.ProductAvailabilityService;
+import com.mall4j.cloud.product.service.ConsumerReviewService;
 import com.mall4j.cloud.api.product.vo.SpuVO;
 import com.mall4j.cloud.product.vo.app.SkuAppVO;
 import com.mall4j.cloud.product.vo.app.SpuAppVO;
@@ -42,6 +43,9 @@ public class SpuController {
     @Autowired
     private ProductAvailabilityService productAvailabilityService;
 
+    @Autowired
+    private ConsumerReviewService consumerReviewService;
+
 
 
     @GetMapping("/prod_info")
@@ -64,6 +68,7 @@ public class SpuController {
         com.mall4j.cloud.api.product.vo.ProductAvailabilityVO saleability = productAvailabilityService.getSpuSaleability(spuId);
         spuAppVO.setSaleStatus(saleability.getSaleStatus());
         spuAppVO.setUnavailableReason(saleability.getUnavailableReason());
+        spuAppVO.setReviewSummary(consumerReviewService.summary(spuId));
         return ServerResponseEntity.success(spuAppVO);
     }
 }

@@ -15,6 +15,7 @@ import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.model.CheckoutTrade;
 import com.mall4j.cloud.order.service.OrderAddrService;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.order.service.checkout.CheckoutSettlementAllocationService;
 import com.mall4j.cloud.order.service.CartCleanupPolicy;
 import com.mall4j.cloud.order.dto.app.BuyNowQuoteRequest;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,7 @@ class CheckoutCommitServiceTest {
     @Mock private CheckoutQuoteFactory quoteFactory;
     @Mock private CheckoutPricingService pricingService;
     @Mock private OrderService orderService;
+    @Mock private CheckoutSettlementAllocationService settlementAllocationService;
     @Mock private OrderAddrService orderAddrService;
     @Mock private UserAddrFeignClient userAddrFeignClient;
     @Mock private SkuStockLockFeignClient skuStockLockFeignClient;

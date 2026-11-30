@@ -3,6 +3,7 @@ package com.mall4j.cloud.api.order.feign;
 import com.mall4j.cloud.api.order.bo.EsOrderBO;
 import com.mall4j.cloud.api.order.bo.OrderStatusBO;
 import com.mall4j.cloud.api.order.bo.OrderSimpleAmountInfoBO;
+import com.mall4j.cloud.api.order.bo.OrderItemReviewQualificationBO;
 import com.mall4j.cloud.api.order.dto.CheckoutPaymentGroupStateDTO;
 import com.mall4j.cloud.api.order.vo.OrderAmountVO;
 import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
@@ -67,6 +68,11 @@ public interface OrderFeignClient {
      */
     @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/updateOrderState")
     ServerResponseEntity<Void> updateOrderState(@RequestParam("orderIds") List<Long> orderIds);
+
+    /** Internal fact lookup used by product reviews. The browser-facing user ID is never accepted here. */
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/reviews/order-items/qualification")
+    ServerResponseEntity<OrderItemReviewQualificationBO> getReviewQualification(
+            @RequestParam("orderItemId") Long orderItemId, @RequestParam("userId") Long userId);
 
     @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/checkout/payment-groups/get")
     ServerResponseEntity<CheckoutPaymentGroupVO> getCheckoutPaymentGroup(@RequestParam("paymentGroupId") String paymentGroupId);

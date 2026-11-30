@@ -41,6 +41,7 @@ public class CheckoutCommitService {
     @Autowired private CheckoutQuoteFactory quoteFactory;
     @Autowired private CheckoutPricingService pricingService;
     @Autowired private OrderService orderService;
+    @Autowired private CheckoutSettlementAllocationService settlementAllocationService;
     @Autowired private OrderAddrService orderAddrService;
     @Autowired private UserAddrFeignClient userAddrFeignClient;
     @Autowired private SkuStockLockFeignClient skuStockLockFeignClient;
@@ -110,6 +111,7 @@ public class CheckoutCommitService {
             allocations.add(new CheckoutPaymentGroupOrder(orderIds.get(i), oldSnapshot.shops().get(i).payableFee()));
         }
         checkoutMapper.insertPaymentGroupOrders(groupId, allocations);
+        settlementAllocationService.persist(userId, oldSnapshot, orderIds);
         String status = settleFreePayment(userId, group, orderIds);
         checkoutMapper.setTradeActiveGroup(trade.getTradeId(), groupId, status);
 

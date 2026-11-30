@@ -1,7 +1,11 @@
 package com.mall4j.cloud.order.vo;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.mall4j.cloud.common.vo.BaseVO;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.Date;
 
 /**
  * 用户订单配送地址VO
@@ -13,27 +17,32 @@ public class OrderAddrVO extends BaseVO{
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "ID" )
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long orderAddrId;
 
     @Schema(description = "用户ID" )
+    @JsonIgnore
     private Long userId;
 
     @Schema(description = "收货人" )
     private String consignee;
 
     @Schema(description = "省ID" )
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long provinceId;
 
     @Schema(description = "省" )
     private String province;
 
     @Schema(description = "城市ID" )
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long cityId;
 
     @Schema(description = "城市" )
     private String city;
 
     @Schema(description = "区域ID" )
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long areaId;
 
     @Schema(description = "区" )
@@ -48,9 +57,12 @@ public class OrderAddrVO extends BaseVO{
     @Schema(description = "手机" )
     private String mobile;
 
+	@JsonIgnore
 	public Long getOrderAddrId() {
 		return orderAddrId;
 	}
+
+	public String getAddrId() { return orderAddrId == null ? null : orderAddrId.toString(); }
 
 	public void setOrderAddrId(Long orderAddrId) {
 		this.orderAddrId = orderAddrId;
@@ -143,6 +155,14 @@ public class OrderAddrVO extends BaseVO{
 	public void setMobile(String mobile) {
 		this.mobile = mobile;
 	}
+
+	@Override
+	@JsonIgnore
+	public Date getCreateTime() { return super.getCreateTime(); }
+
+	@Override
+	@JsonIgnore
+	public Date getUpdateTime() { return super.getUpdateTime(); }
 
 	@Override
 	public String toString() {

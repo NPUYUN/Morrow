@@ -1,6 +1,9 @@
 package com.mall4j.cloud.order.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.mall4j.cloud.common.vo.BaseVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Date;
@@ -15,21 +18,27 @@ public class OrderItemVO extends BaseVO{
     private static final long serialVersionUID = 1L;
 
     @Schema(description = "订单项ID" )
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long orderItemId;
 
     @Schema(description = "店铺id" )
+    @JsonIgnore
     private Long shopId;
 
     @Schema(description = "订单id" )
+    @JsonIgnore
     private Long orderId;
 
     @Schema(description = "产品ID" )
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long spuId;
 
     @Schema(description = "产品SkuID" )
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long skuId;
 
     @Schema(description = "用户Id" )
+    @JsonIgnore
     private Long userId;
 
     @Schema(description = "购物车产品个数" )
@@ -45,9 +54,11 @@ public class OrderItemVO extends BaseVO{
     private String pic;
 
     @Schema(description = "单个orderItem的配送类型 3：无需快递" )
+    @JsonIgnore
     private Integer deliveryType;
 
     @Schema(description = "加入购物车时间" )
+    @JsonIgnore
     @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
     private Date shopCartTime;
 
@@ -58,12 +69,30 @@ public class OrderItemVO extends BaseVO{
     private Long spuTotalAmount;
 
 	@Schema(description = "发货改变的数量" )
+	@JsonIgnore
 	private Integer changeNum;
 
+    @JsonIgnore
     private Boolean afterSaleEligible;
+    private Long paidGoodsFee;
+    private Long refundedFee;
+    private Integer refundedQuantity;
     private Long refundableFee;
     private Integer refundableQuantity;
+    @JsonIgnore
     private String afterSaleUnavailableReason;
+    private Boolean reviewable;
+    private Boolean appendReviewable;
+    @JsonIgnore
+    private String reviewEligibilityUnavailableReason;
+
+    @Override
+    @JsonIgnore
+    public Date getCreateTime() { return super.getCreateTime(); }
+
+    @Override
+    @JsonIgnore
+    public Date getUpdateTime() { return super.getUpdateTime(); }
 
 	public Long getOrderItemId() {
 		return orderItemId;
@@ -187,12 +216,24 @@ public class OrderItemVO extends BaseVO{
 
 	public Boolean getAfterSaleEligible() { return afterSaleEligible; }
 	public void setAfterSaleEligible(Boolean afterSaleEligible) { this.afterSaleEligible = afterSaleEligible; }
+	public Long getPaidGoodsFee() { return paidGoodsFee; }
+	public void setPaidGoodsFee(Long paidGoodsFee) { this.paidGoodsFee = paidGoodsFee; }
+	public Long getRefundedFee() { return refundedFee; }
+	public void setRefundedFee(Long refundedFee) { this.refundedFee = refundedFee; }
+	public Integer getRefundedQuantity() { return refundedQuantity; }
+	public void setRefundedQuantity(Integer refundedQuantity) { this.refundedQuantity = refundedQuantity; }
 	public Long getRefundableFee() { return refundableFee; }
 	public void setRefundableFee(Long refundableFee) { this.refundableFee = refundableFee; }
 	public Integer getRefundableQuantity() { return refundableQuantity; }
 	public void setRefundableQuantity(Integer refundableQuantity) { this.refundableQuantity = refundableQuantity; }
 	public String getAfterSaleUnavailableReason() { return afterSaleUnavailableReason; }
 	public void setAfterSaleUnavailableReason(String afterSaleUnavailableReason) { this.afterSaleUnavailableReason = afterSaleUnavailableReason; }
+	public Boolean getReviewable() { return reviewable; }
+	public void setReviewable(Boolean reviewable) { this.reviewable = reviewable; }
+	public Boolean getAppendReviewable() { return appendReviewable; }
+	public void setAppendReviewable(Boolean appendReviewable) { this.appendReviewable = appendReviewable; }
+	public String getReviewEligibilityUnavailableReason() { return reviewEligibilityUnavailableReason; }
+	public void setReviewEligibilityUnavailableReason(String reason) { this.reviewEligibilityUnavailableReason = reason; }
 
 	@Override
 	public String toString() {

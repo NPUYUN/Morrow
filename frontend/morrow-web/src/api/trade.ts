@@ -160,16 +160,20 @@ export interface PaymentAttempt {
 export interface OrderItem {
   orderItemId: Id
   spuId: Id
+  skuId: Id
   spuName: string
   skuName: string
   pic?: string
   count: number
   price: number
-  spuTotalAmount?: number
+  spuTotalAmount?: number | null
+  paidGoodsFee?: number | null
+  refundedFee?: number | null
+  refundedQuantity?: number | null
   refundableFee?: number | null
   refundableQuantity?: number | null
-  aftersaleEligible?: boolean
-  unavailableReasons?: string[]
+  reviewable?: boolean
+  appendReviewable?: boolean
 }
 export interface Order {
   orderId: Id
@@ -187,6 +191,24 @@ export interface Order {
 }
 export interface OrderDetail extends Order {
   totalNum: number
+  fees?: {
+    goodsFee: number
+    discountFee: number
+    pointsFee: number
+    freightFee: number
+    payableFee: number
+  } | null
+  allocations?: {
+    shopId: Id
+    goodsFee: number
+    discountFee: number
+    pointsFee: number
+    freightFee: number
+    payableFee: number
+  }[]
+  remarks?: string
+  invoice?: InvoiceInput | null
+  logistics?: unknown
   orderAddr?: {
     consignee: string
     mobile: string
@@ -268,5 +290,5 @@ export const tradeApi = {
       headers: { 'Idempotency-Key': key },
     }),
   receipt: (id: Id, data: VersionInput) =>
-    request<void>('PUT', `${order}/p/myOrder/receipt/${encodeURIComponent(id)}`, { data }),
+    request<OrderDetail>('PUT', `${order}/p/myOrder/receipt/${encodeURIComponent(id)}`, { data }),
 }

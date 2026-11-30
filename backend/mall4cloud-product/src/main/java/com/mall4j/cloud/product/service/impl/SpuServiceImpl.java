@@ -86,6 +86,9 @@ public class SpuServiceImpl implements SpuService {
     @Autowired
     private IndexImgFeignClient indexImgFeignClient;
 
+    @Autowired
+    private ProductFileService productFileService;
+
     @Override
     public PageVO<SpuVO> page(PageDTO pageDTO, SpuPageSearchDTO spuDTO) {
         if (AuthUserContext.get() != null
@@ -138,6 +141,7 @@ public class SpuServiceImpl implements SpuService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @GlobalTransactional(rollbackFor = Exception.class)
     public void save(SpuDTO spuDTO) {
         Long shopId = requireMerchantShopId();
         Spu spu = BeanUtil.map(spuDTO, Spu.class);
@@ -174,11 +178,12 @@ public class SpuServiceImpl implements SpuService {
 
         // 3.保存sku信息
         skuService.save(spu.getSpuId(),spuDTO.getSkuList());
-
+        synchronizeProductImages(spu.getSpuId(), shopId, requestedImageIds(spuDTO), List.of());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @GlobalTransactional(rollbackFor = Exception.class)
     public void update(SpuDTO spuDTO) {
         Long shopId = requireMerchantShopId();
         if (spuDTO.getVersion() == null || spuDTO.getVersion() < 1) {
@@ -197,6 +202,7 @@ public class SpuServiceImpl implements SpuService {
             throw ApiV1Exception.rejected("VERSION_CONFLICT");
         }
         if (dbSpu.getVersion() == Integer.MAX_VALUE) throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        List<Long> previousImages = persistedImageIds(dbSpu, skuService.listBySpuIdAndExtendInfo(spu.getSpuId()));
         // No edit exemption has been confirmed. Any content update returns the
         // product to a draft and takes it off sale until another review cycle.
         if (spuMapper.updateMerchantProduct(spu, spuDTO.getVersion()) != 1) {
@@ -215,6 +221,7 @@ public class SpuServiceImpl implements SpuService {
         skuService.update(spu.getSpuId(),spuDTO.getSkuList());
         recordProductHistory(spu.getSpuId(), shopId, normalizeReviewStatus(dbSpu.getReviewStatus()),
                 "DRAFT", "CONTENT_UPDATE", dbSpu.getVersion() + 1);
+        synchronizeProductImages(spu.getSpuId(), shopId, requestedImageIds(spuDTO), previousImages);
     }
 
     @Override
@@ -230,6 +237,7 @@ public class SpuServiceImpl implements SpuService {
         if (state.getVersion() == null || state.getVersion() == Integer.MAX_VALUE) {
             throw ApiV1Exception.rejected("VERSION_CONFLICT");
         }
+        List<Long> previousImages = persistedImageIds(spuMapper.getBySpuId(spuId), skuService.listBySpuIdAndExtendInfo(spuId));
         // 删除商品、sku信息(逻辑删除)
         if (productReviewMapper.markDeleted(spuId, shopId, state.getVersion()) != 1) {
             throw ApiV1Exception.rejected("VERSION_CONFLICT");
@@ -242,10 +250,40 @@ public class SpuServiceImpl implements SpuService {
         if (!imgRes.isSuccess()) {
             throw new Mall4cloudException("服务异常");
         }
+        synchronizeProductImages(spuId, shopId, List.of(), previousImages);
+    }
+
+    private void synchronizeProductImages(Long spuId, Long shopId, List<Long> current, List<Long> previous) {
+        if (current.isEmpty() && previous.isEmpty()) return;
+        productFileService.synchronizeProductImages(spuId, shopId, current, previous);
+    }
+
+    private List<Long> requestedImageIds(SpuDTO request) {
+        List<Long> skuImages = request.getSkuList() == null ? List.of() : request.getSkuList().stream()
+                .map(com.mall4j.cloud.product.dto.SkuDTO::getImgFileId).filter(Objects::nonNull).toList();
+        return imageIds(request.getMainImgFileId(), request.getImageFileIds(), skuImages);
+    }
+
+    private List<Long> persistedImageIds(SpuVO product, List<com.mall4j.cloud.api.product.vo.SkuVO> skus) {
+        if (product == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        List<Long> skuImages = skus == null ? List.of() : skus.stream()
+                .map(com.mall4j.cloud.api.product.vo.SkuVO::getImgFileId).filter(Objects::nonNull).toList();
+        return imageIds(product.getMainImgFileId(), product.getImageFileIds(), skuImages);
+    }
+
+    private List<Long> imageIds(Long main, String gallery, List<Long> skuImages) {
+        Set<Long> ids = new LinkedHashSet<>(skuImages);
+        if (main != null) ids.add(main);
+        if (gallery != null && !gallery.isBlank()) {
+            try { for (String id : gallery.split(",")) ids.add(Long.parseLong(id)); }
+            catch (NumberFormatException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+        }
+        return ids.stream().sorted().toList();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @GlobalTransactional(rollbackFor = Exception.class)
     public void updateSpuOrSku(SpuDTO spuDTO) {
         Long shopId = requireMerchantShopId();
         if (spuDTO.getVersion() == null || spuDTO.getVersion() < 1) {

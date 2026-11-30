@@ -3,6 +3,7 @@ package com.mall4j.cloud.order.feign;
 import cn.hutool.core.collection.CollectionUtil;
 import com.mall4j.cloud.api.order.bo.EsOrderBO;
 import com.mall4j.cloud.api.order.bo.OrderSimpleAmountInfoBO;
+import com.mall4j.cloud.api.order.bo.OrderItemReviewQualificationBO;
 import com.mall4j.cloud.api.order.bo.OrderStatusBO;
 import com.mall4j.cloud.api.order.constant.OrderStatus;
 import com.mall4j.cloud.api.order.dto.CheckoutPaymentGroupStateDTO;
@@ -85,6 +86,16 @@ public class OrderFeignController implements OrderFeignClient, OrderDashboardFei
     public ServerResponseEntity<Void> updateOrderState(List<Long> orderIds) {
         orderService.updateByToPaySuccess(orderIds);
         return ServerResponseEntity.success();
+    }
+
+    @Override
+    public ServerResponseEntity<OrderItemReviewQualificationBO> getReviewQualification(Long orderItemId, Long userId) {
+        if (orderItemId == null || orderItemId <= 0 || userId == null || userId <= 0) {
+            return ServerResponseEntity.fail(ResponseEnum.ORDER_NOT_EXIST);
+        }
+        OrderItemReviewQualificationBO facts = orderService.getReviewQualification(orderItemId, userId);
+        return facts == null ? ServerResponseEntity.fail(ResponseEnum.ORDER_NOT_EXIST)
+                : ServerResponseEntity.success(facts);
     }
 
     @Override

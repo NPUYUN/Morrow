@@ -1,0 +1,505 @@
+package com.mall4j.cloud.product.service.impl;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
+import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
+import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
+import com.mall4j.cloud.api.order.bo.ProductOrderItemReviewStatusBO;
+import com.mall4j.cloud.api.product.vo.OrderItemReviewEligibilityVO;
+import com.mall4j.cloud.api.user.feign.UserFeignClient;
+import com.mall4j.cloud.api.user.vo.UserApiVO;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
+import com.mall4j.cloud.common.response.ServerResponseEntity;
+import com.mall4j.cloud.common.security.AuthUserContext;
+import com.mall4j.cloud.product.dto.consumer.ReviewAppendRequest;
+import com.mall4j.cloud.product.dto.consumer.ReviewCreateRequest;
+import com.mall4j.cloud.product.mapper.ConsumerReviewMapper;
+import com.mall4j.cloud.product.model.ConsumerReview;
+import com.mall4j.cloud.product.model.ConsumerReviewImage;
+import com.mall4j.cloud.product.model.ConsumerReviewOperation;
+import com.mall4j.cloud.product.service.ConsumerReviewService;
+import com.mall4j.cloud.product.service.OrderReviewQualificationPort;
+import com.mall4j.cloud.product.service.ReviewFileReferencePort;
+import com.mall4j.cloud.product.vo.ProductReviewPageVO;
+import com.mall4j.cloud.product.vo.consumer.ReviewMineVO;
+import com.mall4j.cloud.product.vo.consumer.ReviewPublicVO;
+import com.mall4j.cloud.product.vo.consumer.ReviewSummaryVO;
+import io.seata.spring.annotation.GlobalTransactional;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+@Service("consumerProductReviewService")
+public class ConsumerReviewServiceImpl implements ConsumerReviewService {
+    private static final Pattern ID = Pattern.compile("^[1-9][0-9]{0,18}$");
+    private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("^[A-Za-z0-9_-]{16,128}$");
+    private static final String LEAF_KEY = "mall4cloud-consumer-review";
+    private static final DateTimeFormatter UTC = DateTimeFormatter.ISO_INSTANT;
+
+    @Autowired private ConsumerReviewMapper mapper;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private SegmentFeignClient segmentFeignClient;
+    @Autowired private UserFeignClient userFeignClient;
+    @Autowired private ObjectProvider<OrderReviewQualificationPort> orderQualificationProvider;
+    @Autowired private ObjectProvider<ReviewFileReferencePort> fileReferenceProvider;
+    private Clock clock = Clock.systemUTC();
+
+    @Override
+    @GlobalTransactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class)
+    public ReviewMineVO create(String idempotencyKey, ReviewCreateRequest request) {
+        Long userId = requireConsumer();
+        validateKey(idempotencyKey);
+        validateCreate(request);
+        Long orderItemId = parseId(request.getOrderItemId(), "orderItemId");
+        List<String> imageIds = canonicalFileIds(request.getImageFileIds());
+        String hash = hash(json(request));
+        ConsumerReviewOperation operation = beginOperation(userId, "MAIN", idempotencyKey, hash);
+        if ("COMPLETED".equals(operation.getStatus())) return replay(operation, userId);
+
+        OrderReviewQualificationPort.Qualification qualification = qualify(userId, orderItemId);
+        if (mapper.getByOrderItem(orderItemId, userId) != null) throw ApiV1Exception.rejected("REVIEW_ALREADY_EXISTS");
+        Profile profile = profile(userId, Boolean.TRUE.equals(request.getAnonymous()));
+        Long reviewId = nextReviewId();
+        List<ReviewFileReferencePort.ReadyFile> files = referenceFiles(userId, imageIds,
+                "PRODUCT_REVIEW", String.valueOf(reviewId) + "-MAIN", idempotencyKey);
+
+        Instant now = clock.instant();
+        ConsumerReview review = new ConsumerReview();
+        review.setReviewId(reviewId); review.setOrderItemId(orderItemId); review.setUserId(userId);
+        review.setSpuId(qualification.spuId()); review.setShopId(qualification.shopId());
+        review.setRating(request.getRating()); review.setLogisticsRating(request.getLogisticsRating());
+        review.setServiceRating(request.getServiceRating()); review.setContent(request.getContent());
+        review.setAnonymous(Boolean.TRUE.equals(request.getAnonymous())); review.setNickname(profile.nickname());
+        review.setAvatarUrl(profile.avatarUrl()); review.setStatus("PENDING"); review.setVersion(1);
+        LocalDateTime utcNow = LocalDateTime.ofInstant(now, ZoneOffset.UTC);
+        review.setCreatedAt(utcNow);
+        review.setAppendDeadline(utcNow.plus(Duration.ofDays(30)));
+        try {
+            if (mapper.insertMain(review) != 1) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        } catch (DuplicateKeyException exception) {
+            throw ApiV1Exception.rejected("REVIEW_ALREADY_EXISTS");
+        }
+        insertImages(reviewId, "MAIN", files);
+        completeOperation(userId, "MAIN", idempotencyKey, hash, reviewId);
+        return mine(mapper.getById(reviewId), mainImages(List.of(reviewId)), appendImages(List.of(reviewId)), clock.instant());
+    }
+
+    @Override
+    @GlobalTransactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class)
+    public ReviewMineVO append(String rawReviewId, String idempotencyKey, ReviewAppendRequest request) {
+        Long userId = requireConsumer();
+        validateKey(idempotencyKey);
+        validateAppend(request);
+        Long reviewId = parseId(rawReviewId, "reviewId");
+        List<String> imageIds = canonicalFileIds(request.getImageFileIds());
+        String hash = hash(reviewId + "|" + json(request));
+        ConsumerReviewOperation operation = beginOperation(userId, "APPEND", idempotencyKey, hash);
+        if ("COMPLETED".equals(operation.getStatus())) return replay(operation, userId);
+
+        ConsumerReview review = mapper.getByIdForUpdate(reviewId);
+        if (review == null || !Objects.equals(userId, review.getUserId())) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (review.getAppendContent() != null) throw ApiV1Exception.rejected("REVIEW_ALREADY_APPENDED");
+        if (review.getVersion() == null || !Objects.equals(review.getVersion(), request.getVersion())
+                || review.getVersion() == Integer.MAX_VALUE) throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        Instant now = clock.instant();
+        if (review.getAppendDeadline() == null || now.isAfter(review.getAppendDeadline().toInstant(ZoneOffset.UTC))) {
+            throw ApiV1Exception.rejected("APPEND_REVIEW_EXPIRED");
+        }
+        List<ReviewFileReferencePort.ReadyFile> files = referenceFiles(userId, imageIds,
+                "PRODUCT_REVIEW", String.valueOf(reviewId) + "-APPEND", idempotencyKey);
+        if (mapper.append(reviewId, userId, request.getVersion(), request.getContent(),
+                LocalDateTime.ofInstant(now, ZoneOffset.UTC)) != 1) {
+            throw ApiV1Exception.rejected("REVIEW_ALREADY_APPENDED");
+        }
+        insertImages(reviewId, "APPEND", files);
+        completeOperation(userId, "APPEND", idempotencyKey, hash, reviewId);
+        ConsumerReview updated = mapper.getById(reviewId);
+        return mine(updated, mainImages(List.of(reviewId)), appendImages(List.of(reviewId)), clock.instant());
+    }
+
+    @Override
+    public ProductReviewPageVO<ReviewMineVO> pageMine(int pageNum, int pageSize, String status) {
+        Long userId = requireConsumer();
+        validatePage(pageNum, pageSize);
+        String filter = status == null || status.isBlank() ? null : status;
+        if (filter != null && !List.of("PENDING", "APPROVED", "REJECTED").contains(filter)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "评价状态不合法");
+        }
+        long offset = (long) (pageNum - 1) * pageSize;
+        List<ConsumerReview> rows = mapper.listMine(userId, filter, pageSize, offset);
+        long total = mapper.countMine(userId, filter);
+        List<Long> ids = rows == null ? List.of() : rows.stream().map(ConsumerReview::getReviewId).toList();
+        Map<Long, List<String>> main = mainImages(ids);
+        Map<Long, List<String>> appended = appendImages(ids);
+        List<ReviewMineVO> result = new ArrayList<>();
+        if (rows != null) for (ConsumerReview row : rows) result.add(mine(row, main, appended, clock.instant()));
+        return new ProductReviewPageVO<>(result, total, pageNum, pageSize);
+    }
+
+    @Override
+    public ProductReviewPageVO<ReviewPublicVO> pagePublic(String rawSpuId, int pageNum, int pageSize,
+                                                           String sort, Boolean hasImages) {
+        Long spuId = parseId(rawSpuId, "spuId");
+        validatePage(pageNum, pageSize);
+        String order = sort == null || sort.isBlank() ? "LATEST" : sort;
+        if (!List.of("LATEST", "RATING_DESC", "RATING_ASC").contains(order)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "sort", "评价排序方式不合法");
+        }
+        long offset = (long) (pageNum - 1) * pageSize;
+        List<ConsumerReview> rows = mapper.listPublic(spuId, order, hasImages, pageSize, offset);
+        long total = mapper.countPublic(spuId, hasImages);
+        List<Long> ids = rows == null ? List.of() : rows.stream().map(ConsumerReview::getReviewId).toList();
+        Map<Long, List<String>> main = mainImages(ids);
+        Map<Long, List<String>> appended = appendImages(ids);
+        List<ReviewPublicVO> result = new ArrayList<>();
+        if (rows != null) for (ConsumerReview row : rows) result.add(publicReview(row, main, appended));
+        return new ProductReviewPageVO<>(result, total, pageNum, pageSize);
+    }
+
+    @Override
+    public ReviewSummaryVO summary(Long spuId) {
+        if (spuId == null || spuId <= 0) throw ApiV1Exception.rejected("NOT_FOUND");
+        Map<String, Object> aggregate;
+        try { aggregate = mapper.aggregateApproved(spuId); }
+        catch (RuntimeException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+        if (aggregate == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        Object countValue = aggregate.get("review_count");
+        Object averageValue = aggregate.get("average_rating");
+        if (countValue == null || averageValue == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        long count = ((Number) countValue).longValue();
+        if (count < 0 || count > Integer.MAX_VALUE) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        double average = ((Number) averageValue).doubleValue();
+        if (!Double.isFinite(average) || average < 0 || average > 5) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        return new ReviewSummaryVO((int) count, average);
+    }
+
+    @Override
+    public List<OrderItemReviewEligibilityVO> eligibilityFacts(Long userId, List<String> rawOrderItemIds) {
+        if (userId == null || userId <= 0 || rawOrderItemIds == null || rawOrderItemIds.isEmpty()
+                || rawOrderItemIds.size() > 100 || new HashSet<>(rawOrderItemIds).size() != rawOrderItemIds.size()) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "orderItemIds", "订单明细ID需为1至100个且不能重复");
+        }
+        List<Long> ids = rawOrderItemIds.stream().map(id -> parseId(id, "orderItemIds")).toList();
+        List<ConsumerReview> ownRows = mapper.getByOrderItems(userId, ids);
+        Map<Long, ConsumerReview> own = ownRows == null ? Map.of() : ownRows.stream()
+                .collect(Collectors.toMap(ConsumerReview::getOrderItemId, row -> row, (a, b) -> a));
+        List<Long> usedRows = mapper.findExistingOrderItemIds(ids);
+        Set<Long> used = usedRows == null ? Set.of() : new HashSet<>(usedRows);
+        List<OrderItemReviewEligibilityVO> facts = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            Long orderItemId = ids.get(i);
+            ConsumerReview review = own.get(orderItemId);
+            OrderItemReviewEligibilityVO fact = new OrderItemReviewEligibilityVO();
+            fact.setOrderItemId(rawOrderItemIds.get(i));
+            fact.setReviewable(!used.contains(orderItemId));
+            fact.setReviewId(review == null ? null : String.valueOf(review.getReviewId()));
+            fact.setStatus(review == null ? null : review.getStatus());
+            fact.setVersion(review == null ? null : review.getVersion());
+            fact.setAppendDeadline(review == null || review.getAppendDeadline() == null
+                    ? null : review.getAppendDeadline().toInstant(ZoneOffset.UTC));
+            fact.setAppendReviewable(review != null && canAppend(review, clock.instant()));
+            // This is a review fact only; order service combines it with completed-order state.
+            facts.add(fact);
+        }
+        return facts;
+    }
+
+    @Override
+    public List<ProductOrderItemReviewStatusBO> statusFacts(Long userId, List<Long> orderItemIds) {
+        if (userId == null || userId <= 0 || orderItemIds == null || orderItemIds.isEmpty()
+                || orderItemIds.size() > 100 || new HashSet<>(orderItemIds).size() != orderItemIds.size()
+                || orderItemIds.stream().anyMatch(id -> id == null || id <= 0)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "orderItemIds", "订单明细ID需为1至100个有效且不重复的ID");
+        }
+        List<ConsumerReview> rows = mapper.getByOrderItems(userId, orderItemIds);
+        Map<Long, ConsumerReview> byItem = rows == null ? Map.of() : rows.stream()
+                .collect(Collectors.toMap(ConsumerReview::getOrderItemId, row -> row, (a, b) -> a));
+        List<ProductOrderItemReviewStatusBO> result = new ArrayList<>();
+        for (Long id : orderItemIds) {
+            ConsumerReview review = byItem.get(id);
+            ProductOrderItemReviewStatusBO state = new ProductOrderItemReviewStatusBO();
+            state.setOrderItemId(id);
+            state.setHasPrimaryReview(review != null);
+            state.setHasAppendReview(review != null && review.getAppendContent() != null);
+            state.setPrimaryReviewCreatedAt(review == null || review.getCreatedAt() == null
+                    ? null : java.util.Date.from(review.getCreatedAt().toInstant(ZoneOffset.UTC)));
+            result.add(state);
+        }
+        return result;
+    }
+
+    private ConsumerReviewOperation beginOperation(Long userId, String kind, String key, String hash) {
+        // A failed duplicate INSERT produces no Seata undo image. INSERT IGNORE could instead
+        // capture an existing committed key as this transaction's insert and delete it on rollback.
+        try { mapper.insertOperation(userId, kind, key, hash); }
+        catch (DuplicateKeyException duplicate) { /* Lock and verify the already persisted claim below. */ }
+        ConsumerReviewOperation operation = mapper.getOperationForUpdate(userId, kind, key);
+        if (operation == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        if (!Objects.equals(hash, operation.getRequestHash())) throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+        if ("COMPLETED".equals(operation.getStatus())) return operation;
+        if (!"PROCESSING".equals(operation.getStatus())) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        return operation;
+    }
+
+    private ReviewMineVO replay(ConsumerReviewOperation operation, Long userId) {
+        Long reviewId;
+        try { reviewId = Long.parseLong(operation.getResultJson()); }
+        catch (RuntimeException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+        ConsumerReview review = mapper.getById(reviewId);
+        if (review == null || !Objects.equals(review.getUserId(), userId)) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        List<Long> ids = List.of(reviewId);
+        return mine(review, mainImages(ids), appendImages(ids), clock.instant());
+    }
+
+    private void completeOperation(Long userId, String kind, String key, String hash, Long reviewId) {
+        if (mapper.completeOperation(userId, kind, key, hash, String.valueOf(reviewId)) != 1) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+    }
+
+    private OrderReviewQualificationPort.Qualification qualify(Long userId, Long orderItemId) {
+        OrderReviewQualificationPort port = orderQualificationProvider.getIfAvailable();
+        if (port == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        OrderReviewQualificationPort.Qualification result;
+        try { result = port.findCompletedOwnedOrderItem(userId, orderItemId); }
+        catch (ApiV1Exception exception) { throw exception; }
+        catch (RuntimeException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+        if (result == null || !result.completed() || !Objects.equals(result.userId(), userId)
+                || !Objects.equals(result.orderItemId(), orderItemId)) throw ApiV1Exception.rejected("REVIEW_NOT_ALLOWED");
+        if (result.spuId() == null || result.spuId() <= 0 || result.shopId() == null || result.shopId() <= 0) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        return result;
+    }
+
+    private Profile profile(Long userId, boolean anonymous) {
+        if (anonymous) return new Profile("匿名用户", null);
+        ServerResponseEntity<List<UserApiVO>> response;
+        try { response = userFeignClient.getUserByUserIds(List.of(userId)); }
+        catch (RuntimeException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+        if (response == null || !response.isSuccess() || response.getData() == null) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        UserApiVO user = response.getData().stream().filter(Objects::nonNull)
+                .filter(item -> Objects.equals(item.getUserId(), userId)).findFirst().orElse(null);
+        if (user == null || !Objects.equals(user.getStatus(), 1) || user.getNickName() == null || user.getNickName().isBlank()) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        String nickname = user.getNickName();
+        if (nickname.codePointCount(0, nickname.length()) > 20) {
+            nickname = nickname.substring(0, nickname.offsetByCodePoints(0, 20));
+        }
+        return new Profile(nickname, user.getPic());
+    }
+
+    private List<ReviewFileReferencePort.ReadyFile> referenceFiles(Long userId, List<String> ids,
+                                                                    String referenceType, String referenceId,
+                                                                    String idempotencyKey) {
+        if (ids.isEmpty()) return List.of();
+        ReviewFileReferencePort port = fileReferenceProvider.getIfAvailable();
+        if (port == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        List<ReviewFileReferencePort.ReadyFile> files;
+        try { files = port.validateAndReference(userId, ids, "REVIEW", referenceType, referenceId, idempotencyKey); }
+        catch (ApiV1Exception exception) { throw exception; }
+        catch (RuntimeException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+        if (files == null || files.size() != ids.size()) throw ApiV1Exception.rejected("FILE_NOT_READY");
+        Map<String, ReviewFileReferencePort.ReadyFile> byId = files.stream().filter(Objects::nonNull)
+                .collect(Collectors.toMap(ReviewFileReferencePort.ReadyFile::fileId, item -> item, (a, b) -> a));
+        for (String id : ids) {
+            ReviewFileReferencePort.ReadyFile file = byId.get(id);
+            if (file == null || !Objects.equals(file.ownerUserId(), userId) || !"REVIEW".equals(file.scene())
+                    || !"READY".equals(file.status())) {
+                throw ApiV1Exception.rejected("FILE_NOT_READY");
+            }
+            if (file.url() == null || file.url().isBlank()) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        return ids.stream().map(byId::get).toList();
+    }
+
+    private void insertImages(Long reviewId, String stage, List<ReviewFileReferencePort.ReadyFile> files) {
+        if (files.isEmpty()) return;
+        List<ConsumerReviewImage> rows = new ArrayList<>();
+        for (int i = 0; i < files.size(); i++) {
+            ReviewFileReferencePort.ReadyFile file = files.get(i);
+            ConsumerReviewImage row = new ConsumerReviewImage();
+            row.setReviewId(reviewId); row.setStage(stage); row.setFileId(file.fileId());
+            row.setImageUrl(file.url()); row.setPosition(i);
+            rows.add(row);
+        }
+        if (mapper.insertImages(rows) != rows.size()) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+    }
+
+    private Map<Long, List<String>> mainImages(List<Long> ids) { return images(ids, "MAIN"); }
+    private Map<Long, List<String>> appendImages(List<Long> ids) { return images(ids, "APPEND"); }
+    private Map<Long, List<String>> images(List<Long> ids, String stage) {
+        if (ids == null || ids.isEmpty()) return Map.of();
+        List<ConsumerReviewImage> rows = mapper.listImages(ids, stage);
+        Map<Long, List<String>> result = new HashMap<>();
+        if (rows != null) for (ConsumerReviewImage row : rows) {
+            result.computeIfAbsent(row.getReviewId(), ignored -> new ArrayList<>()).add(row.getImageUrl());
+        }
+        return result;
+    }
+
+    private ReviewMineVO mine(ConsumerReview review, Map<Long, List<String>> main,
+                              Map<Long, List<String>> appended, Instant now) {
+        if (review == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        ReviewMineVO result = new ReviewMineVO();
+        result.setReviewId(String.valueOf(review.getReviewId())); result.setSpuId(String.valueOf(review.getSpuId()));
+        result.setNickname(review.getNickname()); result.setAvatarUrl(review.getAvatarUrl());
+        result.setRating(review.getRating()); result.setContent(review.getContent());
+        result.setImages(main.getOrDefault(review.getReviewId(), List.of())); result.setCreatedAt(iso(review.getCreatedAt()));
+        result.setMerchantReply(null); result.setAppendContent(review.getAppendContent());
+        result.setLikeCount(0); result.setLiked(false); result.setOrderItemId(String.valueOf(review.getOrderItemId()));
+        result.setStatus(review.getStatus()); result.setRejectionReason(review.getRejectionReason());
+        result.setRewardEligible("APPROVED".equals(review.getStatus())
+                && (review.getContent().codePointCount(0, review.getContent().length()) >= 20
+                || !main.getOrDefault(review.getReviewId(), List.of()).isEmpty()));
+        result.setRewardGranted(false);
+        result.setCanAppend(canAppend(review, now)); result.setAppendDeadline(iso(review.getAppendDeadline()));
+        result.setVersion(review.getVersion()); result.setAppendImages(appended.getOrDefault(review.getReviewId(), List.of()));
+        result.setAppendCreatedAt(iso(review.getAppendCreatedAt())); result.setAnonymous(review.getAnonymous());
+        return result;
+    }
+
+    private ReviewPublicVO publicReview(ConsumerReview review, Map<Long, List<String>> main,
+                                       Map<Long, List<String>> appended) {
+        ReviewPublicVO result = new ReviewPublicVO();
+        result.setReviewId(String.valueOf(review.getReviewId())); result.setSpuId(String.valueOf(review.getSpuId()));
+        result.setNickname(Boolean.TRUE.equals(review.getAnonymous()) ? "匿名用户" : review.getNickname());
+        result.setAvatarUrl(Boolean.TRUE.equals(review.getAnonymous()) ? null : review.getAvatarUrl());
+        result.setRating(review.getRating()); result.setContent(review.getContent());
+        result.setImages(main.getOrDefault(review.getReviewId(), List.of())); result.setCreatedAt(iso(review.getCreatedAt()));
+        result.setMerchantReply(null); result.setAppendContent(review.getAppendContent());
+        result.setLikeCount(0); result.setLiked(false);
+        result.setAppendImages(appended.getOrDefault(review.getReviewId(), List.of()));
+        result.setAppendCreatedAt(iso(review.getAppendCreatedAt()));
+        return result;
+    }
+
+    private boolean canAppend(ConsumerReview review, Instant now) {
+        return review.getAppendContent() == null && review.getAppendDeadline() != null
+                && !now.isAfter(review.getAppendDeadline().toInstant(ZoneOffset.UTC));
+    }
+
+    private Long nextReviewId() {
+        try {
+            ServerResponseEntity<Long> response = segmentFeignClient.getSegmentId(LEAF_KEY);
+            if (response == null || !response.isSuccess() || response.getData() == null || response.getData() <= 0) {
+                throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            }
+            return response.getData();
+        } catch (ApiV1Exception exception) { throw exception; }
+        catch (RuntimeException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+    }
+
+    private void validateCreate(ReviewCreateRequest request) {
+        if (request == null) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "body", "评价内容不能为空");
+        parseId(request.getOrderItemId(), "orderItemId");
+        if (request.getRating() == null || request.getRating() < 1 || request.getRating() > 5) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "rating", "评分必须为1至5的整数");
+        }
+        validateOptionalRating(request.getLogisticsRating(), "logisticsRating");
+        validateOptionalRating(request.getServiceRating(), "serviceRating");
+        validateContent(request.getContent(), "content");
+        validateFileIds(request.getImageFileIds());
+        if (request.getAnonymous() == null) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "anonymous", "匿名选项必填");
+    }
+
+    private void validateAppend(ReviewAppendRequest request) {
+        if (request == null) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "body", "追评内容不能为空");
+        validateContent(request.getContent(), "content");
+        validateFileIds(request.getImageFileIds());
+        if (request.getVersion() == null || request.getVersion() < 1) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "version", "版本必须为正整数");
+        }
+    }
+
+    private void validateContent(String content, String field) {
+        if (content == null || content.isBlank()) throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "内容必填");
+        int length = content.codePointCount(0, content.length());
+        if (length < 1 || length > 500) throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "内容长度必须为1至500字");
+    }
+
+    private void validateOptionalRating(Integer value, String field) {
+        if (value != null && (value < 1 || value > 5)) throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "评分必须为1至5的整数");
+    }
+
+    private void validateFileIds(List<String> ids) {
+        if (ids == null || ids.size() > 9) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "imageFileIds", "图片最多9张");
+        if (new HashSet<>(ids).size() != ids.size()) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "imageFileIds", "图片不能重复");
+        for (String id : ids) parseId(id, "imageFileIds");
+    }
+
+    private List<String> canonicalFileIds(List<String> ids) { validateFileIds(ids); return List.copyOf(ids); }
+
+    private void validateKey(String key) {
+        if (key == null || !IDEMPOTENCY_KEY.matcher(key).matches()) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "Idempotency-Key", "幂等键必须为16至128位字母、数字、下划线或连字符");
+        }
+    }
+
+    private void validatePage(int pageNum, int pageSize) {
+        if (pageNum < 1 || pageNum > 500 || pageSize < 1 || pageSize > 100) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "pageNum", "分页范围为pageNum 1至500、pageSize 1至100");
+        }
+    }
+
+    private Long parseId(String raw, String field) {
+        if (raw == null || !ID.matcher(raw).matches()) throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "必须为正十进制Leaf ID字符串");
+        try { return Long.parseLong(raw); }
+        catch (NumberFormatException exception) { throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "超出Leaf ID范围"); }
+    }
+
+    private Long requireConsumer() {
+        UserInfoInTokenBO identity = AuthUserContext.get();
+        if (identity == null || identity.getUserId() == null
+                || !Objects.equals(identity.getSysType(), SysTypeEnum.ORDINARY.value())) {
+            throw ApiV1Exception.rejected("FORBIDDEN");
+        }
+        return identity.getUserId();
+    }
+
+    private String json(Object value) {
+        try { return objectMapper.writeValueAsString(value); }
+        catch (JsonProcessingException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+    }
+
+    private String hash(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder result = new StringBuilder(digest.length * 2);
+            for (byte b : digest) result.append(String.format("%02x", b));
+            return result.toString();
+        } catch (Exception exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+    }
+
+    private String iso(LocalDateTime value) {
+        return value == null ? null : UTC.format(value.toInstant(ZoneOffset.UTC));
+    }
+
+    private record Profile(String nickname, String avatarUrl) { }
+}

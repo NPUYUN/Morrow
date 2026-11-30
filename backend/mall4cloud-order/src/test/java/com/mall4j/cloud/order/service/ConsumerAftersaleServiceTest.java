@@ -1,0 +1,415 @@
+package com.mall4j.cloud.order.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
+import com.mall4j.cloud.api.biz.dto.FileReferenceRequest;
+import com.mall4j.cloud.api.biz.feign.FileReferenceFeignClient;
+import com.mall4j.cloud.api.biz.vo.FileReferenceVO;
+import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
+import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
+import com.mall4j.cloud.common.response.ServerResponseEntity;
+import com.mall4j.cloud.order.dto.app.AftersaleApplyRequest;
+import com.mall4j.cloud.order.dto.app.ReasonInput;
+import com.mall4j.cloud.order.mapper.AftersaleMapper;
+import com.mall4j.cloud.order.mapper.CheckoutMapper;
+import com.mall4j.cloud.order.mapper.ConsumerOrderQueryMapper;
+import com.mall4j.cloud.order.mapper.OrderItemRefundTotal;
+import com.mall4j.cloud.order.model.AftersaleEntity;
+import com.mall4j.cloud.order.model.AftersaleEventEntity;
+import com.mall4j.cloud.order.model.AftersaleFileEntity;
+import com.mall4j.cloud.order.model.AftersaleItemEntity;
+import com.mall4j.cloud.order.model.CheckoutOrderOperation;
+import com.mall4j.cloud.order.model.Order;
+import com.mall4j.cloud.order.model.OrderItem;
+import com.mall4j.cloud.order.model.OrderItemSettlementSnapshot;
+import com.mall4j.cloud.order.model.OrderSettlementSnapshot;
+import com.mall4j.cloud.order.vo.app.AftersaleEligibilityVO;
+import com.mall4j.cloud.order.vo.app.AftersaleVO;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Instant;
+import java.util.Date;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ConsumerAftersaleServiceTest {
+    private static final long USER_ID = 7L;
+    private static final long ORDER_ID = 900L;
+    private static final String APPLY_PATH = "/mall4cloud_order/a/aftersales";
+    private static final String KEY = "after-sale-key-0001";
+
+    @Mock private ConsumerOrderQueryService consumerOrderQueryService;
+    @Mock private ConsumerOrderQueryMapper orderQueryMapper;
+    @Mock private AftersaleMapper aftersaleMapper;
+    @Mock private CheckoutMapper checkoutMapper;
+    @Mock private SegmentFeignClient segmentFeignClient;
+    @Mock private FileReferenceFeignClient fileReferenceFeignClient;
+
+    private ConsumerAftersaleService service;
+    private UserInfoInTokenBO identity;
+    private Order order;
+    private List<OrderItem> orderItems;
+
+    @BeforeEach
+    void setUp() {
+        service = new ConsumerAftersaleService(consumerOrderQueryService, orderQueryMapper, aftersaleMapper,
+                checkoutMapper, segmentFeignClient, fileReferenceFeignClient, new ObjectMapper());
+        identity = new UserInfoInTokenBO(); identity.setUserId(USER_ID); identity.setSysType(0);
+        when(consumerOrderQueryService.requireConsumerUserId(identity)).thenReturn(USER_ID);
+        order = new Order(); order.setOrderId(ORDER_ID); order.setUserId(USER_ID); order.setShopId(200L);
+        order.setStatus(5); order.setIsPayed(1); order.setVersion(4L);
+        order.setFinallyTime(Date.from(Instant.now())); order.setDeliveryType(1); order.setDeleteStatus(0);
+        orderItems = List.of(item(701L, 4, 27_800L), item(702L, 1, 7_200L));
+    }
+
+    @Test
+    void eligibilitySubtractsSuccessfulAndUnknownHoldsPerLineAndKeepsSiblingLineIndependent() {
+        stubFinancial(orderItems, List.of(refund(701L, 5_000L, 1, 3_000L, 1)));
+        when(orderQueryMapper.selectOwnedOrder(ORDER_ID, USER_ID)).thenReturn(order);
+        when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID), USER_ID)).thenReturn(orderItems);
+
+        AftersaleEligibilityVO result = service.eligibility(identity, "900");
+
+        assertEquals(19_800L, result.getItems().get(0).refundableFee());
+        assertEquals(2, result.getItems().get(0).refundableQuantity());
+        assertEquals(7_200L, result.getItems().get(1).refundableFee());
+        assertEquals(1, result.getItems().get(1).refundableQuantity());
+        assertEquals(List.of("REFUND_ONLY"), result.getItems().get(0).allowedTypes());
+        assertFalse(result.getItems().get(0).sevenDayEligible());
+    }
+
+    @Test
+    void missingTypeAndReasonAreValidationErrorsBeforeFinancialReads() {
+        AftersaleApplyRequest noType = request("701", 1, 6_950L); noType.setType(null);
+        stubProcessingOperation(KEY, noType);
+        when(orderQueryMapper.selectOwnedOrderForUpdate(ORDER_ID, USER_ID)).thenReturn(order);
+        assertEquals("VALIDATION_FAILED", assertThrows(ApiV1Exception.class,
+                () -> service.apply(identity, noType, KEY)).getCode());
+
+        String otherKey = "after-sale-key-0002";
+        AftersaleApplyRequest noReason = request("701", 1, 6_950L); noReason.setReasonCode(null);
+        stubProcessingOperation(otherKey, noReason);
+        assertEquals("VALIDATION_FAILED", assertThrows(ApiV1Exception.class,
+                () -> service.apply(identity, noReason, otherKey)).getCode());
+        verify(checkoutMapper, never()).getPaymentGroupByOrder(anyLong(), anyLong());
+        verify(aftersaleMapper, never()).insertApplication(any());
+    }
+
+    @Test
+    void orderWithoutReceiptHasNoInventedSevenDayDeadline() {
+        order.setStatus(2); order.setFinallyTime(null);
+        stubFinancial(orderItems, List.of());
+        when(orderQueryMapper.selectOwnedOrder(ORDER_ID, USER_ID)).thenReturn(order);
+        when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID), USER_ID)).thenReturn(orderItems);
+
+        AftersaleEligibilityVO result = service.eligibility(identity, "900");
+
+        assertNull(result.getDeadline());
+        assertNotNull(result.getServerTime());
+        assertTrue(result.getItems().stream().noneMatch(AftersaleEligibilityVO.Item::sevenDayEligible));
+    }
+
+    @Test
+    void afterT01RejectsRequestBeyondRemainingFenAndQuantity() {
+        stubApplyOrderAndFinancial(List.of(refund(701L, 5_000L, 1, 3_000L, 1)));
+        AftersaleApplyRequest request = request("701", 2, 20_000L);
+        stubProcessingOperation(KEY, request);
+
+        ApiV1Exception error = assertThrows(ApiV1Exception.class, () -> service.apply(identity, request, KEY));
+
+        assertEquals("REFUND_EXCEEDS_PAID", error.getCode());
+        verify(segmentFeignClient, never()).getSegmentId(anyString());
+        verify(aftersaleMapper, never()).insertReservations(anyList());
+    }
+
+    @Test
+    void rejectsUnknownTopLevelAndLineFieldsBeforeRecordingAnApplication() throws Exception {
+        AftersaleApplyRequest request = new ObjectMapper().readValue("""
+                {"orderId":"900","items":[{"orderItemId":"701","quantity":1,
+                  "refundGoodsFee":6950,"clientShopId":"200"}],"type":"REFUND_ONLY",
+                  "reasonCode":"QUALITY","description":"","refundFreightFee":0,
+                  "evidenceFileIds":[],"version":4,"clientPrice":6950}
+                """, AftersaleApplyRequest.class);
+
+        ApiV1Exception error = assertThrows(ApiV1Exception.class,
+                () -> service.apply(identity, request, KEY));
+
+        assertEquals("VALIDATION_FAILED", error.getCode());
+        verify(checkoutMapper, never()).insertOrderOperation(any());
+        verify(aftersaleMapper, never()).insertApplication(any());
+    }
+
+    @Test
+    void crossUserAndWrongOrderLineAreBothInvisible() {
+        AftersaleApplyRequest firstRequest = request("701", 1, 6_950L);
+        stubProcessingOperation(KEY, firstRequest);
+        when(orderQueryMapper.selectOwnedOrderForUpdate(ORDER_ID, USER_ID)).thenReturn(null);
+        ApiV1Exception crossUser = assertThrows(ApiV1Exception.class,
+                () -> service.apply(identity, firstRequest, KEY));
+        assertEquals("NOT_FOUND", crossUser.getCode());
+
+        String secondKey = "after-sale-key-0002";
+        AftersaleApplyRequest wrongLineRequest = request("9999", 1, 1L);
+        stubProcessingOperation(secondKey, wrongLineRequest);
+        stubApplyOrderAndFinancial(List.of());
+        ApiV1Exception wrongLine = assertThrows(ApiV1Exception.class,
+                () -> service.apply(identity, wrongLineRequest, secondKey));
+        assertEquals("NOT_FOUND", wrongLine.getCode());
+        verify(aftersaleMapper, never()).insertApplication(any());
+    }
+
+    @Test
+    void staleOrderVersionCannotCreateAnAfterSaleApplication() {
+        AftersaleApplyRequest request = request("701", 1, 6_950L); request.setVersion(3);
+        stubProcessingOperation(KEY, request);
+        when(orderQueryMapper.selectOwnedOrderForUpdate(ORDER_ID, USER_ID)).thenReturn(order);
+
+        ApiV1Exception error = assertThrows(ApiV1Exception.class,
+                () -> service.apply(identity, request, KEY));
+
+        assertEquals("VERSION_CONFLICT", error.getCode());
+        verify(orderQueryMapper, never()).selectOwnedOrderItems(anyList(), anyLong());
+        verify(aftersaleMapper, never()).insertApplication(any());
+    }
+
+    @Test
+    void sameKeyRestoresSameResultAndSameKeyWithChangedBodyConflicts() throws Exception {
+        stubApplyOrderAndFinancial(List.of());
+        AftersaleApplyRequest request = request("701", 1, 6_950L);
+        stubProcessingOperation(KEY, request);
+        when(segmentFeignClient.getSegmentId("mall4cloud-order-aftersale"))
+                .thenReturn(ServerResponseEntity.success(9201L));
+        when(aftersaleMapper.insertApplication(any())).thenReturn(1);
+        when(aftersaleMapper.insertItems(anyList())).thenReturn(1);
+        when(aftersaleMapper.insertReservations(anyList())).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any())).thenReturn(1);
+        when(aftersaleMapper.getOwned(9201L, USER_ID)).thenReturn(application(9201L, 6_950L));
+        when(aftersaleMapper.listItems(List.of(9201L), USER_ID)).thenReturn(List.of(afterSaleLine(9201L, 701L, 1, 6_950L)));
+        when(aftersaleMapper.listFiles(List.of(9201L), USER_ID)).thenReturn(List.of());
+        when(aftersaleMapper.listEvents(List.of(9201L))).thenReturn(List.of(event(9201L)));
+        when(checkoutMapper.completeOrderOperation(eq(USER_ID), eq(APPLY_PATH), eq(KEY), anyString())).thenReturn(1);
+
+        AftersaleVO first = service.apply(identity, request, KEY);
+        ArgumentCaptor<CheckoutOrderOperation> operationCaptor = ArgumentCaptor.forClass(CheckoutOrderOperation.class);
+        verify(checkoutMapper).insertOrderOperation(operationCaptor.capture());
+        CheckoutOrderOperation completed = new CheckoutOrderOperation();
+        completed.setRequestDigest(operationCaptor.getValue().getRequestDigest());
+        completed.setStatus("COMPLETED");
+        completed.setResultJson(new ObjectMapper().writeValueAsString(first));
+        when(checkoutMapper.lockOrderOperation(USER_ID, APPLY_PATH, KEY)).thenReturn(completed);
+
+        AftersaleVO replay = service.apply(identity, request, KEY);
+        assertEquals(first.getAftersaleId(), replay.getAftersaleId());
+        verify(segmentFeignClient, times(1)).getSegmentId("mall4cloud-order-aftersale");
+        verify(aftersaleMapper, times(1)).insertApplication(any());
+
+        request.setDescription("body changed under same key");
+        ApiV1Exception conflict = assertThrows(ApiV1Exception.class, () -> service.apply(identity, request, KEY));
+        assertEquals("IDEMPOTENCY_CONFLICT", conflict.getCode());
+    }
+
+    @Test
+    void cancelReplaysTheStoredResultAndRejectsAChangedBodyUnderTheSameKey() throws Exception {
+        String path = APPLY_PATH + "/9205/cancel";
+        ReasonInput reason = new ReasonInput(); reason.setVersion(2); reason.setReason("重复申请");
+        AftersaleVO savedResult = new AftersaleVO(); savedResult.setAftersaleId("9205");
+        savedResult.setStatus("CLOSED"); savedResult.setEvidence(List.of());
+        CheckoutOrderOperation completed = new CheckoutOrderOperation();
+        completed.setRequestDigest(cancelDigest(path, reason)); completed.setStatus("COMPLETED");
+        completed.setResultJson(new ObjectMapper().writeValueAsString(savedResult));
+        when(checkoutMapper.lockOrderOperation(USER_ID, path, KEY)).thenReturn(completed);
+
+        AftersaleVO replay = service.cancel(identity, "9205", KEY, reason);
+        assertEquals("CLOSED", replay.getStatus());
+        verify(aftersaleMapper, never()).closePending(anyLong(), anyLong(), anyInt());
+
+        reason.setReason("改了撤销原因");
+        ApiV1Exception conflict = assertThrows(ApiV1Exception.class,
+                () -> service.cancel(identity, "9205", KEY, reason));
+        assertEquals("IDEMPOTENCY_CONFLICT", conflict.getCode());
+    }
+
+    @Test
+    void evidenceIsClaimedForTheAuthenticatedConsumerAndReturnedWithPrivateLink() {
+        stubApplyOrderAndFinancial(List.of());
+        AftersaleApplyRequest request = request("701", 1, 6_950L); request.setEvidenceFileIds(List.of("9401"));
+        stubProcessingOperation(KEY, request);
+        when(segmentFeignClient.getSegmentId("mall4cloud-order-aftersale"))
+                .thenReturn(ServerResponseEntity.success(9202L));
+        FileReferenceVO file = new FileReferenceVO(); file.setFileId(9401L); file.setScene("AFTERSALE");
+        file.setStatus("READY"); file.setContentType("image/jpeg"); file.setSize(32_000L);
+        when(fileReferenceFeignClient.claim(any())).thenReturn(ServerResponseEntity.success(List.of(file)));
+        when(fileReferenceFeignClient.signedRead(any())).thenReturn(ServerResponseEntity.success("https://files.example/signed"));
+        when(aftersaleMapper.insertApplication(any())).thenReturn(1);
+        when(aftersaleMapper.insertItems(anyList())).thenReturn(1);
+        when(aftersaleMapper.insertReservations(anyList())).thenReturn(1);
+        when(aftersaleMapper.insertFiles(anyList())).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any())).thenReturn(1);
+        AftersaleEntity application = application(9202L, 6_950L);
+        when(aftersaleMapper.getOwned(9202L, USER_ID)).thenReturn(application);
+        when(aftersaleMapper.listItems(List.of(9202L), USER_ID)).thenReturn(List.of(afterSaleLine(9202L, 701L, 1, 6_950L)));
+        AftersaleFileEntity evidence = new AftersaleFileEntity(); evidence.setAftersaleId(9202L); evidence.setFileId(9401L);
+        evidence.setUserId(USER_ID); evidence.setReferenceId("af_evidence_ref");
+        evidence.setContentType("image/jpeg"); evidence.setSize(32_000L);
+        when(aftersaleMapper.listFiles(List.of(9202L), USER_ID)).thenReturn(List.of(evidence));
+        when(aftersaleMapper.listEvents(List.of(9202L))).thenReturn(List.of(event(9202L)));
+        when(checkoutMapper.completeOrderOperation(eq(USER_ID), eq(APPLY_PATH), eq(KEY), anyString())).thenReturn(1);
+
+        AftersaleVO result = service.apply(identity, request, KEY);
+
+        assertEquals("9401", result.getEvidence().get(0).fileId());
+        assertEquals("https://files.example/signed", result.getEvidence().get(0).url());
+        ArgumentCaptor<FileReferenceRequest> claimCaptor = ArgumentCaptor.forClass(FileReferenceRequest.class);
+        verify(fileReferenceFeignClient).claim(claimCaptor.capture());
+        assertEquals(List.of(9401L), claimCaptor.getValue().getFileIds());
+        assertEquals("AFTERSALE", claimCaptor.getValue().getScene());
+        assertEquals("ORDER_AFTERSALE", claimCaptor.getValue().getReferenceType());
+        assertEquals(0, claimCaptor.getValue().getOwnerSysType());
+        assertEquals(USER_ID, claimCaptor.getValue().getOwnerUserId());
+        assertNull(claimCaptor.getValue().getTenantId());
+    }
+
+    @Test
+    void cancelClosesOnlyPendingApplicationAndReleasesItsReservedAmounts() {
+        String path = APPLY_PATH + "/9203/cancel";
+        ReasonInput reason = new ReasonInput(); reason.setVersion(1); reason.setReason("撤销原因");
+        CheckoutOrderOperation operation = new CheckoutOrderOperation(); operation.setRequestDigest(cancelDigest(path, reason));
+        operation.setStatus("PROCESSING");
+        when(checkoutMapper.lockOrderOperation(USER_ID, path, KEY)).thenReturn(operation);
+        when(aftersaleMapper.lockOwned(9203L, USER_ID)).thenReturn(application(9203L, 6_950L));
+        when(aftersaleMapper.hasUnresolvedRefund(9203L)).thenReturn(false);
+        when(aftersaleMapper.closePending(9203L, USER_ID, 1)).thenReturn(1);
+        when(aftersaleMapper.releaseReservations(9203L, USER_ID)).thenReturn(1);
+        when(aftersaleMapper.countReserved(9203L, USER_ID)).thenReturn(1, 0);
+        when(aftersaleMapper.insertEvent(any())).thenReturn(1);
+        AftersaleEntity closed = application(9203L, 6_950L); closed.setStatus("CLOSED"); closed.setVersion(2);
+        when(aftersaleMapper.getOwned(9203L, USER_ID)).thenReturn(closed);
+        when(aftersaleMapper.listItems(List.of(9203L), USER_ID)).thenReturn(List.of(afterSaleLine(9203L, 701L, 1, 6_950L)));
+        when(aftersaleMapper.listFiles(List.of(9203L), USER_ID)).thenReturn(List.of());
+        when(aftersaleMapper.listEvents(List.of(9203L))).thenReturn(List.of(event(9203L)));
+        when(checkoutMapper.completeOrderOperation(eq(USER_ID), eq(path), eq(KEY), anyString())).thenReturn(1);
+
+        AftersaleVO result = service.cancel(identity, "9203", KEY, reason);
+
+        assertEquals("CLOSED", result.getStatus());
+        assertTrue(result.getAvailableActions().isEmpty());
+        verify(aftersaleMapper).releaseReservations(9203L, USER_ID);
+    }
+
+    @Test
+    void unknownRefundBlocksCancelWithoutReleasingItsReservation() {
+        String path = APPLY_PATH + "/9204/cancel";
+        ReasonInput reason = new ReasonInput(); reason.setVersion(1); reason.setReason("撤销原因");
+        CheckoutOrderOperation operation = new CheckoutOrderOperation(); operation.setRequestDigest(cancelDigest(path, reason));
+        operation.setStatus("PROCESSING");
+        when(checkoutMapper.lockOrderOperation(USER_ID, path, KEY)).thenReturn(operation);
+        when(aftersaleMapper.lockOwned(9204L, USER_ID)).thenReturn(application(9204L, 6_950L));
+        when(aftersaleMapper.hasUnresolvedRefund(9204L)).thenReturn(true);
+
+        ApiV1Exception error = assertThrows(ApiV1Exception.class,
+                () -> service.cancel(identity, "9204", KEY, reason));
+
+        assertEquals("AFTERSALE_STATE_CONFLICT", error.getCode());
+        verify(aftersaleMapper, never()).releaseReservations(anyLong(), anyLong());
+    }
+
+    private void stubApplyOrderAndFinancial(List<OrderItemRefundTotal> totals) {
+        when(orderQueryMapper.selectOwnedOrderForUpdate(ORDER_ID, USER_ID)).thenReturn(order);
+        when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID), USER_ID)).thenReturn(orderItems);
+        stubFinancial(orderItems, totals);
+    }
+
+    private void stubFinancial(List<OrderItem> items, List<OrderItemRefundTotal> totals) {
+        long goodsFee = items.stream().mapToLong(OrderItem::getSpuTotalAmount).sum();
+        CheckoutPaymentGroupVO group = new CheckoutPaymentGroupVO(); group.setStatus("PAID");
+        group.setSettlementAttemptId("pay-attempt-1"); group.setOrderPayableFee(goodsFee + 800L);
+        when(checkoutMapper.getPaymentGroupByOrder(ORDER_ID, USER_ID)).thenReturn(group);
+        OrderSettlementSnapshot orderSnapshot = new OrderSettlementSnapshot(); orderSnapshot.setOrderId(ORDER_ID);
+        orderSnapshot.setUserId(USER_ID); orderSnapshot.setShopId(200L); orderSnapshot.setQuoteId("quote-1");
+        orderSnapshot.setGoodsFee(goodsFee); orderSnapshot.setDiscountFee(0L); orderSnapshot.setPointsFee(0L);
+        orderSnapshot.setFreightFee(800L); orderSnapshot.setPayableFee(goodsFee + 800L);
+        orderSnapshot.setSource("SERVER_CHECKOUT_SNAPSHOT");
+        when(checkoutMapper.getOrderSettlementSnapshot(ORDER_ID, USER_ID)).thenReturn(orderSnapshot);
+        List<OrderItemSettlementSnapshot> allocations = items.stream().map(item -> {
+            OrderItemSettlementSnapshot allocation = new OrderItemSettlementSnapshot();
+            allocation.setOrderId(ORDER_ID); allocation.setOrderItemId(item.getOrderItemId()); allocation.setUserId(USER_ID);
+            allocation.setShopId(200L); allocation.setQuantity(item.getCount()); allocation.setGrossGoodsFee(item.getSpuTotalAmount());
+            allocation.setPaidGoodsFee(item.getSpuTotalAmount()); allocation.setQuoteId("quote-1");
+            allocation.setSource("SERVER_CHECKOUT_SNAPSHOT"); return allocation;
+        }).toList();
+        when(checkoutMapper.getOrderItemSettlementSnapshots(ORDER_ID, USER_ID)).thenReturn(allocations);
+        when(checkoutMapper.getOrderItemRefundTotals(anyList(), eq(USER_ID))).thenReturn(totals);
+    }
+
+    private void stubProcessingOperation(String key, AftersaleApplyRequest request) {
+        CheckoutOrderOperation operation = new CheckoutOrderOperation(); operation.setRequestDigest(digest(request));
+        operation.setStatus("PROCESSING");
+        when(checkoutMapper.lockOrderOperation(USER_ID, APPLY_PATH, key)).thenReturn(operation);
+    }
+
+    private AftersaleApplyRequest request(String lineId, int quantity, long fee) {
+        AftersaleApplyRequest request = new AftersaleApplyRequest(); request.setOrderId(String.valueOf(ORDER_ID));
+        AftersaleApplyRequest.Line line = new AftersaleApplyRequest.Line();
+        line.setOrderItemId(lineId); line.setQuantity(quantity); line.setRefundGoodsFee(fee);
+        request.setItems(List.of(line));
+        request.setType("REFUND_ONLY"); request.setReasonCode("QUALITY"); request.setDescription("");
+        request.setRefundFreightFee(0L); request.setEvidenceFileIds(List.of()); request.setVersion(4);
+        return request;
+    }
+
+    private OrderItem item(long id, int count, long amount) {
+        OrderItem item = new OrderItem(); item.setOrderItemId(id); item.setOrderId(ORDER_ID); item.setUserId(USER_ID);
+        item.setShopId(200L); item.setSpuId(400L + id); item.setSkuId(500L + id); item.setCount(count);
+        item.setSpuName("商品" + id); item.setPic("https://example.test/p.jpg"); item.setSpuTotalAmount(amount);
+        return item;
+    }
+
+    private OrderItemRefundTotal refund(long itemId, long refundedFee, int refundedQuantity, long reservedFee, int reservedQuantity) {
+        OrderItemRefundTotal total = new OrderItemRefundTotal(); total.setOrderItemId(itemId);
+        total.setRefundedFee(refundedFee); total.setRefundedQuantity(refundedQuantity);
+        total.setReservedFee(reservedFee); total.setReservedQuantity(reservedQuantity); return total;
+    }
+
+    private AftersaleItemEntity afterSaleLine(long aftersaleId, long orderItemId, int quantity, long fee) {
+        AftersaleItemEntity item = new AftersaleItemEntity(); item.setAftersaleId(aftersaleId);
+        item.setOrderId(ORDER_ID); item.setOrderItemId(orderItemId); item.setUserId(USER_ID);
+        item.setQuantity(quantity); item.setRefundGoodsFee(fee); return item;
+    }
+
+    private AftersaleEntity application(long id, long fee) {
+        AftersaleEntity entity = new AftersaleEntity(); entity.setAftersaleId(id); entity.setOrderId(ORDER_ID);
+        entity.setUserId(USER_ID); entity.setShopId(200L); entity.setStatus("PENDING_REVIEW"); entity.setType("REFUND_ONLY");
+        entity.setReasonCode("QUALITY"); entity.setDescription(""); entity.setRefundGoodsFee(fee);
+        entity.setRefundFreightFee(0L); entity.setVersion(1); entity.setCreateTime(new Date());
+        entity.setReviewDeadline(Date.from(Instant.now().plusSeconds(48 * 60 * 60))); return entity;
+    }
+
+    private AftersaleEventEntity event(long aftersaleId) {
+        AftersaleEventEntity event = new AftersaleEventEntity(); event.setAftersaleId(aftersaleId);
+        event.setCode("APPLICATION_SUBMITTED"); event.setTitle("已提交售后申请"); event.setContent("");
+        event.setActorType("CONSUMER"); event.setCreateTime(new Date()); return event;
+    }
+
+    private String digest(AftersaleApplyRequest request) {
+        try { return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(new ObjectMapper().writeValueAsBytes(request))); }
+        catch (Exception ex) { throw new IllegalStateException(ex); }
+    }
+
+    private String cancelDigest(String path, ReasonInput request) {
+        try { return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(("POST\n" + path + "\n" + request.getVersion() + "\n" + request.getReason())
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8))); }
+        catch (Exception ex) { throw new IllegalStateException(ex); }
+    }
+}

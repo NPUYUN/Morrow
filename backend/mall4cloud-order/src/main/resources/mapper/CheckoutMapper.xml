@@ -33,6 +33,10 @@
         <result column="result_json" property="resultJson"/>
     </resultMap>
 
+    <insert id="insertOrderOperation">
+        INSERT INTO checkout_order_operation(user_id,operation_path,idempotency_key,request_digest,status)
+        VALUES(#{operation.userId},#{operation.operationPath},#{operation.idempotencyKey},#{operation.requestDigest},'PROCESSING')
+    </insert>
     <insert id="insertOrderOperationIgnore">
         insert ignore into checkout_order_operation(user_id,operation_path,idempotency_key,request_digest,status)
         values(#{operation.userId},#{operation.operationPath},#{operation.idempotencyKey},#{operation.requestDigest},'PROCESSING')
@@ -40,6 +44,10 @@
     <select id="getOrderOperation" resultMap="orderOperationMap">
         select user_id,operation_path,idempotency_key,request_digest,status,result_json from checkout_order_operation
         where user_id=#{userId} and operation_path=#{operationPath} and idempotency_key=#{idempotencyKey}
+    </select>
+    <select id="lockOrderOperation" resultMap="orderOperationMap">
+        select user_id,operation_path,idempotency_key,request_digest,status,result_json from checkout_order_operation
+        where user_id=#{userId} and operation_path=#{operationPath} and idempotency_key=#{idempotencyKey} for update
     </select>
     <update id="completeOrderOperation">
         update checkout_order_operation set status='COMPLETED',result_json=#{resultJson},update_time=UTC_TIMESTAMP(3)
@@ -161,4 +169,49 @@
                update_time=UTC_TIMESTAMP(3),version=version+1
         where payment_group_id=#{paymentGroupId} and user_id=#{userId} and status=#{expectedStatus}
     </update>
+
+    <insert id="insertOrderSettlementSnapshot">
+        INSERT INTO order_settlement_snapshot
+          (order_id,user_id,shop_id,quote_id,goods_fee,discount_fee,points_fee,freight_fee,payable_fee,source)
+        VALUES
+          (#{snapshot.orderId},#{snapshot.userId},#{snapshot.shopId},#{snapshot.quoteId},#{snapshot.goodsFee},
+           #{snapshot.discountFee},#{snapshot.pointsFee},#{snapshot.freightFee},#{snapshot.payableFee},#{snapshot.source})
+    </insert>
+    <insert id="insertOrderItemSettlementSnapshots">
+        INSERT INTO order_item_settlement_snapshot
+          (order_item_id,order_id,user_id,shop_id,quantity,gross_goods_fee,paid_goods_fee,quote_id,source)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+          (#{item.orderItemId},#{item.orderId},#{item.userId},#{item.shopId},#{item.quantity},
+           #{item.grossGoodsFee},#{item.paidGoodsFee},#{item.quoteId},#{item.source})
+        </foreach>
+    </insert>
+    <select id="getOrderSettlementSnapshot" resultType="com.mall4j.cloud.order.model.OrderSettlementSnapshot">
+        SELECT order_id AS orderId,user_id AS userId,shop_id AS shopId,quote_id AS quoteId,goods_fee AS goodsFee,
+               discount_fee AS discountFee,points_fee AS pointsFee,freight_fee AS freightFee,payable_fee AS payableFee,source
+        FROM order_settlement_snapshot WHERE order_id=#{orderId} AND user_id=#{userId}
+    </select>
+    <select id="getOrderItemSettlementSnapshots" resultType="com.mall4j.cloud.order.model.OrderItemSettlementSnapshot">
+        SELECT order_item_id AS orderItemId,order_id AS orderId,user_id AS userId,shop_id AS shopId,
+               quantity,gross_goods_fee AS grossGoodsFee,paid_goods_fee AS paidGoodsFee,quote_id AS quoteId,source
+        FROM order_item_settlement_snapshot WHERE order_id=#{orderId} AND user_id=#{userId}
+        ORDER BY order_item_id
+    </select>
+    <select id="getOrderItemSettlementSnapshotsByOrderIds" resultType="com.mall4j.cloud.order.model.OrderItemSettlementSnapshot">
+        SELECT order_item_id AS orderItemId,order_id AS orderId,user_id AS userId,shop_id AS shopId,
+               quantity,gross_goods_fee AS grossGoodsFee,paid_goods_fee AS paidGoodsFee,quote_id AS quoteId,source
+        FROM order_item_settlement_snapshot WHERE user_id=#{userId} AND order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" close=")" separator=",">#{orderId}</foreach>
+        ORDER BY order_id,order_item_id
+    </select>
+    <select id="getOrderItemRefundTotals" resultType="com.mall4j.cloud.order.mapper.OrderItemRefundTotal">
+        SELECT order_item_id AS orderItemId,
+               SUM(CASE WHEN status='SUCCEEDED' THEN refund_goods_fee ELSE 0 END) AS refundedFee,
+               SUM(CASE WHEN status='SUCCEEDED' THEN quantity ELSE 0 END) AS refundedQuantity,
+               SUM(CASE WHEN status IN ('RESERVED','UNKNOWN') THEN refund_goods_fee ELSE 0 END) AS reservedFee,
+               SUM(CASE WHEN status IN ('RESERVED','UNKNOWN') THEN quantity ELSE 0 END) AS reservedQuantity
+        FROM order_item_refund_ledger WHERE user_id=#{userId} AND order_item_id IN
+        <foreach collection="orderItemIds" item="orderItemId" open="(" close=")" separator=",">#{orderItemId}</foreach>
+        GROUP BY order_item_id
+    </select>
 </mapper>

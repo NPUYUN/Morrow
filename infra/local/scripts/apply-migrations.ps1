@@ -145,7 +145,12 @@ foreach ($name in @(
     '20261130_merchant_order_shipping.sql',
     '20261130_merchant_employee_status_admin_guard.sql',
     '20261130_rbac_session_permissions.sql',
-    '20261130_product_v1_permissions.sql'
+    '20261130_product_v1_permissions.sql',
+    '20261130_biz_file_asset_service.sql',
+    '20261130_order_after_sale_settlement.sql',
+    '20261130_consumer_review_tables.sql',
+    '20261130_consumer_review_leaf_segment.sql',
+    '20261130_order_aftersale_leaf_segment.sql'
 )) {
     Invoke-MorrowCompose -ComposeArgs @(
         'exec', '-T', 'mysql', 'sh', '-c',

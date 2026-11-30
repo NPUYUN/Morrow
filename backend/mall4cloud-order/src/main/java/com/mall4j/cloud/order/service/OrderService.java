@@ -3,6 +3,7 @@ package com.mall4j.cloud.order.service;
 import com.mall4j.cloud.api.order.bo.EsOrderBO;
 import com.mall4j.cloud.api.order.bo.OrderSimpleAmountInfoBO;
 import com.mall4j.cloud.api.order.bo.OrderStatusBO;
+import com.mall4j.cloud.api.order.bo.OrderItemReviewQualificationBO;
 import com.mall4j.cloud.api.order.dto.DeliveryOrderDTO;
 import com.mall4j.cloud.api.order.vo.OrderAmountVO;
 import com.mall4j.cloud.common.order.vo.ShopCartOrderMergerVO;
@@ -99,7 +100,8 @@ public interface OrderService {
 	 * @param orderId 订单号
 	 * @return
 	 */
-	int receiptOrder(Long orderId);
+	int receiptOrder(Long orderId, Long userId, Long version);
+	OrderItemReviewQualificationBO getReviewQualification(Long orderItemId, Long userId);
 
 	/**
 	 * 根据订单号删除订单

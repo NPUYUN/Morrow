@@ -172,6 +172,7 @@ public class SkuStockLockServiceImpl implements SkuStockLockService {
         Map<Long, Integer> statuses = new LinkedHashMap<>();
         for (OrderStatusBO status : response.getData()) statuses.put(status.getOrderId(), status.getStatus());
         List<Long> closed = new ArrayList<>();
+        List<Long> unpaid = new ArrayList<>();
         for (Long orderId : normalized) {
             Integer status = statuses.get(orderId);
             // OrderService returns an explicit null status for a requested order that was never created.
@@ -180,6 +181,14 @@ public class SkuStockLockServiceImpl implements SkuStockLockService {
                 throw new Mall4cloudException("暂时无法确认订单状态，库存释放稍后重试");
             }
             if (status == null || Objects.equals(status, OrderStatus.CLOSE.value())) closed.add(orderId);
+            else if (Objects.equals(status, OrderStatus.UNPAY.value())) unpaid.add(orderId);
+        }
+        // A cancel event can reach MQ before the order transaction commits. Acknowledging
+        // UNPAY while its reservation is still pending loses that event until the delayed
+        // fallback. Reject this delivery so MQ redelivers after the authoritative close.
+        // Do this before changing any closed orders in a mixed message: the retry is atomic.
+        if (!unpaid.isEmpty() && skuStockLockMapper.countPendingByOrderIds(unpaid) > 0) {
+            throw new Mall4cloudException("订单仍未付款且库存预占未终结，稍后重试库存释放");
         }
         releaseClosedOrders(closed);
     }

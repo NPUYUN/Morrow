@@ -1,5 +1,6 @@
 package com.mall4j.cloud.product.vo.app;
 
+import com.mall4j.cloud.product.vo.consumer.ReviewSummaryVO;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.mall4j.cloud.api.product.vo.SpuAttrValueVO;
 import com.mall4j.cloud.common.serializer.ImgJsonSerializer;
@@ -62,6 +63,9 @@ public class SpuAppVO {
 
 	@Schema(description = "商品不可售原因")
 	private String unavailableReason;
+
+	@Schema(description = "仅统计审核通过的消费者评价")
+	private ReviewSummaryVO reviewSummary;
 
 	public String getMainImgUrl() {
 		return mainImgUrl;
@@ -182,6 +186,9 @@ public class SpuAppVO {
 	public void setUnavailableReason(String unavailableReason) {
 		this.unavailableReason = unavailableReason;
 	}
+
+	public ReviewSummaryVO getReviewSummary() { return reviewSummary; }
+	public void setReviewSummary(ReviewSummaryVO reviewSummary) { this.reviewSummary = reviewSummary; }
 
 	@Override
 	public String toString() {

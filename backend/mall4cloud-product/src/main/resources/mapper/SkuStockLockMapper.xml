@@ -59,4 +59,9 @@
         WHERE status IN (0,1) AND sku_id IN
         <foreach collection="skuIds" item="skuId" separator="," open="(" close=")">#{skuId}</foreach>
     </select>
+    <select id="countPendingByOrderIds" resultType="int">
+        SELECT COUNT(*) FROM sku_stock_lock
+        WHERE status=0 AND count&gt;0 AND order_id IN
+        <foreach collection="orderIds" item="orderId" separator="," open="(" close=")">#{orderId}</foreach>
+    </select>
 </mapper>

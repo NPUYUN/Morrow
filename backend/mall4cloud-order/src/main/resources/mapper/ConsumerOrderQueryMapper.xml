@@ -45,6 +45,16 @@
         LIMIT 1
     </select>
 
+    <select id="selectOwnedOrderForUpdate" resultMap="com.mall4j.cloud.order.mapper.OrderMapper.orderMap">
+        SELECT o.*
+        FROM `order` o
+        WHERE o.order_id = #{orderId}
+          AND o.user_id = #{userId}
+          AND o.delete_status = 0
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
     <select id="selectOwnedOrderItems" resultMap="com.mall4j.cloud.order.mapper.OrderItemMapper.orderItemMap">
         SELECT oi.*
         FROM order_item oi

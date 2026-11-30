@@ -161,6 +161,73 @@ class SkuStockLockServiceImplTest {
     }
 
     @Test
+    void unpaidPendingReservationRejectsEarlyCancelMessageThenClosedRedeliveryReleasesExactlyOnce() {
+        OrderStatusBO order = new OrderStatusBO(); order.setOrderId(501L); order.setStatus(1);
+        when(orderFeignClient.getOrdersStatus(List.of(501L))).thenReturn(ServerResponseEntity.success(List.of(order)));
+        when(lockMapper.countPendingByOrderIds(List.of(501L))).thenReturn(1);
+
+        assertThrows(Mall4cloudException.class, () -> service.unlockStock(List.of(501L)));
+        verifyNoInteractions(stockMapper, spuMapper, ledgerMapper);
+        verify(lockMapper, never()).insertBatchClaim(anyLong(), any());
+
+        order.setStatus(6);
+        SkuStockLockBatch claim = batch(501L, 0, "hash");
+        SkuStockLock reservation = lock(501L, 801L, 701L, 2, 0);
+        when(lockMapper.getBatchForUpdate(501L)).thenReturn(claim);
+        when(lockMapper.listByOrderIdsForUpdate(List.of(501L))).thenReturn(List.of(reservation));
+        when(lockMapper.updateBatchStatus(501L, 0, -1)).thenAnswer(call -> { claim.setStatus(-1); return 1; });
+        when(lockMapper.updateStatusById(901L, 0, -1)).thenAnswer(call -> { reservation.setStatus(-1); return 1; });
+        SkuStock inventory = stock(801L, 8, 2, 6, 5);
+        when(stockMapper.getBySkuIdForUpdate(801L)).thenReturn(inventory);
+        when(stockMapper.releaseReservation(801L, 2)).thenReturn(1);
+        SpuExtension extension = new SpuExtension(); extension.setSpuId(701L);
+        when(spuMapper.getBySpuIdForUpdate(701L)).thenReturn(extension);
+        when(spuMapper.releaseReservation(701L, 2)).thenReturn(1);
+        when(ledgerMapper.insertEvent(anyLong(), anyString(), anyString(), anyInt(), anyInt(), anyInt(),
+                anyInt(), anyString())).thenReturn(1);
+
+        service.unlockStock(List.of(501L));
+        service.unlockStock(List.of(501L));
+
+        assertEquals(8, inventory.getStock()); assertEquals(0, inventory.getLockStock());
+        assertEquals(8, inventory.getActualStock());
+        verify(stockMapper, times(1)).releaseReservation(801L, 2);
+        verify(spuMapper, times(1)).releaseReservation(701L, 2);
+        verify(ledgerMapper, times(1)).insertEvent(eq(801L), eq("501"), eq("RELEASE"), eq(0), eq(-2),
+                eq(8), eq(0), anyString());
+    }
+
+    @Test
+    void mixedClosedAndStillUnpaidPendingOrdersRetryBeforeChangingAnyStock() {
+        OrderStatusBO closed = new OrderStatusBO(); closed.setOrderId(501L); closed.setStatus(6);
+        OrderStatusBO unpaid = new OrderStatusBO(); unpaid.setOrderId(502L); unpaid.setStatus(1);
+        when(orderFeignClient.getOrdersStatus(List.of(501L, 502L)))
+                .thenReturn(ServerResponseEntity.success(List.of(closed, unpaid)));
+        when(lockMapper.countPendingByOrderIds(List.of(502L))).thenReturn(1);
+
+        assertThrows(Mall4cloudException.class, () -> service.unlockStock(List.of(501L, 502L)));
+
+        verifyNoInteractions(stockMapper, spuMapper, ledgerMapper);
+        verify(lockMapper, never()).insertBatchClaim(anyLong(), any());
+        verify(lockMapper, never()).updateStatusById(anyLong(), anyInt(), anyInt());
+    }
+
+    @Test
+    void unpaidWithoutPendingReservationAndPaidOrdersNeverHaveTheirInventoryReleased() {
+        OrderStatusBO unpaid = new OrderStatusBO(); unpaid.setOrderId(501L); unpaid.setStatus(1);
+        OrderStatusBO paid = new OrderStatusBO(); paid.setOrderId(502L); paid.setStatus(2);
+        when(orderFeignClient.getOrdersStatus(List.of(501L, 502L)))
+                .thenReturn(ServerResponseEntity.success(List.of(unpaid, paid)));
+        when(lockMapper.countPendingByOrderIds(List.of(501L))).thenReturn(0);
+
+        service.unlockStock(List.of(501L, 502L));
+
+        verifyNoInteractions(stockMapper, spuMapper, ledgerMapper);
+        verify(lockMapper, never()).insertBatchClaim(anyLong(), any());
+        verify(lockMapper, never()).updateStatusById(anyLong(), anyInt(), anyInt());
+    }
+
+    @Test
     void paymentAfterReleaseIsReportedWithoutRestoringOrConsumingStock() {
         when(lockMapper.getBatchForUpdate(501L)).thenReturn(batch(501L, -1, "hash"));
         when(lockMapper.listByOrderIdsForUpdate(List.of(501L))).thenReturn(List.of(lock(501L, 801L, 701L, 2, -1)));

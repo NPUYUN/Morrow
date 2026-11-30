@@ -5,6 +5,7 @@ import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
 import com.mall4j.cloud.api.order.bo.EsOrderBO;
 import com.mall4j.cloud.api.order.bo.OrderSimpleAmountInfoBO;
 import com.mall4j.cloud.api.order.bo.OrderStatusBO;
+import com.mall4j.cloud.api.order.bo.OrderItemReviewQualificationBO;
 import com.mall4j.cloud.api.order.constant.DeliveryType;
 import com.mall4j.cloud.api.order.constant.OrderStatus;
 import com.mall4j.cloud.api.order.dto.DeliveryOrderDTO;
@@ -32,6 +33,9 @@ import com.mall4j.cloud.order.service.CartCleanupPolicy;
 import com.mall4j.cloud.order.vo.OrderCountVO;
 import com.mall4j.cloud.order.vo.OrderVO;
 import io.seata.spring.annotation.GlobalTransactional;
+import io.seata.core.context.RootContext;
+import io.seata.tm.api.transaction.TransactionHookAdapter;
+import io.seata.tm.api.transaction.TransactionHookManager;
 import com.mall4j.cloud.common.util.BeanUtil;
 import org.apache.rocketmq.client.producer.SendStatus;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
@@ -41,6 +45,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.support.GenericMessage;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -187,11 +193,7 @@ public class OrderServiceImpl implements OrderService {
             return;
         }
         // 解锁库存状态
-        SendStatus stockSendStatus = stockMqTemplate.syncSend(RocketMqConstant.STOCK_UNLOCK_TOPIC, new GenericMessage<>(cancelOrderIds)).getSendStatus();
-        if (!Objects.equals(stockSendStatus,SendStatus.SEND_OK)) {
-            // 消息发不出去就抛异常，发的出去无所谓
-            throw new Mall4cloudException(ResponseEnum.EXCEPTION);
-        }
+        notifyStockReleaseAfterCommit(cancelOrderIds);
     }
 
     @Override
@@ -200,9 +202,40 @@ public class OrderServiceImpl implements OrderService {
         int changed = orderMapper.cancelOrderAtVersion(orderId, userId, version);
         if (changed != 1) throw new com.mall4j.cloud.order.service.checkout.CheckoutException(
                 "VERSION_CONFLICT", "订单状态或版本已变化，请刷新后重试");
-        SendStatus status = stockMqTemplate.syncSend(RocketMqConstant.STOCK_UNLOCK_TOPIC,
-                new GenericMessage<>(List.of(orderId))).getSendStatus();
-        if (!Objects.equals(status, SendStatus.SEND_OK)) throw new Mall4cloudException(ResponseEnum.EXCEPTION);
+        notifyStockReleaseAfterCommit(List.of(orderId));
+    }
+
+    private void notifyStockReleaseAfterCommit(List<Long> orderIds) {
+        List<Long> committedIds = List.copyOf(orderIds);
+        if (RootContext.getXID() != null) {
+            // A local AT branch commit is still reversible. Publish only after the
+            // coordinating global transaction is committed, never on rollback/UNKNOWN.
+            TransactionHookManager.registerHook(new TransactionHookAdapter() {
+                @Override public void afterCommit() { publishCommittedStockRelease(committedIds); }
+            });
+        } else if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() { publishCommittedStockRelease(committedIds); }
+            });
+        } else {
+            publishCommittedStockRelease(committedIds);
+        }
+    }
+
+    private void publishCommittedStockRelease(List<Long> orderIds) {
+        try {
+            var result = stockMqTemplate.syncSend(RocketMqConstant.STOCK_UNLOCK_TOPIC, new GenericMessage<>(orderIds));
+            if (result == null || !Objects.equals(result.getSendStatus(), SendStatus.SEND_OK)) {
+                log.warn("Committed cancellation stock notification not acknowledged; count={}, status={}; delayed reservation verification remains active",
+                        orderIds.size(), result == null ? "NO_RESULT" : result.getSendStatus());
+            }
+        } catch (Exception failure) {
+            // The cancellation is already committed. A notification failure cannot
+            // truthfully turn it into a failed/rolled-back API result. The previously
+            // scheduled reservation-verification message is the recovery fallback.
+            log.warn("Committed cancellation stock notification failed; count={}, failureType={}; delayed reservation verification remains active",
+                    orderIds.size(), failure.getClass().getSimpleName());
+        }
     }
 
     @Override
@@ -230,8 +263,13 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int receiptOrder(Long orderId) {
-        return orderMapper.receiptOrder(orderId);
+    public int receiptOrder(Long orderId, Long userId, Long version) {
+        return orderMapper.receiptOrder(orderId, userId, version);
+    }
+
+    @Override
+    public OrderItemReviewQualificationBO getReviewQualification(Long orderItemId, Long userId) {
+        return orderMapper.getReviewQualification(orderItemId, userId);
     }
 
 

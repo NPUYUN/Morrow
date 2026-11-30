@@ -1,8 +1,18 @@
 # 鑫动商城当前进度
 
-更新：2026-11-30，商家 v0.7 选择性整合与真实页面接入。工作区分支 `feat/backend-integration`；本轮基线 `216d26e265a916657c1e3847a3432152ba80eab3`；只读商家体验参考 `c22afc2df1dc938ffe85d4cf26ba6936015f4c0b`，业务增量来自 `c01a358`。此前消费者 v0.6、BE-06/07、BE-08 与三站验收证据保留。
+本轮统一收尾：参见[消费者 v0.9 验收](testing/消费者v0.9统一收尾验收.md)。后端 373、前端单测 79、消费者浏览器 35、三站 60 项通过（39 按角色跳过）；并行阶段未运行 Maven/迁移等表述保留为历史记录。
+
+更新：2026-11-30，FILE 上传服务与消费者售后、物流、评价真实接口适配。工作区分支 `feat/backend-integration`；后端集成基线 `3e5a0ac`；只读前端参考 `1a3804c9655bb2ada5eab1e94f69970ca41db420`（v0.9.0）。此前商家 v0.7、消费者 v0.6、BE-06/07、BE-08 与三站验收证据保留。
 
 消费者交易结论以2026-11-30消费者v0.6统一收尾为准；商家生产页面本轮状态见下方“商家 v0.7”。上方三站开发阶段、BE-06/07、BE-08及第一轮记录保留各自历史快照。每轮维护[任务清单](任务清单.md)、[接口交接](api/前后端接口交接.md)和本文件。
+
+## FILE 上传服务与消费者服务页接入（2026-11-30）
+
+- 后端在 `mall4cloud-biz` 实现 FILE-001—004：五分钟上传票据、私有暂存/不可变快照、实际字节大小/MIME/魔数/SHA-256 校验、ClamAV CLEAN 后 READY、Unavailable 时保持 PROCESSING、同键恢复及引用/删除行锁；新增 api-biz claim/release/private signed-read 桥。旧 `attach_file` 未提升为可信文件。新增迁移 `20261130_biz_file_asset_service.sql`、MinIO CORS 示例及部署配置说明。
+- 前端选择性适配 v0.9：FILE 客户端和上传恢复、订单售后/物流/本人评价真实 REST 路由，不使用 `member/{key}`。订单/逐行评价/追评由 ORD/REV 权威字段控制，退款和实付缺失保持不可用；旧商家真实页面和消费者交易/会话保护保留。
+- 本轮验证：冻结安装、format、全 workspace typecheck、79 前端单测、三站普通构建与产物检查、共享入口构建、生产包/普通隔离、三站原型构建、Playwright 34/34 及三站浏览器 60 通过/39 按角色跳过。浏览器上传为本机跨站存储 HTTP fixture；无真实 MinIO CORS、网关 FILE 链路、扫描、DB 引用竞争证据。
+- 未按分工运行 Maven、迁移或重启服务；新增 Java `FilePolicyTest` 未执行。真实依赖是 DB migration、双 bucket 与 browser endpoint、真实站点 CORS、ClamAV、api-biz Feign 鉴权和商品评价 adapter 读取 `FileReferenceVO.url`。移动端未建工程；AUTH 微信绑定、渠道参数和 FILE 平台上传适配仍待移动端任务。
+- 验收详情：[FILE 与消费者服务接入](testing/FILE与消费者售后服务接入验收.md)。改动保持未暂存、未提交。
 
 ## 商家 v0.7 选择性整合与真实页面接入（2026-11-30）
 

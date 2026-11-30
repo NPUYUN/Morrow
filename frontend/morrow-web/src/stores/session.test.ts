@@ -40,6 +40,8 @@ it('clears the previous account checkout snapshot along with payment recovery on
     'morrow.payment.group',
     'morrow.idempotency.checkout-submit-quote',
     'morrow.merchantWrite.inventory-replenish.4001',
+    'morrow.files.upload.abc',
+    'morrow.serviceWrite.aftersale.apply.5001',
   ]
   for (const key of accountKeys) storage.setItem(key, 'previous-account-data')
   storage.setItem('unrelated-preference', 'keep')
@@ -82,12 +84,16 @@ it('clears only the selected standalone role and its checkout/payment recovery d
     siteStorageKeyFor('merchant', 'payment.intent.group-1'),
     siteStorageKeyFor('merchant', 'idempotency.submit'),
     siteStorageKeyFor('merchant', 'merchantWrite.inventory-replenish.4001'),
+    siteStorageKeyFor('merchant', 'files.upload.abc'),
+    siteStorageKeyFor('merchant', 'serviceWrite.aftersale.apply.5001'),
   ]
   const other = [
     siteStorageKeyFor('consumer', 'accessToken'),
     siteStorageKeyFor('consumer', 'checkout.pendingSubmission'),
     siteStorageKeyFor('platform', 'accessToken'),
     'morrow.accessToken',
+    siteStorageKeyFor('consumer', 'files.upload.abc'),
+    siteStorageKeyFor('platform', 'serviceWrite.aftersale.apply.5001'),
     'unrelated-preference',
   ]
   for (const key of [...owned, ...other]) storage.setItem(key, 'kept')

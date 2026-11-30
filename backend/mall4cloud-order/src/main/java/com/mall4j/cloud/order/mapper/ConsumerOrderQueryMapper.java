@@ -14,6 +14,7 @@ public interface ConsumerOrderQueryMapper {
     List<Order> selectOwnedOrderPage(@Param("criteria") ConsumerOrderQueryCriteria criteria);
 
     Order selectOwnedOrder(@Param("orderId") Long orderId, @Param("userId") Long userId);
+    Order selectOwnedOrderForUpdate(@Param("orderId") Long orderId, @Param("userId") Long userId);
 
     List<OrderItem> selectOwnedOrderItems(@Param("orderIds") List<Long> orderIds,
                                           @Param("userId") Long userId);

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.product.mapper.ConsumerReviewMapper">
+    <resultMap id="reviewMap" type="com.mall4j.cloud.product.model.ConsumerReview">
+        <id column="review_id" property="reviewId"/>
+        <result column="order_item_id" property="orderItemId"/>
+        <result column="user_id" property="userId"/>
+        <result column="spu_id" property="spuId"/>
+        <result column="shop_id" property="shopId"/>
+        <result column="rating" property="rating"/>
+        <result column="logistics_rating" property="logisticsRating"/>
+        <result column="service_rating" property="serviceRating"/>
+        <result column="content" property="content"/>
+        <result column="anonymous" property="anonymous"/>
+        <result column="nickname_snapshot" property="nickname"/>
+        <result column="avatar_url_snapshot" property="avatarUrl"/>
+        <result column="status" property="status"/>
+        <result column="rejection_reason" property="rejectionReason"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="append_deadline" property="appendDeadline"/>
+        <result column="append_content" property="appendContent"/>
+        <result column="append_created_at" property="appendCreatedAt"/>
+        <result column="version" property="version"/>
+    </resultMap>
+    <resultMap id="imageMap" type="com.mall4j.cloud.product.model.ConsumerReviewImage">
+        <result column="review_id" property="reviewId"/>
+        <result column="stage" property="stage"/>
+        <result column="file_id" property="fileId"/>
+        <result column="image_url" property="imageUrl"/>
+        <result column="position" property="position"/>
+    </resultMap>
+    <resultMap id="operationMap" type="com.mall4j.cloud.product.model.ConsumerReviewOperation">
+        <result column="request_hash" property="requestHash"/>
+        <result column="status" property="status"/>
+        <result column="result_json" property="resultJson"/>
+    </resultMap>
+
+    <insert id="insertMain">
+        insert into consumer_review(review_id,order_item_id,user_id,spu_id,shop_id,rating,logistics_rating,
+            service_rating,content,anonymous,nickname_snapshot,avatar_url_snapshot,status,created_at,append_deadline,version)
+        values(#{review.reviewId},#{review.orderItemId},#{review.userId},#{review.spuId},#{review.shopId},
+            #{review.rating},#{review.logisticsRating},#{review.serviceRating},#{review.content},#{review.anonymous},
+            #{review.nickname},#{review.avatarUrl},'PENDING',#{review.createdAt},#{review.appendDeadline},1)
+    </insert>
+    <select id="getByIdForUpdate" resultMap="reviewMap">
+        select * from consumer_review where review_id=#{reviewId} for update
+    </select>
+    <select id="getById" resultMap="reviewMap">
+        select * from consumer_review where review_id=#{reviewId}
+    </select>
+    <select id="getByOrderItem" resultMap="reviewMap">
+        select * from consumer_review where order_item_id=#{orderItemId} and user_id=#{userId}
+    </select>
+    <select id="listMine" resultMap="reviewMap">
+        select * from consumer_review where user_id=#{userId}
+        <if test="status != null">and status=#{status}</if>
+        order by created_at desc,review_id desc limit #{limit} offset #{offset}
+    </select>
+    <select id="countMine" resultType="long">
+        select count(*) from consumer_review where user_id=#{userId}
+        <if test="status != null">and status=#{status}</if>
+    </select>
+    <sql id="publicReviewFilter">
+        from consumer_review r where r.spu_id=#{spuId} and r.status='APPROVED'
+        <if test="hasImages != null and hasImages">
+            and exists(select 1 from consumer_review_image i where i.review_id=r.review_id)
+        </if>
+        <if test="hasImages != null and !hasImages">
+            and not exists(select 1 from consumer_review_image i where i.review_id=r.review_id)
+        </if>
+    </sql>
+    <select id="listPublic" resultMap="reviewMap">
+        select r.* <include refid="publicReviewFilter"/>
+        <choose>
+            <when test="sort == 'RATING_DESC'">order by r.rating desc,r.created_at desc,r.review_id desc</when>
+            <when test="sort == 'RATING_ASC'">order by r.rating asc,r.created_at desc,r.review_id desc</when>
+            <otherwise>order by r.created_at desc,r.review_id desc</otherwise>
+        </choose>
+        limit #{limit} offset #{offset}
+    </select>
+    <select id="countPublic" resultType="long">
+        select count(*) <include refid="publicReviewFilter"/>
+    </select>
+    <select id="aggregateApproved" resultType="map">
+        select count(*) as review_count,coalesce(round(avg(rating),1),0.0) as average_rating
+        from consumer_review where spu_id=#{spuId} and status='APPROVED'
+    </select>
+    <select id="listImages" resultMap="imageMap">
+        select review_id,stage,file_id,image_url,position from consumer_review_image
+        where stage=#{stage} and review_id in
+        <foreach collection="reviewIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        order by review_id,position
+    </select>
+    <insert id="insertImages">
+        insert into consumer_review_image(review_id,stage,file_id,image_url,position) values
+        <foreach collection="images" item="image" separator=",">
+            (#{image.reviewId},#{image.stage},#{image.fileId},#{image.imageUrl},#{image.position})
+        </foreach>
+    </insert>
+    <insert id="insertOperation">
+        insert into consumer_review_operation(user_id,operation,idempotency_key,request_hash,status)
+        values(#{userId},#{operation},#{key},#{requestHash},'PROCESSING')
+    </insert>
+    <select id="getOperationForUpdate" resultMap="operationMap">
+        select request_hash,status,result_json from consumer_review_operation
+        where user_id=#{userId} and operation=#{operation} and idempotency_key=#{key} for update
+    </select>
+    <update id="completeOperation">
+        update consumer_review_operation set status='COMPLETED',result_json=#{resultJson}
+        where user_id=#{userId} and operation=#{operation} and idempotency_key=#{key}
+          and request_hash=#{requestHash} and status='PROCESSING'
+    </update>
+    <update id="append">
+        update consumer_review set append_content=#{content},append_created_at=#{appendCreatedAt},
+            status='PENDING',rejection_reason=null,version=version+1
+        where review_id=#{reviewId} and user_id=#{userId} and version=#{expectedVersion} and version&lt;2147483647
+          and append_content is null
+    </update>
+    <select id="getByOrderItems" resultMap="reviewMap">
+        select * from consumer_review where user_id=#{userId} and order_item_id in
+        <foreach collection="orderItemIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+    <select id="findExistingOrderItemIds" resultType="long">
+        select order_item_id from consumer_review where order_item_id in
+        <foreach collection="orderItemIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+</mapper>

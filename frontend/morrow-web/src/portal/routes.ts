@@ -2,7 +2,18 @@ import type { RouteRecordRaw } from 'vue-router'
 import { prototypeMode } from '../lib/mode'
 
 const notMigrated = () => import('./UnavailableFeatureView.vue')
+const productionReviewRoute: RouteRecordRaw[] = prototypeMode
+  ? []
+  : [
+      {
+        path: '/account/reviews',
+        name: 'my-reviews',
+        component: () => import('./RealServiceView.vue'),
+        meta: { title: '我的评价', auth: true },
+      },
+    ]
 export const portalRoutes: RouteRecordRaw[] = [
+  ...productionReviewRoute,
   {
     path: '/categories',
     name: 'categories',
@@ -54,31 +65,41 @@ export const portalRoutes: RouteRecordRaw[] = [
   {
     path: '/aftersales',
     name: 'aftersales',
-    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ServiceView.vue')
+      : () => import('./RealServiceView.vue'),
     meta: { title: '售后记录', auth: true },
   },
   {
     path: '/aftersales/apply/:id',
     name: 'refund-apply',
-    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ServiceView.vue')
+      : () => import('./RealServiceView.vue'),
     meta: { title: '申请售后', auth: true },
   },
   {
     path: '/aftersales/:id',
     name: 'refund-detail',
-    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ServiceView.vue')
+      : () => import('./RealServiceView.vue'),
     meta: { title: '售后进度', auth: true },
   },
   {
     path: '/orders/:id/logistics',
     name: 'logistics',
-    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ServiceView.vue')
+      : () => import('./RealServiceView.vue'),
     meta: { title: '物流轨迹', auth: true },
   },
   {
     path: '/orders/:id/review',
     name: 'review',
-    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ServiceView.vue')
+      : () => import('./RealServiceView.vue'),
     meta: { title: '评价晒单', auth: true },
   },
   {

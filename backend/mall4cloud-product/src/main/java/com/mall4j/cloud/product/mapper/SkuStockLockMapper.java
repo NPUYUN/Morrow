@@ -22,4 +22,5 @@ public interface SkuStockLockMapper {
     List<SkuWithStockBO> listByOrderIds(@Param("orderIds") List<Long> orderIds);
 
     int countActiveBySkuIds(@Param("skuIds") List<Long> skuIds);
+    int countPendingByOrderIds(@Param("orderIds") List<Long> orderIds);
 }

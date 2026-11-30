@@ -53,6 +53,7 @@ test('an attempt success stays pending until the payment group confirms settleme
       {
         orderItemId: '9101',
         spuId: '1001',
+        skuId: '10011',
         spuName: '课程资料包',
         skuName: '标准版',
         pic: '',

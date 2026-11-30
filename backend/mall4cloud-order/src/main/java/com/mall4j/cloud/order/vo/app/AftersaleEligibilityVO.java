@@ -1,0 +1,31 @@
+package com.mall4j.cloud.order.vo.app;
+
+import java.util.List;
+
+public class AftersaleEligibilityVO {
+    private String orderId;
+    private List<Item> items;
+    private Long refundableFreightFee;
+    private String deadline;
+    private String serverTime;
+    private Integer version;
+
+    public String getOrderId() { return orderId; }
+    public void setOrderId(String orderId) { this.orderId = orderId; }
+    public List<Item> getItems() { return items; }
+    public void setItems(List<Item> items) { this.items = items; }
+    public Long getRefundableFreightFee() { return refundableFreightFee; }
+    public void setRefundableFreightFee(Long refundableFreightFee) { this.refundableFreightFee = refundableFreightFee; }
+    public String getDeadline() { return deadline; }
+    public void setDeadline(String deadline) { this.deadline = deadline; }
+    public String getServerTime() { return serverTime; }
+    public void setServerTime(String serverTime) { this.serverTime = serverTime; }
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer version) { this.version = version; }
+
+    public record Item(String orderItemId, String spuId, String name, String imgUrl,
+                       Long refundableFee, Integer refundableQuantity, List<String> allowedTypes,
+                       Boolean sevenDayEligible, List<ReasonOption> reasonOptions,
+                       String unavailableReason, Integer refundablePoints) { }
+    public record ReasonOption(String code, String label, Boolean requiresEvidence, Boolean allowRefundFreight) { }
+}

@@ -1,0 +1,225 @@
+package com.mall4j.cloud.biz.service;
+
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
+import com.mall4j.cloud.api.biz.dto.FileReferenceRequest;
+import com.mall4j.cloud.biz.config.MinioTemplate;
+import com.mall4j.cloud.biz.config.OssConfig;
+import com.mall4j.cloud.biz.dto.FileCompleteRequest;
+import com.mall4j.cloud.biz.dto.FileCreateRequest;
+import com.mall4j.cloud.biz.mapper.FileAssetMapper;
+import com.mall4j.cloud.biz.model.FileAsset;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
+import java.io.ByteArrayInputStream;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+class FileAssetServiceTest {
+    private final FileAssetMapper mapper = mock(FileAssetMapper.class);
+    private final MinioTemplate storage = mock(MinioTemplate.class);
+    private final OssConfig oss = mock(OssConfig.class);
+    private final ClamAvFileScanner scanner = mock(ClamAvFileScanner.class);
+    private final PlatformTransactionManager manager = mock(PlatformTransactionManager.class);
+    private final UserInfoInTokenBO consumer = identity(0, null);
+    private FileAssetService service;
+    private static final String HASH = "a".repeat(64);
+    private static final Timestamp EXPIRY = Timestamp.from(Instant.now().plusSeconds(300));
+
+    @BeforeEach
+    void setUp() throws Exception {
+        when(manager.getTransaction(any())).thenAnswer(invocation -> new SimpleTransactionStatus());
+        when(oss.getBucket()).thenReturn("public");
+        when(oss.getPrivateBucket()).thenReturn("private");
+        when(oss.getPublicEndpoint()).thenReturn("http://127.0.0.1:9000");
+        when(scanner.isConfigured()).thenReturn(true);
+        when(scanner.scan(any())).thenReturn(ClamAvFileScanner.Result.CLEAN);
+        when(storage.getObject(anyString(), anyString())).thenAnswer(invocation -> new ByteArrayInputStream(new byte[0]));
+        service = new FileAssetService(mapper, storage, oss, scanner, manager);
+    }
+
+    @Test
+    void lateScannerCannotOverwriteOrDeleteTheWinningReadyObject() throws Exception {
+        FileAsset processing = asset("PROCESSING", null, EXPIRY);
+        FileAsset ready = asset("READY", "winner-object", EXPIRY);
+        when(mapper.find(1L, false)).thenReturn(processing, processing, ready);
+        when(mapper.find(1L, true)).thenReturn(ready);
+        assertEquals("http://127.0.0.1:9000/public/winner-object", service.get(consumer, 1).getUrl());
+        verify(storage, never()).copyObject(anyString(), anyString(), anyString(), anyString());
+        verify(storage, never()).removeObject("public", "winner-object");
+        verify(mapper, never()).markReady(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void deletionWinningBeforePublishCannotBeResurrected() throws Exception {
+        FileAsset processing = asset("PROCESSING", null, EXPIRY);
+        when(mapper.find(1L, false)).thenReturn(processing, processing, null);
+        when(mapper.find(1L, true)).thenReturn(null);
+        assertThrows(ApiV1Exception.class, () -> service.get(consumer, 1));
+        verify(storage, never()).copyObject(anyString(), anyString(), anyString(), anyString());
+        verify(mapper, never()).markReady(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void publisherRechecksLockedStateBeforeCopyingAndUsesAnOwnedCandidate() throws Exception {
+        AtomicReference<FileAsset> state = new AtomicReference<>(asset("PROCESSING", null, EXPIRY));
+        when(mapper.find(1L, false)).thenAnswer(invocation -> state.get());
+        when(mapper.find(1L, true)).thenAnswer(invocation -> state.get());
+        when(mapper.markReady(eq(1L), eq("public"), anyString())).thenAnswer(invocation -> {
+            state.set(asset("READY", invocation.getArgument(2), EXPIRY));
+            return 1;
+        });
+        assertEquals("READY", service.get(consumer, 1).getStatus());
+        ArgumentCaptor<String> candidate = ArgumentCaptor.forClass(String.class);
+        // Observe only the publication operations: preliminary/final read counts are implementation details.
+        var order = inOrder(mapper, storage);
+        order.verify(mapper).find(1L, true);
+        order.verify(storage).copyObject(eq("private"), eq("snapshot"), eq("public"), candidate.capture());
+        order.verify(mapper).markReady(1L, "public", candidate.getValue());
+        assertTrue(candidate.getValue().startsWith("morrow/ready/0/7/1/"));
+        verify(storage, never()).removeObject(eq("public"), anyString());
+    }
+
+    @Test
+    void unavailableScannerNeverPublishesReady() throws Exception {
+        FileAsset processing = asset("PROCESSING", null, EXPIRY);
+        when(mapper.find(1L, false)).thenReturn(processing);
+        when(scanner.scan(any())).thenReturn(ClamAvFileScanner.Result.UNAVAILABLE);
+        assertEquals("PROCESSING", service.get(consumer, 1).getStatus());
+        verify(storage, never()).copyObject(anyString(), anyString(), anyString(), anyString());
+        verify(mapper, never()).markReady(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void staleExpiredReadCannotRejectAConcurrentlyCompletedUpload() {
+        FileAsset uploading = asset("UPLOADING", null, Timestamp.from(Instant.now().minusSeconds(1)));
+        FileAsset processing = asset("PROCESSING", null, EXPIRY);
+        when(mapper.find(1L, false)).thenReturn(uploading, processing, processing, processing);
+        when(scanner.isConfigured()).thenReturn(false);
+        assertEquals("PROCESSING", service.get(consumer, 1).getStatus());
+        verify(mapper).expireUploading(1L);
+        verify(mapper, never()).markRejected(anyLong(), any(), any(), any(), any());
+    }
+
+    @Test
+    void anotherIdentityWithTheSameNumericUserIdCannotReadTheFile() {
+        when(mapper.find(1L, false)).thenReturn(asset("READY", "winner-object", EXPIRY));
+        assertThrows(ApiV1Exception.class, () -> service.get(identity(1, 99L), 1));
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void consumerCanUploadQualificationsBeforeObtainingMerchantIdentity() {
+        FileCreateRequest request = new FileCreateRequest();
+        request.setScene("SHOP_QUALIFICATION"); request.setFileName("qualification.pdf");
+        request.setContentType("application/pdf"); request.setSize(100L); request.setSha256(HASH);
+        when(mapper.insert(eq(0), eq(7L), isNull(), eq("SHOP_QUALIFICATION"), anyString(),
+                eq("application/pdf"), eq(100L), eq(HASH), eq(true), eq("private"), anyString(), any())).thenReturn(1L);
+        when(storage.getPresignedPutUrl(eq("private"), anyString(), eq(300), eq("application/pdf")))
+                .thenReturn("http://127.0.0.1:9000/private/staging");
+        assertEquals(1L, service.createTicket(consumer, request).getFileId());
+    }
+
+    @Test
+    void referencesLockFilesInStableOrderAndRejectNullIdsBeforeDatabaseWork() {
+        FileReferenceRequest request = reference(List.of(2L, 1L));
+        when(mapper.find(1L, true)).thenReturn(asset("READY", "image1", EXPIRY));
+        FileAsset first = asset("READY", "image2", EXPIRY);
+        when(mapper.find(2L, true)).thenReturn(new FileAsset(2L, first.ownerSysType(), first.ownerUserId(), first.tenantId(),
+                first.scene(), first.fileName(), first.declaredContentType(), first.contentType(), first.declaredSize(), first.size(),
+                first.declaredSha256(), first.sha256(), first.privateFile(), first.status(), first.bucketName(), first.stagingBucket(),
+                first.stagingObjectKey(), first.snapshotObjectKey(), first.objectKey(), first.expiresAt(), first.completeKey(),
+                first.completeSha256(), first.scanState(), first.failureCode(), first.deletedAt()));
+        assertEquals(2, service.claimReferences(request).size());
+        var order = inOrder(mapper);
+        order.verify(mapper).find(1L, true);
+        order.verify(mapper).claim(eq(1L), anyString(), anyString(), anyInt(), anyLong(), isNull(), anyString());
+        order.verify(mapper).find(2L, true);
+        request.setFileIds(Arrays.asList(1L, null));
+        clearInvocations(mapper);
+        assertThrows(ApiV1Exception.class, () -> service.claimReferences(request));
+        verifyNoInteractions(mapper);
+    }
+
+    @Test
+    void fileJsonDoesNotCoerceFractionsStringsBooleansOrOversizedIntegers() throws Exception {
+        ObjectMapper json = new ObjectMapper();
+        for (String value : List.of("1.5", "\"10\"", "true", "9223372036854775808")) {
+            assertThrows(JsonMappingException.class, () -> json.readValue("{\"size\":" + value + "}", FileCreateRequest.class));
+        }
+        assertThrows(JsonMappingException.class, () -> json.readValue("{\"fileName\":123}", FileCreateRequest.class));
+        assertThrows(JsonMappingException.class, () -> json.readValue("{\"sha256\":123}", FileCompleteRequest.class));
+        assertEquals(10L, json.readValue("{\"size\":10}", FileCreateRequest.class).getSize());
+    }
+
+    @Test
+    void productBridgeAllowsAnotherEmployeeInTheSameShopButPublicReadAndDeleteRemainPrivate() {
+        FileAsset source = asset("READY", "product-image", EXPIRY);
+        FileAsset merchantFile = merchantProduct(source, 99L);
+        when(mapper.find(1L, true)).thenReturn(merchantFile);
+        when(mapper.find(1L, false)).thenReturn(merchantFile);
+        when(mapper.findIncludingDeleted(1L, true)).thenReturn(merchantFile);
+        FileReferenceRequest request = reference(List.of(1L));
+        request.setScene("PRODUCT"); request.setReferenceType("PRODUCT_IMAGE"); request.setReferenceId("123");
+        request.setOwnerSysType(1); request.setOwnerUserId(8L); request.setTenantId(99L);
+        assertEquals(1, service.claimReferences(request).size());
+        verify(mapper).claim(1L, "PRODUCT_IMAGE", "123", 1, 8L, 99L, "PRODUCT");
+        service.releaseReferences(request);
+        verify(mapper).release(1L, "PRODUCT_IMAGE", "123");
+        UserInfoInTokenBO colleague = identity(1, 99L); colleague.setUserId(8L);
+        assertThrows(ApiV1Exception.class, () -> service.get(colleague, 1L));
+        assertThrows(ApiV1Exception.class, () -> service.delete(colleague, 1L));
+        verify(mapper, never()).softDelete(anyLong());
+    }
+
+    @Test
+    void productBridgeStillRejectsAnotherShopAndReviewBridgeStillRequiresTheActualOwner() {
+        when(mapper.find(1L, true)).thenReturn(merchantProduct(asset("READY", "product-image", EXPIRY), 99L));
+        FileReferenceRequest request = reference(List.of(1L));
+        request.setScene("PRODUCT"); request.setReferenceType("PRODUCT_IMAGE"); request.setReferenceId("123");
+        request.setOwnerSysType(1); request.setOwnerUserId(8L); request.setTenantId(100L);
+        assertThrows(ApiV1Exception.class, () -> service.claimReferences(request));
+        when(mapper.find(1L, true)).thenReturn(asset("READY", "review-image", EXPIRY));
+        FileReferenceRequest review = reference(List.of(1L)); review.setOwnerUserId(8L);
+        assertThrows(ApiV1Exception.class, () -> service.claimReferences(review));
+        verify(mapper, never()).claim(anyLong(), anyString(), anyString(), anyInt(), anyLong(), any(), anyString());
+    }
+
+    private static FileAsset merchantProduct(FileAsset source, long tenantId) {
+        return new FileAsset(source.fileId(), 1, source.ownerUserId(), tenantId, "PRODUCT", source.fileName(),
+                source.declaredContentType(), source.contentType(), source.declaredSize(), source.size(),
+                source.declaredSha256(), source.sha256(), source.privateFile(), source.status(), source.bucketName(),
+                source.stagingBucket(), source.stagingObjectKey(), source.snapshotObjectKey(), source.objectKey(),
+                source.expiresAt(), source.completeKey(), source.completeSha256(), source.scanState(), source.failureCode(), source.deletedAt());
+    }
+
+    private static UserInfoInTokenBO identity(int sysType, Long tenantId) {
+        UserInfoInTokenBO identity = new UserInfoInTokenBO();
+        identity.setUserId(7L); identity.setSysType(sysType); identity.setTenantId(tenantId);
+        return identity;
+    }
+
+    private static FileReferenceRequest reference(List<Long> ids) {
+        FileReferenceRequest request = new FileReferenceRequest();
+        request.setFileIds(ids); request.setReferenceType("PRODUCT_REVIEW"); request.setReferenceId("review_1");
+        request.setOwnerSysType(0); request.setOwnerUserId(7L); request.setScene("REVIEW");
+        return request;
+    }
+
+    private static FileAsset asset(String status, String objectKey, Timestamp expiry) {
+        return new FileAsset(1L, 0, 7L, null, "REVIEW", "photo.png", "image/png", "image/png", 8L, 8L,
+                HASH, HASH, false, status, "public", "private", "staging", "snapshot", objectKey, expiry,
+                "complete_key_123456", HASH, "PENDING", null, null);
+    }
+}

@@ -80,7 +80,7 @@ async function load() {
   error.value = ''
   try {
     group.value = await tradeApi.group(groupId.value)
-    void loadSummary(group.value)
+    void loadSummary(group.value, group.value.status === 'SUCCEEDED')
     const savedIntent = JSON.parse(sessionStorage.getItem(intentStorageKey.value) || 'null') as {
       channel?: string
       uncertain?: boolean
@@ -140,8 +140,9 @@ function reconcileStatus() {
   }
 }
 
-async function loadSummary(current: PaymentGroup) {
-  if (summaryOrders.value.length === current.orderIds.length && !summaryError.value) return
+async function loadSummary(current: PaymentGroup, force = false) {
+  if (!force && summaryOrders.value.length === current.orderIds.length && !summaryError.value)
+    return
   const generation = ++summaryGeneration
   const expectedGroupId = current.paymentGroupId
   summaryLoading.value = true
@@ -170,7 +171,7 @@ async function check() {
     const savedAttempt = sessionStorage.getItem(attemptStorageKey.value)
     if (savedAttempt) attempt.value = await tradeApi.attemptStatus(savedAttempt)
     group.value = await tradeApi.group(groupId.value)
-    void loadSummary(group.value)
+    void loadSummary(group.value, group.value.status === 'SUCCEEDED')
     reconcileStatus()
   } catch (reason) {
     message.value = errorMessage(reason)

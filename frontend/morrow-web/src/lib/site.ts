@@ -23,6 +23,8 @@ const recoveryNamespaces = [
   'receipt.',
   'pendingCart',
   'merchantWrite.',
+  'files.',
+  'serviceWrite.',
 ]
 
 export function isSiteRecoveryKey(key: string, role: BuildSiteRole) {

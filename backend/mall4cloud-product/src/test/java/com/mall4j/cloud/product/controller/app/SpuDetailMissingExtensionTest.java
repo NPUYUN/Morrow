@@ -6,6 +6,8 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.product.service.ProductAvailabilityService;
 import com.mall4j.cloud.product.service.SkuService;
 import com.mall4j.cloud.product.service.SpuService;
+import com.mall4j.cloud.product.service.ConsumerReviewService;
+import com.mall4j.cloud.product.vo.consumer.ReviewSummaryVO;
 import com.mall4j.cloud.product.vo.app.SpuAppVO;
 import org.junit.jupiter.api.Test;
 
@@ -25,9 +27,12 @@ class SpuDetailMissingExtensionTest {
         SpuService spuService = mock(SpuService.class);
         SkuService skuService = mock(SkuService.class);
         ProductAvailabilityService availabilityService = mock(ProductAvailabilityService.class);
+        ConsumerReviewService reviewService = mock(ConsumerReviewService.class);
         setField(controller, "spuService", spuService);
         setField(controller, "skuService", skuService);
         setField(controller, "productAvailabilityService", availabilityService);
+        setField(controller, "consumerReviewService", reviewService);
+        when(reviewService.summary(12L)).thenReturn(new ReviewSummaryVO(0, 0.0));
 
         SpuVO spu = new SpuVO();
         spu.setSpuId(12L);
@@ -45,6 +50,8 @@ class SpuDetailMissingExtensionTest {
         assertEquals(0, response.getData().getTotalStock());
         assertEquals(0, response.getData().getSaleNum());
         assertEquals("OFF_SHELF", response.getData().getSaleStatus());
+        assertEquals(0, response.getData().getReviewSummary().getCount());
+        assertEquals(0.0, response.getData().getReviewSummary().getAverageRating());
     }
 
     private static void setField(Object target, String name, Object value) throws Exception {

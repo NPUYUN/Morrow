@@ -60,11 +60,14 @@ async function mutate(action: 'cancel' | 'receipt') {
       await tradeApi.cancel(current.orderId, input, key)
       markIntentState(scope, 'COMPLETED')
     } else {
-      await tradeApi.receipt(current.orderId, { version: current.version })
+      const updated = await tradeApi.receipt(current.orderId, { version: current.version })
+      if (updated.orderId !== current.orderId) throw new Error('服务端返回了其他订单的状态。')
+      order.value = updated
       sessionStorage.removeItem(receiptKey())
       receiptUnknown.value = false
+      message.value = '订单已按服务端返回状态更新。'
     }
-    await load()
+    if (action === 'cancel') await load()
   } catch (reason) {
     markIntentState(scope, operationState(reason) || 'UNKNOWN')
     if (
@@ -170,36 +173,12 @@ watch(() => route.params.id, load, { immediate: true })
         >
           收货结果待核对
         </button>
-        <button
-          v-if="
-            order.availableActions.includes('APPLY_AFTERSALE') ||
-            order.unavailableReasons?.APPLY_AFTERSALE
-          "
+        <RouterLink
+          v-if="hasOrderAction(order, 'VIEW_LOGISTICS')"
+          :to="`/orders/${encodeURIComponent(order.orderId)}/logistics`"
           class="button"
-          disabled
-          :title="actionReason('APPLY_AFTERSALE')"
+          >查看物流</RouterLink
         >
-          申请售后（暂不可用）
-        </button>
-        <button
-          v-if="order.availableActions.includes('REVIEW') || order.unavailableReasons?.REVIEW"
-          class="button"
-          disabled
-          :title="actionReason('REVIEW')"
-        >
-          评价晒单（暂不可用）
-        </button>
-        <button
-          v-if="
-            order.availableActions.includes('VIEW_LOGISTICS') ||
-            order.unavailableReasons?.VIEW_LOGISTICS
-          "
-          class="button"
-          disabled
-          :title="actionReason('VIEW_LOGISTICS')"
-        >
-          查看物流（暂不可用）
-        </button>
       </nav>
       <dl class="payment-meta">
         <div
@@ -232,13 +211,42 @@ watch(() => route.params.id, load, { immediate: true })
         <div>
           <h3>{{ item.spuName }}</h3>
           <p>{{ item.skuName }}</p>
-          <p v-if="item.aftersaleEligible === true">
-            可退金额 {{ item.refundableFee == null ? '待后端确认' : money(item.refundableFee) }} ·
-            可退数量 {{ item.refundableQuantity ?? '待后端确认' }}
+          <p
+            v-if="
+              hasOrderAction(order, 'APPLY_AFTERSALE') &&
+              item.refundableFee != null &&
+              item.refundableQuantity != null
+            "
+          >
+            本行可退 {{ money(item.refundableFee) }} · {{ item.refundableQuantity }} 件
           </p>
-          <p v-else-if="item.aftersaleEligible === false" class="muted">当前明细不可申请售后</p>
+          <p v-else-if="hasOrderAction(order, 'APPLY_AFTERSALE')" class="muted">
+            本行可退金额和数量待服务端确认
+          </p>
+          <p class="muted" v-if="item.paidGoodsFee == null">商品实付金额暂不可用</p>
+          <p v-else>商品实付 {{ money(item.paidGoodsFee) }}</p>
         </div>
         <span>{{ money(item.price) }} × {{ item.count }}</span>
+        <nav class="product-extra-actions">
+          <RouterLink
+            v-if="
+              hasOrderAction(order, 'APPLY_AFTERSALE') &&
+              item.refundableFee != null &&
+              item.refundableFee > 0 &&
+              item.refundableQuantity != null &&
+              item.refundableQuantity > 0
+            "
+            :to="`/aftersales/apply/${encodeURIComponent(order.orderId)}?item=${encodeURIComponent(item.orderItemId)}`"
+            class="button"
+            >申请此明细售后</RouterLink
+          >
+          <RouterLink
+            v-if="hasOrderAction(order, 'REVIEW') && item.reviewable === true"
+            :to="`/orders/${encodeURIComponent(order.orderId)}/review?item=${encodeURIComponent(item.orderItemId)}`"
+            class="button"
+            >评价此商品</RouterLink
+          >
+        </nav>
       </div>
     </section>
   </template>

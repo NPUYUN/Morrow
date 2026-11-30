@@ -14,6 +14,9 @@ import com.mall4j.cloud.order.service.OrderItemService;
 import com.mall4j.cloud.order.service.OrderService;
 import com.mall4j.cloud.order.service.OrderTransactionProjectionService;
 import com.mall4j.cloud.order.service.ConsumerOrderQueryService;
+import com.mall4j.cloud.order.service.ConsumerOrderDetailService;
+import com.mall4j.cloud.order.service.ConsumerOrderReceiptService;
+import com.mall4j.cloud.order.dto.app.VersionInput;
 import com.mall4j.cloud.order.service.checkout.CheckoutException;
 import com.mall4j.cloud.order.service.checkout.CheckoutRequestValidation;
 import com.mall4j.cloud.order.service.checkout.CheckoutPublicErrorCode;
@@ -67,6 +70,10 @@ public class MyOrderController {
     private CheckoutOrderActionService orderActionService;
     @Autowired
     private OrderTransactionProjectionService transactionProjectionService;
+    @Autowired
+    private ConsumerOrderDetailService consumerOrderDetailService;
+    @Autowired
+    private ConsumerOrderReceiptService consumerOrderReceiptService;
 
 
     /**
@@ -77,34 +84,7 @@ public class MyOrderController {
     @Parameter(name = "orderId", description = "订单号" , required = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ServerResponseEntity<OrderShopVO> orderDetail(@RequestParam(value = "orderId") String orderId) {
-        Long userId = consumerUserId();
-        Order order = consumerOrderQueryService.getOwnedOrder(AuthUserContext.get(), orderId);
-        OrderShopVO orderShopDto = new OrderShopVO();
-        OrderAddr orderAddr = orderAddrService.getByOrderAddrId(order.getOrderAddrId());
-        List<OrderItem> orderItems = consumerOrderQueryService.getOwnedOrderItems(AuthUserContext.get(), order);
-        orderShopDto.setShopId(order.getShopId());
-        orderShopDto.setDeliveryType(order.getDeliveryType());
-        orderShopDto.setShopName(order.getShopName());
-        orderShopDto.setCreateTime(order.getCreateTime());
-        orderShopDto.setStatus(order.getStatus());
-        orderShopDto.setIsPayed(order.getIsPayed());
-        orderShopDto.setOrderAddr(BeanUtil.map(orderAddr, OrderAddrVO.class));
-        // 付款时间
-        orderShopDto.setPayTime(order.getPayTime());
-        // 发货时间
-        orderShopDto.setDeliveryTime(order.getDeliveryTime());
-        // 完成时间
-        orderShopDto.setFinallyTime(order.getFinallyTime());
-        // 取消时间
-        orderShopDto.setCancelTime(order.getCancelTime());
-        // 更新时间
-        orderShopDto.setUpdateTime(order.getUpdateTime());
-        orderShopDto.setOrderItems(BeanUtil.mapAsList(orderItems, OrderItemVO.class));
-        orderShopDto.setTotal(order.getTotal());
-        orderShopDto.setTotalNum(order.getAllCount());
-        transactionProjectionService.enrich(orderShopDto, order, userId);
-
-        return ServerResponseEntity.success(orderShopDto);
+        return ServerResponseEntity.success(consumerOrderDetailService.detail(AuthUserContext.get(), orderId));
     }
 
     @GetMapping("/order_count")
@@ -162,18 +142,11 @@ public class MyOrderController {
      */
     @PutMapping("/receipt/{orderId}")
     @Operation(summary = "根据订单号确认收货" , description = "根据订单号确认收货")
-    public ServerResponseEntity<String> receipt(@PathVariable("orderId") Long orderId) {
-        Long userId = consumerUserId();
-        Order order = orderService.getOrderByOrderIdAndUserId(orderId, userId);
-        if (!Objects.equals(order.getStatus(), OrderStatus.CONSIGNMENT.value())) {
-            // 订单未发货，无法确认收货
-            return ServerResponseEntity.fail(ResponseEnum.ORDER_NO_DELIVERY);
-        }
-        List<OrderItem> orderItems = orderItemService.listOrderItemsByOrderId(orderId);
-        order.setOrderItems(orderItems);
-        // 确认收货
-        orderService.receiptOrder(order.getOrderId());
-        return ServerResponseEntity.success();
+    public ServerResponseEntity<OrderShopVO> receipt(@PathVariable("orderId") String orderId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestBody(required = false) VersionInput request) {
+        return ServerResponseEntity.success(consumerOrderReceiptService.receive(AuthUserContext.get(), orderId,
+                request, idempotencyKey));
     }
 
     /**

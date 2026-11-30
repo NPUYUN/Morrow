@@ -219,11 +219,22 @@
     <update id="receiptOrder">
         update `order`
         set `status` = 5,
-            finally_time = NOW(),
+            finally_time = UTC_TIMESTAMP(3),
             version = version + 1,
             update_time = UTC_TIMESTAMP(3)
-        where order_id = #{orderId} and `status` = 3
+        where order_id = #{orderId} and user_id=#{userId} and delete_status=0 and is_payed=1
+          and `status` = 3 and version=#{version} and version &lt; 2147483647
     </update>
+    <select id="getReviewQualification" resultType="com.mall4j.cloud.api.order.bo.OrderItemReviewQualificationBO">
+        SELECT o.order_id AS orderId,oi.order_item_id AS orderItemId,o.user_id AS userId,o.shop_id AS shopId,
+               oi.spu_id AS spuId,oi.sku_id AS skuId,oi.count AS quantity,o.status AS orderStatus,
+               o.finally_time AS completedAt
+        FROM `order` o
+        JOIN order_item oi ON oi.order_id=o.order_id AND oi.user_id=o.user_id
+        WHERE oi.order_item_id=#{orderItemId} AND o.user_id=#{userId} AND o.delete_status=0
+          AND o.status=5 AND o.is_payed=1 AND o.finally_time IS NOT NULL
+        LIMIT 1
+    </select>
     <update id="deleteOrder">
         UPDATE `order` SET `delete_status` = 2,version=version+1,update_time=UTC_TIMESTAMP(3) where order_id = #{orderId}
     </update>

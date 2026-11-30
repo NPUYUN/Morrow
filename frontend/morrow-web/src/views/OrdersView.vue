@@ -95,10 +95,12 @@ async function mutate(item: Order, action: 'cancel' | 'receipt') {
       await tradeApi.cancel(item.orderId, input, key)
       markIntentState(scope, 'COMPLETED')
     } else {
-      await tradeApi.receipt(item.orderId, { version: item.version })
+      const updated = await tradeApi.receipt(item.orderId, { version: item.version })
+      if (updated.orderId !== item.orderId) throw new Error('服务端返回了其他订单的状态。')
+      list.value = list.value.map((row) => (row.orderId === item.orderId ? updated : row))
       sessionStorage.removeItem(receiptKey(item.orderId))
     }
-    await load()
+    if (action === 'cancel') await load()
   } catch (reason) {
     markIntentState(scope, operationState(reason) || 'UNKNOWN')
     if (
@@ -127,10 +129,7 @@ function unavailableReason(order: Order, action: string) {
 }
 const actionLabels: Record<string, string> = {
   CANCEL_PAID: '已付款取消/退款',
-  APPLY_AFTERSALE: '申请售后',
-  REVIEW: '评价晒单',
   APPEND_REVIEW: '追加评价',
-  VIEW_LOGISTICS: '查看物流',
   CHANGE_ADDRESS: '修改收货地址',
   DELETE_RECORD: '删除订单记录',
 }
@@ -156,6 +155,7 @@ onUnmounted(() => controller?.abort())
 <template>
   <div class="results-heading">
     <h1>我的订单</h1>
+    <RouterLink to="/account/reviews" class="button">我的评价</RouterLink>
     <form class="order-search" @submit.prevent="change({ keyword: keyword.trim() || undefined })">
       <label class="sr-only" for="order-keyword">搜索订单商品</label
       ><input
@@ -198,6 +198,26 @@ onUnmounted(() => controller?.abort())
           <p>{{ item.skuName }}</p>
         </div>
         <span>{{ money(item.price) }} × {{ item.count }}</span>
+        <nav class="product-extra-actions">
+          <RouterLink
+            v-if="
+              hasOrderAction(order, 'APPLY_AFTERSALE') &&
+              item.refundableFee != null &&
+              item.refundableFee > 0 &&
+              item.refundableQuantity != null &&
+              item.refundableQuantity > 0
+            "
+            :to="`/aftersales/apply/${encodeURIComponent(order.orderId)}?item=${encodeURIComponent(item.orderItemId)}`"
+            class="button"
+            >申请此明细售后</RouterLink
+          >
+          <RouterLink
+            v-if="hasOrderAction(order, 'REVIEW') && item.reviewable === true"
+            :to="`/orders/${encodeURIComponent(order.orderId)}/review?item=${encodeURIComponent(item.orderItemId)}`"
+            class="button"
+            >评价此商品</RouterLink
+          >
+        </nav>
       </div>
       <footer class="order-actions">
         <RouterLink
@@ -275,6 +295,12 @@ onUnmounted(() => controller?.abort())
         </div>
         <RouterLink :to="`/orders/${encodeURIComponent(order.orderId)}`" class="button"
           >订单详情</RouterLink
+        >
+        <RouterLink
+          v-if="hasOrderAction(order, 'VIEW_LOGISTICS')"
+          :to="`/orders/${encodeURIComponent(order.orderId)}/logistics`"
+          class="button"
+          >查看物流</RouterLink
         >
       </footer>
     </article>
