@@ -1995,3 +1995,25 @@ textarea {
     --el-dialog-padding-primary: 16px;
   }
 }
+
+@media (max-width: 760px) {
+  .admin-topbar .icon-button,
+  .menu-dismiss,
+  .admin-sidebar nav a,
+  .merchant-shell .admin-sidebar summary,
+  .account-sidebar nav a {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  .admin-topbar .icon-button {
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+  }
+  .admin-sidebar nav a,
+  .merchant-shell .admin-sidebar summary,
+  .account-sidebar nav a {
+    display: flex;
+    align-items: center;
+  }
+}

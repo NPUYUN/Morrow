@@ -57,16 +57,20 @@ export function merchantData(products: any[], addresses: any[]) {
       { name: '包装', values: '标准款，礼盒装', description: '包装规格', status: '启用' },
     ]),
     'merchant.inventory': rows(
-      owned.slice(0, 4).map((p, i) => ({
-        name: p.name,
-        sku: p.skus[0].skuName,
-        skuId: p.skus[0].skuId,
-        version: 1,
-        stock: p.skus[0].stock,
-        reserved: 3 + i,
-        reason: '到货补充',
-        physicalStock: p.skus[0].stock + 3 + i,
-      })),
+      owned.flatMap((p, i) =>
+        p.skus.map((sku: any, j: number) => ({
+          id: String(sku.skuId),
+          spuId: p.spuId,
+          name: p.name,
+          sku: sku.skuName,
+          skuId: sku.skuId,
+          version: 1,
+          stock: sku.stock,
+          reserved: j === 0 ? 3 + i : 0,
+          reason: '到货补充',
+          physicalStock: sku.stock + (j === 0 ? 3 + i : 0),
+        })),
+      ),
     ),
     'merchant.orders': rows(
       ['待付款', '待发货', '待收货', '已完成'].map((status, i) => ({

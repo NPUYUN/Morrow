@@ -24,10 +24,20 @@ export default defineConfig({
       name: role + '-prototype',
       testMatch:
         role === 'consumer'
-          ? ['**/prototype.spec.ts', '**/consumer-ux.spec.ts', '**/audit.spec.ts']
+          ? [
+              '**/prototype.spec.ts',
+              '**/consumer-ux.spec.ts',
+              '**/audit.spec.ts',
+              '**/followup.spec.ts',
+            ]
           : role === 'merchant'
-            ? ['**/prototype.spec.ts', '**/merchant-ux.spec.ts', '**/audit.spec.ts']
-            : ['**/prototype.spec.ts', '**/audit.spec.ts'],
+            ? [
+                '**/prototype.spec.ts',
+                '**/merchant-ux.spec.ts',
+                '**/audit.spec.ts',
+                '**/followup.spec.ts',
+              ]
+            : ['**/prototype.spec.ts', '**/audit.spec.ts', '**/followup.spec.ts'],
       use: { baseURL: `http://127.0.0.1:${5190 + index}` },
     },
   ]),

@@ -1,3 +1,5 @@
+import { syncInventory } from './inventory-state'
+import { allocatePaidGoods, initialiseOrder } from './order-state'
 import { platformData } from './platform-data'
 import type { AxiosAdapter } from 'axios'
 import { merchantData } from './merchant-data'
@@ -10,7 +12,7 @@ function restore() {
     const saved = sessionStorage.getItem('morrow.prototype.state')
     if (saved) {
       const parsed = JSON.parse(saved)
-      if ([1, 2, 3, 4].includes(parsed.prototypeVersion)) {
+      if ([1, 2, 3, 4, 5].includes(parsed.prototypeVersion)) {
         if (parsed.prototypeVersion === 1) {
           const fresh = createState()
           for (const item of parsed.products || []) {
@@ -51,42 +53,21 @@ function restore() {
           }
           parsed.prototypeVersion = 4
         }
-        for (const order of parsed.orders || []) {
-          order.version ||= 1
-          for (const item of order.orderItems || []) {
-            item.refundableFee ??= [2, 3, 5].includes(order.status)
-              ? (item.paidGoodsFee ?? (order.orderItems.length === 1 ? order.actualTotal : 0))
-              : 0
-            item.refundableQuantity ??= [2, 3, 5].includes(order.status) ? item.count : 0
-          }
+        if (parsed.prototypeVersion < 5) {
+          try {
+            sessionStorage.setItem('morrow.prototype.backup.v4', saved)
+          } catch {}
+          parsed.prototypeVersion = 5
         }
-        for (const row of parsed.resources['merchant.inventory'] || []) {
-          const product = parsed.products.find((p: any) => p.name === row.name)
-          row.skuId ||= product?.skus?.[0]?.skuId
-          row.version ||= 1
-          const sku = product?.skus?.find((s: any) => String(s.skuId) === String(row.skuId))
-          if (sku) {
-            sku.stock = row.stock
-            const projected = (parsed.resources['merchant.products'] || []).find(
-              (p: any) => p.spuId === product.spuId,
-            )
-            if (projected) {
-              const line = projected.skus?.find(
-                (s: any) => s.skuId === row.skuId || s.code === 'XD-' + row.skuId,
-              )
-              if (line) line.stock = row.stock
-              projected.stock = projected.skus?.reduce(
-                (sum: number, s: any) => sum + Number(s.stock),
-                0,
-              )
-            }
-          }
-        }
+        for (const order of parsed.orders || []) initialiseOrder(order)
+        syncInventory(parsed)
         return parsed
       }
     }
   } catch {}
-  return createState()
+  const fresh = createState()
+  syncInventory(fresh)
+  return fresh
 }
 function save() {
   sessionStorage.setItem('morrow.prototype.state', JSON.stringify(state))
@@ -235,7 +216,8 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
       o.orderItems.some((i: any) => i.orderItemId === body.orderItemId),
     )
     const line = order?.orderItems.find((i: any) => i.orderItemId === body.orderItemId)
-    if (!line || order.status !== 5) return response(null, 'STATE_CONFLICT', '该商品暂不能评价。')
+    if (!line || order.status !== 5 || line.reviewable === false)
+      return response(null, 'STATE_CONFLICT', '该商品暂不能评价。')
     state.reviews.unshift({
       ...body,
       id: String(Date.now()),
@@ -244,6 +226,7 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
       status: '待审核',
       date: new Date().toISOString(),
       version: 1,
+      canAppend: true,
     })
     line.reviewable = false
     result = state.reviews[0]
@@ -252,6 +235,7 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
     if (!record || record.version !== body.version || record.append)
       return response(null, 'STATE_CONFLICT', '评价不存在或已追加。')
     record.append = body
+    record.canAppend = false
     record.version++
   } else if (path.endsWith('/ua/login'))
     result = { accessToken: 'prototype-session', expiresIn: 1800, sysType: body.sysType }
@@ -457,7 +441,13 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
         if (/^\d+$/.test(String(order.orderId)) && BigInt(order.orderId) >= nextId)
           nextId = BigInt(order.orderId) + 1n
       const orderId = String(nextId)
+      const paidGoods = allocatePaidGoods(
+        shop.items,
+        Math.max(0, shop.payableFee - shop.freightFee),
+      )
       state.orders.unshift({
+        version: 1,
+        freightFee: shop.freightFee,
         orderId,
         shopId: shop.shopId,
         shopName: shop.shopName,
@@ -474,6 +464,14 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
         },
         orderItems: shop.items.map((item: any, i: number) => ({
           orderItemId: orderId + String(i),
+          skuId: item.skuId,
+          paidGoodsFee: paidGoods[i],
+          refundedFee: 0,
+          refundedQuantity: 0,
+          refundableFee: 0,
+          refundableQuantity: 0,
+          reviewable: false,
+          appendReviewable: false,
           spuId: item.spuId,
           spuName: item.name,
           skuName: item.skuName,
@@ -548,7 +546,11 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
     if (item) item.status = 6
   } else if (path.includes('/myOrder/receipt/')) {
     const item = state.orders.find((o: any) => o.orderId === path.split('/').at(-1))
-    if (item) item.status = 5
+    if (item && item.status === 3) {
+      item.status = 5
+      item.version++
+      initialiseOrder(item, true)
+    }
   } else if (path.includes('/a/member/')) {
     const key = path.split('/').at(-1)!
     if (method === 'GET')
@@ -630,6 +632,8 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
         if (order.paymentGroupId === String(body.paymentGroupId) && order.status === 1) {
           order.status = 2
           order.payTime = new Date().toISOString()
+          order.version++
+          initialiseOrder(order, true)
         }
     }
   } else {
@@ -696,37 +700,22 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
         if (row.version !== body.version)
           return response(null, 'VERSION_CONFLICT', '库存已变化，请刷新后重新填写。')
         row.stock += body.delta
-        const product = state.products.find((p: any) =>
-          p.skus.some((s: any) => String(s.skuId) === String(body.skuId)),
-        )
-        const sku = product?.skus.find((s: any) => String(s.skuId) === String(body.skuId))
-        if (sku) {
-          sku.stock = row.stock
-          product.totalStock = product.skus.reduce((sum: number, s: any) => sum + s.stock, 0)
-        }
-        const projected = state.resources['merchant.products'].find(
-          (p: any) => p.spuId === product?.spuId,
-        )
-        const line = projected?.skus?.find(
-          (s: any) => s.skuId === body.skuId || s.code === 'XD-' + body.skuId,
-        )
-        if (line) {
-          line.stock = row.stock
-          projected.stock = projected.skus.reduce((sum: number, s: any) => sum + Number(s.stock), 0)
-        }
         row.physicalStock += body.delta
         row.version++
         row.updated = new Date().toISOString()
         row.reason = body.reason
+        syncInventory(state)
         if (key) state.stockAdjustments[key] = JSON.stringify(body)
-      } else if (method === 'DELETE')
+      } else if (method === 'DELETE') {
         state.resources[`${match.role}.${match.s.key}`] = rows.filter(
           (row: any) => row.id !== path.split('/').at(-1),
         )
-      else if (path === match.s.api) {
+        if (match.role === 'merchant' && match.s.key === 'products') syncInventory(state, false)
+      } else if (path === match.s.api) {
         const row = rows.find((row: any) => row.id === body.id)
         if (row) Object.assign(row, body, { updated: new Date().toISOString() })
         else rows.unshift({ ...body, id: String(Date.now()), updated: new Date().toISOString() })
+        if (match.role === 'merchant' && match.s.key === 'products') syncInventory(state, false)
       } else {
         const id = path.split('/').at(-2)
         const row = rows.find((row: any) => row.id === id)

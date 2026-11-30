@@ -311,7 +311,7 @@ export function createState() {
       )
   Object.assign(resources, merchantData(products, addresses), platformData(products))
   return {
-    prototypeVersion: 4,
+    prototypeVersion: 5,
     shops: [
       { id: '1', name: '鑫动数码生活馆', description: '数码、影音与日常配件' },
       { id: '2', name: '日常生活馆', description: '穿搭、香氛与咖啡好物' },
@@ -399,6 +399,7 @@ export function createState() {
     reviews: [
       {
         id: 'rv1',
+        canAppend: true,
         orderId: '904',
         orderItemId: '404',
         version: 1,

@@ -71,6 +71,22 @@ try {
     })
     await page.close()
   }
+  for (const [role, port, path, file] of [
+    ['consumer', 5190, '/orders/904/review?append=rv1&item=404', 'consumer-append-390.png'],
+    ['merchant', 5191, '/inventory?size=50', 'merchant-inventory-all-1440.png'],
+  ]) {
+    const width = role === 'consumer' ? 390 : 1440
+    const page = await browser.newPage({ viewport: { width, height: 900 } })
+    await page.goto('http://127.0.0.1:' + port + path)
+    if (role === 'consumer') await page.getByLabel('评价内容').waitFor()
+    else await expect(page.locator('tbody tr')).toHaveCount(24)
+    await page.evaluate(() => document.fonts.ready)
+    const scroll = await page.evaluate(() => document.documentElement.scrollWidth)
+    if (scroll > width) throw new Error(role + ': followup horizontal overflow')
+    await page.screenshot({ path: resolve(output, file), fullPage: true, animations: 'disabled' })
+    captures.push({ file, role, path, width, scroll })
+    await page.close()
+  }
   await writeFile(resolve(output, 'captures.json'), JSON.stringify(captures, null, 2) + '\n')
   console.log(`Captured ${captures.length} site views.`)
 } finally {

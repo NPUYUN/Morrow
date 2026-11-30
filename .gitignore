@@ -49,3 +49,18 @@ AGENTS.md
 # Python contract generation caches.
 **/__pycache__/
 *.py[cod]
+
+# Mobile local configuration, signing material and generated packages.
+**/project.private.config.json
+**/local.properties
+**/key.properties
+**/.gradle/
+**/android/**/build/
+*.jks
+*.keystore
+*.apk
+*.aab
+*.ipa
+*.wgt
+*.p8
+*.mobileprovision

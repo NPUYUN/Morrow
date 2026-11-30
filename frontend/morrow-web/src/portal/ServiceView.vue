@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { StarFilled } from '@element-plus/icons-vue'
 import { portalApi } from './api'
 import { errorMessage } from '../api/client'
+import { canAppendReview } from '../lib/review'
 import { tradeApi } from '../api/trade'
 import { request } from '../api/client'
 import { uploadFile, type UploadedFile } from '../api/files'
@@ -42,6 +43,17 @@ const attachments = ref<UploadedFile[]>([]),
 const selectedItem = computed(() =>
   order.value?.orderItems?.find((item: any) => String(item.orderItemId) === selectedId.value),
 )
+const appendRecord = computed(() =>
+  data.value.reviews?.find(
+    (r: any) =>
+      String(r.id) === String(route.query.append) &&
+      String(r.orderId) === String(route.params.id) &&
+      String(r.orderItemId) === selectedId.value,
+  ),
+)
+const appendUnavailable = computed(() =>
+  Boolean(route.query.append && !canAppendReview(appendRecord.value)),
+)
 const maxQuantity = computed(() => Number(selectedItem.value?.refundableQuantity || 0))
 const maxRefund = computed(() => {
   const item = selectedItem.value
@@ -77,7 +89,13 @@ async function load() {
     }
     if (current !== revision) return
     data.value = result
-    selectedId.value = String(route.query.item || order.value?.orderItems?.[0]?.orderItemId || '')
+    selectedId.value = String(
+      route.query.item ||
+        (kind.value === 'review' && !route.query.append
+          ? order.value?.orderItems?.find((i: any) => i.reviewable === true)?.orderItemId
+          : order.value?.orderItems?.[0]?.orderItemId) ||
+        '',
+    )
     chooseItem()
     if (kind.value === 'open-shop') form.value = { ...form.value, ...data.value.application }
   } catch (e) {
@@ -180,7 +198,7 @@ async function submit() {
           }),
         },
       })
-      router.push('/aftersales')
+      await router.push('/aftersales')
     } else if (kind.value === 'review') {
       if (
         !selectedItem.value ||
@@ -198,8 +216,8 @@ async function submit() {
               String(r.orderItemId) === selectedId.value,
           )
         : undefined
-      if (route.query.append && !append) {
-        notice.value = '未找到该商品的原评价，请返回评价列表。'
+      if (route.query.append && (!append || !canAppendReview(append))) {
+        notice.value = '该评价不能再次追加，请返回评价列表。'
         return
       }
       if (!form.value.content.trim()) {
@@ -237,7 +255,7 @@ async function submit() {
           },
         },
       )
-      router.push('/account/reviews')
+      await router.push('/account/reviews')
     } else if (kind.value === 'open-shop') {
       if (!attachments.value.length && !data.value.application?.qualificationFileIds?.length) {
         notice.value = '请先上传营业资质。'
@@ -304,7 +322,7 @@ watch(
       kind === 'open-shop' ? '商城首页' : '我的订单'
     }}</RouterLink><span>/</span><span>{{ route.meta.title }}</span>
   </nav>
-  <h1>{{ route.meta.title }}</h1>
+  <h1>{{ kind === 'review' && route.query.append ? '追加评价' : route.meta.title }}</h1>
   <p v-if="notice" class="inline-notice" role="alert">{{ notice }}</p>
   <div v-if="loading" class="detail-loading" role="status">正在加载…</div>
   <PageState
@@ -491,6 +509,9 @@ watch(
       </ol>
       <PageState v-if="!logistics.length" title="暂无物流信息" />
     </section>
+    <PageState v-else-if="kind === 'review' && appendUnavailable" title="该评价不能再次追加"
+      ><RouterLink to="/account/reviews" class="button">返回我的评价</RouterLink></PageState
+    >
     <form
       v-else-if="kind === 'review' && order"
       class="service-form trade-section"
@@ -514,8 +535,8 @@ watch(
           <p>{{ selectedItem?.skuName }}</p>
         </div>
       </div>
-      <fieldset class="rating-picker">
-        <legend>{{ route.query.append ? '追加评价' : '商品评分' }}</legend>
+      <fieldset v-if="!route.query.append" class="rating-picker">
+        <legend>商品评分</legend>
         <button
           v-for="star in 5"
           :key="star"
@@ -543,7 +564,9 @@ watch(
       <div class="upload-previews">
         <img v-for="src in previews" :key="src" :src="src" alt="评价图片预览" />
       </div>
-      <label class="check-label"><input v-model="form.anonymous" type="checkbox" />匿名评价</label>
+      <label v-if="!route.query.append" class="check-label"
+        ><input v-model="form.anonymous" type="checkbox" />匿名评价</label
+      >
       <p v-if="uploading" role="status">正在上传附件…</p>
       <button
         class="button primary"

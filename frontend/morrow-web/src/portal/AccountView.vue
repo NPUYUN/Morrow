@@ -7,6 +7,7 @@ import 'element-plus/es/components/message-box/style/css'
 import { memberLinks } from './schema'
 import { portalApi } from './api'
 import { errorMessage } from '../api/client'
+import { canAppendReview } from '../lib/review'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
@@ -27,6 +28,15 @@ const data = ref<Record<string, any>>({}),
   address = ref<Record<string, any>>({}),
   profile = ref<Record<string, any>>({}),
   security = ref({ current: '', password: '', confirm: '' })
+const pendingReviews = computed(() =>
+  (data.value.orders || [])
+    .filter((order: any) => order.status === 5)
+    .flatMap((order: any) =>
+      (order.orderItems || [])
+        .filter((item: any) => item.reviewable === true)
+        .map((item: any) => ({ orderId: order.orderId, item })),
+    ),
+)
 async function load() {
   loading.value = true
   error.value = ''
@@ -370,15 +380,15 @@ onMounted(load)
           ></template
         >
         <template v-else-if="section === 'reviews'"
-          ><section class="trade-section">
+          ><section v-if="pendingReviews.length" class="trade-section">
             <h2>待评价商品</h2>
             <div
-              v-for="order in (data.orders || []).filter((o: any) => o.status === 5)"
-              :key="order.orderId"
+              v-for="entry in pendingReviews"
+              :key="entry.item.orderItemId"
               class="review-pending"
             >
-              <span>{{ order.orderItems[0]?.spuName }}</span><RouterLink
-                :to="`/orders/${order.orderId}/review`"
+              <span>{{ entry.item.spuName }}</span><RouterLink
+                :to="`/orders/${entry.orderId}/review?item=${entry.item.orderItemId}`"
                 class="button"
                 >去评价</RouterLink
               >
@@ -392,9 +402,12 @@ onMounted(load)
             <p class="rating-text">评分 {{ review.rating }} / 5</p>
             <p>{{ review.content }}</p>
             <p class="muted">{{ review.date }}</p>
+            <p v-if="review.append || review.appendContent" class="review-reply">
+              追加评价：{{ review.append?.content || review.appendContent }}
+            </p>
             <p v-if="review.reply" class="review-reply">商家回复：{{ review.reply }}</p>
             <RouterLink
-              v-if="review.orderId && review.orderItemId"
+              v-if="canAppendReview(review)"
               :to="`/orders/${review.orderId}/review?append=${review.id}&item=${review.orderItemId}`"
               class="text-button"
               >追加评价</RouterLink
