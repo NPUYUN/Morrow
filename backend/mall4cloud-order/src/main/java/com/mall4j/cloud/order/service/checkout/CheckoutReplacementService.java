@@ -164,7 +164,7 @@ public class CheckoutReplacementService {
             List<CheckoutQuoteSnapshot.Item> items = new ArrayList<>();
             for (OrderItem item : orderItemService.listOrderItemsByOrderId(orderId)) {
                 long lineTotal = item.getSpuTotalAmount() == null ? Math.multiplyExact(item.getPrice(), item.getCount().longValue()) : item.getSpuTotalAmount();
-                items.add(new CheckoutQuoteSnapshot.Item(String.valueOf(item.getOrderItemId()), String.valueOf(item.getSpuId()),
+                items.add(new CheckoutQuoteSnapshot.Item(null, String.valueOf(item.getSpuId()),
                         String.valueOf(item.getSkuId()), item.getSpuName(), item.getSkuName(), item.getPic(),
                         item.getCount(), item.getPrice(), lineTotal, null, "BASE"));
             }

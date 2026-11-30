@@ -8,6 +8,7 @@ import com.mall4j.cloud.order.mapper.OrderMapper;
 import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.vo.OrderItemVO;
 import com.mall4j.cloud.order.vo.OrderShopVO;
+import com.mall4j.cloud.order.vo.app.ConsumerOrderSummaryVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +34,27 @@ public class OrderTransactionProjectionService {
         target.setAvailableActions(projection.availableActions());
         target.setPaymentUnavailableReason(projection.paymentUnavailableReason());
         target.setActualTotalUnavailableReason(projection.actualTotalUnavailableReason());
+        target.setAfterSaleEligible(false);
+        target.setRefundableFee(null);
+        target.setRefundableQuantity(null);
+        target.setAfterSaleUnavailableReason(AFTER_SALE_UNAVAILABLE);
+        if (target.getOrderItems() != null) {
+            for (OrderItemVO item : target.getOrderItems()) {
+                item.setAfterSaleEligible(false);
+                item.setRefundableFee(null);
+                item.setRefundableQuantity(null);
+                item.setAfterSaleUnavailableReason(AFTER_SALE_UNAVAILABLE);
+            }
+        }
+    }
+
+    public void enrich(ConsumerOrderSummaryVO target, Order order, Long userId) {
+        Projection projection = project(order, userId);
+        target.setPaymentGroupId(projection.paymentGroupId());
+        target.setActualTotal(projection.actualTotal());
+        target.setActualTotalUnavailableReason(projection.actualTotalUnavailableReason());
+        target.setAvailableActions(projection.availableActions());
+        target.setPaymentUnavailableReason(projection.paymentUnavailableReason());
         target.setAfterSaleEligible(false);
         target.setRefundableFee(null);
         target.setRefundableQuantity(null);

@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
 import com.mall4j.cloud.common.security.AuthUserContext;
+import com.mall4j.cloud.common.handler.ApiContractResponseAdvice;
+import com.mall4j.cloud.common.response.v1.V1ErrorCatalog;
 import com.mall4j.cloud.order.service.checkout.CheckoutException;
 import com.mall4j.cloud.order.service.checkout.CheckoutService;
 import com.mall4j.cloud.order.vo.app.CheckoutErrorData;
@@ -75,6 +77,31 @@ class CheckoutErrorMappingTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.data[0]").value("ignoredTotal:不支持此请求字段"));
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void buyNowWrongCountTypeReturnsV1FieldErrorWithHttp422() throws Exception {
+        CheckoutService service = mock(CheckoutService.class);
+        CheckoutController controller = new CheckoutController();
+        ReflectionTestUtils.setField(controller, "checkoutService", service);
+        ReflectionTestUtils.setField(controller, "replacementService", mock(com.mall4j.cloud.order.service.checkout.CheckoutReplacementService.class));
+        setUserContext();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new ApiContractResponseAdvice(objectMapper, new V1ErrorCatalog(objectMapper)))
+                .build();
+
+        mvc.perform(post("/a/checkout/buy-now/quote").contentType("application/json")
+                        .content("{\"skuId\":\"1001\",\"count\":\"1\",\"addressId\":\"9\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.details.operationState").value("REJECTED"))
+                .andExpect(jsonPath("$.details.fieldErrors[0].field").value("count"));
+        mvc.perform(post("/a/checkout/buy-now/quote").contentType("application/json")
+                        .content("{\"skuId\":1001,\"count\":1,\"addressId\":\"9\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.details.fieldErrors[0].field").value("skuId"));
         verifyNoInteractions(service);
     }
 

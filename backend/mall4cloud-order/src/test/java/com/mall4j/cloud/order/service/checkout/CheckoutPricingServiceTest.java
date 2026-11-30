@@ -1,15 +1,19 @@
 package com.mall4j.cloud.order.service.checkout;
 
 import com.mall4j.cloud.api.product.feign.ProductFeignClient;
+import com.mall4j.cloud.api.product.feign.SkuFeignClient;
 import com.mall4j.cloud.api.product.feign.ShopCartFeignClient;
 import com.mall4j.cloud.api.product.manager.ShopCartAdapter;
 import com.mall4j.cloud.api.product.vo.ProductAvailabilityVO;
+import com.mall4j.cloud.api.product.vo.SkuVO;
+import com.mall4j.cloud.api.product.bo.EsProductBO;
 import com.mall4j.cloud.api.user.feign.UserAddrFeignClient;
 import com.mall4j.cloud.common.order.vo.ShopCartItemVO;
 import com.mall4j.cloud.common.order.vo.ShopCartVO;
 import com.mall4j.cloud.common.order.vo.UserAddrVO;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteRequest;
+import com.mall4j.cloud.order.dto.app.BuyNowQuoteRequest;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +33,7 @@ class CheckoutPricingServiceTest {
     @Mock private ShopCartAdapter shopCartAdapter;
     @Mock private ShopCartFeignClient shopCartFeignClient;
     @Mock private ProductFeignClient productFeignClient;
+    @Mock private SkuFeignClient skuFeignClient;
     @Mock private UserAddrFeignClient userAddrFeignClient;
     @InjectMocks private CheckoutPricingService service;
 
@@ -59,6 +64,108 @@ class CheckoutPricingServiceTest {
         assertEquals(List.of(11L, 12L), result.merger().getShopCartOrders().stream()
                 .flatMap(order -> order.getShopCartItemVO().stream()).map(ShopCartItemVO::getCartItemId).sorted().toList());
         assertEquals(550L, result.merger().getTotal());
+    }
+
+    @Test
+    void buyNowUsesTrustedSkuAndLiveAvailabilityWithoutTouchingCart() {
+        BuyNowQuoteRequest request = buyNowRequest("1001", 2L);
+        SkuVO sku = sku(1001L, 101L, "规格 A");
+        ProductAvailabilityVO availability = product(7L, 125L, 8, true);
+        availability.setSpuId(101L);
+        availability.setSkuId(1001L);
+        EsProductBO detail = productDetail(101L, 7L, "课程 A", "店铺 A");
+        when(skuFeignClient.getById(1001L)).thenReturn(ServerResponseEntity.success(sku));
+        when(productFeignClient.getAvailability(101L, 1001L, 2)).thenReturn(ServerResponseEntity.success(availability));
+        when(productFeignClient.loadEsProductBO(101L)).thenReturn(ServerResponseEntity.success(detail));
+
+        CheckoutPricingResult result = service.priceBuyNow(77L, request, "quote", "token");
+        CheckoutPricingResult repeated = service.priceBuyNow(77L, request, "quote-2", "token-2");
+
+        assertEquals("BUY_NOW", result.snapshot().quoteType());
+        assertTrue(result.snapshot().cartItemIds().isEmpty());
+        assertNull(result.snapshot().shops().get(0).items().get(0).cartItemId());
+        assertEquals("101", result.snapshot().shops().get(0).items().get(0).spuId());
+        assertEquals(250L, result.snapshot().payableFee());
+        assertEquals(result.snapshot().payableFee(), repeated.snapshot().payableFee());
+        assertNull(result.merger().getShopCartOrders().get(0).getShopCartItemVO().get(0).getCartItemId());
+        verify(skuFeignClient, times(2)).getById(1001L);
+        verify(productFeignClient, times(2)).getAvailability(101L, 1001L, 2);
+        verify(productFeignClient, times(2)).loadEsProductBO(101L);
+        verifyNoInteractions(shopCartFeignClient, shopCartAdapter);
+    }
+
+    @Test
+    void buyNowRejectsUnavailableSkuAndDoesNotCreateAQuoteInputFromCart() {
+        BuyNowQuoteRequest request = buyNowRequest("1001", 3L);
+        when(skuFeignClient.getById(1001L)).thenReturn(ServerResponseEntity.success(sku(1001L, 101L, "规格 A")));
+        ProductAvailabilityVO availability = product(7L, 125L, 2, false);
+        availability.setSpuId(101L);
+        availability.setSkuId(1001L);
+        availability.setOutOfStock(true);
+        when(productFeignClient.getAvailability(101L, 1001L, 3)).thenReturn(ServerResponseEntity.success(availability));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.priceBuyNow(77L, request, "quote", "token"));
+
+        assertEquals("OUT_OF_STOCK", error.getReason());
+        assertEquals(2, error.getData().availableStock());
+        verify(productFeignClient, never()).loadEsProductBO(anyLong());
+        verifyNoInteractions(shopCartFeignClient, shopCartAdapter);
+    }
+
+    @Test
+    void buyNowReturnsNotFoundForAddressOutsideTheAuthenticatedUser() {
+        when(userAddrFeignClient.getUserAddrByAddrId(9L)).thenReturn(ServerResponseEntity.success(null));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.priceBuyNow(77L, buyNowRequest("1001", 1L), "quote", "token"));
+
+        assertEquals("NOT_FOUND", error.getReason());
+        verifyNoInteractions(skuFeignClient, productFeignClient, shopCartFeignClient, shopCartAdapter);
+    }
+
+    @Test
+    void buyNowReturnsNotFoundForUnknownSkuBeforeProductPricing() {
+        when(skuFeignClient.getById(1001L)).thenReturn(ServerResponseEntity.success(null));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.priceBuyNow(77L, buyNowRequest("1001", 1L), "quote", "token"));
+
+        assertEquals("NOT_FOUND", error.getReason());
+        verify(productFeignClient, never()).getAvailability(anyLong(), anyLong(), anyInt());
+        verifyNoInteractions(shopCartFeignClient, shopCartAdapter);
+    }
+
+    @Test
+    void buyNowRejectsRemarksForAnyOtherShop() {
+        BuyNowQuoteRequest request = buyNowRequest("1001", 1L);
+        request.setRemarksByShop(java.util.Map.of("8", "不可用于本店"));
+        when(skuFeignClient.getById(1001L)).thenReturn(ServerResponseEntity.success(sku(1001L, 101L, "规格 A")));
+        ProductAvailabilityVO availability = product(7L, 125L, 8, true);
+        availability.setSpuId(101L);
+        availability.setSkuId(1001L);
+        when(productFeignClient.getAvailability(101L, 1001L, 1)).thenReturn(ServerResponseEntity.success(availability));
+        when(productFeignClient.loadEsProductBO(101L)).thenReturn(ServerResponseEntity.success(productDetail(101L, 7L, "课程 A", "店铺 A")));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.priceBuyNow(77L, request, "quote", "token"));
+
+        assertEquals("VALIDATION_FAILED", error.getReason());
+        assertTrue(error.getData().details().toString().contains("remarksByShop.8"));
+        verifyNoInteractions(shopCartFeignClient, shopCartAdapter);
+    }
+
+    @Test
+    void buyNowRetainsPlatformAndPerShopCouponFieldsButRejectsUnsupportedSelection() {
+        BuyNowQuoteRequest request = buyNowRequest("1001", 1L);
+        request.setPlatformCouponId("22");
+        request.setShopCouponIds(java.util.Map.of("7", "33"));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.priceBuyNow(77L, request, "quote", "token"));
+
+        assertEquals("COUPON_UNAVAILABLE", error.getReason());
+        verifyNoInteractions(skuFeignClient, productFeignClient, shopCartFeignClient, shopCartAdapter);
     }
 
     @Test
@@ -107,7 +214,7 @@ class CheckoutPricingServiceTest {
     @Test
     void oldSingleCouponIsCompatibleButUnavailableWithoutMarketing() {
         CheckoutQuoteRequest request = request(List.of("11"));
-        request.setCouponId("coupon-7");
+        request.setCouponId("7");
 
         CheckoutException error = assertThrows(CheckoutException.class,
                 () -> service.price(77L, request, "quote", "token"));
@@ -119,8 +226,8 @@ class CheckoutPricingServiceTest {
     @Test
     void rejectsRemovedCouponIdsFieldEvenWhenLegacySingleCouponIsPresent() {
         CheckoutQuoteRequest request = request(List.of("11"));
-        request.setCouponId("coupon-new");
-        request.setCouponIds(List.of("coupon-old"));
+        request.setCouponId("1002");
+        request.setCouponIds(List.of("1001"));
 
         CheckoutException error = assertThrows(CheckoutException.class,
                 () -> service.price(77L, request, "quote", "token"));
@@ -132,8 +239,8 @@ class CheckoutPricingServiceTest {
     @Test
     void rejectsLegacySingleCouponCombinedWithV1CouponFields() {
         CheckoutQuoteRequest request = request(List.of("11"));
-        request.setCouponId("coupon-old");
-        request.setPlatformCouponId("coupon-platform");
+        request.setCouponId("1001");
+        request.setPlatformCouponId("2001");
         CheckoutException error = assertThrows(CheckoutException.class,
                 () -> service.price(77L, request, "quote", "token"));
         assertEquals("VALIDATION_FAILED", error.getReason());
@@ -172,6 +279,34 @@ class CheckoutPricingServiceTest {
         request.setAddressId("9");
         request.setCartItemIds(cartIds);
         return request;
+    }
+
+    private BuyNowQuoteRequest buyNowRequest(String skuId, long count) {
+        BuyNowQuoteRequest request = new BuyNowQuoteRequest();
+        request.setSkuId(skuId);
+        request.setCount(count);
+        request.setAddressId("9");
+        return request;
+    }
+
+    private SkuVO sku(long skuId, long spuId, String name) {
+        SkuVO sku = new SkuVO();
+        sku.setSkuId(skuId);
+        sku.setSpuId(spuId);
+        sku.setSkuName(name);
+        sku.setStatus(1);
+        sku.setImgUrl("https://assets.example.test/sku.jpg");
+        return sku;
+    }
+
+    private EsProductBO productDetail(long spuId, long shopId, String name, String shopName) {
+        EsProductBO detail = new EsProductBO();
+        detail.setSpuId(spuId);
+        detail.setShopId(shopId);
+        detail.setSpuName(name);
+        detail.setShopName(shopName);
+        detail.setMainImgUrl("https://assets.example.test/spu.jpg");
+        return detail;
     }
 
     private ShopCartItemVO cartItem(long cartId, long spuId, long skuId, long shopId, int count) {

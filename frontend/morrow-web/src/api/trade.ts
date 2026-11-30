@@ -31,6 +31,11 @@ export interface QuoteInput {
   invoice?: InvoiceInput
   remarksByShop?: Record<Id, string>
 }
+/** Tentative UX-API-01 extension; this route is not part of frozen v1 OpenAPI. */
+export interface BuyNowQuoteInput extends Omit<QuoteInput, 'cartItemIds'> {
+  skuId: Id
+  count: number
+}
 export interface FeeBreakdown {
   goodsFee: number
   discountFee: number
@@ -85,7 +90,32 @@ export interface TradeCreated {
   payableFee: number
   expiresAt: string
   status: string
-  orderIds: Id[]
+  orders: { orderId: Id; shopId: Id; payableFee: number }[]
+}
+export function isTradeCreated(value: unknown): value is TradeCreated {
+  if (!value || typeof value !== 'object') return false
+  const result = value as Partial<TradeCreated>
+  const decimalId = (id: unknown) => typeof id === 'string' && /^[1-9]\d{0,18}$/.test(id)
+  return (
+    decimalId(result.tradeId) &&
+    typeof result.paymentGroupId === 'string' &&
+    result.paymentGroupId.length > 0 &&
+    Number.isSafeInteger(result.payableFee) &&
+    Number(result.payableFee) >= 0 &&
+    typeof result.expiresAt === 'string' &&
+    ['PENDING', 'PROCESSING', 'SUCCEEDED', 'FAILED', 'UNKNOWN', 'CLOSED'].includes(
+      String(result.status),
+    ) &&
+    Array.isArray(result.orders) &&
+    result.orders.length > 0 &&
+    result.orders.every(
+      (order) =>
+        decimalId(order?.orderId) &&
+        decimalId(order?.shopId) &&
+        Number.isSafeInteger(order?.payableFee) &&
+        Number(order.payableFee) >= 0,
+    )
+  )
 }
 export interface QuoteRecovery {
   quote: Quote | null
@@ -199,6 +229,9 @@ export const tradeApi = {
   addresses: () => request<Address[]>('GET', '/mall4cloud_user/user_addr/list'),
   quote: (data: QuoteInput, signal?: AbortSignal) =>
     request<Quote>('POST', `${order}/a/checkout/quote`, { data, signal }),
+  // Local UX proposal only. Do not treat this route as a frozen v1 endpoint.
+  buyNowQuote: (data: BuyNowQuoteInput, signal?: AbortSignal) =>
+    request<Quote>('POST', `${order}/a/checkout/buy-now/quote`, { data, signal }),
   quoteRecovery: (quoteId: string) =>
     request<QuoteRecovery>('GET', `${order}/a/checkout/quotes/${encodeURIComponent(quoteId)}`),
   submit: (quoteId: string, key: string) =>

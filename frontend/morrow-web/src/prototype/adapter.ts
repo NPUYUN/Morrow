@@ -235,50 +235,125 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
     const quote = state.quotes[body.quoteId]
     if (!quote) return response(null, 'QUOTE_EXPIRED', '报价已失效，请重新获取。')
     const id = 'G' + body.quoteId
-    state.groups[id] ||= {
-      paymentGroupId: id,
-      status: 'PENDING',
-      payableFee: quote.payableFee,
-      expiresAt: quote.expiresAt,
-      serverTime: new Date().toISOString(),
-      channels: ['ALIPAY', 'WECHAT', 'PAYPAL', 'BALANCE'].map((code) => ({
-        code,
-        enabled: true,
-        mode: 'TEST',
-      })),
+    const savedGroup = state.groups[id]
+    const savedOrderIds = Array.isArray(savedGroup?.orderIds) ? savedGroup.orderIds : []
+    const savedOrders = savedOrderIds
+      .map((orderId: any) =>
+        state.orders.find((order: any) => String(order.orderId) === String(orderId)),
+      )
+      .filter(Boolean)
+    let tradeId: string
+    let createdOrders: { orderId: string; shopId: string; payableFee: number }[]
+    if (savedGroup && savedOrders.length === savedOrderIds.length && savedOrders.length > 0) {
+      tradeId = savedGroup.tradeId
+      createdOrders = savedOrders.map((order: any) => ({
+        orderId: String(order.orderId),
+        shopId: String(order.shopId),
+        payableFee: Number(order.total),
+      }))
+    } else {
+      const firstId =
+        Math.max(1000, ...state.orders.map((order: any) => Number(order.orderId) || 0)) + 1
+      const itemFirstId =
+        Math.max(
+          1000,
+          ...state.orders.flatMap((order: any) =>
+            order.orderItems.map((item: any) => Number(item.orderItemId) || 0),
+          ),
+        ) + 1
+      tradeId = String(firstId + quote.shops.length)
+      createdOrders = quote.shops.map((shop: any, index: number) => {
+        const orderId = String(firstId + index)
+        const itemOffset = quote.shops
+          .slice(0, index)
+          .reduce((total: number, earlierShop: any) => total + earlierShop.items.length, 0)
+        const orderItems = shop.items.map((item: any, itemIndex: number) => ({
+          orderItemId: String(itemFirstId + itemOffset + itemIndex),
+          spuId: item.skuId,
+          spuName: item.name,
+          skuName: item.skuName,
+          pic: item.imgUrl,
+          count: item.count,
+          price: item.unitPriceFee,
+          spuTotalAmount: item.itemTotalFee,
+        }))
+        state.orders.unshift({
+          orderId,
+          paymentGroupId: id,
+          shopId: shop.shopId,
+          shopName: shop.shopName,
+          status: 1,
+          version: 1,
+          availableActions: ['CANCEL_UNPAID'],
+          unavailableReasons: {},
+          actualTotal: null,
+          total: shop.payableFee,
+          totalNum: orderItems.reduce((total: number, item: any) => total + item.count, 0),
+          createTime: new Date().toISOString(),
+          orderItems,
+        })
+        return { orderId, shopId: shop.shopId, payableFee: shop.payableFee }
+      })
+      state.groups[id] = {
+        paymentGroupId: id,
+        tradeId,
+        status: 'PENDING',
+        payableFee: quote.payableFee,
+        currency: 'CNY',
+        expiresAt: quote.expiresAt,
+        serverTime: new Date().toISOString(),
+        version: 1,
+        orderIds: createdOrders.map((order) => order.orderId),
+        channels: ['ALIPAY', 'WECHAT', 'PAYPAL', 'BALANCE'].map((code) => ({
+          code,
+          enabled: true,
+          mode: 'TEST',
+        })),
+      }
     }
     result = {
-      tradeId: 'T' + id,
+      tradeId,
       paymentGroupId: id,
       payableFee: quote.payableFee,
       expiresAt: quote.expiresAt,
       status: 'PENDING',
+      orders: createdOrders,
     }
   } else if (/\/payment\/groups\/[^/]+\/attempts$/.test(path)) {
     const id = path.split('/').at(-2)!
     const attemptId = 'A' + id
     state.attempts[attemptId] ||= {
       attemptId,
+      paymentGroupId: id,
       status: 'PENDING',
-      groupId: id,
+      channel: body.channel || 'ALIPAY',
+      expiresAt: state.groups[id]?.expiresAt,
       action: { type: 'QR', url: 'morrow-prototype://non-payable/' + id },
     }
     result = state.attempts[attemptId]
   } else if (path.includes('/payment/attempts/')) result = state.attempts[path.split('/').at(-1)!]
-  else if (path.includes('/payment/groups/'))
-    result = state.groups[path.split('/').at(-1)!] ||= {
-      paymentGroupId: path.split('/').at(-1),
+  else if (path.includes('/payment/groups/')) {
+    const id = path.split('/').at(-1)!
+    const orderIds = state.orders
+      .filter((order: any) => String(order.paymentGroupId) === id)
+      .map((order: any) => String(order.orderId))
+    result = state.groups[id] ||= {
+      paymentGroupId: id,
+      tradeId: orderIds[0] || '701',
       status: 'PENDING',
       payableFee: 29900,
+      currency: 'CNY',
       expiresAt: new Date(Date.now() + 30 * 60000).toISOString(),
       serverTime: new Date().toISOString(),
+      version: 1,
+      orderIds,
       channels: ['ALIPAY', 'WECHAT', 'PAYPAL', 'BALANCE'].map((code) => ({
         code,
         enabled: true,
         mode: 'TEST',
       })),
     }
-  else if (path.endsWith('/search_order')) {
+  } else if (path.endsWith('/search_order')) {
     const items = state.orders.filter(
       (o: any) =>
         (!params.status || String(o.status) === String(params.status)) &&

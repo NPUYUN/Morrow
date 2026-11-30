@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../api/client'
 import { shopApi, type Cart } from '../api/shop'
 import {
   tradeApi,
+  isTradeCreated,
   type Address,
+  type BuyNowQuoteInput,
   type PaymentGroup,
   type Quote,
   type QuoteInput,
@@ -18,6 +20,8 @@ import {
   quoteInputMatches,
   useCheckoutSubmissionRecovery,
 } from '../lib/checkout'
+import { clearBuyNow, readBuyNow, type BuyNowItem } from '../lib/buy-now'
+import { isBuyNowCount, isDecimalId } from '../lib/checkout'
 import { siteStorageKey } from '../lib/site'
 import { money } from '../lib/money'
 import PageState from '../components/PageState.vue'
@@ -26,6 +30,8 @@ import ProductImage from '../components/ProductImage.vue'
 const route = useRoute(),
   router = useRouter()
 const cart = ref<Cart>({ shopCarts: [], totalMoney: 0 })
+const buyNow = ref<BuyNowItem>()
+const buyNowProduct = ref<Awaited<ReturnType<typeof shopApi.product>>>()
 const addresses = ref<Address[]>([])
 const quote = ref<Quote | null>(null)
 const replacementGroup = ref<PaymentGroup | null>(null)
@@ -50,7 +56,33 @@ const requoteUncertain = ref(false)
 const submissionRecovery = useCheckoutSubmissionRecovery()
 const submissionPending = submissionRecovery.frozen
 const quotedInputSnapshot = ref<string | null>(null)
+const quoteDebouncing = ref(false)
+const quoteLoading = ref(false)
+let quoteTimer: ReturnType<typeof setTimeout> | undefined
+let quoteController: AbortController | undefined
+let quoteGeneration = 0
+let disposed = false
 const savedQuoteId = siteStorageKey('checkout.quoteId')
+const savedQuoteInput = siteStorageKey('checkout.quotedInput')
+
+function clearSavedQuote() {
+  sessionStorage.removeItem(savedQuoteId)
+  sessionStorage.removeItem(savedQuoteInput)
+}
+
+function storedQuoteInput(quoteId: string): string | null {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(savedQuoteInput) || 'null') as {
+      quoteId?: unknown
+      snapshot?: unknown
+    } | null
+    return stored?.quoteId === quoteId && typeof stored.snapshot === 'string'
+      ? stored.snapshot
+      : null
+  } catch {
+    return null
+  }
+}
 const selectedItems = computed(() =>
   cart.value.shopCarts.flatMap((shop) => shop.shopCartItem.filter((item) => item.isChecked === 1)),
 )
@@ -65,6 +97,25 @@ const hasSavedQuote = computed(() =>
   ),
 )
 const remainingOrderIds = computed(() => replacementGroup.value?.orderIds || [])
+const directMode = computed(() =>
+  submissionRecovery.pending.value
+    ? submissionRecovery.pending.value.source === 'BUY_NOW'
+    : route.query.source === 'buy-now',
+)
+const checkoutShops = computed(() => {
+  if (cart.value.shopCarts.length) return cart.value.shopCarts
+  return (quote.value?.shops || []).map((shop) => ({
+    shopId: shop.shopId,
+    shopName: shop.shopName,
+    shopCartItem: [],
+  }))
+})
+const quoteIsCurrent = computed(
+  () =>
+    Boolean(quote.value) &&
+    !quoteDebouncing.value &&
+    quoteInputMatches(quotedInputSnapshot.value, checkoutSnapshot()),
+)
 
 function quoteInput(): QuoteInput {
   const shopCouponIds = Object.fromEntries(
@@ -99,9 +150,55 @@ function quoteInput(): QuoteInput {
   }
 }
 
+function buyNowInput(): BuyNowQuoteInput & { spuId: string } {
+  const item = buyNow.value
+  const { cartItemIds: _cartItemIds, ...options } = quoteInput()
+  return {
+    ...options,
+    spuId: item?.spuId || '',
+    skuId: item?.skuId || '',
+    count: item?.count || 0,
+  }
+}
+
+function checkoutSnapshot() {
+  return directMode.value
+    ? { source: 'BUY_NOW' as const, input: buyNowInput() }
+    : { source: 'CART' as const, input: quoteInput() }
+}
+
+function validQuoteSnapshot(snapshot = checkoutSnapshot()): string | null {
+  const body = snapshot.input
+  if (!addressId.value) return '请选择有效的收货地址。'
+  const invoiceError = invoiceValidationError(body.invoice)
+  if (invoiceError) return invoiceError
+  if (!Number.isSafeInteger(body.points ?? 0) || (body.points ?? 0) < 0)
+    return '积分必须是非负整数。'
+  if (snapshot.source === 'BUY_NOW') {
+    if (
+      !isDecimalId(snapshot.input.spuId) ||
+      !isDecimalId(snapshot.input.skuId) ||
+      !isBuyNowCount(snapshot.input.count)
+    )
+      return '直购商品或数量无效。'
+    return null
+  }
+  if (!snapshot.input.cartItemIds.length || unavailableSelected.value.length)
+    return '请选择可售的购物车商品。'
+  return null
+}
+
 function restorePendingInput() {
-  const input = submissionRecovery.pending.value?.input
-  if (!input) return
+  const pending = submissionRecovery.pending.value
+  if (!pending) return
+  if (pending.source === 'BUY_NOW') {
+    buyNow.value = {
+      spuId: pending.input.spuId,
+      skuId: pending.input.skuId,
+      count: pending.input.count,
+    }
+  }
+  const input = pending.input
   addressId.value = input.addressId
   platformCouponId.value = input.platformCouponId || ''
   shopCouponValues.value = { ...input.shopCouponIds }
@@ -116,40 +213,79 @@ function restorePendingInput() {
   invoiceCompanyPhone.value = input.invoice?.companyPhone || ''
 }
 
+function beginSubmission(quoteId: string, intent = checkoutSnapshot()) {
+  if (intent.source === 'BUY_NOW') submissionRecovery.begin(quoteId, intent.input, 'BUY_NOW')
+  else submissionRecovery.begin(quoteId, intent.input, 'CART')
+}
+
 watch(
-  () => JSON.stringify(quoteInput()),
+  () => JSON.stringify(checkoutSnapshot()),
   () => {
-    if (
-      !submissionPending.value &&
-      quote.value &&
-      !quoteInputMatches(quotedInputSnapshot.value, quoteInput())
-    ) {
-      quote.value = null
-      quotedInputSnapshot.value = null
-      sessionStorage.removeItem(savedQuoteId)
-      notice.value = '结算信息已修改，请重新获取报价。'
+    quoteGeneration++
+    quoteController?.abort()
+    quoteController = undefined
+    if (quoteTimer) clearTimeout(quoteTimer)
+    quoteTimer = undefined
+    if (quoteLoading.value) {
+      quoteLoading.value = false
     }
+    if (submissionPending.value || loading.value || replacementGroup.value || disposed) return
+    if (quote.value && !quoteInputMatches(quotedInputSnapshot.value, checkoutSnapshot())) {
+      clearSavedQuote()
+      notice.value = '结算信息已修改，正在重新获取报价。'
+    }
+    scheduleAutoQuote()
   },
   { flush: 'sync' },
 )
 
+function scheduleAutoQuote() {
+  if (loading.value || submissionPending.value || replacementGroup.value || disposed) return
+  const invalid = validQuoteSnapshot()
+  if (invalid) {
+    quoteDebouncing.value = false
+    error.value = invalid
+    return
+  }
+  error.value = ''
+  quoteDebouncing.value = true
+  quoteTimer = setTimeout(() => {
+    quoteTimer = undefined
+    quoteDebouncing.value = false
+    void getQuote(true)
+  }, 400)
+}
+
 async function recoverQuote(quoteId: string) {
   try {
     const recovery = await tradeApi.quoteRecovery(quoteId)
-    if (recovery.status === 'SUBMITTED' && recovery.trade?.paymentGroupId) {
-      submissionRecovery.resolve()
-      markIntentState(`checkout-submit-${quoteId}`, 'COMPLETED')
-      sessionStorage.removeItem(savedQuoteId)
-      await router.replace(`/payment/${encodeURIComponent(recovery.trade.paymentGroupId)}`)
+    if (recovery.status === 'SUBMITTED') {
+      if (isTradeCreated(recovery.trade)) {
+        submissionRecovery.resolve()
+        markIntentState(`checkout-submit-${quoteId}`, 'COMPLETED')
+        clearSavedQuote()
+        await router.replace(`/payment/${encodeURIComponent(recovery.trade.paymentGroupId)}`)
+        return
+      }
+      beginSubmission(quoteId)
+      markIntentState(`checkout-submit-${quoteId}`, 'UNKNOWN')
+      notice.value =
+        '服务端已记录提交，但响应缺少 v1 子订单明细；已保留原报价和幂等键，请继续查询或恢复。'
       return
     }
     if (recovery.status === 'VALID' && recovery.quote) {
       quote.value = recovery.quote
-      quotedInputSnapshot.value = JSON.stringify(
-        submissionRecovery.pending.value?.input || quoteInput(),
-      )
+      const pending = submissionRecovery.pending.value
+      quotedInputSnapshot.value = pending
+        ? JSON.stringify({ source: pending.source, input: pending.input })
+        : storedQuoteInput(quoteId)
       if (submissionPending.value)
         notice.value = '原提交尚待确认，当前只可重试同一次提交或继续查询。'
+      else if (!quoteInputMatches(quotedInputSnapshot.value, checkoutSnapshot())) {
+        clearSavedQuote()
+        notice.value = '旧报价的结算输入无法确认，请重新获取当前商品和地址的报价。'
+        if (!loading.value && !replacementGroup.value) scheduleAutoQuote()
+      }
       if (replacementGroup.value) {
         requoteUncertain.value = false
         sessionStorage.removeItem(
@@ -157,19 +293,19 @@ async function recoverQuote(quoteId: string) {
         )
       }
     } else if (recovery.status === 'SUBMITTING') {
-      submissionRecovery.begin(quoteId, quoteInput())
+      beginSubmission(quoteId)
       notice.value = '提交仍在处理中。请继续查询同一报价状态，暂不重复提交。'
     } else if (recovery.status === 'REJECTED') {
       submissionRecovery.resolve()
       quote.value = null
       quotedInputSnapshot.value = null
-      sessionStorage.removeItem(savedQuoteId)
+      clearSavedQuote()
       notice.value = '上次提交已明确拒绝。请检查信息并重新报价。'
       markIntentState(`checkout-submit-${quoteId}`, 'REJECTED')
     } else if (submissionPending.value) {
       notice.value = '原报价已到期，提交结果仍需核对。请重试原提交或继续查询，不要创建新订单。'
     } else {
-      sessionStorage.removeItem(savedQuoteId)
+      clearSavedQuote()
       quote.value = null
       quotedInputSnapshot.value = null
       notice.value = '报价已过期，请重新核价。'
@@ -185,9 +321,30 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [cartData, addressData] = await Promise.all([shopApi.cart(), tradeApi.addresses()])
+    const pending = submissionRecovery.pending.value
+    if (pending?.source === 'BUY_NOW') {
+      buyNow.value = {
+        spuId: pending.input.spuId,
+        skuId: pending.input.skuId,
+        count: pending.input.count,
+      }
+    } else if (!pending && route.query.source === 'buy-now') buyNow.value = readBuyNow()
+    if (directMode.value && !buyNow.value) throw new Error('直购意图已失效，请返回商品页重新选择。')
+    const [cartData, addressData, productData] = await Promise.all([
+      directMode.value ? Promise.resolve({ shopCarts: [], totalMoney: 0 } as Cart) : shopApi.cart(),
+      tradeApi.addresses(),
+      directMode.value && buyNow.value
+        ? shopApi.product(buyNow.value.spuId)
+        : Promise.resolve(undefined),
+    ])
     cart.value = cartData
     addresses.value = addressData || []
+    buyNowProduct.value = productData
+    if (directMode.value && buyNow.value && productData) {
+      const selectedSku = productData.skus?.find((sku) => sku.skuId === buyNow.value?.skuId)
+      if (!selectedSku || selectedSku.stock < buyNow.value.count)
+        error.value = '所选规格当前不可售或库存不足，请重新选择。'
+    }
     addressId.value =
       addresses.value.find((item) => item.isDefault === true || item.isDefault === 1)?.addrId ||
       addresses.value[0]?.addrId ||
@@ -217,37 +374,40 @@ async function load() {
   } finally {
     loading.value = false
   }
+  if (!submissionPending.value && !replacementGroup.value && !quoteIsCurrent.value && !error.value)
+    scheduleAutoQuote()
 }
 
-async function getQuote() {
+async function getQuote(automatic = false) {
   if (submissionPending.value) {
     notice.value = '原提交结果尚未确定，请先恢复同一报价。'
     return
   }
-  if (busy.value || !addressId.value) return
+  if (busy.value || quoteLoading.value || !addressId.value || (automatic && replacementGroup.value))
+    return
   if (replacementGroup.value && requoteUncertain.value) {
     notice.value =
       '重新报价结果仍未知。请查询旧支付组；在获得 replacementQuoteId 前不会再次发送 TRD-004。'
     return
   }
-  if (!replacementGroup.value && (!selectedItems.value.length || unavailableSelected.value.length))
-    return
-  const body = quoteInput()
-  const invoiceError = invoiceValidationError(body.invoice)
-  if (invoiceError) {
-    error.value = invoiceError
+  const snapshot = checkoutSnapshot()
+  const validationError = validQuoteSnapshot(snapshot)
+  if (validationError) {
+    error.value = validationError
     return
   }
-  if (!Number.isSafeInteger(body.points ?? 0) || (body.points ?? 0) < 0) {
-    error.value = '积分必须是非负整数。'
-    return
-  }
-  const inputSnapshot = JSON.stringify(body)
-  busy.value = true
+  const body = snapshot.input
+  const inputSnapshot = JSON.stringify(snapshot)
+  const generation = ++quoteGeneration
+  quoteController?.abort()
+  const controller = new AbortController()
+  quoteController = controller
+  const replacementRequest = Boolean(replacementGroup.value)
+  busy.value = replacementRequest
+  quoteLoading.value = true
   error.value = ''
   notice.value = ''
-  quote.value = null
-  sessionStorage.removeItem(savedQuoteId)
+  clearSavedQuote()
   try {
     let result: Quote
     if (replacementGroup.value) {
@@ -273,15 +433,27 @@ async function getQuote() {
       result = await tradeApi.requote(replacement)
       sessionStorage.removeItem(requoteMarker)
       requoteUncertain.value = false
-    } else result = await tradeApi.quote(body)
-    if (!quoteInputMatches(inputSnapshot, quoteInput())) {
+    } else if (snapshot.source === 'BUY_NOW') {
+      const { spuId: _spuId, ...directInput } = snapshot.input
+      result = await tradeApi.buyNowQuote(directInput, controller.signal)
+    } else result = await tradeApi.quote(snapshot.input, controller.signal)
+    if (
+      disposed ||
+      generation !== quoteGeneration ||
+      !quoteInputMatches(inputSnapshot, checkoutSnapshot())
+    ) {
       notice.value = '结算信息已变化，请重新获取报价。'
       return
     }
     quote.value = result
     quotedInputSnapshot.value = inputSnapshot
     sessionStorage.setItem(savedQuoteId, result.quoteId)
+    sessionStorage.setItem(
+      savedQuoteInput,
+      JSON.stringify({ quoteId: result.quoteId, snapshot: inputSnapshot }),
+    )
   } catch (reason) {
+    if (disposed || generation !== quoteGeneration || controller.signal.aborted) return
     if (
       replacementGroup.value &&
       (operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING')
@@ -295,7 +467,11 @@ async function getQuote() {
       )
     error.value = errorMessage(reason)
   } finally {
-    busy.value = false
+    if (generation === quoteGeneration && !disposed) {
+      busy.value = false
+      quoteLoading.value = false
+      quoteController = undefined
+    }
   }
 }
 
@@ -345,8 +521,10 @@ async function closeOldGroup() {
 async function submit() {
   const quoteId = submissionRecovery.pending.value?.quoteId || quote.value?.quoteId
   if (!quoteId || busy.value) return
-  if (!submissionPending.value && !quoteInputMatches(quotedInputSnapshot.value, quoteInput())) {
-    quote.value = null
+  if (
+    !submissionPending.value &&
+    !quoteInputMatches(quotedInputSnapshot.value, checkoutSnapshot())
+  ) {
     notice.value = '结算信息已变化，请重新获取报价。'
     return
   }
@@ -355,18 +533,25 @@ async function submit() {
   error.value = ''
   notice.value = ''
   try {
-    submissionRecovery.begin(quoteId, quoteInput())
+    const pending = submissionRecovery.pending.value
+    const originalIntent = pending
+      ? pending.source === 'BUY_NOW'
+        ? { source: 'BUY_NOW' as const, input: pending.input }
+        : { source: 'CART' as const, input: pending.input }
+      : checkoutSnapshot()
+    beginSubmission(quoteId, originalIntent)
     const key = idempotencyKey(scope, { quoteId })
     markIntentState(scope, 'PROCESSING')
     const result = await tradeApi.submit(quoteId, key)
-    if (!result.paymentGroupId)
-      throw new ApiError('服务未返回支付组，请查询报价提交状态。', 'A00005', 500, {
+    if (!isTradeCreated(result))
+      throw new ApiError('提交结果缺少 v1 子订单明细，请查询原报价提交状态。', 'A00005', 500, {
         operationState: 'UNKNOWN',
         retryable: true,
       })
     markIntentState(scope, 'COMPLETED')
     submissionRecovery.resolve()
-    sessionStorage.removeItem(savedQuoteId)
+    clearSavedQuote()
+    if (directMode.value) clearBuyNow()
     await router.push(`/payment/${encodeURIComponent(result.paymentGroupId)}`)
   } catch (reason) {
     markIntentState(scope, operationState(reason) || 'UNKNOWN')
@@ -376,7 +561,7 @@ async function submit() {
       submissionRecovery.resolve()
       quote.value = null
       quotedInputSnapshot.value = null
-      sessionStorage.removeItem(savedQuoteId)
+      clearSavedQuote()
       notice.value = '当前提交已明确拒绝，请检查信息并重新核价。'
     }
     error.value = errorMessage(reason)
@@ -401,6 +586,12 @@ async function recoverSubmit() {
 }
 
 onMounted(load)
+onUnmounted(() => {
+  disposed = true
+  quoteGeneration++
+  quoteController?.abort()
+  if (quoteTimer) clearTimeout(quoteTimer)
+})
 </script>
 
 <template>
@@ -410,7 +601,7 @@ onMounted(load)
   <h1>确认订单</h1>
   <div v-if="loading" class="detail-loading" role="status">正在加载收货地址和商品…</div>
   <PageState
-    v-else-if="error && !cart.shopCarts.length && !replacementGroup"
+    v-else-if="error && !cart.shopCarts.length && !replacementGroup && !directMode"
     title="结算信息暂时无法加载"
     :message="error"
     error
@@ -456,8 +647,31 @@ onMounted(load)
     </section>
     <section v-if="!replacementGroup" class="trade-section">
       <h2>商品清单</h2>
-      <p v-if="!selectedItems.length">购物车中没有已选商品。</p>
-      <article v-for="shop in cart.shopCarts" :key="shop.shopId" class="checkout-shop">
+      <article v-if="directMode && buyNow && buyNowProduct" class="checkout-shop">
+        <ProductImage
+          :src="
+            buyNowProduct.skus.find((item) => item.skuId === buyNow?.skuId)?.imgUrl ||
+            buyNowProduct.mainImgUrl
+          "
+          :alt="buyNowProduct.name"
+        />
+        <div>
+          <h3>{{ buyNowProduct.name }}</h3>
+          <p>
+            {{
+              buyNowProduct.skus.find((item) => item.skuId === buyNow?.skuId)?.skuName || '所选规格'
+            }}
+            × {{ buyNow.count }}
+          </p>
+        </div>
+      </article>
+      <p v-else-if="directMode">正在校验直购商品…</p>
+      <p v-else-if="!selectedItems.length">购物车中没有已选商品。</p>
+      <article
+        v-for="shop in directMode ? [] : cart.shopCarts"
+        :key="shop.shopId"
+        class="checkout-shop"
+      >
         <h3>{{ shop.shopName }}</h3>
         <div
           v-for="item in shop.shopCartItem.filter((row) => row.isChecked === 1)"
@@ -476,7 +690,9 @@ onMounted(load)
           <span>{{ money(item.skuPriceFee) }} × {{ item.count }}</span>
         </div>
       </article>
-      <p v-if="!selectedItems.length" class="payment-note">请返回购物车选择商品后继续。</p>
+      <p v-if="!directMode && !selectedItems.length" class="payment-note">
+        请返回购物车选择商品后继续。
+      </p>
     </section>
     <section class="trade-section">
       <h2>优惠、积分和发票</h2>
@@ -489,7 +705,7 @@ onMounted(load)
           placeholder="选填"
           :disabled="busy || submissionPending"
       /></label>
-      <label v-for="shop in cart.shopCarts" :key="shop.shopId" class="form-row"
+      <label v-for="shop in checkoutShops" :key="shop.shopId" class="form-row"
         >{{ shop.shopName }} 店铺券实例ID
         <input
           v-model="shopCouponValues[shop.shopId]"
@@ -509,7 +725,7 @@ onMounted(load)
           placeholder="0"
           :disabled="busy || submissionPending"
       /></label>
-      <label v-for="shop in cart.shopCarts" :key="`remark-${shop.shopId}`" class="form-row"
+      <label v-for="shop in checkoutShops" :key="`remark-${shop.shopId}`" class="form-row"
         >{{ shop.shopName }} 备注
         <input
           v-model="remarks[shop.shopId]"
@@ -563,21 +779,40 @@ onMounted(load)
         class="button"
         :disabled="
           busy ||
+          quoteLoading ||
           submissionPending ||
+          quoteDebouncing ||
           requoteUncertain ||
           !addressId ||
           (replacementGroup
             ? !replacementReady
-            : !selectedItems.length || unavailableSelected.length > 0)
+            : directMode
+              ? !buyNow || Boolean(error)
+              : !selectedItems.length || unavailableSelected.length > 0)
         "
-        @click="getQuote"
+        @click="getQuote()"
       >
-        {{ busy ? '正在处理…' : replacementGroup ? '重新报价' : '获取报价' }}
+        {{
+          busy
+            ? '正在处理…'
+            : quoteDebouncing
+              ? '等待自动报价…'
+              : quoteLoading
+                ? '正在请求报价…'
+                : replacementGroup
+                  ? '重新报价'
+                  : '获取报价'
+        }}
       </button>
       <button
         v-if="quote || submissionPending"
         class="button primary"
-        :disabled="busy || notice.includes('处理中')"
+        :disabled="
+          busy ||
+          quoteLoading ||
+          (!submissionPending && !quoteIsCurrent) ||
+          notice.includes('处理中')
+        "
         @click="submit"
       >
         {{ busy ? '正在提交…' : submissionPending ? '重试原提交' : '提交本次报价' }}
@@ -592,6 +827,9 @@ onMounted(load)
         <h2>服务器报价</h2>
         <span>报价 {{ quote.quoteId }} · 有效至 {{ quote.expiresAt }}</span>
       </header>
+      <p v-if="!quoteIsCurrent" class="payment-note" role="status">
+        当前金额来自上一份输入；新报价确认前不能提交。
+      </p>
       <article v-for="shop in quote.shops" :key="shop.shopId" class="quote-shop">
         <h3>{{ shop.shopName }}</h3>
         <div v-for="item in shop.items" :key="item.skuId" class="quote-line">

@@ -5,6 +5,7 @@ import {
   idempotencyKey,
   markIntentState,
   normalizePaymentStatus,
+  paymentGroupStatus,
 } from './trade'
 
 function memoryStorage() {
@@ -63,5 +64,16 @@ describe('trade intent recovery and server-driven state', () => {
     expect(actualPaidTotal(0)).toBe(0)
     expect(hasOrderAction({ availableActions: [] }, 'PAY')).toBe(false)
     expect(hasOrderAction({ availableActions: ['CONFIRM_RECEIPT'] }, 'PAY')).toBe(false)
+  })
+
+  it('requires payment-group confirmation for final success', () => {
+    expect(paymentGroupStatus('PENDING', 'SUCCEEDED')).toBe('PROCESSING')
+    expect(paymentGroupStatus('PROCESSING', 'SUCCEEDED')).toBe('PROCESSING')
+    expect(paymentGroupStatus('UNKNOWN', 'SUCCEEDED')).toBe('UNKNOWN')
+    expect(paymentGroupStatus('SUCCEEDED', 'PENDING')).toBe('SUCCEEDED')
+    expect(paymentGroupStatus('CLOSED', 'SUCCEEDED')).toBe('CLOSED')
+    expect(paymentGroupStatus('PENDING', 'CLOSED')).toBe('PENDING')
+    expect(paymentGroupStatus('PROCESSING', 'CLOSED')).toBe('PROCESSING')
+    expect(paymentGroupStatus('UNKNOWN', 'CLOSED')).toBe('UNKNOWN')
   })
 })

@@ -5,7 +5,7 @@ import { writeFile } from 'node:fs/promises'
 test('search, price filter, pagination and browser back retain URL state', async ({ page }) => {
   await fixtures(page)
   await page.goto('/')
-  await page.getByRole('searchbox', { name: '搜索商品' }).fill('保温杯')
+  await page.getByRole('combobox', { name: '搜索商品' }).fill('保温杯')
   await page.getByRole('button', { name: '搜索', exact: true }).click()
   await expect(page).toHaveURL(/keyword=/)
   await page.getByRole('button', { name: '销量', exact: true }).click()
@@ -29,7 +29,9 @@ test('SKU choice, login return and add-to-cart preserve intent without automatic
 }) => {
   const changes = await fixtures(page)
   await page.goto('/products/100')
-  await expect(page.getByRole('button', { name: '请选择规格' })).toBeDisabled()
+  await page.getByRole('button', { name: '加入购物车', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('请先选择有库存的商品规格')
+  await expect(page.locator('.sku-picker')).toBeFocused()
   await expect(page.getByRole('button', { name: '浅绿色', exact: false })).toBeDisabled()
   await page.getByRole('button', { name: '深蓝色 · 500ml', exact: true }).click()
   await expect(page.locator('.detail-price')).toContainText('¥39.90')
@@ -62,6 +64,16 @@ test('cart sends quantity deltas, uses server amount and supports selection and 
   await page.getByRole('checkbox', { name: '全选', exact: true }).uncheck()
   await expect(page.locator('.cart-total')).toContainText('¥0.00')
   await page.getByRole('button', { name: '删除', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '撤销删除' })).toBeVisible()
+  await page.getByRole('button', { name: '撤销删除' }).click()
+  await expect(page.locator('.cart-row')).toHaveCount(1)
+  await expect(
+    page.getByRole('checkbox', { name: '选择 轻量保温杯 500ml 随行水杯' }),
+  ).not.toBeChecked()
+  await expect(changes.at(-1)).toMatchObject({ count: 3, spuId: '100', skuId: '201' })
+  await page.getByRole('checkbox', { name: '选择 轻量保温杯 500ml 随行水杯' }).check()
+  await page.getByRole('button', { name: '删除所选', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '删除', exact: true }).click()
   await expect(page.getByText('购物车还是空的')).toBeVisible()
 })

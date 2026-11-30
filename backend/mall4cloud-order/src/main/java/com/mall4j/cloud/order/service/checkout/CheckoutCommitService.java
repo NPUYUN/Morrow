@@ -19,6 +19,7 @@ import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.model.OrderAddr;
 import com.mall4j.cloud.order.service.OrderAddrService;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.order.service.CartCleanupPolicy;
 import com.mall4j.cloud.order.vo.app.CheckoutSubmitVO;
 import io.seata.spring.annotation.GlobalTransactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,12 +55,24 @@ public class CheckoutCommitService {
         if (quote.getExpiresAtEpochMs() == null || quote.getExpiresAtEpochMs() <= Instant.now().toEpochMilli()) {
             throw new CheckoutException("QUOTE_EXPIRED", "报价已过期，请重新确认价格后提交");
         }
-        CheckoutQuoteRequest request = quoteFactory.readRequest(quote.getRequestJson());
         CheckoutQuoteSnapshot oldSnapshot = quoteFactory.readSnapshot(quote.getSnapshotJson());
         if ("REPLACEMENT".equals(oldSnapshot.quoteType())) {
+            CheckoutQuoteRequest request = quoteFactory.readRequest(quote.getRequestJson());
             return commitReplacement(userId, quote, idempotencyKey, request, oldSnapshot);
         }
-        CheckoutPricingResult current = pricingService.price(userId, request, quoteId, quote.getSubmitToken());
+        CheckoutPricingResult current;
+        CartCleanupPolicy cleanupPolicy;
+        if ("BUY_NOW".equals(oldSnapshot.quoteType())) {
+            current = pricingService.priceBuyNow(userId, quoteFactory.readBuyNowRequest(quote.getRequestJson()),
+                    quoteId, quote.getSubmitToken());
+            cleanupPolicy = CartCleanupPolicy.NONE;
+        } else if (oldSnapshot.quoteType() == null || "CART".equals(oldSnapshot.quoteType())) {
+            current = pricingService.price(userId, quoteFactory.readRequest(quote.getRequestJson()),
+                    quoteId, quote.getSubmitToken());
+            cleanupPolicy = CartCleanupPolicy.DELETE_PURCHASED_ITEMS;
+        } else {
+            throw new CheckoutException("INVALID_QUOTE_TYPE", "报价来源无效，请重新报价");
+        }
         if (!oldSnapshot.equals(current.snapshot())) {
             throw new CheckoutException("PRICE_CHANGED", "商品、价格或可售状态已变化，请确认最新报价后再提交");
         }
@@ -68,7 +81,7 @@ public class CheckoutCommitService {
             throw new CheckoutException("QUOTE_ALREADY_SUBMITTED", "该报价已被提交，请查询原提交结果");
         }
 
-        List<Long> orderIds = orderService.submit(userId, current.merger());
+        List<Long> orderIds = orderService.submit(userId, current.merger(), cleanupPolicy);
         if (orderIds == null || orderIds.isEmpty() || orderIds.size() != oldSnapshot.shops().size()) {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "订单拆分结果异常，提交已回滚");
         }

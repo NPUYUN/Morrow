@@ -6,6 +6,7 @@ import {
   quoteInputMatches,
   useCheckoutSubmissionRecovery,
 } from './checkout'
+import { clearBuyNow, readBuyNow, saveBuyNow } from './buy-now'
 import { idempotencyKey, markIntentState } from './trade'
 
 beforeEach(() => {
@@ -54,6 +55,38 @@ describe('checkout submission recovery', () => {
     expect(state.pending.value?.quoteId).toBe('quote-2')
   })
 
+  it('restores a direct-buy source snapshot without cart item IDs after reload', () => {
+    const first = useCheckoutSubmissionRecovery()
+    const original = {
+      spuId: '9007199254740993',
+      skuId: '9007199254740995',
+      count: 2,
+      addressId: '21',
+      invoice: { type: 'NONE' as const },
+    }
+    first.begin('quote-buy-1', original, 'BUY_NOW')
+    const key = idempotencyKey('checkout-submit-quote-buy-1', { quoteId: 'quote-buy-1' })
+    markIntentState('checkout-submit-quote-buy-1', 'UNKNOWN')
+
+    const restored = useCheckoutSubmissionRecovery()
+    expect(restored.pending.value).toEqual({
+      quoteId: 'quote-buy-1',
+      source: 'BUY_NOW',
+      input: original,
+    })
+    expect(restored.pending.value?.input).not.toHaveProperty('cartItemIds')
+    expect(idempotencyKey('checkout-submit-quote-buy-1', { quoteId: 'quote-buy-1' })).toBe(key)
+  })
+
+  it('migrates a stored pre-v0.6 cart recovery snapshot without changing it', () => {
+    sessionStorage.setItem(
+      'morrow.checkout.pendingSubmission',
+      JSON.stringify({ quoteId: 'quote-legacy', input: input() }),
+    )
+    const recovered = useCheckoutSubmissionRecovery().pending.value
+    expect(recovered).toEqual({ quoteId: 'quote-legacy', source: 'CART', input: input() })
+  })
+
   it.each(['address', 'coupon', 'points', 'invoice', 'remarks', 'items'])(
     'invalidates the quote when %s changes',
     (kind) => {
@@ -71,6 +104,21 @@ describe('checkout submission recovery', () => {
       expect(quoteInputMatches(snapshot, changed)).toBe(false)
     },
   )
+})
+
+describe('site-scoped buy-now intent', () => {
+  it('round-trips positive decimal string IDs and a 1-999 integer count', () => {
+    saveBuyNow({ spuId: '9007199254740993', skuId: '9007199254740995', count: 999 })
+    expect(readBuyNow()).toEqual({
+      spuId: '9007199254740993',
+      skuId: '9007199254740995',
+      count: 999,
+    })
+    expect(() => saveBuyNow({ spuId: '0', skuId: '2', count: 1 })).toThrow()
+    expect(() => saveBuyNow({ spuId: '1', skuId: '2', count: 1000 })).toThrow()
+    clearBuyNow()
+    expect(readBuyNow()).toBeUndefined()
+  })
 })
 
 describe('invoice input', () => {

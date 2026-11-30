@@ -62,7 +62,8 @@ export async function fixtures(page: Page) {
   const changes: Record<string, unknown>[] = []
   let count = 2,
     checked = 1,
-    deleted = false
+    deleted = false,
+    cartItemId = '301'
   await page.route(
     (url) => url.pathname.startsWith('/api/'),
     async (route) => {
@@ -109,7 +110,7 @@ export async function fixtures(page: Page) {
                   shopName: '生活用品店',
                   shopCartItem: [
                     {
-                      cartItemId: '301',
+                      cartItemId,
                       spuId: '100',
                       skuId: '201',
                       spuName: products[0].spuName,
@@ -130,12 +131,17 @@ export async function fixtures(page: Page) {
         }
       else if (url.pathname.endsWith('/change_item')) {
         changes.push(body)
-        count += body.count
+        if (deleted && body.count > 0) {
+          count = body.count
+          deleted = false
+          cartItemId = '302'
+        } else count += body.count
         data = null
       } else if (url.pathname.endsWith('/check_items')) {
         checked = body[0].isChecked
         data = null
       } else if (url.pathname.endsWith('/delete_item')) {
+        count = 0
         deleted = true
         data = null
       }

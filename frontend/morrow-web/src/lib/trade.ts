@@ -82,6 +82,18 @@ export function normalizePaymentStatus(status: unknown) {
     ? status
     : 'UNKNOWN'
 }
+
+/** The payment group is the only authority for final success. An attempt can lag settlement. */
+export function paymentGroupStatus(groupValue: unknown, attemptValue?: unknown) {
+  const group = normalizePaymentStatus(groupValue)
+  if (group === 'SUCCEEDED' || group === 'CLOSED') return group
+  if (group === 'UNKNOWN' || group === 'PROCESSING') return group
+  const attempt = normalizePaymentStatus(attemptValue)
+  if (attempt === 'SUCCEEDED') return 'PROCESSING'
+  if (attempt === 'UNKNOWN' || attempt === 'PROCESSING') return attempt
+  if (attempt === 'FAILED') return attempt
+  return group
+}
 export function paymentStatus(status: string) {
   return (
     (

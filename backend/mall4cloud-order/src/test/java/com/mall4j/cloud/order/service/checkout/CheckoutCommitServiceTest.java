@@ -15,6 +15,8 @@ import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.model.CheckoutTrade;
 import com.mall4j.cloud.order.service.OrderAddrService;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.order.service.CartCleanupPolicy;
+import com.mall4j.cloud.order.dto.app.BuyNowQuoteRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -82,7 +84,7 @@ class CheckoutCommitServiceTest {
         when(pricingService.price(eq(7L), any(CheckoutQuoteRequest.class), eq("q"), eq("token-1234567890123456")))
                 .thenReturn(new CheckoutPricingResult(same, null));
         when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(1);
-        when(orderService.submit(7L, null)).thenThrow(new IllegalStateException("one shop failed validation"));
+        when(orderService.submit(7L, null, CartCleanupPolicy.DELETE_PURCHASED_ITEMS)).thenThrow(new IllegalStateException("one shop failed validation"));
 
         assertThrows(IllegalStateException.class, () -> service.commit(7L, "q", "token-1234567890123456"));
 
@@ -101,7 +103,7 @@ class CheckoutCommitServiceTest {
         when(pricingService.price(eq(7L), any(CheckoutQuoteRequest.class), eq("q"), eq("token-1234567890123456")))
                 .thenReturn(new CheckoutPricingResult(twoShopSnapshot, null));
         when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(1);
-        when(orderService.submit(7L, null)).thenReturn(List.of(101L, 202L));
+        when(orderService.submit(7L, null, CartCleanupPolicy.DELETE_PURCHASED_ITEMS)).thenReturn(List.of(101L, 202L));
         when(objectMapper.writeValueAsString(any())).thenReturn("result-json");
         when(checkoutMapper.completeSubmission(7L, frontendKey, "result-json")).thenReturn(1);
 
@@ -128,7 +130,7 @@ class CheckoutCommitServiceTest {
         when(pricingService.price(eq(7L), any(), eq("q"), anyString()))
                 .thenReturn(new CheckoutPricingResult(free, null));
         when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(1);
-        when(orderService.submit(7L, null)).thenReturn(List.of(101L));
+        when(orderService.submit(7L, null, CartCleanupPolicy.DELETE_PURCHASED_ITEMS)).thenReturn(List.of(101L));
         doAnswer(invocation -> {
             CheckoutTrade trade = invocation.getArgument(0);
             trade.setTradeId(42L);
@@ -164,7 +166,7 @@ class CheckoutCommitServiceTest {
         when(pricingService.price(eq(7L), any(), eq("q"), anyString()))
                 .thenReturn(new CheckoutPricingResult(free, null));
         when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(1);
-        when(orderService.submit(7L, null)).thenReturn(List.of(101L));
+        when(orderService.submit(7L, null, CartCleanupPolicy.DELETE_PURCHASED_ITEMS)).thenReturn(List.of(101L));
         StockConsumptionResult stock = new StockConsumptionResult();
         stock.setOrders(List.of(new StockConsumptionResult.OrderResult("101", "RELEASED")));
         when(skuStockLockFeignClient.consume(List.of(101L))).thenReturn(ServerResponseEntity.success(stock));
@@ -176,6 +178,71 @@ class CheckoutCommitServiceTest {
         verify(orderService, never()).updateByToPaySuccess(anyList());
         verify(orderService, never()).completeZeroAmountOrders(anyList());
         verify(checkoutMapper, never()).completeSubmission(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void buyNowRepricesFromPersistedSkuInputAndSubmitsWithoutCartCleanup() throws Exception {
+        String key = "buy-now-client-key-123456";
+        CheckoutQuoteEntity quote = quote(Instant.now().plusSeconds(60).toEpochMilli());
+        CheckoutQuoteSnapshot buyNow = buyNowSnapshot(500L);
+        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote);
+        when(quoteFactory.readSnapshot("snapshot")).thenReturn(buyNow);
+        when(quoteFactory.readBuyNowRequest("request")).thenReturn(new BuyNowQuoteRequest());
+        when(pricingService.priceBuyNow(eq(7L), any(BuyNowQuoteRequest.class), eq("q"), eq("token-1234567890123456")))
+                .thenReturn(new CheckoutPricingResult(buyNow, null));
+        when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(1);
+        when(orderService.submit(7L, null, CartCleanupPolicy.NONE)).thenReturn(List.of(101L));
+        doAnswer(invocation -> {
+            CheckoutTrade trade = invocation.getArgument(0);
+            trade.setTradeId(42L);
+            return 1;
+        }).when(checkoutMapper).insertTrade(any());
+        when(objectMapper.writeValueAsString(any())).thenReturn("buy-now-result");
+        when(checkoutMapper.completeSubmission(7L, key, "buy-now-result")).thenReturn(1);
+
+        var result = service.commit(7L, "q", key);
+
+        assertEquals(List.of("101"), result.orders().stream().map(order -> order.orderId()).toList());
+        assertEquals("42", result.tradeId());
+        verify(pricingService).priceBuyNow(eq(7L), any(BuyNowQuoteRequest.class), eq("q"), eq("token-1234567890123456"));
+        verify(orderService).submit(7L, null, CartCleanupPolicy.NONE);
+        verify(orderService, never()).submit(eq(7L), any());
+    }
+
+    @Test
+    void losingBuyNowQuoteConsumptionRaceCannotCreateASecondOrder() {
+        CheckoutQuoteSnapshot buyNow = buyNowSnapshot(500L);
+        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(quoteFactory.readSnapshot("snapshot")).thenReturn(buyNow);
+        when(quoteFactory.readBuyNowRequest("request")).thenReturn(new BuyNowQuoteRequest());
+        when(pricingService.priceBuyNow(eq(7L), any(BuyNowQuoteRequest.class), eq("q"), anyString()))
+                .thenReturn(new CheckoutPricingResult(buyNow, null));
+        when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(0);
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.commit(7L, "q", "buy-now-client-key-123456"));
+
+        assertEquals("QUOTE_ALREADY_SUBMITTED", error.getReason());
+        verify(orderService, never()).submit(anyLong(), any(), any(CartCleanupPolicy.class));
+        verify(checkoutMapper, never()).insertTrade(any());
+    }
+
+    @Test
+    void buyNowPriceChangeRequiresNewQuoteBeforeAnyOrderIsCreated() {
+        CheckoutQuoteSnapshot saved = buyNowSnapshot(500L);
+        CheckoutQuoteSnapshot current = buyNowSnapshot(550L);
+        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(quoteFactory.readSnapshot("snapshot")).thenReturn(saved);
+        when(quoteFactory.readBuyNowRequest("request")).thenReturn(new BuyNowQuoteRequest());
+        when(pricingService.priceBuyNow(eq(7L), any(BuyNowQuoteRequest.class), eq("q"), anyString()))
+                .thenReturn(new CheckoutPricingResult(current, null));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.commit(7L, "q", "buy-now-client-key-123456"));
+
+        assertEquals("PRICE_CHANGED", error.getReason());
+        verify(orderService, never()).submit(anyLong(), any(), any(CartCleanupPolicy.class));
+        verify(checkoutMapper, never()).insertTrade(any());
     }
 
     @Test
@@ -269,6 +336,15 @@ class CheckoutCommitServiceTest {
         CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop("1", "shop", List.of(), amount, 0, 0, 0, amount);
         return new CheckoutQuoteSnapshot("q", "token-1234567890123456", "9", List.of("1"), List.of(shop),
                 amount, 0, 0, 0, amount, List.of(), 0, Map.of(), Map.of(), "CART", null, List.of(), null);
+    }
+
+    private CheckoutQuoteSnapshot buyNowSnapshot(long amount) {
+        CheckoutQuoteSnapshot.Item item = new CheckoutQuoteSnapshot.Item(null, "101", "1001", "course", "standard",
+                "image", 1, amount, amount, 4, "BASE");
+        CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop("1", "shop", List.of(item), amount,
+                0, 0, 0, amount);
+        return new CheckoutQuoteSnapshot("q", "token-1234567890123456", "9", List.of(), List.of(shop),
+                amount, 0, 0, 0, amount, List.of(), 0, Map.of(), Map.of(), "BUY_NOW", null, List.of(), null);
     }
 
     private CheckoutQuoteSnapshot twoShopSnapshot() {

@@ -2,19 +2,21 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../api/client'
-import { tradeApi, type PaymentAttempt, type PaymentGroup } from '../api/trade'
+import { tradeApi, type OrderDetail, type PaymentAttempt, type PaymentGroup } from '../api/trade'
 import {
   closeGroupReason,
   displayTime,
   idempotencyKey,
   markIntentState,
   normalizePaymentStatus,
+  paymentGroupStatus,
   paymentLink,
   paymentStatus,
 } from '../lib/trade'
 import { money } from '../lib/money'
 import { siteStorageKey } from '../lib/site'
 import PageState from '../components/PageState.vue'
+import ProductImage from '../components/ProductImage.vue'
 
 const route = useRoute(),
   router = useRouter()
@@ -28,6 +30,10 @@ const loading = ref(true),
   error = ref(''),
   message = ref(''),
   uncertain = ref(false)
+const summaryOrders = ref<OrderDetail[]>([]),
+  summaryLoading = ref(false),
+  summaryError = ref('')
+let summaryGeneration = 0
 const labels: Record<string, string> = {
   ALIPAY: '支付宝',
   WECHAT: '微信支付',
@@ -39,10 +45,14 @@ const attemptStorageKey = computed(() => siteStorageKey(`payment.attempt.${group
 const intentStorageKey = computed(() => siteStorageKey(`payment.intent.${groupId.value}`))
 const revisionStorageKey = computed(() => siteStorageKey(`payment.revision.${groupId.value}`))
 const status = computed(() => {
-  const groupStatus = normalizePaymentStatus(group.value?.status)
-  if (groupStatus === 'SUCCEEDED' || groupStatus === 'CLOSED') return groupStatus
-  if (uncertain.value || groupStatus === 'UNKNOWN' || groupStatus === 'PROCESSING') return 'UNKNOWN'
-  return attempt.value ? normalizePaymentStatus(attempt.value.status) : groupStatus
+  const resolved = paymentGroupStatus(group.value?.status, attempt.value?.status)
+  if (
+    uncertain.value &&
+    normalizePaymentStatus(attempt.value?.status) !== 'SUCCEEDED' &&
+    !['SUCCEEDED', 'CLOSED'].includes(resolved)
+  )
+    return 'UNKNOWN'
+  return resolved
 })
 const terminal = computed(() => ['SUCCEEDED', 'CLOSED'].includes(status.value))
 const currentChannel = computed(() =>
@@ -70,6 +80,7 @@ async function load() {
   error.value = ''
   try {
     group.value = await tradeApi.group(groupId.value)
+    void loadSummary(group.value)
     const savedIntent = JSON.parse(sessionStorage.getItem(intentStorageKey.value) || 'null') as {
       channel?: string
       uncertain?: boolean
@@ -91,10 +102,32 @@ async function load() {
 function reconcileStatus() {
   if (!group.value) return
   const attemptStatus = normalizePaymentStatus(attempt.value?.status)
-  if (
-    ['SUCCEEDED', 'FAILED', 'CLOSED'].includes(attemptStatus) ||
-    ['SUCCEEDED', 'CLOSED'].includes(group.value.status)
-  ) {
+  const groupStatus = normalizePaymentStatus(group.value.status)
+  if (groupStatus === 'SUCCEEDED' || groupStatus === 'CLOSED') {
+    uncertain.value = false
+    sessionStorage.setItem(
+      intentStorageKey.value,
+      JSON.stringify({
+        channel: activeChannel.value || attempt.value?.channel || selected.value,
+        uncertain: false,
+      }),
+    )
+    markIntentState(`payment-${groupId.value}`, 'COMPLETED')
+  } else if (attemptStatus === 'SUCCEEDED' || ['UNKNOWN', 'PROCESSING'].includes(attemptStatus)) {
+    // An attempt result is not settlement confirmation; keep this payment intent frozen and query.
+    uncertain.value = true
+    sessionStorage.setItem(
+      intentStorageKey.value,
+      JSON.stringify({
+        channel: activeChannel.value || attempt.value?.channel || selected.value,
+        uncertain: true,
+      }),
+    )
+    markIntentState(
+      `payment-${groupId.value}`,
+      attemptStatus === 'UNKNOWN' ? 'UNKNOWN' : 'PROCESSING',
+    )
+  } else if (attemptStatus === 'FAILED' || attemptStatus === 'CLOSED') {
     uncertain.value = false
     sessionStorage.setItem(
       intentStorageKey.value,
@@ -107,6 +140,28 @@ function reconcileStatus() {
   }
 }
 
+async function loadSummary(current: PaymentGroup) {
+  if (summaryOrders.value.length === current.orderIds.length && !summaryError.value) return
+  const generation = ++summaryGeneration
+  const expectedGroupId = current.paymentGroupId
+  summaryLoading.value = true
+  summaryError.value = ''
+  summaryOrders.value = []
+  try {
+    const rows = await Promise.all(current.orderIds.map((id) => tradeApi.order(id)))
+    if (
+      generation === summaryGeneration &&
+      group.value?.paymentGroupId === expectedGroupId &&
+      !disposed
+    )
+      summaryOrders.value = rows
+  } catch (reason) {
+    if (generation === summaryGeneration && !disposed) summaryError.value = errorMessage(reason)
+  } finally {
+    if (generation === summaryGeneration && !disposed) summaryLoading.value = false
+  }
+}
+
 async function check() {
   if (checking.value || !group.value) return
   checking.value = true
@@ -115,6 +170,7 @@ async function check() {
     const savedAttempt = sessionStorage.getItem(attemptStorageKey.value)
     if (savedAttempt) attempt.value = await tradeApi.attemptStatus(savedAttempt)
     group.value = await tradeApi.group(groupId.value)
+    void loadSummary(group.value)
     reconcileStatus()
   } catch (reason) {
     message.value = errorMessage(reason)
@@ -129,7 +185,10 @@ function currentRevision() {
 function intent(channel: string) {
   return {
     channel,
-    previousAttemptId: attempt.value?.status === 'FAILED' ? attempt.value.attemptId : null,
+    previousAttemptId:
+      attempt.value && ['FAILED', 'CLOSED'].includes(attempt.value.status)
+        ? attempt.value.attemptId
+        : null,
     revision: currentRevision(),
   }
 }
@@ -232,10 +291,12 @@ async function closeGroup() {
 }
 
 let timer: ReturnType<typeof setInterval> | undefined
+let disposed = false
 function onVisible() {
   if (document.visibilityState === 'visible' && !terminal.value) check()
 }
 watch(groupId, () => {
+  summaryGeneration++
   attempt.value = undefined
   uncertain.value = false
   load()
@@ -250,6 +311,8 @@ onMounted(async () => {
   }
 })
 onUnmounted(() => {
+  disposed = true
+  summaryGeneration++
   clearInterval(timer)
   document.removeEventListener('visibilitychange', onVisible)
 })
@@ -287,6 +350,26 @@ onUnmounted(() => {
         <dd>{{ group.currency }}</dd>
       </div>
     </dl>
+    <details v-if="group.orderIds.length" class="payment-summary" open>
+      <summary>本次订单（{{ group.orderIds.length }}）</summary>
+      <p v-if="summaryLoading" role="status">正在读取订单摘要…</p>
+      <p v-else-if="summaryError" class="field-error" role="alert">
+        订单摘要暂时无法加载：{{ summaryError }}
+      </p>
+      <article v-for="order in summaryOrders" :key="order.orderId" class="payment-order-summary">
+        <header>
+          <strong>{{ order.shopName }}</strong>
+          <RouterLink :to="`/orders/${encodeURIComponent(order.orderId)}`"
+            >订单 {{ order.orderId }}</RouterLink
+          >
+        </header>
+        <div v-for="item in order.orderItems" :key="item.orderItemId" class="trade-item">
+          <ProductImage :src="item.pic" :alt="item.spuName" />
+          <span>{{ item.spuName }} · {{ item.skuName }} × {{ item.count }}</span>
+          <strong>{{ money(item.spuTotalAmount ?? item.price * item.count) }}</strong>
+        </div>
+      </article>
+    </details>
     <template v-if="!terminal">
       <fieldset class="channel-list">
         <legend>支付方式</legend>

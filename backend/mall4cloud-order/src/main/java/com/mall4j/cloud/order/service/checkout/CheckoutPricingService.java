@@ -1,9 +1,12 @@
 package com.mall4j.cloud.order.service.checkout;
 
 import com.mall4j.cloud.api.product.feign.ProductFeignClient;
+import com.mall4j.cloud.api.product.feign.SkuFeignClient;
 import com.mall4j.cloud.api.product.feign.ShopCartFeignClient;
 import com.mall4j.cloud.api.product.manager.ShopCartAdapter;
+import com.mall4j.cloud.api.product.bo.EsProductBO;
 import com.mall4j.cloud.api.product.vo.ProductAvailabilityVO;
+import com.mall4j.cloud.api.product.vo.SkuVO;
 import com.mall4j.cloud.api.user.feign.UserAddrFeignClient;
 import com.mall4j.cloud.common.order.vo.ShopCartItemVO;
 import com.mall4j.cloud.common.order.vo.ShopCartOrderMergerVO;
@@ -12,6 +15,7 @@ import com.mall4j.cloud.common.order.vo.ShopCartVO;
 import com.mall4j.cloud.common.order.vo.UserAddrVO;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteRequest;
+import com.mall4j.cloud.order.dto.app.BuyNowQuoteRequest;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot;
 import com.mall4j.cloud.order.vo.app.CheckoutErrorData;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,19 +29,127 @@ public class CheckoutPricingService {
     @Autowired private ShopCartAdapter shopCartAdapter;
     @Autowired private ShopCartFeignClient shopCartFeignClient;
     @Autowired private ProductFeignClient productFeignClient;
+    @Autowired private SkuFeignClient skuFeignClient;
     @Autowired private UserAddrFeignClient userAddrFeignClient;
+
+    public CheckoutPricingResult priceBuyNow(Long userId, BuyNowQuoteRequest request, String quoteId, String submitToken) {
+        CheckoutRequestValidation.validateBuyNow(request);
+        CheckoutQuoteRequest options = request.pricingOptions();
+        validateCouponSelection(options);
+        validatePoints(options.getPoints());
+        Map<String, Object> invoiceSnapshot = validateAndSnapshotInvoice(options.getInvoice());
+
+        Long skuId = parsePositiveId(request.getSkuId(), "skuId");
+        Long addressId = parseAddressId(request.getAddressId());
+        int count = Math.toIntExact(request.getCount());
+        ServerResponseEntity<UserAddrVO> addressResult = userAddrFeignClient.getUserAddrByAddrId(addressId);
+        if (addressResult == null || !addressResult.isSuccess()) {
+            throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法核验收货地址，请稍后重试");
+        }
+        if (addressResult.getData() == null) {
+            throw new CheckoutException("NOT_FOUND", "收货地址不存在或无权使用");
+        }
+
+        ServerResponseEntity<SkuVO> skuResult = skuFeignClient.getById(skuId);
+        if (skuResult == null || !skuResult.isSuccess()) {
+            throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法核验商品，请稍后重试");
+        }
+        SkuVO sku = skuResult.getData();
+        if (sku == null || !Objects.equals(sku.getSkuId(), skuId) || sku.getSpuId() == null) {
+            throw new CheckoutException("NOT_FOUND", "商品规格不存在");
+        }
+        ServerResponseEntity<ProductAvailabilityVO> availabilityResult =
+                productFeignClient.getAvailability(sku.getSpuId(), skuId, count);
+        if (availabilityResult == null || !availabilityResult.isSuccess()) {
+            throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法核验商品价格与库存，请稍后重试");
+        }
+        ProductAvailabilityVO product = availabilityResult.getData();
+        if (product == null) throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法核验商品价格与库存，请稍后重试");
+        if (!Objects.equals(product.getSpuId(), sku.getSpuId())
+                || !Objects.equals(product.getSkuId(), skuId) || product.getShopId() == null) {
+            throw unavailable(skuId, count, "商品当前不可售，请重新选择商品");
+        }
+        if (product.isOutOfStock()) {
+            throw new CheckoutException("OUT_OF_STOCK", "商品库存不足，请调整数量后重新报价",
+                    new CheckoutErrorData("OUT_OF_STOCK", String.valueOf(skuId), count,
+                            product.getAvailableStock(), null, Map.of("spuId", String.valueOf(sku.getSpuId()))));
+        }
+        if (!Boolean.TRUE.equals(product.getAvailable())) {
+            throw unavailable(skuId, count, product.getUnavailableReason());
+        }
+        Long priceFee = product.getSkuPriceFee();
+        if (priceFee == null || priceFee < 0 || priceFee > 1_000_000_000_000L) {
+            throw unavailable(skuId, count, "商品价格暂不可确认");
+        }
+
+        ServerResponseEntity<EsProductBO> detailResult = productFeignClient.loadEsProductBO(sku.getSpuId());
+        if (detailResult == null || !detailResult.isSuccess()) {
+            throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法读取商品信息，请稍后重试");
+        }
+        EsProductBO detail = detailResult.getData();
+        if (detail == null) throw new CheckoutException("NOT_FOUND", "商品不存在或不可访问");
+        if (!Objects.equals(detail.getSpuId(), sku.getSpuId()) || !Objects.equals(detail.getShopId(), product.getShopId())) {
+            throw unavailable(skuId, count, "商品信息暂不可确认，请稍后重试");
+        }
+        String imageUrl = isHttpUrl(sku.getImgUrl()) ? sku.getImgUrl() : detail.getMainImgUrl();
+        if (detail.getSpuName() == null || detail.getSpuName().isBlank() || sku.getSkuName() == null || sku.getSkuName().isBlank()
+                || detail.getShopName() == null || detail.getShopName().isBlank() || !isHttpUrl(imageUrl)
+                || detail.getSpuName().length() > 100 || sku.getSkuName().length() > 100
+                || detail.getShopName().length() > 100 || imageUrl.length() > 2048) {
+            throw unavailable(skuId, count, "商品展示信息暂不可确认，请稍后重试");
+        }
+        Map<String, String> remarks = validateRemarks(options.getRemarksByShop(), product.getShopId());
+
+        long itemTotal;
+        try { itemTotal = Math.multiplyExact(priceFee, (long) count); }
+        catch (ArithmeticException ex) { throw new CheckoutException("AMOUNT_OVERFLOW", "订单金额超出允许范围"); }
+        if (itemTotal > 1_000_000_000_000L) throw new CheckoutException("AMOUNT_OVERFLOW", "订单金额超出允许范围");
+
+        ShopCartItemVO line = new ShopCartItemVO();
+        line.setCartItemId(null);
+        line.setUserId(userId);
+        line.setShopId(product.getShopId());
+        line.setSpuId(sku.getSpuId());
+        line.setSkuId(skuId);
+        line.setCount(count);
+        line.setIsChecked(1);
+        line.setPriceFee(priceFee);
+        line.setSkuPriceFee(priceFee);
+        line.setTotalAmount(itemTotal);
+        line.setSpuName(detail.getSpuName());
+        line.setSkuName(sku.getSkuName());
+        line.setImgUrl(imageUrl);
+        line.setAvailable(true);
+        line.setAvailableStock(product.getAvailableStock());
+
+        ShopCartOrderVO shopOrder = new ShopCartOrderVO();
+        shopOrder.setShopId(product.getShopId());
+        shopOrder.setShopName(detail.getShopName());
+        shopOrder.setTotal(itemTotal);
+        shopOrder.setTotalCount(count);
+        shopOrder.setShopCartItemVO(List.of(line));
+        ShopCartOrderMergerVO merger = new ShopCartOrderMergerVO();
+        merger.setDvyType(3);
+        merger.setTotal(itemTotal);
+        merger.setTotalCount(count);
+        merger.setShopCartOrders(List.of(shopOrder));
+        merger.setUserAddr(addressResult.getData());
+
+        CheckoutQuoteSnapshot.Item item = new CheckoutQuoteSnapshot.Item(null, String.valueOf(sku.getSpuId()),
+                String.valueOf(skuId), detail.getSpuName(), sku.getSkuName(), line.getImgUrl(), count,
+                priceFee, itemTotal, product.getAvailableStock(), "BASE");
+        CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop(String.valueOf(product.getShopId()),
+                detail.getShopName(), List.of(item), itemTotal, 0, 0, 0, itemTotal);
+        CheckoutQuoteSnapshot snapshot = new CheckoutQuoteSnapshot(quoteId, submitToken, String.valueOf(addressId),
+                List.of(), List.of(shop), itemTotal, 0, 0, 0, itemTotal, List.of(), 0, remarks,
+                invoiceSnapshot, "BUY_NOW", null, List.of(), null);
+        return new CheckoutPricingResult(snapshot, merger);
+    }
 
     public CheckoutPricingResult price(Long userId, CheckoutQuoteRequest request, String quoteId, String submitToken) {
         validateCouponSelection(request);
         Map<String, Object> invoiceSnapshot = validateAndSnapshotInvoice(request.getInvoice());
-        if (request.getPoints() != null && (request.getPoints() < 0 || request.getPoints() > Integer.MAX_VALUE)) {
-            throw new CheckoutException("VALIDATION_FAILED", "积分数量超出允许范围",
-                    new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
-                            Map.of("fieldErrors", Map.of("points", "积分数量超出允许范围"))));
-        }
-        if (request.getPoints() != null && request.getPoints() > 0) {
-            throw new CheckoutException("POINTS_INSUFFICIENT", "积分服务尚未接入，当前不可使用积分抵扣");
-        }
+        validatePoints(request.getPoints());
         List<Long> cartItemIds = parseCartIds(request.getCartItemIds());
         Long addressId = parseAddressId(request.getAddressId());
         ServerResponseEntity<UserAddrVO> addressResult = userAddrFeignClient.getUserAddrByAddrId(addressId);
@@ -146,6 +258,18 @@ public class CheckoutPricingService {
         boolean hasSingle = couponId != null && !couponId.isBlank();
         boolean hasV1 = request.getPlatformCouponId() != null && !request.getPlatformCouponId().isBlank()
                 || request.getShopCouponIds() != null && !request.getShopCouponIds().isEmpty();
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        validateOptionalId(couponId, "couponId", fieldErrors);
+        validateOptionalId(request.getPlatformCouponId(), "platformCouponId", fieldErrors);
+        Map<String, String> shopCoupons = request.getShopCouponIds();
+        if (shopCoupons != null) {
+            if (shopCoupons.size() > 100) fieldErrors.put("shopCouponIds", "最多支持 100 个店铺键");
+            shopCoupons.forEach((shopId, couponInstanceId) -> {
+                validateOptionalId(shopId, "shopCouponIds." + shopId, fieldErrors);
+                validateOptionalId(couponInstanceId, "shopCouponIds." + shopId, fieldErrors);
+            });
+        }
+        if (!fieldErrors.isEmpty()) throw fieldValidation("优惠券字段格式无效", fieldErrors);
         if (hasSingle && hasV1) {
             throw new CheckoutException("VALIDATION_FAILED", "旧版 couponId 与 platformCouponId/shopCouponIds 不能同时使用",
                     new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
@@ -161,8 +285,87 @@ public class CheckoutPricingService {
         }
     }
 
+    private void validateOptionalId(String raw, String field, Map<String, String> errors) {
+        if (raw == null) return;
+        try {
+            if (!raw.matches("[1-9][0-9]{0,18}") || Long.parseLong(raw) <= 0) {
+                errors.put(field, "必须是 Long 范围内的正十进制字符串");
+            }
+        } catch (NumberFormatException ex) {
+            errors.put(field, "必须是 Long 范围内的正十进制字符串");
+        }
+    }
+
+    private CheckoutException fieldValidation(String message, Map<String, String> errors) {
+        return new CheckoutException("VALIDATION_FAILED", message,
+                new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
+                        Map.of("fieldErrors", Map.copyOf(errors))));
+    }
+
+    private void validatePoints(Long points) {
+        if (points != null && (points < 0 || points > Integer.MAX_VALUE)) {
+            throw new CheckoutException("VALIDATION_FAILED", "积分数量超出允许范围",
+                    new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
+                            Map.of("fieldErrors", Map.of("points", "积分数量超出允许范围"))));
+        }
+        if (points != null && points > 0) {
+            throw new CheckoutException("POINTS_INSUFFICIENT", "积分服务尚未接入，当前不可使用积分抵扣");
+        }
+    }
+
+    private Map<String, String> validateRemarks(Map<String, String> remarks, Long shopId) {
+        if (remarks == null || remarks.isEmpty()) return Map.of();
+        String shopKey = String.valueOf(shopId);
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (remarks.size() > 100) errors.put("remarksByShop", "最多支持 100 个店铺键");
+        remarks.forEach((key, value) -> {
+            validateOptionalId(key, "remarksByShop." + key, errors);
+            if (!shopKey.equals(key)) errors.put("remarksByShop." + key, "备注只能对应本次商品所属店铺");
+            if (value == null || value.indexOf('\u0000') >= 0 || value.length() > 200) {
+                errors.put("remarksByShop." + key, "备注必须是字符串且最多 200 个字符");
+            }
+        });
+        if (!errors.isEmpty()) {
+            throw new CheckoutException("VALIDATION_FAILED", "店铺备注无效",
+                    new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
+                            Map.of("fieldErrors", errors)));
+        }
+        return Map.copyOf(remarks);
+    }
+
+    private CheckoutException unavailable(Long skuId, int count, String message) {
+        return new CheckoutException("PRODUCT_UNAVAILABLE", message == null || message.isBlank()
+                ? "商品当前不可售，请重新选择商品" : message,
+                new CheckoutErrorData("PRODUCT_UNAVAILABLE", String.valueOf(skuId), count, null, null, null));
+    }
+
+    private boolean isHttpUrl(String value) {
+        if (value == null || value.isBlank()) return false;
+        try {
+            java.net.URI uri = java.net.URI.create(value);
+            return uri.isAbsolute() && ("https".equalsIgnoreCase(uri.getScheme())
+                    || "http".equalsIgnoreCase(uri.getScheme())) && uri.getHost() != null;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    public static Long parsePositiveId(String raw, String field) {
+        try {
+            if (raw == null || !raw.matches("[1-9][0-9]{0,18}")) throw new NumberFormatException();
+            long id = Long.parseLong(raw);
+            if (id <= 0) throw new NumberFormatException();
+            return id;
+        } catch (RuntimeException ex) {
+            throw new CheckoutException("VALIDATION_FAILED", field + " 必须是 Long 范围内的正十进制字符串",
+                    new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
+                            Map.of("fieldErrors", Map.of(field, "必须是 Long 范围内的正十进制字符串"))));
+        }
+    }
+
     private Map<String, Object> validateAndSnapshotInvoice(Map<String, Object> invoice) {
-        if (invoice == null || invoice.isEmpty()) return Map.of("type", "NONE");
+        if (invoice == null) return Map.of("type", "NONE");
+        if (invoice.isEmpty()) throw invoiceError("invoice.type", "请选择有效的发票类型");
         Object rawType = invoice.get("type");
         if (!(rawType instanceof String type)) {
             throw invoiceError("invoice.type", "请选择有效的发票类型");
@@ -188,12 +391,12 @@ public class CheckoutPricingService {
         normalized.put("type", type);
         if ("NONE".equals(type)) return Map.copyOf(normalized);
         putRequiredInvoiceField(invoice, normalized, "title", 100);
-        putRequiredInvoiceField(invoice, normalized, "taxNumber", 32);
+        putRequiredInvoiceField(invoice, normalized, "taxNumber", 30);
         if ("VAT".equals(type)) {
             putRequiredInvoiceField(invoice, normalized, "bankName", 100);
-            putRequiredInvoiceField(invoice, normalized, "bankAccount", 64);
-            putRequiredInvoiceField(invoice, normalized, "companyAddress", 256);
-            putRequiredInvoiceField(invoice, normalized, "companyPhone", 32);
+            putRequiredInvoiceField(invoice, normalized, "bankAccount", 40);
+            putRequiredInvoiceField(invoice, normalized, "companyAddress", 200);
+            putRequiredInvoiceField(invoice, normalized, "companyPhone", 30);
         }
         return Map.copyOf(normalized);
     }

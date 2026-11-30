@@ -28,6 +28,7 @@ import com.mall4j.cloud.order.model.OrderItem;
 import com.mall4j.cloud.order.service.OrderAddrService;
 import com.mall4j.cloud.order.service.OrderItemService;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.order.service.CartCleanupPolicy;
 import com.mall4j.cloud.order.vo.OrderCountVO;
 import com.mall4j.cloud.order.vo.OrderVO;
 import io.seata.spring.annotation.GlobalTransactional;
@@ -89,7 +90,14 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(rollbackFor = Exception.class)
     @GlobalTransactional(rollbackFor = Exception.class)
     public List<Long>  submit(Long userId, ShopCartOrderMergerVO mergerOrder) {
-        List<Order> orders = saveOrder(userId, mergerOrder);
+        return submit(userId, mergerOrder, CartCleanupPolicy.DELETE_PURCHASED_ITEMS);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @GlobalTransactional(rollbackFor = Exception.class)
+    public List<Long> submit(Long userId, ShopCartOrderMergerVO mergerOrder, CartCleanupPolicy cartCleanupPolicy) {
+        List<Order> orders = saveOrder(userId, mergerOrder, cartCleanupPolicy);
         List<Long> orderIds = new ArrayList<>();
         List<SkuStockLockDTO> skuStockLocks = new ArrayList<>();
         for (Order order : orders) {
@@ -261,6 +269,10 @@ public class OrderServiceImpl implements OrderService {
 
 
     public List<Order> saveOrder(Long userId, ShopCartOrderMergerVO mergerOrder) {
+        return saveOrder(userId, mergerOrder, CartCleanupPolicy.DELETE_PURCHASED_ITEMS);
+    }
+
+    public List<Order> saveOrder(Long userId, ShopCartOrderMergerVO mergerOrder, CartCleanupPolicy cartCleanupPolicy) {
         OrderAddr orderAddr = BeanUtil.map(mergerOrder.getUserAddr(), OrderAddr.class);
         // 地址信息
         if (Objects.isNull(orderAddr)) {
@@ -283,7 +295,7 @@ public class OrderServiceImpl implements OrderService {
                     OrderItem orderItem = getOrderItem(order, shopCartItemVO);
                     shopOrderItems.add(orderItem);
                     orderItems.add(orderItem);
-                    shopCartItemIds.add(shopCartItemVO.getCartItemId());
+                    if (shopCartItemVO.getCartItemId() != null) shopCartItemIds.add(shopCartItemVO.getCartItemId());
                 }
                 order.setOrderItems(shopOrderItems);
                 order.setOrderAddrId(orderAddr.getOrderAddrId());
@@ -292,8 +304,10 @@ public class OrderServiceImpl implements OrderService {
         }
         orderMapper.saveBatch(orders);
         orderItemService.saveBatch(orderItems);
-        // 清空购物车
-        shopCartFeignClient.deleteItem(shopCartItemIds);
+        if (cartCleanupPolicy == CartCleanupPolicy.DELETE_PURCHASED_ITEMS && !shopCartItemIds.isEmpty()) {
+            // Delete only the cart rows that backed this transaction's selected order lines.
+            shopCartFeignClient.deleteItem(shopCartItemIds);
+        }
         return orders;
     }
 

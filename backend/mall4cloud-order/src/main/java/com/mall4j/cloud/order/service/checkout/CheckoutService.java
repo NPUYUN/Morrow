@@ -2,6 +2,8 @@ package com.mall4j.cloud.order.service.checkout;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteRequest;
+import com.mall4j.cloud.order.dto.app.BuyNowQuoteRequest;
+import com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
 import com.mall4j.cloud.order.model.CheckoutQuoteEntity;
 import com.mall4j.cloud.order.model.CheckoutSubmissionEntity;
@@ -30,6 +32,10 @@ public class CheckoutService {
 
     public CheckoutQuoteVO quote(Long userId, CheckoutQuoteRequest request) {
         return quoteFactory.create(userId, request);
+    }
+
+    public CheckoutQuoteVO buyNowQuote(Long userId, BuyNowQuoteRequest request) {
+        return quoteFactory.createBuyNow(userId, request);
     }
 
     public CheckoutSubmitVO submit(Long userId, String quoteId, String idempotencyKey) {
@@ -176,7 +182,7 @@ public class CheckoutService {
 
     private boolean isDefinitiveRejection(CheckoutException ex) {
         return switch (ex.getReason()) {
-            case "QUOTE_NOT_FOUND", "QUOTE_EXPIRED", "PRICE_CHANGED", "OUT_OF_STOCK", "PRODUCT_UNAVAILABLE",
+            case "QUOTE_NOT_FOUND", "NOT_FOUND", "QUOTE_EXPIRED", "PRICE_CHANGED", "OUT_OF_STOCK", "PRODUCT_UNAVAILABLE",
                     "ADDRESS_REQUIRED", "COUPON_UNAVAILABLE", "COUPON_SELECTION_CONFLICT", "POINTS_UNAVAILABLE",
                     "INVALID_POINTS", "INVOICE_FIELD_INVALID", "INVOICE_TYPE_INVALID", "INVOICE_INVALID",
                     "CART_ITEM_INVALID", "INVALID_QUOTE_TYPE", "AMOUNT_OVERFLOW", "IDEMPOTENCY_CONFLICT" -> true;
@@ -188,8 +194,14 @@ public class CheckoutService {
         if (!"QUOTE_EXPIRED".equals(failure.getReason()) && !"PRICE_CHANGED".equals(failure.getReason())) return failure;
         CheckoutQuoteVO latest = null;
         try {
-            CheckoutQuoteRequest request = quoteFactory.readRequest(quote.getRequestJson());
-            latest = quoteFactory.create(userId, request);
+            CheckoutQuoteSnapshot snapshot = quoteFactory.readSnapshot(quote.getSnapshotJson());
+            if ("BUY_NOW".equals(snapshot.quoteType())) {
+                BuyNowQuoteRequest request = quoteFactory.readBuyNowRequest(quote.getRequestJson());
+                latest = quoteFactory.createBuyNow(userId, request);
+            } else if (snapshot.quoteType() == null || "CART".equals(snapshot.quoteType())) {
+                CheckoutQuoteRequest request = quoteFactory.readRequest(quote.getRequestJson());
+                latest = quoteFactory.create(userId, request);
+            }
         } catch (CheckoutException ignored) {
             // The error response still includes the precise reason; checkout cannot be refreshed
             // when an address or item is no longer valid.

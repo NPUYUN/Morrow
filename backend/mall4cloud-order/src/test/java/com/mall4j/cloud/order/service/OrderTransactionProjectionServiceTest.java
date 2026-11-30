@@ -7,6 +7,7 @@ import com.mall4j.cloud.order.mapper.OrderMapper;
 import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.vo.OrderItemVO;
 import com.mall4j.cloud.order.vo.OrderShopVO;
+import com.mall4j.cloud.order.vo.app.ConsumerOrderSummaryVO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -100,6 +101,45 @@ class OrderTransactionProjectionServiceTest {
         assertEquals("paid-group", detail.getPaymentGroupId());
         assertEquals(List.of("PAY", "CANCEL_UNPAID"), detail.getAvailableActions());
         assertNull(detail.getActualTotal());
+    }
+
+    @Test
+    void mysqlSummaryAndDetailShareTheSameCurrentStatusAndPaymentProjection() {
+        Order order = order(505L, 3, 1, 1100L);
+        order.setCreateTime(java.util.Date.from(Instant.parse("2026-11-29T02:00:00Z")));
+        CheckoutPaymentGroupVO group = group("PAID", 475L);
+        when(checkoutMapper.getPaymentGroupByOrder(505L, 7L)).thenReturn(group);
+
+        ConsumerOrderSummaryVO summary = new ConsumerOrderSummaryVO();
+        summary.setOrderId(order.getOrderId());
+        summary.setStatus(order.getStatus());
+        summary.setIsPayed(order.getIsPayed());
+        summary.setCreateTime(order.getCreateTime());
+        summary.setVersion(order.getVersion());
+        summary.setOrderItems(List.of(new OrderItemVO()));
+        service.enrich(summary, order, 7L);
+
+        OrderShopVO detail = new OrderShopVO();
+        detail.setOrderId(order.getOrderId());
+        detail.setStatus(order.getStatus());
+        detail.setIsPayed(order.getIsPayed());
+        detail.setCreateTime(order.getCreateTime());
+        detail.setVersion(order.getVersion());
+        detail.setOrderItems(List.of(new OrderItemVO()));
+        service.enrich(detail, order, 7L);
+
+        assertEquals(3, summary.getStatus());
+        assertEquals(1, summary.getIsPayed());
+        assertEquals(order.getCreateTime(), summary.getCreateTime());
+        assertEquals(summary.getStatus(), detail.getStatus());
+        assertEquals(summary.getIsPayed(), detail.getIsPayed());
+        assertEquals(summary.getCreateTime(), detail.getCreateTime());
+        assertEquals("paid-group", summary.getPaymentGroupId());
+        assertEquals(summary.getPaymentGroupId(), detail.getPaymentGroupId());
+        assertEquals(475L, summary.getActualTotal());
+        assertEquals(summary.getActualTotal(), detail.getActualTotal());
+        assertEquals(summary.getAvailableActions(), detail.getAvailableActions());
+        assertEquals(List.of("CONFIRM_RECEIPT", "VIEW_LOGISTICS"), summary.getAvailableActions());
     }
 
     private Order order(long id, int status, int isPaid, long total) {

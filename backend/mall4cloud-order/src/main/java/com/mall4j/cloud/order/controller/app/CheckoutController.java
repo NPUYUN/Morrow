@@ -5,6 +5,7 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.api.order.vo.PaymentGroupFreezeVO;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteRequest;
+import com.mall4j.cloud.order.dto.app.BuyNowQuoteRequest;
 import com.mall4j.cloud.order.dto.app.CheckoutSubmitRequest;
 import com.mall4j.cloud.order.dto.app.CheckoutReplacementQuoteRequest;
 import com.mall4j.cloud.order.service.checkout.CheckoutReplacementService;
@@ -36,6 +37,14 @@ public class CheckoutController {
     public ServerResponseEntity<CheckoutQuoteVO> quote(@Valid @RequestBody CheckoutQuoteRequest request) {
         CheckoutRequestValidation.rejectUnknownFields(request);
         return ServerResponseEntity.success(checkoutService.quote(AuthUserContext.get().getUserId(), request));
+    }
+
+    @PostMapping("/buy-now/quote")
+    @Operation(summary = "创建五分钟直购报价（本地扩展提案）")
+    public ServerResponseEntity<CheckoutQuoteVO> buyNowQuote(@RequestBody BuyNowQuoteRequest request) {
+        CheckoutRequestValidation.rejectUnknownFields(request);
+        CheckoutRequestValidation.validateBuyNow(request);
+        return ServerResponseEntity.success(checkoutService.buyNowQuote(AuthUserContext.get().getUserId(), request));
     }
 
     @GetMapping("/quotes/{quoteId}")

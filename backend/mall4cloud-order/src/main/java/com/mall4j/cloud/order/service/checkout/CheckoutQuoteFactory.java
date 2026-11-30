@@ -1,6 +1,7 @@
 package com.mall4j.cloud.order.service.checkout;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mall4j.cloud.order.dto.app.BuyNowQuoteRequest;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteRequest;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
@@ -13,8 +14,6 @@ import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Base64;
-import java.util.Date;
 import java.util.HexFormat;
 import java.util.UUID;
 
@@ -31,12 +30,27 @@ public class CheckoutQuoteFactory {
         SECURE_RANDOM.nextBytes(tokenBytes);
         String submitToken = HexFormat.of().formatHex(tokenBytes);
         CheckoutPricingResult price = pricingService.price(userId, request, quoteId, submitToken);
-        Instant createdAt = Instant.now();
+        return persist(quoteId, userId, CheckoutPricingService.parseAddressId(request.getAddressId()), submitToken,
+                price, request, Instant.now());
+    }
+
+    public CheckoutQuoteVO createBuyNow(Long userId, BuyNowQuoteRequest request) {
+        String quoteId = UUID.randomUUID().toString();
+        byte[] tokenBytes = new byte[32];
+        SECURE_RANDOM.nextBytes(tokenBytes);
+        String submitToken = HexFormat.of().formatHex(tokenBytes);
+        CheckoutPricingResult price = pricingService.priceBuyNow(userId, request, quoteId, submitToken);
+        return persist(quoteId, userId, CheckoutPricingService.parseAddressId(request.getAddressId()), submitToken,
+                price, request, Instant.now());
+    }
+
+    private CheckoutQuoteVO persist(String quoteId, Long userId, Long addressId, String submitToken,
+                                    CheckoutPricingResult price, Object request, Instant createdAt) {
         Instant expiresAt = createdAt.plus(5, ChronoUnit.MINUTES);
         CheckoutQuoteEntity quote = new CheckoutQuoteEntity();
         quote.setQuoteId(quoteId);
         quote.setUserId(userId);
-        quote.setAddressId(CheckoutPricingService.parseAddressId(request.getAddressId()));
+        quote.setAddressId(addressId);
         quote.setSubmitToken(submitToken);
         quote.setStatus("CREATED");
         quote.setExpiresAtEpochMs(expiresAt.toEpochMilli());
@@ -96,17 +110,22 @@ public class CheckoutQuoteFactory {
         }
     }
 
+    public BuyNowQuoteRequest readBuyNowRequest(String json) {
+        try {
+            return objectMapper.readValue(json, BuyNowQuoteRequest.class);
+        } catch (Exception ex) {
+            throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "直购报价数据异常，请重新报价");
+        }
+    }
+
     public CheckoutQuoteVO toView(CheckoutQuoteSnapshot snapshot, Instant createdAt, Instant expiresAt) {
         var shops = snapshot.shops().stream().map(shop -> new CheckoutQuoteVO.Shop(shop.shopId(), shop.shopName(),
                 shop.items().stream().map(item -> new CheckoutQuoteVO.Item(item.skuId(), item.name(), item.skuName(),
                         item.count(), item.unitPriceFee(), item.itemTotalFee(), item.imageUrl(), item.availableStock(), item.priceSource())).toList(),
                 shop.goodsFee(), shop.discountFee(), shop.pointsFee(), shop.freightFee(), shop.payableFee())).toList();
-        var allocations = snapshot.shops().stream().flatMap(shop -> shop.items().stream().map(item ->
-                new CheckoutQuoteVO.Allocation(item.cartItemId(), item.skuId(), item.itemTotalFee(), 0, 0, 0,
-                        item.itemTotalFee(), Math.max(0, item.itemTotalFee() / 100)))).toList();
         return new CheckoutQuoteVO(snapshot.quoteId(), createdAt, expiresAt, Instant.now(), shops,
                 snapshot.goodsFee(), snapshot.discountFee(), snapshot.pointsFee(), snapshot.freightFee(),
-                snapshot.payableFee(), snapshot.availableCoupons(), snapshot.availablePoints(), 0, allocations,
+                snapshot.payableFee(), snapshot.availableCoupons(), snapshot.availablePoints(), 0, java.util.List.of(),
                 snapshot.sourcePaymentGroupId());
     }
 

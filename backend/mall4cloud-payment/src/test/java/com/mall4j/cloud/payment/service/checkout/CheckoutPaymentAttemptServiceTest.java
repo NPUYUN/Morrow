@@ -131,6 +131,43 @@ class CheckoutPaymentAttemptServiceTest {
         verify(paymentAdapter, never()).create(any());
     }
 
+    @Test
+    void unresolvedGroupAttemptBlocksANewPaymentIntentBeforeCreatingPayInfo() {
+        String path = "/mall4cloud_payment/a/payment/groups/group/attempts";
+        when(attemptMapper.getByKey(7L, path, "new-key-for-unknown-12345")).thenReturn(null);
+        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group()));
+        when(attemptMapper.countOpenByGroup("group")).thenReturn(1);
+
+        CheckoutPaymentException error = assertThrows(CheckoutPaymentException.class,
+                () -> service.create(7L, "group", "new-key-for-unknown-12345", "ALIPAY", null));
+
+        assertEquals("PAYMENT_IN_PROGRESS", error.getReason());
+        verify(payInfoService, never()).pay(eq(7L), any());
+        verify(intentService, never()).reserve(any(), any());
+        verify(paymentAdapter, never()).create(any());
+    }
+
+    @Test
+    void succeededAttemptWithUnconfirmedGroupCannotStartAnotherAttempt() {
+        String path = "/mall4cloud_payment/a/payment/groups/group/attempts";
+        CheckoutPaymentAttempt prior = new CheckoutPaymentAttempt();
+        prior.setAttemptId("prior-success");
+        prior.setPaymentGroupId("group");
+        prior.setUserId(7L);
+        prior.setStatus("SUCCEEDED");
+        when(attemptMapper.getByKey(7L, path, "new-key-after-success-12345")).thenReturn(null);
+        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group()));
+        when(attemptMapper.getLatestByGroup("group")).thenReturn(prior);
+
+        CheckoutPaymentException error = assertThrows(CheckoutPaymentException.class,
+                () -> service.create(7L, "group", "new-key-after-success-12345", "ALIPAY", null));
+
+        assertEquals("PAYMENT_IN_PROGRESS", error.getReason());
+        verify(payInfoService, never()).pay(eq(7L), any());
+        verify(intentService, never()).reserve(any(), any());
+        verify(paymentAdapter, never()).create(any());
+    }
+
     private CheckoutPaymentGroupVO group() {
         CheckoutPaymentGroupVO group = new CheckoutPaymentGroupVO();
         group.setPaymentGroupId("group");

@@ -20,5 +20,5 @@ export const useSession = defineStore('session', () => {
     await authApi.logout()
     clear()
   }
-  return { loggedIn, login, logout, clear }
+  return { loggedIn, accessToken: computed(() => token.value), login, logout, clear }
 })

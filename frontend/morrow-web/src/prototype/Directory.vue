@@ -8,7 +8,7 @@ const consumerPages = [
   ['店铺首页', '/shops/1'],
   ['购物车', '/cart'],
   ['结算确认', '/checkout'],
-  ['收银台', '/payment/701'],
+  ['收银台', '/payment/G901'],
   ['订单列表', '/orders'],
   ['订单详情', '/orders/903'],
   ['物流轨迹', '/orders/903/logistics'],

@@ -1,5 +1,6 @@
 package com.mall4j.cloud.order.vo;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.io.Serializable;
@@ -33,21 +34,27 @@ public class OrderShopVO implements Serializable {
     private List<OrderItemVO> orderItems;
 
     @Schema(description = "订单创建时间" , requiredMode = Schema.RequiredMode.REQUIRED)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
     private Date createTime;
 
     @Schema(description = "订单付款时间")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
     private Date payTime;
 
     @Schema(description = "订单发货时间")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
     private Date deliveryTime;
 
     @Schema(description = "订单完成时间")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
     private Date finallyTime;
 
     @Schema(description = "订单取消时间")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
     private Date cancelTime;
 
     @Schema(description = "订单更新时间")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
     private Date updateTime;
 
     @Schema(description = "配送类型 3：无需快递" , requiredMode = Schema.RequiredMode.REQUIRED)
@@ -55,6 +62,9 @@ public class OrderShopVO implements Serializable {
 
     @Schema(description = "订单状态" , requiredMode = Schema.RequiredMode.REQUIRED)
     private Integer status;
+
+    /** Whether this database order row is marked paid; retained for legacy consumers. */
+    private Integer isPayed;
 
     private Long orderId;
     private Long version;
@@ -164,6 +174,9 @@ public class OrderShopVO implements Serializable {
     public void setStatus(Integer status) {
         this.status = status;
     }
+
+    public Integer getIsPayed() { return isPayed; }
+    public void setIsPayed(Integer isPayed) { this.isPayed = isPayed; }
 
     public Date getDeliveryTime() {
         return deliveryTime;

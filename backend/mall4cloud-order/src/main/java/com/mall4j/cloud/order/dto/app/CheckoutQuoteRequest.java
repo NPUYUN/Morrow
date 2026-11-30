@@ -2,12 +2,14 @@ package com.mall4j.cloud.order.dto.app;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mall4j.cloud.order.dto.app.StrictIntegerLongDeserializer;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
 import java.util.Map;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class CheckoutQuoteRequest extends StrictCheckoutRequest {
     @NotEmpty
     private List<String> cartItemIds;

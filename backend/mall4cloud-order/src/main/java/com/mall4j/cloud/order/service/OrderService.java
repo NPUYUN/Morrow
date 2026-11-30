@@ -8,6 +8,7 @@ import com.mall4j.cloud.api.order.vo.OrderAmountVO;
 import com.mall4j.cloud.common.order.vo.ShopCartOrderMergerVO;
 import com.mall4j.cloud.order.bo.SubmitOrderPayAmountInfoBO;
 import com.mall4j.cloud.order.model.Order;
+import com.mall4j.cloud.order.service.CartCleanupPolicy;
 import com.mall4j.cloud.order.vo.OrderCountVO;
 import com.mall4j.cloud.order.vo.OrderVO;
 
@@ -40,6 +41,9 @@ public interface OrderService {
 	 * @return
 	 */
     List<Long> submit(Long userId, ShopCartOrderMergerVO mergerOrder);
+
+	/** Submit with server-selected cleanup behavior for CART versus BUY_NOW quote sources. */
+	List<Long> submit(Long userId, ShopCartOrderMergerVO mergerOrder, CartCleanupPolicy cartCleanupPolicy);
 
 	/**
 	 * 查询订单状态

@@ -111,6 +111,13 @@ public class CheckoutPaymentAttemptService {
         if (!"OPEN".equals(group.getStatus()) || group.getExpiresAtEpochMs() == null || group.getExpiresAtEpochMs() <= Instant.now().toEpochMilli()) {
             throw new CheckoutPaymentException("PAYMENT_GROUP_CLOSED", "支付组已关闭或超过支付截止时间");
         }
+        if (attemptMapper.countOpenByGroup(groupId) > 0) {
+            throw new CheckoutPaymentException("PAYMENT_IN_PROGRESS", "该支付组已有未决支付尝试，请查询原尝试结果");
+        }
+        CheckoutPaymentAttempt latest = attemptMapper.getLatestByGroup(groupId);
+        if (latest != null && "SUCCEEDED".equals(latest.getStatus())) {
+            throw new CheckoutPaymentException("PAYMENT_IN_PROGRESS", "已收到支付成功结果但支付组尚未确认，请继续查询原支付结果");
+        }
         if (group.getPayableFee() == null || group.getPayableFee() <= 0) {
             throw new CheckoutPaymentException("PAYMENT_CURRENCY_UNSUPPORTED", "支付组金额或币种无效");
         }

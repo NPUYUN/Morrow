@@ -4,6 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
 import com.mall4j.cloud.order.model.CheckoutQuoteEntity;
 import com.mall4j.cloud.order.model.CheckoutSubmissionEntity;
+import com.mall4j.cloud.order.dto.app.BuyNowQuoteRequest;
+import com.mall4j.cloud.order.dto.app.CheckoutQuoteRequest;
+import com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot;
+import com.mall4j.cloud.order.vo.app.CheckoutQuoteVO;
 import com.mall4j.cloud.order.vo.app.CheckoutSubmitVO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -118,6 +122,35 @@ class CheckoutServiceTest {
         verify(checkoutMapper, never()).insertSubmissionIgnore(any());
     }
 
+    @Test
+    void priceChangedBuyNowRefreshesUsingThePersistedBuyNowSource() throws Exception {
+        CheckoutQuoteEntity quote = quote("q-buy-now", "submit-token");
+        quote.setRequestJson("buy-now-request");
+        quote.setSnapshotJson("buy-now-snapshot");
+        CheckoutException changed = new CheckoutException("PRICE_CHANGED", "商品价格变化");
+        CheckoutQuoteVO latest = new CheckoutQuoteVO("q-latest", java.time.Instant.now(), java.time.Instant.now().plusSeconds(300),
+                java.time.Instant.now(), java.util.List.of(), 100L, 0, 0, 0, 100L, java.util.List.of(), 0, 0,
+                java.util.List.of(), null);
+        when(checkoutMapper.getSubmission(7L, KEY)).thenReturn(null);
+        when(checkoutMapper.getQuote("q-buy-now", 7L)).thenReturn(quote);
+        when(checkoutMapper.getSubmissionByQuote(7L, "q-buy-now")).thenReturn(null);
+        when(checkoutMapper.insertSubmissionIgnore(any())).thenReturn(1);
+        when(commitService.commit(7L, "q-buy-now", KEY)).thenThrow(changed);
+        when(quoteFactory.readSnapshot("buy-now-snapshot")).thenReturn(buyNowSnapshot("q-buy-now"));
+        when(quoteFactory.readBuyNowRequest("buy-now-request")).thenReturn(new BuyNowQuoteRequest());
+        when(quoteFactory.createBuyNow(eq(7L), any(BuyNowQuoteRequest.class))).thenReturn(latest);
+        when(objectMapper.writeValueAsString(any())).thenReturn("stored-failure");
+
+        CheckoutException result = assertThrows(CheckoutException.class,
+                () -> service.submit(7L, "q-buy-now", KEY));
+
+        assertEquals("PRICE_CHANGED", result.getReason());
+        assertSame(latest, result.getData().latestQuote());
+        verify(quoteFactory).createBuyNow(eq(7L), any(BuyNowQuoteRequest.class));
+        verify(quoteFactory, never()).readRequest(anyString());
+        verify(quoteFactory, never()).create(eq(7L), any(CheckoutQuoteRequest.class));
+    }
+
     private String digestUnchecked(String quoteId) {
         try { return digest(quoteId); }
         catch (Exception ex) { throw new AssertionError(ex); }
@@ -129,6 +162,16 @@ class CheckoutServiceTest {
         quote.setUserId(7L);
         quote.setSubmitToken(token);
         return quote;
+    }
+
+    private CheckoutQuoteSnapshot buyNowSnapshot(String quoteId) {
+        CheckoutQuoteSnapshot.Item item = new CheckoutQuoteSnapshot.Item(null, "101", "1001", "course", "standard",
+                "image", 1, 100L, 100L, 3, "BASE");
+        CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop("2", "shop", java.util.List.of(item),
+                100L, 0, 0, 0, 100L);
+        return new CheckoutQuoteSnapshot(quoteId, "submit-token", "9", java.util.List.of(), java.util.List.of(shop),
+                100L, 0, 0, 0, 100L, java.util.List.of(), 0, java.util.Map.of(), java.util.Map.of(),
+                "BUY_NOW", null, java.util.List.of(), null);
     }
 
     private String digest(String quoteId) throws Exception {

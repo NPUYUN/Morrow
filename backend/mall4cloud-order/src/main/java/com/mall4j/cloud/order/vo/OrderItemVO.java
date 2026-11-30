@@ -1,5 +1,6 @@
 package com.mall4j.cloud.order.vo;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.mall4j.cloud.common.vo.BaseVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Date;
@@ -47,6 +48,7 @@ public class OrderItemVO extends BaseVO{
     private Integer deliveryType;
 
     @Schema(description = "加入购物车时间" )
+    @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
     private Date shopCartTime;
 
     @Schema(description = "产品价格" )

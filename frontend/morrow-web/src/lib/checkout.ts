@@ -1,27 +1,45 @@
 import { computed, ref } from 'vue'
-import type { InvoiceInput, QuoteInput } from '../api/trade'
+import type { BuyNowQuoteInput, InvoiceInput, QuoteInput } from '../api/trade'
+import type { Id } from '../api/shop'
 import { siteStorageKey } from './site'
 
-interface PendingSubmission {
-  quoteId: string
-  input: QuoteInput
-}
+export type CheckoutIntent =
+  | { source: 'CART'; input: QuoteInput }
+  | { source: 'BUY_NOW'; input: BuyNowQuoteInput & { spuId: Id } }
+
+type PendingSubmission = { quoteId: string } & CheckoutIntent
 
 const recoveryKey = siteStorageKey('checkout.pendingSubmission')
 
 function readPendingSubmission(): PendingSubmission | null {
   try {
-    const stored = JSON.parse(
-      sessionStorage.getItem(recoveryKey) || 'null',
-    ) as PendingSubmission | null
+    const stored = JSON.parse(sessionStorage.getItem(recoveryKey) || 'null') as {
+      quoteId?: unknown
+      source?: unknown
+      input?: Record<string, unknown>
+    } | null
+    if (!stored || typeof stored.quoteId !== 'string' || !stored.quoteId || !stored.input)
+      return null
+    // Migrate pre-v0.6 recovery records in place. Their original quote and key remain unchanged.
+    const source = stored.source || (Array.isArray(stored.input.cartItemIds) ? 'CART' : undefined)
+    if (typeof stored.input.addressId !== 'string') return null
+    if (source === 'CART' && Array.isArray(stored.input.cartItemIds))
+      return {
+        quoteId: stored.quoteId,
+        source,
+        input: stored.input as unknown as QuoteInput,
+      }
     if (
-      stored &&
-      typeof stored.quoteId === 'string' &&
-      stored.quoteId &&
-      typeof stored.input?.addressId === 'string' &&
-      Array.isArray(stored.input.cartItemIds)
+      source === 'BUY_NOW' &&
+      isDecimalId(stored.input.spuId) &&
+      isDecimalId(stored.input.skuId) &&
+      isBuyNowCount(stored.input.count)
     )
-      return stored
+      return {
+        quoteId: stored.quoteId,
+        source,
+        input: stored.input as unknown as BuyNowQuoteInput & { spuId: Id },
+      }
   } catch {
     /* An unreadable browser marker cannot determine the server outcome. */
   }
@@ -33,12 +51,22 @@ export function useCheckoutSubmissionRecovery() {
   const pending = ref<PendingSubmission | null>(readPendingSubmission())
   const frozen = computed(() => pending.value !== null)
 
-  function begin(quoteId: string, input: QuoteInput) {
+  function begin(quoteId: string, input: QuoteInput, source?: 'CART'): void
+  function begin(quoteId: string, input: BuyNowQuoteInput & { spuId: Id }, source: 'BUY_NOW'): void
+  function begin(
+    quoteId: string,
+    input: QuoteInput | (BuyNowQuoteInput & { spuId: Id }),
+    source: 'CART' | 'BUY_NOW' = 'CART',
+  ) {
     if (pending.value && pending.value.quoteId !== quoteId) {
       throw new Error('上次订单提交结果尚未确定，请先恢复同一报价。')
     }
     if (!pending.value)
-      pending.value = { quoteId, input: JSON.parse(JSON.stringify(input)) as QuoteInput }
+      pending.value = {
+        quoteId,
+        source,
+        input: JSON.parse(JSON.stringify(input)) as QuoteInput | (BuyNowQuoteInput & { spuId: Id }),
+      } as PendingSubmission
     sessionStorage.setItem(recoveryKey, JSON.stringify(pending.value))
   }
 
@@ -50,7 +78,15 @@ export function useCheckoutSubmissionRecovery() {
   return { pending, frozen, begin, resolve }
 }
 
-export function quoteInputMatches(snapshot: string | null, input: QuoteInput): boolean {
+export function isDecimalId(value: unknown): value is Id {
+  return typeof value === 'string' && /^[1-9]\d{0,18}$/.test(value)
+}
+
+export function isBuyNowCount(value: unknown): value is number {
+  return Number.isSafeInteger(value) && Number(value) >= 1 && Number(value) <= 999
+}
+
+export function quoteInputMatches(snapshot: string | null, input: unknown): boolean {
   return snapshot !== null && snapshot === JSON.stringify(input)
 }
 
