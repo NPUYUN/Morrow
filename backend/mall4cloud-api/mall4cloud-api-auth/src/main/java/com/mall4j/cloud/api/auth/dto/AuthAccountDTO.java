@@ -2,6 +2,7 @@ package com.mall4j.cloud.api.auth.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 
 /**
  * @author FrozenWatermelon
@@ -54,6 +55,7 @@ public class AuthAccountDTO {
      */
     @NotNull(message = "isAdmin not null")
     private Integer isAdmin;
+    private List<Long> userIds;
 
     public String getUsername() {
         return username;
@@ -118,6 +120,9 @@ public class AuthAccountDTO {
     public void setIsAdmin(Integer isAdmin) {
         this.isAdmin = isAdmin;
     }
+
+    public List<Long> getUserIds() { return userIds; }
+    public void setUserIds(List<Long> userIds) { this.userIds = userIds; }
 
     @Override
     public String toString() {

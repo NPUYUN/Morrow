@@ -74,6 +74,9 @@ public interface SkuMapper {
 	 */
 	SkuVO getSkuBySkuId(@Param("skuId") Long skuId);
 
+    /** Lock the authoritative SKU while deciding whether a new order may reserve it. */
+    SkuVO getSkuBySkuIdForUpdate(@Param("skuId") Long skuId);
+
 	/**
 	 * 获取商品的sku列表（仅获取启用状态）
 	 *

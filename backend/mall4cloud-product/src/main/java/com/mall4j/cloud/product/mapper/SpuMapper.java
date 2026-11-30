@@ -48,6 +48,9 @@ public interface SpuMapper {
 	 */
 	void update(@Param("spu") Spu spu);
 
+	/** Full merchant content update with a separate optimistic product version and forced re-review. */
+	int updateMerchantProduct(@Param("spu") Spu spu, @Param("expectedVersion") Integer expectedVersion);
+
 	/**
 	 * 根据spu信息id删除spu信息
 	 *

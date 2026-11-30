@@ -104,4 +104,14 @@
         from menu_permission
         where permission = #{permission} and biz_type = #{sysType}
     </select>
+    <select id="countByIdsInScope" resultType="long">
+        SELECT COUNT(DISTINCT menu_permission_id) FROM menu_permission
+        WHERE biz_type=#{sysType} AND menu_permission_id IN
+        <foreach collection="permissionIds" item="permissionId" open="(" close=")" separator=",">#{permissionId}</foreach>
+    </select>
+    <select id="listPermissionsByIdsInScope" resultType="java.lang.String">
+        SELECT permission FROM menu_permission WHERE biz_type=#{sysType} AND menu_permission_id IN
+        <foreach collection="permissionIds" item="permissionId" open="(" close=")" separator=",">#{permissionId}</foreach>
+        ORDER BY permission
+    </select>
 </mapper>

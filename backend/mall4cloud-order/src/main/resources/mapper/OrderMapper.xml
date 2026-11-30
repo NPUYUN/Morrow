@@ -254,6 +254,13 @@
             and o.shop_id = #{shopId}
         </if>
     </select>
+
+    <update id="markShippedAtVersion">
+        UPDATE `order`
+        SET status = 3, delivery_time = UTC_TIMESTAMP(3), update_time = UTC_TIMESTAMP(3), version = version + 1
+        WHERE order_id = #{orderId} AND shop_id = #{shopId} AND delete_status = 0
+          AND status = 2 AND is_payed = 1 AND version = #{version} AND version &lt; 2147483647
+    </update>
     <select id="getSubmitOrderPayAmountInfo" resultType="com.mall4j.cloud.order.bo.SubmitOrderPayAmountInfoBO">
         select sum(total) as totalFee, max(create_time) as createTime from `order` where order_id in
         <foreach collection="orderIdList" item="orderId" separator="," close=")" open="(">

@@ -1,6 +1,8 @@
 package com.mall4j.cloud.common.handler;
 
 import cn.hutool.core.util.StrUtil;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ResponseEnum;
@@ -49,8 +51,27 @@ public class DefaultExceptionHandlerConfig {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ServerResponseEntity<Object>> unreadableRequestHandler(HttpMessageNotReadableException e) {
-        return ResponseEntity.ok(ServerResponseEntity.fail(ResponseEnum.HTTP_MESSAGE_NOT_READABLE));
+    public ResponseEntity<ServerResponseEntity<List<String>>> unreadableRequestHandler(HttpMessageNotReadableException e) {
+        String field = "body";
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            if (cause instanceof JsonMappingException mapping) {
+                StringBuilder path = new StringBuilder();
+                for (JsonMappingException.Reference reference : mapping.getPath()) {
+                    if (reference.getFieldName() != null) {
+                        if (!path.isEmpty()) path.append('.');
+                        path.append(reference.getFieldName());
+                    } else if (reference.getIndex() >= 0) path.append('[').append(reference.getIndex()).append(']');
+                }
+                if (mapping instanceof UnrecognizedPropertyException unknown && path.isEmpty()) {
+                    path.append(unknown.getPropertyName());
+                }
+                if (!path.isEmpty()) field = path.toString();
+                break;
+            }
+        }
+        // Never expose Jackson's message: it may include credentials or request values.
+        return ResponseEntity.ok(ServerResponseEntity.fail(ResponseEnum.HTTP_MESSAGE_NOT_READABLE,
+                List.of(field + ":请求字段格式不正确")));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -84,21 +105,72 @@ public class DefaultExceptionHandlerConfig {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ServerResponseEntity<Object>> exceptionHandler(Exception e, HttpServletRequest request) {
+    public ResponseEntity<?> exceptionHandler(Exception e, HttpServletRequest request) {
         String requestId = ApiContractSupport.requestId(request);
+        // Seata's invocation adapter wraps the original business exception in a
+        // RuntimeException. Preserve its named rejection and validation details.
+        ApiV1Exception business = wrappedBusinessRejection(e);
+        boolean lockConflict = false;
+        List<String> causes = new ArrayList<>();
+        List<String> frames = new ArrayList<>();
+        java.util.Set<Throwable> visited = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Throwable cause = e; cause != null && visited.add(cause) && causes.size() < 16; cause = cause.getCause()) {
+            String diagnostic = cause.getClass().getName();
+            if (cause instanceof java.sql.SQLException sql) {
+                diagnostic += "[state=" + sql.getSQLState() + ",code=" + sql.getErrorCode() + "]";
+                lockConflict |= sql.getErrorCode() == 1213 || sql.getErrorCode() == 1205 || "40001".equals(sql.getSQLState());
+            }
+            lockConflict |= cause instanceof io.seata.rm.datasource.exec.LockConflictException
+                    || cause instanceof io.seata.rm.datasource.exec.LockWaitTimeoutException;
+            causes.add(diagnostic);
+            java.util.Arrays.stream(cause.getStackTrace()).limit(3).map(StackTraceElement::toString).forEach(frames::add);
+        }
+        if (business != null) return apiV1BusinessExceptionHandler(business, request);
+        if (lockConflict) {
+            boolean rolledBack = rollbackGlobalTransaction(requestId);
+            return apiV1BusinessExceptionHandler(ApiV1Exception.rejected(
+                    rolledBack ? "VERSION_CONFLICT" : "SERVICE_UNAVAILABLE"), request);
+        }
         String type = e.getClass().getSimpleName();
         if (type.contains("AccessDenied")) return publicOrLegacyError(request, "FORBIDDEN");
         if (type.contains("Authentication")) return publicOrLegacyError(request, "A00004");
         if (type.equals("NoResourceFoundException") || type.equals("NoHandlerFoundException")) return publicOrLegacyError(request, "NOT_FOUND");
-        logger.error("Unhandled request failure requestId={} type={}", requestId, e.getClass().getName());
+        // Types, SQL codes and code locations are safe; messages can contain
+        // credentials or SQL parameters and intentionally remain unlogged.
+        logger.error("Unhandled request failure requestId={} causeTypes={} frames={}", requestId, causes, frames);
+        rollbackGlobalTransaction(requestId);
+        return ResponseEntity.status(HttpStatus.OK).body(ServerResponseEntity.fail(ResponseEnum.EXCEPTION));
+    }
+
+    boolean rollbackGlobalTransaction(String requestId) {
         if (StrUtil.isNotBlank(RootContext.getXID())) {
             try {
-                GlobalTransactionContext.reload(RootContext.getXID()).rollback();
+                var transaction = GlobalTransactionContext.reload(RootContext.getXID());
+                transaction.rollback();
+                return switch (transaction.getLocalStatus()) {
+                    case Rollbacked, TimeoutRollbacked, Finished -> true;
+                    default -> false;
+                };
             } catch (Exception rollbackError) {
                 logger.error("Seata rollback failed requestId={} type={}", requestId, rollbackError.getClass().getName());
+                return false;
             }
         }
-        return ResponseEntity.status(HttpStatus.OK).body(ServerResponseEntity.fail(ResponseEnum.EXCEPTION));
+        return true;
+    }
+
+    private ApiV1Exception wrappedBusinessRejection(Throwable failure) {
+        java.util.Set<Throwable> visited = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (int depth = 0; failure != null && depth < 16 && visited.add(failure); depth++) {
+            if (failure instanceof ApiV1Exception business) return business;
+            // Only framework invocation wrappers are transparent. A domain or SQL
+            // exception must keep its own meaning even if it retains an older cause.
+            if (failure.getClass() != RuntimeException.class
+                    && !(failure instanceof java.lang.reflect.InvocationTargetException)
+                    && !(failure instanceof java.lang.reflect.UndeclaredThrowableException)) return null;
+            failure = failure.getCause();
+        }
+        return null;
     }
 
     @SuppressWarnings("unchecked")

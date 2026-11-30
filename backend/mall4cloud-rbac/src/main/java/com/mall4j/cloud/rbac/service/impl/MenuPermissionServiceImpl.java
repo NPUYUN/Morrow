@@ -12,7 +12,6 @@ import com.mall4j.cloud.rbac.mapper.MenuPermissionMapper;
 import com.mall4j.cloud.rbac.model.MenuPermission;
 import com.mall4j.cloud.rbac.service.MenuPermissionService;
 import com.mall4j.cloud.rbac.vo.MenuPermissionVO;
-import org.springframework.aop.framework.AopContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -86,17 +85,10 @@ public class MenuPermissionServiceImpl implements MenuPermissionService {
 
 	@Override
 	public List<String> listUserPermissions(Long userId, Integer sysType, Long tenantId, boolean isAdmin) {
-		MenuPermissionServiceImpl menuPermissionService = (MenuPermissionServiceImpl)AopContext.currentProxy();
-		List<String> permsList;
-
-		// 系统管理员，拥有最高权限
-		if (isAdmin) {
-			permsList = menuPermissionService.listAllPermission(sysType);
-		}
-		else {
-			permsList = menuPermissionService.listPermissionByUserIdAndSysType(userId, sysType, tenantId);
-		}
-		return permsList;
+		// AT branches can be globally rolled back after a local commit. Never make
+		// an authorization decision from a grant cached during that interval.
+		return isAdmin ? menuPermissionMapper.listAllPermissionBySysType(sysType)
+				: menuPermissionMapper.listPermissionByUserIdAndSysType(userId, sysType, tenantId);
 	}
 
 	@Override

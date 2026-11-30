@@ -137,3 +137,20 @@ SELECT
 } else {
     throw 'BE-06-08 transaction recovery migration is partially present or has a conflicting definition. No BE-06-08 DDL was run; inspect order.version, checkout_payment_group.trade_id and checkout_payment_attempt before recovery.'
 }
+
+# Merchant v0.7 upgrades depend on the complete order recovery shape above.
+# These migrations guard their additive DDL and preserve existing stock/orders.
+foreach ($name in @(
+    '20261130_product_review_state.sql',
+    '20261130_merchant_order_shipping.sql',
+    '20261130_merchant_employee_status_admin_guard.sql',
+    '20261130_rbac_session_permissions.sql',
+    '20261130_product_v1_permissions.sql'
+)) {
+    Invoke-MorrowCompose -ComposeArgs @(
+        'exec', '-T', 'mysql', 'sh', '-c',
+        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot < "$1"',
+        'sh', "/morrow-seed/migrations/$name"
+    )
+    Write-Output "Applied or verified database migration $name."
+}

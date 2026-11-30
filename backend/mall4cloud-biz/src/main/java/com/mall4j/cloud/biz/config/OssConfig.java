@@ -15,6 +15,8 @@ public class OssConfig {
 
     @Value("${biz.oss.endpoint}")
     private String endpoint;
+    @Value("${biz.oss.public-endpoint:${biz.oss.endpoint}}")
+    private String publicEndpoint;
     @Value("${biz.oss.bucket}")
     private String bucket;
     @Value("${biz.oss.access-key-id}")
@@ -41,6 +43,8 @@ public class OssConfig {
     public String getEndpoint() {
         return endpoint;
     }
+
+    public String getPublicEndpoint() { return publicEndpoint; }
 
     public Integer getMaxLength() {
         return maxLength;

@@ -7,5 +7,8 @@ public enum ProductSaleStatusEnum {
     ON_SALE,
     OFF_SHELF,
     SHOP_CLOSED,
-    REVIEWING
+    REVIEWING,
+    REJECTED,
+    CATEGORY_DISABLED,
+    DELETED
 }

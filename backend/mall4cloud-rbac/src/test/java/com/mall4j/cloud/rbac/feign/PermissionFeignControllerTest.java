@@ -51,4 +51,79 @@ class PermissionFeignControllerTest {
         assertTrue(result.isSuccess());
         assertTrue(result.getData());
     }
+
+    @Test
+    void roleListAndRoleAdministrationUseDifferentPermissionCodes() {
+        when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of("role:read"));
+
+        ServerResponseEntity<Boolean> list = controller.checkPermission(8L, 1,
+                "/mall4cloud_rbac/role/list", 0, 77L, 1);
+        ServerResponseEntity<Boolean> page = controller.checkPermission(8L, 1,
+                "/mall4cloud_rbac/role/page", 0, 77L, 1);
+        ServerResponseEntity<Boolean> save = controller.checkPermission(8L, 1,
+                "/mall4cloud_rbac/role", 0, 77L, 2);
+
+        assertTrue(list.isSuccess());
+        assertEquals("FORBIDDEN", page.getCode());
+        assertEquals("FORBIDDEN", save.getCode());
+    }
+
+    @Test
+    void roleWriteDeleteAndMenuManagementAreDeniedWithoutTheirExactGrant() {
+        when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of("adm-role:write"));
+
+        ServerResponseEntity<Boolean> update = controller.checkPermission(8L, 1,
+                "/role", 0, 77L, 3);
+        ServerResponseEntity<Boolean> delete = controller.checkPermission(8L, 1,
+                "/role", 0, 77L, 4);
+        ServerResponseEntity<Boolean> menu = controller.checkPermission(8L, 1,
+                "/menu/page", 0, 77L, 1);
+
+        assertTrue(update.isSuccess());
+        assertEquals("FORBIDDEN", delete.getCode());
+        assertEquals("FORBIDDEN", menu.getCode());
+    }
+
+    @Test
+    void productActionsResolveCanonicalGrantsWithoutLegacyUriMappings() {
+        record Action(String uri, int method, int sysType, String permission) { }
+        List<Action> actions = List.of(
+                new Action("/admin/spu/page", 1, 1, "product:read"),
+                new Action("/admin/spu/platform_page", 1, 2, "product:read"),
+                new Action("/admin/spu", 1, 1, "product:read"),
+                new Action("/admin/spu", 1, 2, "product:read"),
+                new Action("/admin/spu", 2, 1, "product:write"),
+                new Action("/admin/spu", 3, 1, "product:write"),
+                new Action("/admin/spu", 4, 1, "product:delete"),
+                new Action("/admin/spu/update_spu_data", 3, 1, "product:write"),
+                new Action("/admin/spu/prod_status", 3, 1, "product:publish"),
+                new Action("/m/spu/42/submit-review", 2, 1, "product:publish"),
+                new Action("/p/spu/reviews/page", 1, 2, "product:review"),
+                new Action("/p/spu/42/review", 2, 2, "product:review"),
+                new Action("/p/spu/42/offline", 2, 2, "product:offline"));
+        for (Action action : actions) {
+            Long tenant = action.sysType() == 1 ? 77L : null;
+            when(service.listUserPermissions(8L, action.sysType(), tenant, false)).thenReturn(List.of(action.permission()));
+            assertTrue(controller.checkPermission(8L, action.sysType(), "/mall4cloud_product" + action.uri(),
+                    0, tenant, action.method()).isSuccess(), action.toString());
+            when(service.listUserPermissions(8L, action.sysType(), tenant, false)).thenReturn(List.of("unrelated:permission"));
+            assertEquals("FORBIDDEN", controller.checkPermission(8L, action.sysType(), action.uri(),
+                    0, tenant, action.method()).getCode(), action.toString());
+        }
+        verify(service, never()).listUriPermissionInfo(anyInt());
+    }
+
+    @Test
+    void productFamiliesRejectWrongIdentityMethodAndUnmappedRoutesEvenWithAllGrants() {
+        List<String> all = List.of("product:read", "product:write", "product:delete", "product:publish", "product:review", "product:offline");
+        when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(all);
+        when(service.listUserPermissions(8L, 2, null, false)).thenReturn(all);
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, "/p/spu/42/review", 0, 77L, 2).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 2, "/m/spu/42/submit-review", 0, null, 2).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 2, "/admin/spu", 0, null, 2).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, "/admin/spu/platform_page", 0, 77L, 1).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, "/m/spu/42/delete", 0, 77L, 2).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 2, "/p/spu/42/review", 0, null, 1).getCode());
+        verify(service, never()).listUriPermissionInfo(anyInt());
+    }
 }

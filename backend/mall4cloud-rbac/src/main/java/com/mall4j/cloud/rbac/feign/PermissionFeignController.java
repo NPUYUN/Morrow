@@ -51,6 +51,22 @@ public class PermissionFeignController implements PermissionFeignClient {
 		// 目前该用户拥有的权限
 		List<String> userPermissions = menuPermissionService.listUserPermissions(userId,
 				sysType, tenantId, BooleanUtil.isTrue(isAdmin));
+		if (userPermissions == null) userPermissions = List.of();
+
+		// Role routes have different read/list/write/delete grants. Resolve this
+		// family before generic URI mappings so the role-list grant cannot authorize edits.
+		RoleRouteGrant roleGrant = rbacRouteGrant(uri, method);
+		if (roleGrant.matched()) {
+			return roleGrant.permission() != null && userPermissions.contains(roleGrant.permission())
+					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
+		// One permission can protect several methods/routes. Resolve product actions
+		// explicitly instead of depending on the order of legacy URI mappings.
+		RoleRouteGrant productGrant = productRouteGrant(uri, method, sysType);
+		if (productGrant.matched()) {
+			return productGrant.permission() != null && userPermissions.contains(productGrant.permission())
+					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
 
 		// uri,方法对应的权限 map
 		List<UriPermissionBO> uriPermissions = menuPermissionService.listUriPermissionInfo(sysType);
@@ -85,8 +101,55 @@ public class PermissionFeignController implements PermissionFeignClient {
 	private boolean isProductManagementUri(String uri) {
 		return uri.matches("^(/[^/]+)*/admin/(sku_stock_lock|spu|category|attr|brand)(/.*)?$")
 				|| uri.matches("^(/[^/]+)*/platform/brand(/.*)?$")
-				|| uri.matches("^(/[^/]+)*/m/inventory(/.*)?$");
+				|| uri.matches("^(/[^/]+)*/m/inventory(/.*)?$")
+				|| uri.matches("^(/mall4cloud_product)?/(m|p)/spu(/.*)?$");
 	}
+
+	private RoleRouteGrant productRouteGrant(String uri, Integer method, Integer sysType) {
+		String path = uri.startsWith("/mall4cloud_product/") ? uri.substring("/mall4cloud_product".length()) : uri;
+		boolean merchant = Integer.valueOf(1).equals(sysType);
+		boolean platform = Integer.valueOf(2).equals(sysType);
+		boolean family = path.equals("/admin/spu") || path.startsWith("/admin/spu/")
+				|| path.equals("/m/spu") || path.startsWith("/m/spu/")
+				|| path.equals("/p/spu") || path.startsWith("/p/spu/");
+		if (!family) return new RoleRouteGrant(false, null);
+		String permission = null;
+		if (Integer.valueOf(1).equals(method)) {
+			if ("/admin/spu".equals(path) && (merchant || platform)
+					|| "/admin/spu/page".equals(path) && merchant
+					|| "/admin/spu/platform_page".equals(path) && platform) permission = "product:read";
+			else if ("/p/spu/reviews/page".equals(path) && platform) permission = "product:review";
+		} else if (Integer.valueOf(2).equals(method)) {
+			if ("/admin/spu".equals(path) && merchant) permission = "product:write";
+			else if (path.matches("^/m/spu/[1-9][0-9]{0,18}/submit-review$") && merchant) permission = "product:publish";
+			else if (path.matches("^/p/spu/[1-9][0-9]{0,18}/review$") && platform) permission = "product:review";
+			else if (path.matches("^/p/spu/[1-9][0-9]{0,18}/offline$") && platform) permission = "product:offline";
+		} else if (Integer.valueOf(3).equals(method) && merchant) {
+			if ("/admin/spu".equals(path) || "/admin/spu/update_spu_data".equals(path)) permission = "product:write";
+			else if ("/admin/spu/prod_status".equals(path)) permission = "product:publish";
+		} else if (Integer.valueOf(4).equals(method) && merchant && "/admin/spu".equals(path)) permission = "product:delete";
+		return new RoleRouteGrant(true, permission);
+	}
+
+	private RoleRouteGrant rbacRouteGrant(String uri, Integer method) {
+		String path = uri.startsWith("/mall4cloud_rbac/") ? uri.substring("/mall4cloud_rbac".length()) : uri;
+		if (path.equals("/menu") || path.startsWith("/menu/")
+				|| path.equals("/menu_permission") || path.startsWith("/menu_permission/")) {
+			return new RoleRouteGrant(true, null);
+		}
+		if (!path.equals("/role") && !path.startsWith("/role/")) return new RoleRouteGrant(false, null);
+		if (Integer.valueOf(1).equals(method)) {
+			if ("/role/list".equals(path)) return new RoleRouteGrant(true, "role:read");
+			if ("/role".equals(path) || "/role/page".equals(path)) return new RoleRouteGrant(true, "adm-role:read");
+		}
+		if ("/role".equals(path)) {
+			if (Integer.valueOf(2).equals(method) || Integer.valueOf(3).equals(method)) return new RoleRouteGrant(true, "adm-role:write");
+			if (Integer.valueOf(4).equals(method)) return new RoleRouteGrant(true, "adm-role:delete");
+		}
+		return new RoleRouteGrant(true, null);
+	}
+
+	private record RoleRouteGrant(boolean matched, String permission) { }
 
 	private ServerResponseEntity<Boolean> forbidden() {
 		ServerResponseEntity<Boolean> response = new ServerResponseEntity<>();

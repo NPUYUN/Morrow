@@ -49,6 +49,13 @@ public class ProductAvailabilityServiceImpl implements ProductAvailabilityServic
     }
 
     @Override
+    public ProductAvailabilityVO getSpuSaleabilityForSnapshot(SpuVO spu) {
+        ProductAvailabilityVO result = baseResult(spu == null ? null : spu.getSpuId(), spu);
+        result.setAvailable(Objects.equals(result.getSaleStatus(), ProductSaleStatusEnum.ON_SALE.name()));
+        return result;
+    }
+
+    @Override
     public ProductAvailabilityVO checkAvailability(Long spuId, Long skuId, Integer count) {
         SpuVO spu = spuId == null ? null : spuService.getBySpuId(spuId);
         ProductAvailabilityVO result = baseResult(spuId, spu);
@@ -120,6 +127,26 @@ public class ProductAvailabilityServiceImpl implements ProductAvailabilityServic
             return result;
         }
 
+        if (Objects.equals(spu.getStatus(), StatusEnum.DELETE.value())) {
+            result.setSaleStatus(ProductSaleStatusEnum.DELETED.name());
+            result.setUnavailableReason("商品已删除，无法购买");
+            return result;
+        }
+
+        if (!"APPROVED".equals(spu.getReviewStatus())) {
+            if ("PENDING".equals(spu.getReviewStatus())) {
+                result.setSaleStatus(ProductSaleStatusEnum.REVIEWING.name());
+                result.setUnavailableReason("商品审核中，暂不可购买");
+            } else if ("REJECTED".equals(spu.getReviewStatus())) {
+                result.setSaleStatus(ProductSaleStatusEnum.REJECTED.name());
+                result.setUnavailableReason("商品审核未通过，暂不可购买");
+            } else {
+                result.setSaleStatus(ProductSaleStatusEnum.OFF_SHELF.name());
+                result.setUnavailableReason("商品审核状态未确认，暂不可购买");
+            }
+            return result;
+        }
+
         if (Objects.equals(spu.getStatus(), StatusEnum.WAIT_AUDIT.value())) {
             result.setSaleStatus(ProductSaleStatusEnum.REVIEWING.name());
             result.setUnavailableReason("商品审核中，暂不可购买");
@@ -164,7 +191,7 @@ public class ProductAvailabilityServiceImpl implements ProductAvailabilityServic
         CategoryVO platformCategory = spu.getCategoryId() == null ? null
                 : categoryMapper.getByIdAndShopId(spu.getCategoryId(), 0L);
         if (!enabled(platformCategory)) {
-            result.setSaleStatus(ProductSaleStatusEnum.OFF_SHELF.name());
+            result.setSaleStatus(ProductSaleStatusEnum.CATEGORY_DISABLED.name());
             result.setUnavailableReason("平台商品分类已停用，暂不可购买");
             return result;
         }
@@ -172,7 +199,7 @@ public class ProductAvailabilityServiceImpl implements ProductAvailabilityServic
             CategoryVO shopCategory = spu.getShopCategoryId() == null ? null
                     : categoryMapper.getByIdAndShopId(spu.getShopCategoryId(), spu.getShopId());
             if (!enabled(shopCategory)) {
-                result.setSaleStatus(ProductSaleStatusEnum.OFF_SHELF.name());
+                result.setSaleStatus(ProductSaleStatusEnum.CATEGORY_DISABLED.name());
                 result.setUnavailableReason("店铺商品分类已停用，暂不可购买");
                 return result;
             }

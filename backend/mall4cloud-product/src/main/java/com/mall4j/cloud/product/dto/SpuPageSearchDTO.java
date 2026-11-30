@@ -26,6 +26,12 @@ public class SpuPageSearchDTO {
 	@Schema(description = "spu名称" )
 	private String name;
 
+	private String keyword;
+
+	private String reviewStatus;
+
+	private String saleStatus;
+
 	@Schema(description = "状态 1:enable, 0:disable, -1:deleted" )
 	private Integer status;
 
@@ -104,6 +110,13 @@ public class SpuPageSearchDTO {
 	public void setName(String name) {
 		this.name = name;
 	}
+
+	public String getKeyword() { return keyword; }
+	public void setKeyword(String keyword) { this.keyword = keyword; }
+	public String getReviewStatus() { return reviewStatus; }
+	public void setReviewStatus(String reviewStatus) { this.reviewStatus = reviewStatus; }
+	public String getSaleStatus() { return saleStatus; }
+	public void setSaleStatus(String saleStatus) { this.saleStatus = saleStatus; }
 
 	public Integer getStatus() {
 		return status;

@@ -2,10 +2,15 @@ package com.mall4j.cloud.multishop.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
+import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
+import com.mall4j.cloud.api.auth.dto.AuthAccountDTO;
 import com.mall4j.cloud.api.auth.feign.AccountFeignClient;
 import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
 import com.mall4j.cloud.api.rbac.dto.UserRoleDTO;
 import com.mall4j.cloud.api.rbac.feign.UserRoleFeignClient;
+import com.mall4j.cloud.api.rbac.feign.PermissionFeignClient;
+import com.mall4j.cloud.api.rbac.dto.ClearUserPermissionsCacheDTO;
+import com.mall4j.cloud.api.rbac.util.GlobalPermissionCacheInvalidation;
 import com.mall4j.cloud.common.database.dto.PageDTO;
 import com.mall4j.cloud.common.database.util.PageUtil;
 import com.mall4j.cloud.common.database.vo.PageVO;
@@ -37,6 +42,8 @@ public class ShopUserServiceImpl implements ShopUserService {
 	@Autowired
 	private UserRoleFeignClient userRoleFeignClient;
 	@Autowired
+	private PermissionFeignClient permissionFeignClient;
+	@Autowired
 	private SegmentFeignClient segmentFeignClient;
 
 	@Override
@@ -45,35 +52,62 @@ public class ShopUserServiceImpl implements ShopUserService {
 	}
 
 	@Override
-	public ShopUserVO getByUserId(Long userId) {
-		ShopUserVO shopUser = shopUserMapper.getByUserId(userId);
-		ServerResponseEntity<List<Long>> roleIds = userRoleFeignClient.getRoleIds(shopUser.getShopUserId());
+	public ShopUserVO getByUserId(Long userId, Long shopId) {
+		ShopUserVO shopUser = shopUserMapper.getByUserId(userId, shopId);
+		if (shopUser == null) return null;
+		ServerResponseEntity<List<Long>> roleIds = userRoleFeignClient.getRoleIds(shopUser.getShopUserId(),
+				SysTypeEnum.MULTISHOP.value(), shopUser.getShopId());
+		if (roleIds == null || !roleIds.isSuccess() || roleIds.getData() == null) {
+			throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+		}
 		shopUser.setRoleIds(roleIds.getData());
 		return shopUser;
 	}
 
-    @Override
+	@Override
+	@GlobalTransactional(rollbackFor = Exception.class)
 	@Transactional(rollbackFor = Exception.class)
     public void save(ShopUser shopUser, List<Long> roleIds) {
+		if (shopUser.getStatus() == null) shopUser.setStatus(1);
 		shopUserMapper.save(shopUser);
+		registerGlobalPermissionInvalidation(shopUser.getShopUserId());
 		if (CollUtil.isEmpty(roleIds)) {
 			return;
 		}
 		UserRoleDTO userRoleDTO = new UserRoleDTO();
 		userRoleDTO.setRoleIds(roleIds);
 		userRoleDTO.setUserId(shopUser.getShopUserId());
-		userRoleFeignClient.saveByUserIdAndSysType(userRoleDTO);
+		userRoleDTO.setSysType(SysTypeEnum.MULTISHOP.value());
+		userRoleDTO.setTenantId(AuthUserContext.get().getTenantId());
+		ensureSuccess(userRoleFeignClient.saveByUserIdAndSysType(userRoleDTO));
 	}
 
 	@Override
 	@GlobalTransactional(rollbackFor = Exception.class)
 	@Transactional(rollbackFor = Exception.class)
 	public void update(ShopUser shopUser, List<Long> roleIds) {
+		Long shopId = AuthUserContext.get().getTenantId();
+		ShopUserVO previous = shopUserMapper.getByUserId(shopUser.getShopUserId(), shopId);
+		if (previous == null) throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");
+		registerGlobalPermissionInvalidation(shopUser.getShopUserId());
 		UserRoleDTO userRoleDTO = new UserRoleDTO();
 		userRoleDTO.setRoleIds(roleIds);
 		userRoleDTO.setUserId(shopUser.getShopUserId());
+		userRoleDTO.setSysType(SysTypeEnum.MULTISHOP.value());
+		userRoleDTO.setTenantId(shopId);
 		shopUserMapper.update(shopUser);
-		userRoleFeignClient.updateByUserIdAndSysType(userRoleDTO);
+		// Role RPCs authenticate the current access token. Finish them before an
+		// Auth status change revokes that token, including self-disable requests.
+		ensureSuccess(userRoleFeignClient.updateByUserIdAndSysType(userRoleDTO));
+		if (shopUser.getStatus() != null && !java.util.Objects.equals(previous.getStatus(), shopUser.getStatus())
+				&& java.util.Objects.equals(previous.getHasAccount(), 1)) {
+			AuthAccountDTO authAccountDTO = new AuthAccountDTO();
+			authAccountDTO.setUserId(shopUser.getShopUserId());
+			authAccountDTO.setSysType(SysTypeEnum.MULTISHOP.value());
+			authAccountDTO.setTenantId(shopId);
+			authAccountDTO.setStatus(shopUser.getStatus());
+			ensureSuccess(accountFeignClient.updateAuthAccountStatus(authAccountDTO));
+		}
 	}
 
 	@Override
@@ -81,9 +115,41 @@ public class ShopUserServiceImpl implements ShopUserService {
 	@Transactional(rollbackFor = Exception.class)
 	public void deleteById(Long shopUserId) {
 		UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
-		accountFeignClient.deleteByUserIdAndSysType(shopUserId);
-		userRoleFeignClient.deleteByUserIdAndSysType(shopUserId);
-		shopUserMapper.deleteById(shopUserId);
+		UserRoleDTO userRoleDTO = new UserRoleDTO();
+		userRoleDTO.setUserId(shopUserId);
+		userRoleDTO.setRoleIds(List.of());
+		userRoleDTO.setSysType(SysTypeEnum.MULTISHOP.value());
+		userRoleDTO.setTenantId(userInfoInTokenBO.getTenantId());
+		AuthAccountDTO authAccountDTO = new AuthAccountDTO();
+		authAccountDTO.setUserId(shopUserId);
+		authAccountDTO.setSysType(SysTypeEnum.MULTISHOP.value());
+		authAccountDTO.setTenantId(userInfoInTokenBO.getTenantId());
+		ShopUserVO existing = shopUserMapper.getByUserId(shopUserId, userInfoInTokenBO.getTenantId());
+		if (existing == null) {
+			throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");
+		}
+		registerGlobalPermissionInvalidation(shopUserId);
+		ensureSuccess(userRoleFeignClient.deleteByUserIdAndSysType(userRoleDTO));
+		if (java.util.Objects.equals(existing.getHasAccount(), 1)) {
+			ensureSuccess(accountFeignClient.deleteByUserIdAndSysType(authAccountDTO));
+		}
+		shopUserMapper.deleteById(shopUserId, userInfoInTokenBO.getTenantId());
+	}
+
+	private void ensureSuccess(ServerResponseEntity<?> response) {
+		if (response == null || !response.isSuccess()) {
+			String code = response == null ? "SERVICE_UNAVAILABLE" : response.getCode();
+			throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected(
+					code == null || code.isBlank() ? "SERVICE_UNAVAILABLE" : code);
+		}
+	}
+
+	private void registerGlobalPermissionInvalidation(Long userId) {
+		GlobalPermissionCacheInvalidation.afterCompletion(() -> {
+			ClearUserPermissionsCacheDTO request = new ClearUserPermissionsCacheDTO();
+			request.setUserId(userId); request.setSysType(SysTypeEnum.MULTISHOP.value());
+			ensureSuccess(permissionFeignClient.clearUserPermissionsCache(request));
+		});
 	}
 
     @Override

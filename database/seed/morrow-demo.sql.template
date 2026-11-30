@@ -153,16 +153,37 @@ ON DUPLICATE KEY UPDATE shop_id = VALUES(shop_id), parent_id = VALUES(parent_id)
 -- Four SPUs share a shop: three on sale across sibling tertiary categories and one off shelf.
 INSERT INTO mall4cloud_product.spu
   (spu_id, brand_id, category_id, shop_category_id, shop_id, name, selling_point,
-   main_img_url, img_urls, price_fee, market_price_fee, status, has_sku_img, seq)
+   main_img_url, img_urls, price_fee, market_price_fee, status, review_status, review_reason, has_sku_img, seq)
 VALUES
-  (__DEMO_SPU_ID__, NULL, 9910000001103, 9910000001202, __DEMO_SHOP_ID__, 'Java数据库基础课程', '从关系模型到SQL查询', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 19900, 29900, 1, 0, 1),
-  (9910000000113, NULL, 9910000001104, 9910000001302, __TEST_SHOP_ID__, 'Vue组件实战课程', '组合式API与组件设计', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 29900, 39900, 1, 0, 2),
-  (9910000000115, NULL, 9910000001106, 9910000001202, __DEMO_SHOP_ID__, '产品原型设计入门', '从需求梳理到低保真原型', 'https://images.unsplash.com/photo-1553877522-43269d4ea984?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1553877522-43269d4ea984?w=800&auto=format&fit=crop&q=80', 15900, 25900, 1, 0, 3),
-  (9910000000117, NULL, 9910000001103, 9910000001202, __DEMO_SHOP_ID__, '已下架课程筛选样本', '用于确认下架商品不会进入搜索结果', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 9900, 15900, 0, 0, 4)
+  (__DEMO_SPU_ID__, NULL, 9910000001103, 9910000001202, __DEMO_SHOP_ID__, 'Java数据库基础课程', '从关系模型到SQL查询', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 19900, 29900, 1, 'APPROVED', '本机受控合成种子白名单；不是平台人工审核记录', 0, 1),
+  (9910000000113, NULL, 9910000001104, 9910000001302, __TEST_SHOP_ID__, 'Vue组件实战课程', '组合式API与组件设计', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 29900, 39900, 1, 'APPROVED', '本机受控合成种子白名单；不是平台人工审核记录', 0, 2),
+  (9910000000115, NULL, 9910000001106, 9910000001202, __DEMO_SHOP_ID__, '产品原型设计入门', '从需求梳理到低保真原型', 'https://images.unsplash.com/photo-1553877522-43269d4ea984?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1553877522-43269d4ea984?w=800&auto=format&fit=crop&q=80', 15900, 25900, 1, 'APPROVED', '本机受控合成种子白名单；不是平台人工审核记录', 0, 3),
+  (9910000000117, NULL, 9910000001103, 9910000001202, __DEMO_SHOP_ID__, '已下架课程筛选样本', '用于确认下架商品不会进入搜索结果', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 9900, 15900, 0, 'APPROVED', '本机受控合成种子白名单；不是平台人工审核记录', 0, 4)
 ON DUPLICATE KEY UPDATE category_id = VALUES(category_id), shop_category_id = VALUES(shop_category_id),
                         shop_id = VALUES(shop_id), name = VALUES(name), selling_point = VALUES(selling_point),
                         price_fee = VALUES(price_fee), market_price_fee = VALUES(market_price_fee),
-                          status = VALUES(status), seq = VALUES(seq), update_time = CURRENT_TIMESTAMP;
+                          review_reason = IF(review_status='LEGACY_UNVERIFIED',VALUES(review_reason),review_reason),
+                          review_status = IF(review_status='LEGACY_UNVERIFIED','APPROVED',review_status),
+                          seq = VALUES(seq), update_time = CURRENT_TIMESTAMP;
+
+-- Explicit local-only audit provenance for these synthetic IDs; actor_id=0 is the
+-- seed system sentinel, not a platform employee or a real moderation decision.
+INSERT INTO mall4cloud_product.product_spu_review_history
+  (spu_id,shop_id,actor_id,actor_sys_type,action,from_status,to_status,reason,version)
+SELECT seed.spu_id,seed.shop_id,0,2,'LOCAL_SYNTHETIC_SEED_APPROVAL',NULL,'APPROVED',
+       '本机受控合成种子白名单；不是平台人工审核记录',COALESCE(spu.version,1)
+FROM (
+  SELECT __DEMO_SPU_ID__ AS spu_id,__DEMO_SHOP_ID__ AS shop_id
+  UNION ALL SELECT 9910000000113,__TEST_SHOP_ID__
+  UNION ALL SELECT 9910000000115,__DEMO_SHOP_ID__
+  UNION ALL SELECT 9910000000117,__DEMO_SHOP_ID__
+) AS seed
+JOIN mall4cloud_product.spu spu ON spu.spu_id=seed.spu_id AND spu.review_status='APPROVED'
+  AND spu.review_reason='本机受控合成种子白名单；不是平台人工审核记录'
+WHERE NOT EXISTS (
+  SELECT 1 FROM mall4cloud_product.product_spu_review_history h
+  WHERE h.spu_id=seed.spu_id AND h.action='LOCAL_SYNTHETIC_SEED_APPROVAL' AND h.actor_id=0
+);
 
 INSERT INTO mall4cloud_product.sku
   (sku_id, spu_id, sku_name, attrs, img_url, price_fee, market_price_fee, party_code, model_id, status)
@@ -208,8 +229,8 @@ VALUES
   (9910000000117, '<p>下架状态筛选样本。</p>')
 ON DUPLICATE KEY UPDATE detail = VALUES(detail);
 
--- The two synthetic merchants receive the same narrow inventory role in their
--- own tenant scopes; neither account is a tenant administrator.
+-- The two synthetic merchants have tenant-scoped inventory/product/order
+-- workflow grants for local integration; neither is a tenant administrator.
 INSERT INTO mall4cloud_rbac.role
   (role_id,role_name,remark,create_user_id,biz_type,tenant_id)
 VALUES
@@ -226,6 +247,18 @@ ON DUPLICATE KEY UPDATE role_name=VALUES(role_name),remark=VALUES(remark),
 
 INSERT INTO mall4cloud_rbac.role_menu(role_id,menu_id,menu_permission_id)
 VALUES (39001,39001,39001),(39001,39001,39002),(39002,39001,39001),(39002,39001,39002)
+ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);
+
+-- Canonical resources are installed by migrations before seed. These explicit
+-- grants apply only to the two synthetic local roles, never arbitrary tenants
+-- or the dashboard-only platform role. Product creation/audit and staff/role
+-- management remain separate, explicitly assigned capabilities.
+INSERT INTO mall4cloud_rbac.role_menu(role_id,menu_id,menu_permission_id)
+SELECT r.role_id,mp.menu_id,mp.menu_permission_id
+FROM mall4cloud_rbac.role r
+JOIN mall4cloud_rbac.menu_permission mp ON mp.biz_type=r.biz_type
+WHERE r.role_id IN (39001,39002) AND r.biz_type=1 AND r.tenant_id IS NOT NULL
+  AND mp.permission IN ('product:read','product:publish','order:read','order:ship')
 ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);
 
 INSERT INTO mall4cloud_rbac.user_role(user_id,role_id)

@@ -181,6 +181,21 @@ public class AuthFilter implements Filter {
 				&& ("/update_password".equals(uri) || "/mall4cloud_auth/update_password".equals(uri)))) {
 			return true;
 		}
+		// ADM-SESSION-01 is an authenticated self-read. It intentionally does not
+		// require a management menu permission, and the controller only uses token identity.
+		if ("GET".equalsIgnoreCase(method)
+				&& ("/session".equals(uri) || "/mall4cloud_rbac/session".equals(uri))) {
+			return !Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())
+					|| (userInfoInToken.getTenantId() != null && userInfoInToken.getTenantId() > 0);
+		}
+		if (uri.matches("^(/mall4cloud_rbac)?/session(/.*)?$")) return false;
+		// RBAC self-session is the only public RBAC read. Consumers must not inherit
+		// the legacy default-allow branch for role/menu management routes.
+		if (isRbacManagementPath(uri)
+				&& !Objects.equals(SysTypeEnum.PLATFORM.value(), userInfoInToken.getSysType())
+				&& !Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())) {
+			return false;
+		}
 
 		if (!Objects.equals(SysTypeEnum.PLATFORM.value(), userInfoInToken.getSysType())
 				&& !Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())) {
@@ -247,6 +262,10 @@ public class AuthFilter implements Filter {
 		if ((matcher.match("/a/**", uri) || matcher.match("/**/a/**", uri))
 				&& !Objects.equals(sysType, SysTypeEnum.ORDINARY.value())) return false;
 		return true;
+	}
+
+	private boolean isRbacManagementPath(String uri) {
+		return uri.matches("^(/mall4cloud_rbac)?/(role|menu|menu_permission)(/.*)?$");
 	}
 
 }

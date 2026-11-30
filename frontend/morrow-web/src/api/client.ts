@@ -93,9 +93,15 @@ export function mayStartCorrectedIntent(error: unknown): boolean {
   return operationState(error) === 'REJECTED'
 }
 
-function clearExpiredSession(error: ApiError) {
+function clearExpiredSession(error: ApiError, requestToken: unknown) {
   if (error.status === 403) return
   if (error.status !== 401 && !['A00004', 'A00008', 'A00009'].includes(error.code)) return
+  if (
+    typeof requestToken !== 'string' ||
+    !requestToken ||
+    requestToken !== sessionStorage.getItem(tokenKey)
+  )
+    return
   clearSiteSessionStorage(sessionStorage)
   window.dispatchEvent(new Event('morrow:session-expired'))
 }
@@ -116,8 +122,10 @@ export const http = axios.create({
 
 http.interceptors.request.use((config) => {
   config.headers.locale = 'zh_CN'
-  const token = sessionStorage.getItem(tokenKey)
-  if (token) config.headers.Authorization = token
+  if (!config.headers.Authorization) {
+    const token = sessionStorage.getItem(tokenKey)
+    if (token) config.headers.Authorization = token
+  }
   return config
 })
 
@@ -137,7 +145,7 @@ http.interceptors.response.use(
     }
     if (body.code === '00000') return response
     const error = apiErrorFrom(response.status, body)
-    clearExpiredSession(error)
+    clearExpiredSession(error, response.config.headers.get('Authorization'))
     throw error
   },
   (error) => {
@@ -149,7 +157,7 @@ http.interceptors.response.use(
       error.response?.data,
       status ? '请求未完成。' : '商城服务暂不可用，请查询本次操作状态。',
     )
-    clearExpiredSession(apiError)
+    clearExpiredSession(apiError, error.config?.headers?.get?.('Authorization'))
     return Promise.reject(apiError)
   },
 )

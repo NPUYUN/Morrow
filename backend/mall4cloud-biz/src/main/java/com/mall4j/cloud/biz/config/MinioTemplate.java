@@ -81,4 +81,9 @@ public class MinioTemplate implements InitializingBean {
             }
         }
     }
+
+    public StatObjectResponse statObject(String objectName) throws Exception {
+        return minioClient.statObject(StatObjectArgs.builder()
+                .bucket(ossConfig.getBucket()).object(objectName).build());
+    }
 }

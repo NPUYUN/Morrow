@@ -63,6 +63,26 @@ class ApiContractResponseAdviceEnvelopeTest {
     }
 
     @Test
+    void exposesRequestValidationAs422WithNamedFieldsWithoutChangingFeignErrors() throws Exception {
+        for (ResponseEnum legacyCode : List.of(ResponseEnum.METHOD_ARGUMENT_NOT_VALID, ResponseEnum.HTTP_MESSAGE_NOT_READABLE)) {
+            ServerResponseEntity<List<String>> legacy = ServerResponseEntity.fail(legacyCode, List.of("skus[0].priceFee:请求字段格式不正确"));
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            ApiError error = (ApiError) advice.beforeBodyWrite(legacy,
+                    new MethodParameter(getClass().getDeclaredMethod("dummy"), -1), MediaType.APPLICATION_JSON,
+                    MappingJackson2HttpMessageConverter.class, request("/mall4cloud_product/admin/spu"),
+                    new ServletServerHttpResponse(response));
+            assertEquals(422, response.getStatus());
+            assertEquals("VALIDATION_FAILED", error.code());
+            assertEquals("skus[0].priceFee", error.details().fieldErrors().get(0).field());
+            Object internal = advice.beforeBodyWrite(legacy,
+                    new MethodParameter(getClass().getDeclaredMethod("dummy"), -1), MediaType.APPLICATION_JSON,
+                    MappingJackson2HttpMessageConverter.class, request("/mall4cloud_product/feign/spu"),
+                    new ServletServerHttpResponse(new MockHttpServletResponse()));
+            org.junit.jupiter.api.Assertions.assertSame(legacy, internal);
+        }
+    }
+
+    @Test
     void leavesInternalFeignJavaResponsesUntouched() throws Exception {
         ServerResponseEntity<String> legacy = ServerResponseEntity.success("internal");
         Object body = advice.beforeBodyWrite(legacy, new MethodParameter(getClass().getDeclaredMethod("dummy"), -1),

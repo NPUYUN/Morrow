@@ -12,6 +12,7 @@ import java.util.List;
  * @date 2020/12/22
  */
 public interface SysUserMapper {
+    SysUserVO lockByUserId(@Param("userId") Long userId);
 
     /**
      * 根据用户id获取当前登陆的商家用户信息

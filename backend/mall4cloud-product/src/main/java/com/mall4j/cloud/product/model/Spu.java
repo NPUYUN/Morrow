@@ -23,6 +23,9 @@ public class Spu extends BaseModel implements Serializable{
      */
     private Long brandId;
 
+    /** Request-only marker allowing an explicit null brand to clear the column. */
+    private boolean brandIdPresent;
+
     /**
      * 分类ID
      */
@@ -78,6 +81,21 @@ public class Spu extends BaseModel implements Serializable{
      */
     private Integer status;
 
+    /** Audit state is independent from the legacy sale/status integer. */
+    private String reviewStatus;
+
+    private String reviewReason;
+
+    /** Product content/state version. Inventory has its own sku_stock.version. */
+    private Integer version;
+
+    private Long mainImgFileId;
+
+    /** Comma-separated file IDs kept as persisted IDs, never client URLs. */
+    private String imageFileIds;
+
+    private Boolean supportsSevenDay;
+
     private Integer hasSkuImg;
 
     /**
@@ -100,6 +118,9 @@ public class Spu extends BaseModel implements Serializable{
     public void setBrandId(Long brandId) {
         this.brandId = brandId;
     }
+
+    public boolean isBrandIdPresent() { return brandIdPresent; }
+    public void setBrandIdPresent(boolean brandIdPresent) { this.brandIdPresent = brandIdPresent; }
 
     public Long getCategoryId() {
         return categoryId;
@@ -172,6 +193,19 @@ public class Spu extends BaseModel implements Serializable{
     public void setStatus(Integer status) {
         this.status = status;
     }
+
+    public String getReviewStatus() { return reviewStatus; }
+    public void setReviewStatus(String reviewStatus) { this.reviewStatus = reviewStatus; }
+    public String getReviewReason() { return reviewReason; }
+    public void setReviewReason(String reviewReason) { this.reviewReason = reviewReason; }
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer version) { this.version = version; }
+    public Long getMainImgFileId() { return mainImgFileId; }
+    public void setMainImgFileId(Long mainImgFileId) { this.mainImgFileId = mainImgFileId; }
+    public String getImageFileIds() { return imageFileIds; }
+    public void setImageFileIds(String imageFileIds) { this.imageFileIds = imageFileIds; }
+    public Boolean getSupportsSevenDay() { return supportsSevenDay; }
+    public void setSupportsSevenDay(Boolean supportsSevenDay) { this.supportsSevenDay = supportsSevenDay; }
 
     public String getMainImgUrl() {
         return mainImgUrl;

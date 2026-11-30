@@ -21,6 +21,15 @@ Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-07-order-idempotency-and-payment-allocation.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-07-order-idempotency-and-payment-allocation.sql') -Force
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-07-payment-one-open-attempt.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-07-payment-one-open-attempt.sql') -Force
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-08-transaction-recovery.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-08-transaction-recovery.sql') -Force
+foreach ($name in @(
+    '20261130_product_review_state.sql',
+    '20261130_merchant_order_shipping.sql',
+    '20261130_merchant_employee_status_admin_guard.sql',
+    '20261130_rbac_session_permissions.sql',
+    '20261130_product_v1_permissions.sql'
+)) {
+    Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot "database\migrations\$name") -Destination (Join-Path $mysqlMigrations $name) -Force
+}
 
 $schemaNames = @('mall4cloud_auth', 'mall4cloud_biz', 'mall4cloud_leaf', 'mall4cloud_multishop', 'mall4cloud_nacos', 'mall4cloud_order', 'mall4cloud_payment', 'mall4cloud_platform', 'mall4cloud_product', 'mall4cloud_rbac', 'mall4cloud_seata', 'mall4cloud_user')
 $grantLines = @(

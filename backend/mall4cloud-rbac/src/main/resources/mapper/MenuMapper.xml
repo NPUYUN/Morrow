@@ -136,4 +136,8 @@
     SELECT menu_id FROM user_role ur
     JOIN role_menu rm ON  ur.`user_id` = #{userId} AND ur.`role_id` = rm.`role_id` AND menu_id IS NOT NULL
     </select>
+    <select id="countByIdsInScope" resultType="long">
+        SELECT COUNT(DISTINCT menu_id) FROM menu WHERE biz_type=#{sysType} AND menu_id IN
+        <foreach collection="menuIds" item="menuId" open="(" close=")" separator=",">#{menuId}</foreach>
+    </select>
 </mapper>

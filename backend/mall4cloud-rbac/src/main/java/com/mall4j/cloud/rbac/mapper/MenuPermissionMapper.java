@@ -93,4 +93,7 @@ public interface MenuPermissionMapper {
 	 * @return
 	 */
 	MenuPermission getByPermission(@Param("permission") String permission, @Param("sysType") Integer sysType);
+	long countByIdsInScope(@Param("permissionIds") List<Long> permissionIds, @Param("sysType") Integer sysType);
+	List<String> listPermissionsByIdsInScope(@Param("permissionIds") List<Long> permissionIds,
+	                                        @Param("sysType") Integer sysType);
 }

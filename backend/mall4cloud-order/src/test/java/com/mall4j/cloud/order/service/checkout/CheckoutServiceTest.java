@@ -151,6 +151,77 @@ class CheckoutServiceTest {
         verify(quoteFactory, never()).create(eq(7L), any(CheckoutQuoteRequest.class));
     }
 
+    @Test
+    void wrappedQuoteExpiryDefinitivelyFailsAnExistingProcessingClaim() throws Exception {
+        CheckoutQuoteEntity quote = prepareProcessingClaim();
+        quote.setExpiresAtEpochMs(java.time.Instant.now().minusSeconds(1).toEpochMilli());
+        quote.setRequestJson("buy-now-request"); quote.setSnapshotJson("buy-now-snapshot");
+        CheckoutException expired = new CheckoutException("QUOTE_EXPIRED", "报价已过期");
+        when(commitService.commit(7L, "q1", KEY)).thenThrow(new RuntimeException("try to proceed invocation error",
+                new java.lang.reflect.UndeclaredThrowableException(expired)));
+        when(quoteFactory.readSnapshot("buy-now-snapshot")).thenReturn(buyNowSnapshot("q1"));
+        when(quoteFactory.readBuyNowRequest("buy-now-request")).thenReturn(new BuyNowQuoteRequest());
+        when(quoteFactory.createBuyNow(eq(7L), any())).thenThrow(new CheckoutException("PRODUCT_UNAVAILABLE", "商品已不可售"));
+        when(objectMapper.writeValueAsString(any())).thenReturn("stored-expiry");
+
+        CheckoutException result = assertThrows(CheckoutException.class, () -> service.submit(7L, "q1", KEY));
+
+        assertEquals("QUOTE_EXPIRED", result.getReason());
+        verify(checkoutMapper).failSubmission(7L, KEY, "stored-expiry");
+        verify(checkoutMapper, never()).insertSubmissionIgnore(any());
+    }
+
+    @Test
+    void wrappedNondefinitiveCheckoutFailureKeepsProcessingForSameKeyRecovery() {
+        prepareProcessingClaim();
+        when(commitService.commit(7L, "q1", KEY)).thenThrow(new RuntimeException("try to proceed invocation error",
+                new CheckoutException("CHECKOUT_INTERNAL_ERROR", "提交结果待核验")));
+
+        CheckoutException result = assertThrows(CheckoutException.class, () -> service.submit(7L, "q1", KEY));
+
+        assertEquals("REQUEST_IN_PROGRESS", result.getReason());
+        verify(checkoutMapper, never()).failSubmission(anyLong(), anyString(), anyString());
+        verifyNoInteractions(quoteFactory, objectMapper);
+    }
+
+    @Test
+    void infrastructureFailureWithAnOlderBusinessCauseIsNotDefinitive() {
+        prepareProcessingClaim();
+        when(commitService.commit(7L, "q1", KEY)).thenThrow(new IllegalStateException("connection outcome unknown",
+                new CheckoutException("QUOTE_EXPIRED", "older rejection")));
+
+        CheckoutException result = assertThrows(CheckoutException.class, () -> service.submit(7L, "q1", KEY));
+
+        assertEquals("REQUEST_IN_PROGRESS", result.getReason());
+        verify(checkoutMapper, never()).failSubmission(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void completedResultWinsOverAWrappedDefinitiveRejection() throws Exception {
+        CheckoutQuoteEntity quote = quote("q1", "token");
+        CheckoutSubmissionEntity processing = new CheckoutSubmissionEntity();
+        processing.setRequestDigest(digestUnchecked("q1")); processing.setQuoteId("q1"); processing.setStatus("PROCESSING");
+        CheckoutSubmissionEntity completed = new CheckoutSubmissionEntity(); completed.setStatus("COMPLETED"); completed.setResultJson("saved");
+        CheckoutSubmitVO original = new CheckoutSubmitVO("trade", "group", java.util.List.of(), 500L,
+                java.time.Instant.now(), "UNPAID");
+        when(checkoutMapper.getSubmission(7L, KEY)).thenReturn(processing, completed);
+        when(checkoutMapper.getQuote("q1", 7L)).thenReturn(quote);
+        when(commitService.commit(7L, "q1", KEY)).thenThrow(new RuntimeException(new CheckoutException("QUOTE_EXPIRED", "报价已过期")));
+        when(objectMapper.readValue("saved", CheckoutSubmitVO.class)).thenReturn(original);
+
+        assertSame(original, service.submit(7L, "q1", KEY));
+        verify(checkoutMapper, never()).failSubmission(anyLong(), anyString(), anyString());
+    }
+
+    private CheckoutQuoteEntity prepareProcessingClaim() {
+        CheckoutSubmissionEntity processing = new CheckoutSubmissionEntity();
+        processing.setRequestDigest(digestUnchecked("q1")); processing.setQuoteId("q1"); processing.setStatus("PROCESSING");
+        CheckoutQuoteEntity quote = quote("q1", "legacy-submit-token");
+        when(checkoutMapper.getSubmission(7L, KEY)).thenReturn(processing);
+        when(checkoutMapper.getQuote("q1", 7L)).thenReturn(quote);
+        return quote;
+    }
+
     private String digestUnchecked(String quoteId) {
         try { return digest(quoteId); }
         catch (Exception ex) { throw new AssertionError(ex); }

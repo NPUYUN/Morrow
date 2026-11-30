@@ -73,4 +73,5 @@ public interface MenuMapper {
 	 * @return 菜单列表
 	 */
 	List<Long> listMenuIds(@Param("userId") Long userId);
+	long countByIdsInScope(@Param("menuIds") List<Long> menuIds, @Param("sysType") Integer sysType);
 }

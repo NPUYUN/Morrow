@@ -39,6 +39,7 @@ it('clears the previous account checkout snapshot along with payment recovery on
     'morrow.checkout.pendingSubmission',
     'morrow.payment.group',
     'morrow.idempotency.checkout-submit-quote',
+    'morrow.merchantWrite.inventory-replenish.4001',
   ]
   for (const key of accountKeys) storage.setItem(key, 'previous-account-data')
   storage.setItem('unrelated-preference', 'keep')
@@ -57,12 +58,19 @@ it('uses distinct token and recovery keys for the three standalone roles', () =>
   const roles = ['consumer', 'merchant', 'platform'] as const
   const tokens = roles.map((role) => siteStorageKeyFor(role, 'accessToken'))
   const attempts = roles.map((role) => siteStorageKeyFor(role, 'idempotency.payment-attempt'))
+  const merchantOperations = roles.map((role) =>
+    siteStorageKeyFor(role, 'merchantWrite.inventory-replenish.4001'),
+  )
   expect(new Set(tokens).size).toBe(3)
   expect(new Set(attempts).size).toBe(3)
   expect(tokens).not.toContain('morrow.accessToken')
   for (const [index, role] of roles.entries()) {
     expect(isSiteRecoveryKey(attempts[index], role)).toBe(true)
+    expect(isSiteRecoveryKey(merchantOperations[index], role)).toBe(true)
     expect(isSiteRecoveryKey(attempts[index], roles[(index + 1) % roles.length])).toBe(false)
+    expect(isSiteRecoveryKey(merchantOperations[index], roles[(index + 1) % roles.length])).toBe(
+      false,
+    )
   }
 })
 
@@ -73,6 +81,7 @@ it('clears only the selected standalone role and its checkout/payment recovery d
     siteStorageKeyFor('merchant', 'checkout.pendingSubmission'),
     siteStorageKeyFor('merchant', 'payment.intent.group-1'),
     siteStorageKeyFor('merchant', 'idempotency.submit'),
+    siteStorageKeyFor('merchant', 'merchantWrite.inventory-replenish.4001'),
   ]
   const other = [
     siteStorageKeyFor('consumer', 'accessToken'),

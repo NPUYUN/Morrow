@@ -52,6 +52,10 @@ public class ApiContractResponseAdvice implements ResponseBodyAdvice<Object> {
         }
         String path = request.getURI().getPath();
         String code = loginFailureCode(path, legacy.getCode(), legacy.getMsg());
+        if (ResponseEnum.METHOD_ARGUMENT_NOT_VALID.value().equals(code)
+                || ResponseEnum.HTTP_MESSAGE_NOT_READABLE.value().equals(code)) {
+            code = "VALIDATION_FAILED";
+        }
         code = catalog.normalizeLegacy(code);
         List<String> messages = legacy.getData() instanceof List<?> list
                 ? list.stream().filter(String.class::isInstance).map(String.class::cast).limit(50).toList()
@@ -60,7 +64,8 @@ public class ApiContractResponseAdvice implements ResponseBodyAdvice<Object> {
                 .map(ApiContractResponseAdvice::fieldError).filter(java.util.Objects::nonNull).toList();
         if ("VALIDATION_FAILED".equals(code) && fieldErrors.isEmpty()) {
             String message = legacy.getMsg() == null ? "" : legacy.getMsg();
-            String field = message.contains("密码") ? "credentials" : "principal";
+            String field = path.endsWith("/ua/login")
+                    ? (message.contains("密码") ? "credentials" : "principal") : "body";
             fieldErrors = List.of(new com.mall4j.cloud.common.response.v1.ApiFieldError(field, "请检查此字段"));
         }
         List<String> relatedIds = ApiContractSupport.relatedIds(legacy.getData(), mapper);

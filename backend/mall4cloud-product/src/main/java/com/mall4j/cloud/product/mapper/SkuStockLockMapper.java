@@ -20,4 +20,6 @@ public interface SkuStockLockMapper {
     int updateStatusById(@Param("id") Long id, @Param("expected") Integer expected,
                          @Param("status") Integer status);
     List<SkuWithStockBO> listByOrderIds(@Param("orderIds") List<Long> orderIds);
+
+    int countActiveBySkuIds(@Param("skuIds") List<Long> skuIds);
 }

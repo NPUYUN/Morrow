@@ -38,6 +38,26 @@
     select uid, username, `password`, create_ip,
      `status`, sys_type, user_id, tenant_id, is_admin from auth_account where sys_type = #{sysType} and user_id = #{userId}
   </select>
+  <select id="getByUserIdAndScope" resultMap="BaseResultMap">
+    SELECT uid,username,`password`,create_ip,`status`,sys_type,user_id,tenant_id,is_admin
+    FROM auth_account WHERE sys_type=#{sysType} AND user_id=#{userId} AND tenant_id &lt;=&gt; #{tenantId}
+    LIMIT 1
+  </select>
+  <select id="countEnabledSystemAdmins" resultType="long">
+    SELECT COUNT(*) FROM auth_account
+    WHERE sys_type=#{sysType} AND tenant_id &lt;=&gt; #{tenantId} AND status=1 AND is_admin=1
+  </select>
+  <select id="isSystemAdmin" resultType="boolean">
+    SELECT EXISTS(SELECT 1 FROM auth_account
+    WHERE user_id=#{userId} AND sys_type=#{sysType} AND tenant_id &lt;=&gt; #{tenantId}
+      AND status=1 AND is_admin=1)
+  </select>
+  <select id="listEnabledAccountIds" resultType="java.lang.Long">
+    SELECT user_id FROM auth_account
+    WHERE user_id IN
+    <foreach collection="userIds" item="userId" open="(" close=")" separator=",">#{userId}</foreach>
+      AND sys_type=#{sysType} AND tenant_id &lt;=&gt; #{tenantId} AND status=1
+  </select>
   <select id="getByUid" resultMap="BaseResultMap">
     select username, `password`, create_ip,
            `status`, sys_type, user_id, tenant_id, is_admin from auth_account where uid = #{uid}
@@ -64,9 +84,11 @@
       </if>
     </set>
     where user_id = #{authAccount.userId} and sys_type = #{authAccount.sysType}
+      and tenant_id &lt;=&gt; #{authAccount.tenantId}
   </update>
   <update id="deleteByUserIdAndSysType">
     update auth_account set status = -1 where user_id = #{userId} and sys_type = #{sysType}
+      and tenant_id &lt;=&gt; #{tenantId}
   </update>
   <update id="updateUserInfoByUserId">
     update auth_account

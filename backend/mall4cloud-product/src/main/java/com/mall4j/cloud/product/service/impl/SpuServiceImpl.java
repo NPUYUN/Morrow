@@ -20,8 +20,10 @@ import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
+import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
 import com.mall4j.cloud.product.dto.SpuDTO;
 import com.mall4j.cloud.product.dto.SpuPageSearchDTO;
+import com.mall4j.cloud.product.mapper.ProductReviewMapper;
 import com.mall4j.cloud.product.mapper.SpuMapper;
 import com.mall4j.cloud.product.service.*;
 import com.mall4j.cloud.api.product.vo.SpuVO;
@@ -29,6 +31,7 @@ import com.mall4j.cloud.product.model.Spu;
 import com.mall4j.cloud.product.model.SpuAttrValue;
 import com.mall4j.cloud.product.model.SpuDetail;
 import com.mall4j.cloud.product.model.SpuExtension;
+import com.mall4j.cloud.product.model.SpuReviewState;
 import io.seata.spring.annotation.GlobalTransactional;
 import com.mall4j.cloud.common.util.BeanUtil;
 import org.springframework.aop.framework.AopContext;
@@ -53,6 +56,9 @@ public class SpuServiceImpl implements SpuService {
 
     @Autowired
     private SpuMapper spuMapper;
+
+    @Autowired
+    private ProductReviewMapper productReviewMapper;
 
     @Autowired
     private SpuDetailService spuDetailService;
@@ -120,42 +126,14 @@ public class SpuServiceImpl implements SpuService {
     @GlobalTransactional(rollbackFor = Exception.class)
     public void changeSpuStatus(Long spuId, Integer status) {
         requireMerchantShopId();
-        if (!Objects.equals(status, StatusEnum.ENABLE.value()) && !Objects.equals(status, StatusEnum.DISABLE.value())) {
-            throw new Mall4cloudException("商品状态无效");
-        }
-        SpuVO spu = getBySpuId(spuId);
-        assertSpuWriteAccess(spu);
-        spuMapper.changeSpuStatus(spuId, status);
-        if (!Objects.equals(status, StatusEnum.ENABLE.value())) {
-            ServerResponseEntity<Void> imgRes = indexImgFeignClient.deleteBySpuId(spu.getSpuId(), spu.getShopId());
-            if (!imgRes.isSuccess()) {
-                throw new Mall4cloudException("服务异常");
-            }
-        }
+        throw ApiV1Exception.rejected("PRODUCT_REVIEW_REQUIRED");
     }
 
     @Override
     @GlobalTransactional(rollbackFor = Exception.class)
     public void batchChangeSpuStatus(List<Long> spuIds, Integer status) {
         requireMerchantShopId();
-        if (CollUtil.isEmpty(spuIds)
-                || (!Objects.equals(status, StatusEnum.ENABLE.value()) && !Objects.equals(status, StatusEnum.DISABLE.value()))) {
-            throw new Mall4cloudException("商品状态或商品列表无效");
-        }
-        List<Long> distinctIds = spuIds.stream().filter(Objects::nonNull).distinct().sorted().collect(Collectors.toList());
-        List<SpuVO> products = spuMapper.listBySpuIds(distinctIds, null, null);
-        if (products.size() != distinctIds.size()) throw new Mall4cloudException("商品不存在或不可访问");
-        for (SpuVO product : products) assertSpuWriteAccess(product);
-        if (spuMapper.batchChangeSpuStatusBySpuIdsAndStatus(distinctIds, status) != distinctIds.size()) {
-            throw new Mall4cloudException("商品状态更新失败");
-        }
-        if (Objects.equals(status, StatusEnum.DISABLE.value())) {
-            for (SpuVO product : products) {
-                ServerResponseEntity<Void> imgRes = indexImgFeignClient.deleteBySpuId(product.getSpuId(), product.getShopId());
-                if (!imgRes.isSuccess()) throw new Mall4cloudException("服务异常");
-            }
-        }
-        batchRemoveSpuCacheBySpuId(distinctIds);
+        throw ApiV1Exception.rejected("PRODUCT_REVIEW_REQUIRED");
     }
 
     @Override
@@ -164,9 +142,17 @@ public class SpuServiceImpl implements SpuService {
         Long shopId = requireMerchantShopId();
         Spu spu = BeanUtil.map(spuDTO, Spu.class);
         spu.setShopId(shopId);
-        spu.setStatus(StatusEnum.ENABLE.value());
+        spu.setBrandIdPresent(spuDTO.isBrandIdPresent());
+        // Newly written products are drafts. Publishing is only possible after a
+        // recorded platform approval and an explicit merchant publish action.
+        spu.setStatus(StatusEnum.DISABLE.value());
+        spu.setReviewStatus("DRAFT");
+        spu.setReviewReason(null);
+        spu.setVersion(1);
         // 1.保存商品信息
         spuMapper.save(spu);
+        spuDTO.setSpuId(spu.getSpuId());
+        recordProductHistory(spu.getSpuId(), shopId, null, "DRAFT", "CREATE_DRAFT", 1);
         // 2.保存商品其他信息，规格、详细、扩展信息
         List<SpuAttrValue> spuAttrValues = BeanUtil.mapAsList(spuDTO.getSpuAttrValues(), SpuAttrValue.class);
         for (SpuAttrValue spuAttrValue : spuAttrValues) {
@@ -194,16 +180,28 @@ public class SpuServiceImpl implements SpuService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(SpuDTO spuDTO) {
-        requireMerchantShopId();
+        Long shopId = requireMerchantShopId();
+        if (spuDTO.getVersion() == null || spuDTO.getVersion() < 1) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "version", "商品版本不能为空");
+        }
         if (spuDTO.getChangeStock() != null && spuDTO.getChangeStock() != 0) {
-            throw new Mall4cloudException("已有商品库存请通过库存调整接口修改");
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "changeStock", "已有商品库存请通过库存调整接口修改");
         }
         Spu spu = BeanUtil.map(spuDTO, Spu.class);
+        spu.setShopId(shopId);
+        spu.setBrandIdPresent(spuDTO.isBrandIdPresent());
         SpuServiceImpl spuService = (SpuServiceImpl) AopContext.currentProxy();
         SpuVO dbSpu = spuService.getBySpuId(spu.getSpuId());
         assertSpuWriteAccess(dbSpu);
-        // 1.修改商品信息
-        spuMapper.update(spu);
+        if (dbSpu.getVersion() == null || !Objects.equals(dbSpu.getVersion(), spuDTO.getVersion())) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+        if (dbSpu.getVersion() == Integer.MAX_VALUE) throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        // No edit exemption has been confirmed. Any content update returns the
+        // product to a draft and takes it off sale until another review cycle.
+        if (spuMapper.updateMerchantProduct(spu, spuDTO.getVersion()) != 1) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
         List<SpuAttrValue> spuAttrValues = BeanUtil.mapAsList(spuDTO.getSpuAttrValues(), SpuAttrValue.class);
         spuAttrValueService.update(spu.getSpuId(),spuAttrValues, dbSpu.getSpuAttrValues());
 
@@ -215,23 +213,32 @@ public class SpuServiceImpl implements SpuService {
 
         // 3.修改商品sku信息; existing stock can only change through the inventory ledger.
         skuService.update(spu.getSpuId(),spuDTO.getSkuList());
+        recordProductHistory(spu.getSpuId(), shopId, normalizeReviewStatus(dbSpu.getReviewStatus()),
+                "DRAFT", "CONTENT_UPDATE", dbSpu.getVersion() + 1);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     @GlobalTransactional(rollbackFor = Exception.class)
     public void deleteById(Long spuId) {
-        requireMerchantShopId();
-        SpuVO spuVO = getBySpuId(spuId);
-        if(Objects.isNull(spuVO) || Objects.equals(spuVO.getStatus(), StatusEnum.DELETE.value())){
-            throw new Mall4cloudException("商品不存在或者已被删除！");
+        Long shopId = requireMerchantShopId();
+        SpuReviewState state = productReviewMapper.getStateForUpdate(spuId);
+        if (state == null || !Objects.equals(state.getShopId(), shopId)
+                || Objects.equals(state.getStatus(), StatusEnum.DELETE.value())) {
+            throw ApiV1Exception.rejected("NOT_FOUND");
         }
-        assertSpuWriteAccess(spuVO);
+        if (state.getVersion() == null || state.getVersion() == Integer.MAX_VALUE) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
         // 删除商品、sku信息(逻辑删除)
-        spuMapper.updateStatusBySpuId(spuId);
+        if (productReviewMapper.markDeleted(spuId, shopId, state.getVersion()) != 1) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
         skuService.deleteBySpuId(spuId);
+        recordProductHistory(spuId, shopId, normalizeReviewStatus(state.getReviewStatus()),
+                "DELETED", "DELETE", state.getVersion() + 1);
         // 把轮播图中关联了该商品的数据删除
-        ServerResponseEntity<Void> imgRes = indexImgFeignClient.deleteBySpuId(spuId, spuVO.getShopId());
+        ServerResponseEntity<Void> imgRes = indexImgFeignClient.deleteBySpuId(spuId, shopId);
         if (!imgRes.isSuccess()) {
             throw new Mall4cloudException("服务异常");
         }
@@ -240,20 +247,33 @@ public class SpuServiceImpl implements SpuService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateSpuOrSku(SpuDTO spuDTO) {
-        requireMerchantShopId();
-        assertSpuWriteAccess(getBySpuId(spuDTO.getSpuId()));
+        Long shopId = requireMerchantShopId();
+        if (spuDTO.getVersion() == null || spuDTO.getVersion() < 1) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "version", "商品版本不能为空");
+        }
+        SpuVO old = getBySpuId(spuDTO.getSpuId());
+        assertSpuWriteAccess(old);
+        if (old.getVersion() == null || !Objects.equals(old.getVersion(), spuDTO.getVersion())
+                || old.getVersion() == Integer.MAX_VALUE) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
         if (spuDTO.getChangeStock() != null && spuDTO.getChangeStock() != 0) {
-            throw new Mall4cloudException("已有商品库存请通过库存调整接口修改");
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "changeStock", "已有商品库存请通过库存调整接口修改");
         }
         Spu spu = new Spu();
         spu.setSpuId(spuDTO.getSpuId());
+        spu.setShopId(shopId);
         spu.setName(spuDTO.getName());
         spu.setSeq(spuDTO.getSeq());
         if (CollUtil.isNotEmpty(spuDTO.getSkuList())) {
             skuService.updateAmountOrStock(spuDTO);
         }
         spu.setPriceFee(spuDTO.getPriceFee());
-        spuMapper.update(spu);
+        if (spuMapper.updateMerchantProduct(spu, spuDTO.getVersion()) != 1) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+        recordProductHistory(spuDTO.getSpuId(), shopId, normalizeReviewStatus(old.getReviewStatus()),
+                "DRAFT", "CONTENT_UPDATE", old.getVersion() + 1);
     }
 
     @Override
@@ -332,7 +352,11 @@ public class SpuServiceImpl implements SpuService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void batchChangeSpuStatusByCids(List<Long> cidList, Long shopId, Integer status) {
+        if (!Objects.equals(status, StatusEnum.DISABLE.value())) {
+            throw ApiV1Exception.rejected("PRODUCT_REVIEW_REQUIRED");
+        }
         if (AuthUserContext.get() == null || AuthUserContext.get().getSysType() == null
                 || (Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.MULTISHOP.value())
                     && (AuthUserContext.get().getTenantId() == null || !Objects.equals(AuthUserContext.get().getTenantId(), shopId)))
@@ -351,15 +375,42 @@ public class SpuServiceImpl implements SpuService {
         if (Objects.isNull(spuIdList) || spuIdList.size() == 0) {
             return;
         }
-        spuMapper.batchChangeSpuStatusBySpuIdsAndStatus(spuIdList, status);
+        if (spuMapper.batchChangeSpuStatusBySpuIdsAndStatus(spuIdList, status) != spuIdList.size()) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
         this.batchRemoveSpuCacheBySpuId(spuIdList);
     }
 
     private void assertSpuWriteAccess(SpuVO spu) {
         Long shopId = requireMerchantShopId();
-        if (spu == null || !Objects.equals(spu.getShopId(), shopId)) {
+        if (spu == null || !Objects.equals(spu.getShopId(), shopId)
+                || Objects.equals(spu.getStatus(), StatusEnum.DELETE.value())) {
             throw ApiV1Exception.rejected("NOT_FOUND");
         }
+    }
+
+    /** Persist the audit row in the same transaction as the merchant mutation. */
+    private void recordProductHistory(Long spuId, Long shopId, String fromStatus,
+                                      String toStatus, String action, Integer version) {
+        UserInfoInTokenBO actor = AuthUserContext.get();
+        if (actor == null || actor.getUserId() == null
+                || !Objects.equals(actor.getSysType(), SysTypeEnum.MULTISHOP.value())
+                || !Objects.equals(actor.getTenantId(), shopId)) {
+            throw ApiV1Exception.rejected("FORBIDDEN");
+        }
+        if (spuId == null || version == null || version < 1) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        if (productReviewMapper.insertHistory(spuId, shopId, actor.getUserId(), actor.getSysType(),
+                action, fromStatus, toStatus, null, version, null) != 1) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+    }
+
+    /** Unknown historical states never become an approval through normalization. */
+    private String normalizeReviewStatus(String value) {
+        return value != null && Set.of("DRAFT", "PENDING", "APPROVED", "REJECTED").contains(value)
+                ? value : "LEGACY_UNVERIFIED";
     }
 
     private Long requireMerchantShopId() {

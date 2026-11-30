@@ -58,8 +58,9 @@ class SessionInvalidationTest {
         account.setUid(UID);
         account.setUserId(123L);
         account.setSysType(0);
+        account.setStatus(1);
         account.setUsername(PHONE);
-        when(mapper.getByUserIdAndType(123L, 0)).thenReturn(account);
+        when(mapper.getByUserIdAndScope(123L, 0, null)).thenReturn(account);
 
         AuthAccountDTO request = new AuthAccountDTO();
         request.setUserId(123L);

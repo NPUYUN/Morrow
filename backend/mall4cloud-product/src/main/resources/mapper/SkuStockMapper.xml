@@ -55,12 +55,13 @@
 
     <update id="reserveByOrder">
         update sku_stock
-        set `stock`      = `stock` - #{count},
-            `lock_stock` = `lock_stock` + #{count},
-            `version` = `version` + 1
-        where sku_id = #{skuId} and `stock` &gt;= #{count}
-          and `lock_stock` + #{count} &lt;= `actual_stock`
-          and `lock_stock` &lt;= 2147483647 - #{count}
+        set `stock`=`stock`-#{count},
+            `lock_stock`=`lock_stock`+#{count},
+            `version`=`version`+1
+        where sku_id=#{skuId} and `stock`&gt;=#{count}
+          and `lock_stock`+#{count}&lt;=`actual_stock`
+          and `lock_stock`&lt;=2147483647-#{count}
+          and `version`&lt;2147483647
     </update>
     <update id="releaseReservation">
         update sku_stock

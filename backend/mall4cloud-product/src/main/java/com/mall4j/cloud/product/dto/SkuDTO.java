@@ -28,6 +28,8 @@ public class SkuDTO{
 	@Schema(description = "banner图片" )
 	private String imgUrl;
 
+	private Long imgFileId;
+
 	@Schema(description = "售价，整数方式保存" )
 	private Long priceFee;
 
@@ -162,6 +164,10 @@ public class SkuDTO{
 	public void setImgUrl(String imgUrl) {
 		this.imgUrl = imgUrl;
 	}
+
+	public Long getImgFileId() { return imgFileId; }
+
+	public void setImgFileId(Long imgFileId) { this.imgFileId = imgFileId; }
 
 	public Integer getStatus() {
 		return status;

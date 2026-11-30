@@ -161,16 +161,18 @@ public class CheckoutService {
     private CheckoutSubmitVO executeCommit(Long userId, String quoteId, String key, CheckoutQuoteEntity quote) {
         try {
             return commitService.commit(userId, quoteId, key);
-        } catch (CheckoutException ex) {
-            CheckoutSubmissionEntity latest = checkoutMapper.getSubmission(userId, key);
-            if (latest != null && "COMPLETED".equals(latest.getStatus())) return replay(latest);
-            if (!isDefinitiveRejection(ex)) {
-                throw new CheckoutException("REQUEST_IN_PROGRESS", "提交结果正在核验，请使用相同 Idempotency-Key 查询或重试");
-            }
-            CheckoutException stored = refreshIfNeeded(userId, quote, ex);
-            persistFailure(userId, key, stored);
-            throw stored;
         } catch (Exception ex) {
+            CheckoutException rejection = wrappedCheckoutRejection(ex);
+            if (rejection != null) {
+                CheckoutSubmissionEntity latest = checkoutMapper.getSubmission(userId, key);
+                if (latest != null && "COMPLETED".equals(latest.getStatus())) return replay(latest);
+                if (!isDefinitiveRejection(rejection)) {
+                    throw new CheckoutException("REQUEST_IN_PROGRESS", "提交结果正在核验，请使用相同 Idempotency-Key 查询或重试");
+                }
+                CheckoutException stored = refreshIfNeeded(userId, quote, rejection);
+                persistFailure(userId, key, stored);
+                throw stored;
+            }
             // The order transaction may have committed before a timeout or connection failure.
             // Keep PROCESSING so a same-key retry can reconcile against the quote CAS/result row.
             log.error("Checkout submit requires same-key recovery; quoteId={}", quote.getQuoteId(), ex);
@@ -178,6 +180,20 @@ public class CheckoutService {
             if (latest != null && "COMPLETED".equals(latest.getStatus())) return replay(latest);
             throw new CheckoutException("REQUEST_IN_PROGRESS", "提交结果暂时无法确认，请使用相同 Idempotency-Key 查询或重试");
         }
+    }
+
+    private CheckoutException wrappedCheckoutRejection(Throwable failure) {
+        java.util.Set<Throwable> visited = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (int depth = 0; failure != null && depth < 16 && visited.add(failure); depth++) {
+            if (failure instanceof CheckoutException business) return business;
+            // Seata's invocation adapter is transparent; transport, persistence and
+            // domain exceptions are not evidence that a submission was rejected.
+            if (failure.getClass() != RuntimeException.class
+                    && !(failure instanceof java.lang.reflect.InvocationTargetException)
+                    && !(failure instanceof java.lang.reflect.UndeclaredThrowableException)) return null;
+            failure = failure.getCause();
+        }
+        return null;
     }
 
     private boolean isDefinitiveRejection(CheckoutException ex) {

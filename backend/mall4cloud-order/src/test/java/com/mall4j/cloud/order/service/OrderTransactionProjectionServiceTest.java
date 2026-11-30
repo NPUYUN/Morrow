@@ -8,6 +8,7 @@ import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.vo.OrderItemVO;
 import com.mall4j.cloud.order.vo.OrderShopVO;
 import com.mall4j.cloud.order.vo.app.ConsumerOrderSummaryVO;
+import com.mall4j.cloud.order.vo.merchant.MerchantOrderSummaryVO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -101,6 +102,39 @@ class OrderTransactionProjectionServiceTest {
         assertEquals("paid-group", detail.getPaymentGroupId());
         assertEquals(List.of("PAY", "CANCEL_UNPAID"), detail.getAvailableActions());
         assertNull(detail.getActualTotal());
+    }
+
+    @Test
+    void merchantActionIsShipOnlyForPaidReadyOrdersAndNeverShowsConsumerPaymentActions() {
+        Order order = order(606L, 2, 1, 1200L);
+        CheckoutPaymentGroupVO group = group("PAID", 1100L);
+        when(checkoutMapper.getPaymentGroupByOrder(606L, 7L)).thenReturn(group);
+        when(checkoutMapper.hasUnresolvedRefundIntent("paid-group", 7L)).thenReturn(false);
+
+        MerchantOrderSummaryVO summary = new MerchantOrderSummaryVO();
+        service.enrichMerchant(summary, order, 7L, false);
+
+        assertEquals(1100L, summary.getActualTotal());
+        assertEquals(List.of("SHIP"), summary.getAvailableActions());
+        assertFalse(summary.getAvailableActions().contains("PAY"));
+        assertFalse(summary.getAvailableActions().contains("CANCEL_UNPAID"));
+    }
+
+    @Test
+    void merchantCannotShipAnUnknownPaymentOrOrderWithOpenRefundIntent() {
+        Order order = order(607L, 2, 1, 1200L);
+        CheckoutPaymentGroupVO group = group("PAID", 1100L);
+        when(checkoutMapper.getPaymentGroupByOrder(607L, 7L)).thenReturn(group);
+        when(checkoutMapper.hasUnresolvedRefundIntent("paid-group", 7L)).thenReturn(true);
+
+        MerchantOrderSummaryVO summary = new MerchantOrderSummaryVO();
+        service.enrichMerchant(summary, order, 7L, false);
+
+        assertTrue(summary.getAvailableActions().isEmpty());
+        summary = new MerchantOrderSummaryVO();
+        when(checkoutMapper.getPaymentGroupByOrder(608L, 7L)).thenReturn(group("UNKNOWN", 1200L));
+        service.enrichMerchant(summary, order(608L, 2, 1, 1200L), 7L, false);
+        assertTrue(summary.getAvailableActions().isEmpty());
     }
 
     @Test

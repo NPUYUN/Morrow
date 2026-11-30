@@ -14,10 +14,12 @@ import com.mall4j.cloud.product.mapper.SkuStockLockMapper;
 import com.mall4j.cloud.product.mapper.SkuStockMapper;
 import com.mall4j.cloud.product.mapper.SpuExtensionMapper;
 import com.mall4j.cloud.product.mapper.StockLedgerMapper;
+import com.mall4j.cloud.product.mapper.ProductReviewMapper;
 import com.mall4j.cloud.product.model.SkuStock;
 import com.mall4j.cloud.product.model.SkuStockLock;
 import com.mall4j.cloud.product.model.SkuStockLockBatch;
 import com.mall4j.cloud.product.model.SpuExtension;
+import com.mall4j.cloud.product.model.SpuReviewState;
 import com.mall4j.cloud.product.service.SkuStockLockService;
 import com.mall4j.cloud.api.product.vo.SkuVO;
 import org.apache.rocketmq.client.producer.SendStatus;
@@ -55,6 +57,7 @@ public class SkuStockLockServiceImpl implements SkuStockLockService {
     @Autowired private SpuExtensionMapper spuExtensionMapper;
     @Autowired private SkuStockMapper skuStockMapper;
     @Autowired private SkuMapper skuMapper;
+    @Autowired private ProductReviewMapper productReviewMapper;
     @Autowired private StockLedgerMapper stockLedgerMapper;
     @Autowired private OrderFeignClient orderFeignClient;
     @Autowired private RocketMQTemplate stockMqTemplate;
@@ -121,6 +124,10 @@ public class SkuStockLockServiceImpl implements SkuStockLockService {
         for (Long orderId : ordersToReserve) newLines.addAll(reservations.get(orderId));
         newLines.sort(Comparator.comparing(Reservation::skuId).thenComparing(Reservation::spuId)
                 .thenComparing(Reservation::orderId));
+        // Keep the sale decision stable until reservation commits. Single-table
+        // stock SQL avoids Seata 2.0's empty JOIN undo-image path; these row locks
+        // retain the APPROVED/on-sale/SKU-ownership guard previously in that JOIN.
+        lockSaleableProducts(newLines);
         validateSkuOwnership(newLines);
         Map<Long, SkuStock> stocks = lockSkuRows(newLines);
         Map<Long, Integer> spuCounts = aggregateSpu(newLines);
@@ -362,9 +369,22 @@ public class SkuStockLockServiceImpl implements SkuStockLockService {
 
     private void validateSkuOwnership(List<Reservation> reservations) {
         for (Reservation line : reservations) {
-            SkuVO sku = skuMapper.getSkuBySkuId(line.skuId());
-            if (sku == null || !Objects.equals(sku.getSpuId(), line.spuId())) {
-                throw new Mall4cloudException("SKU 与 SPU 不匹配");
+            SkuVO sku = skuMapper.getSkuBySkuIdForUpdate(line.skuId());
+            if (sku == null || !Objects.equals(sku.getSpuId(), line.spuId())
+                    || !Integer.valueOf(1).equals(sku.getStatus())) {
+                throw new Mall4cloudException("SKU 不可售或与 SPU 不匹配");
+            }
+        }
+    }
+
+    private void lockSaleableProducts(List<Reservation> reservations) {
+        TreeSet<Long> ids = new TreeSet<>();
+        for (Reservation line : reservations) ids.add(line.spuId());
+        for (Long spuId : ids) {
+            SpuReviewState spu = productReviewMapper.getStateForUpdate(spuId);
+            if (spu == null || !Integer.valueOf(1).equals(spu.getStatus())
+                    || !"APPROVED".equals(spu.getReviewStatus())) {
+                throw new Mall4cloudException("商品未通过审核或已下架，无法预占库存");
             }
         }
     }

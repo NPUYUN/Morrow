@@ -2,6 +2,9 @@ package com.mall4j.cloud.product.service.impl;
 
 import com.mall4j.cloud.api.order.bo.OrderStatusBO;
 import com.mall4j.cloud.api.order.feign.OrderFeignClient;
+import com.mall4j.cloud.api.product.dto.SkuStockLockDTO;
+import com.mall4j.cloud.api.product.vo.SkuVO;
+import com.mall4j.cloud.product.mapper.ProductReviewMapper;
 import com.mall4j.cloud.product.mapper.SkuMapper;
 import com.mall4j.cloud.product.mapper.SkuStockLockMapper;
 import com.mall4j.cloud.product.mapper.SkuStockMapper;
@@ -11,11 +14,16 @@ import com.mall4j.cloud.product.model.SkuStock;
 import com.mall4j.cloud.product.model.SkuStockLock;
 import com.mall4j.cloud.product.model.SkuStockLockBatch;
 import com.mall4j.cloud.product.model.SpuExtension;
+import com.mall4j.cloud.product.model.SpuReviewState;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.apache.rocketmq.client.producer.SendResult;
+import org.apache.rocketmq.client.producer.SendStatus;
+import org.apache.rocketmq.spring.core.RocketMQTemplate;
+import org.springframework.messaging.Message;
 
 import java.util.List;
 
@@ -31,6 +39,9 @@ class SkuStockLockServiceImplTest {
     private SpuExtensionMapper spuMapper;
     private StockLedgerMapper ledgerMapper;
     private OrderFeignClient orderFeignClient;
+    private ProductReviewMapper productReviewMapper;
+    private SkuMapper skuMapper;
+    private RocketMQTemplate stockMqTemplate;
 
     @BeforeEach
     void setUp() {
@@ -40,11 +51,87 @@ class SkuStockLockServiceImplTest {
         spuMapper = mock(SpuExtensionMapper.class);
         ledgerMapper = mock(StockLedgerMapper.class);
         orderFeignClient = mock(OrderFeignClient.class);
+        productReviewMapper = mock(ProductReviewMapper.class);
+        skuMapper = mock(SkuMapper.class);
+        stockMqTemplate = mock(RocketMQTemplate.class);
         ReflectionTestUtils.setField(service, "skuStockLockMapper", lockMapper);
         ReflectionTestUtils.setField(service, "skuStockMapper", stockMapper);
         ReflectionTestUtils.setField(service, "spuExtensionMapper", spuMapper);
         ReflectionTestUtils.setField(service, "stockLedgerMapper", ledgerMapper);
         ReflectionTestUtils.setField(service, "orderFeignClient", orderFeignClient);
+        ReflectionTestUtils.setField(service, "productReviewMapper", productReviewMapper);
+        ReflectionTestUtils.setField(service, "skuMapper", skuMapper);
+        ReflectionTestUtils.setField(service, "stockMqTemplate", stockMqTemplate);
+    }
+
+    @Test
+    void newReservationRejectsUnapprovedOrOffShelfProductBeforeChangingInventory() {
+        prepareNewClaim();
+        SpuReviewState product = saleableProduct(); product.setReviewStatus("PENDING");
+        when(productReviewMapper.getStateForUpdate(701L)).thenReturn(product);
+
+        assertThrows(Mall4cloudException.class,
+                () -> service.lock(List.of(new SkuStockLockDTO(701L, 801L, 501L, 1))));
+
+        verifyNoInteractions(stockMapper, spuMapper, ledgerMapper, stockMqTemplate, skuMapper);
+        product.setReviewStatus("APPROVED"); product.setStatus(0);
+        assertThrows(Mall4cloudException.class,
+                () -> service.lock(List.of(new SkuStockLockDTO(701L, 801L, 501L, 1))));
+        verifyNoInteractions(stockMapper, spuMapper, ledgerMapper, stockMqTemplate, skuMapper);
+    }
+
+    @Test
+    void newReservationRejectsDisabledSkuUnderProductLock() {
+        prepareNewClaim();
+        when(productReviewMapper.getStateForUpdate(701L)).thenReturn(saleableProduct());
+        SkuVO sku = new SkuVO(); sku.setSkuId(801L); sku.setSpuId(701L); sku.setStatus(-1);
+        when(skuMapper.getSkuBySkuIdForUpdate(801L)).thenReturn(sku);
+
+        assertThrows(Mall4cloudException.class,
+                () -> service.lock(List.of(new SkuStockLockDTO(701L, 801L, 501L, 1))));
+
+        verifyNoInteractions(stockMapper, spuMapper, ledgerMapper, stockMqTemplate);
+    }
+
+    @Test
+    void saleableProductAndSkuAreLockedBeforeSingleTableInventoryReservation() {
+        prepareNewClaim();
+        when(productReviewMapper.getStateForUpdate(701L)).thenReturn(saleableProduct());
+        SkuVO sku = new SkuVO(); sku.setSkuId(801L); sku.setSpuId(701L); sku.setStatus(1);
+        when(skuMapper.getSkuBySkuIdForUpdate(801L)).thenReturn(sku);
+        when(stockMapper.getBySkuIdForUpdate(801L)).thenReturn(stock(801L, 3, 0, 3, 1));
+        when(stockMapper.reserveByOrder(801L, 1)).thenReturn(1);
+        SpuExtension extension = new SpuExtension(); extension.setSpuId(701L);
+        when(spuMapper.getBySpuIdForUpdate(701L)).thenReturn(extension);
+        when(spuMapper.reserveByOrder(701L, 1)).thenReturn(1);
+        when(ledgerMapper.insertEvent(anyLong(), anyString(), anyString(), anyInt(), anyInt(), anyInt(),
+                anyInt(), anyString())).thenReturn(1);
+        SendResult sent = new SendResult(); sent.setSendStatus(SendStatus.SEND_OK);
+        when(stockMqTemplate.syncSend(anyString(), any(Message.class), anyLong(), anyInt())).thenReturn(sent);
+
+        service.lock(List.of(new SkuStockLockDTO(701L, 801L, 501L, 1)));
+
+        var order = inOrder(productReviewMapper, skuMapper, stockMapper);
+        order.verify(productReviewMapper).getStateForUpdate(701L);
+        order.verify(skuMapper).getSkuBySkuIdForUpdate(801L);
+        order.verify(stockMapper).getBySkuIdForUpdate(801L);
+        order.verify(stockMapper).reserveByOrder(801L, 1);
+    }
+
+    private void prepareNewClaim() {
+        SkuStockLockBatch claim = batch(501L, 0, null);
+        when(lockMapper.insertBatchClaim(eq(501L), anyString())).thenAnswer(invocation -> {
+            claim.setPayloadHash(invocation.getArgument(1)); return 1;
+        });
+        when(lockMapper.getBatchForUpdate(501L)).thenReturn(claim);
+        when(lockMapper.listByOrderIdsForUpdate(List.of(501L))).thenReturn(List.of());
+    }
+
+    private SpuReviewState saleableProduct() {
+        SpuReviewState product = new SpuReviewState();
+        product.setSpuId(701L); product.setShopId(901L);
+        product.setReviewStatus("APPROVED"); product.setStatus(1); product.setVersion(1);
+        return product;
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.vo.OrderItemVO;
 import com.mall4j.cloud.order.vo.OrderShopVO;
 import com.mall4j.cloud.order.vo.app.ConsumerOrderSummaryVO;
+import com.mall4j.cloud.order.vo.merchant.MerchantOrderSummaryVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -69,6 +70,58 @@ public class OrderTransactionProjectionService {
         }
     }
 
+    public void enrich(MerchantOrderSummaryVO target, Order order, Long userId) {
+        Projection projection = project(order, userId, checkoutMapper.getPaymentGroupByOrder(order.getOrderId(), userId));
+        target.setPaymentGroupId(projection.paymentGroupId());
+        target.setActualTotal(projection.actualTotal());
+        target.setActualTotalUnavailableReason(projection.actualTotalUnavailableReason());
+        target.setAvailableActions(projection.availableActions());
+        target.setPaymentUnavailableReason(projection.paymentUnavailableReason());
+        target.setAfterSaleEligible(false);
+        target.setRefundableFee(null);
+        target.setRefundableQuantity(null);
+        target.setAfterSaleUnavailableReason(AFTER_SALE_UNAVAILABLE);
+        if (target.getOrderItems() != null) {
+            target.getOrderItems().forEach(item -> {
+                item.setAfterSaleEligible(false);
+                item.setRefundableFee(null);
+                item.setRefundableQuantity(null);
+                item.setAfterSaleUnavailableReason(AFTER_SALE_UNAVAILABLE);
+            });
+        }
+    }
+
+    /** Merchant actions share the verified payment group used for actualTotal. */
+    public void enrichMerchant(MerchantOrderSummaryVO target, Order order, Long userId, boolean shipmentExists) {
+        CheckoutPaymentGroupVO group = checkoutMapper.getPaymentGroupByOrder(order.getOrderId(), userId);
+        Projection projection = project(order, userId, group);
+        target.setPaymentGroupId(projection.paymentGroupId());
+        target.setActualTotal(projection.actualTotal());
+        target.setActualTotalUnavailableReason(projection.actualTotalUnavailableReason());
+        target.setPaymentUnavailableReason(projection.paymentUnavailableReason());
+        target.setAfterSaleEligible(false);
+        target.setRefundableFee(null);
+        target.setRefundableQuantity(null);
+        target.setAfterSaleUnavailableReason(AFTER_SALE_UNAVAILABLE);
+        if (target.getOrderItems() != null) target.getOrderItems().forEach(item -> {
+            item.setAfterSaleEligible(false); item.setRefundableFee(null); item.setRefundableQuantity(null);
+            item.setAfterSaleUnavailableReason(AFTER_SALE_UNAVAILABLE);
+        });
+        target.setAvailableActions(merchantActions(order, userId, group, shipmentExists));
+    }
+
+    private List<String> merchantActions(Order order, Long userId, CheckoutPaymentGroupVO group, boolean shipmentExists) {
+        if (shipmentExists) return List.of("VIEW_LOGISTICS");
+        if (!Objects.equals(order.getStatus(), OrderStatus.PADYED.value())
+                || !Objects.equals(order.getIsPayed(), 1)
+                || Objects.equals(order.getDeliveryType(), 3)) return List.of();
+        // A missing group is supported for paid legacy orders. If a group exists,
+        // it must be authoritatively PAID before the merchant can ship.
+        if (group != null && !"PAID".equals(group.getStatus())) return List.of();
+        if (group != null && checkoutMapper.hasUnresolvedRefundIntent(group.getPaymentGroupId(), userId)) return List.of();
+        return List.of("SHIP");
+    }
+
     public void enrich(EsOrderVO target, Long userId) {
         Order order = target.getOrderId() == null ? null
                 : orderMapper.getOrderByOrderIdAndUserId(target.getOrderId(), userId);
@@ -94,6 +147,10 @@ public class OrderTransactionProjectionService {
 
     private Projection project(Order order, Long userId) {
         CheckoutPaymentGroupVO group = checkoutMapper.getPaymentGroupByOrder(order.getOrderId(), userId);
+        return project(order, userId, group);
+    }
+
+    private Projection project(Order order, Long userId, CheckoutPaymentGroupVO group) {
         long now = Instant.now().toEpochMilli();
         boolean unpaid = Objects.equals(order.getStatus(), OrderStatus.UNPAY.value())
                 && !Objects.equals(order.getIsPayed(), 1);

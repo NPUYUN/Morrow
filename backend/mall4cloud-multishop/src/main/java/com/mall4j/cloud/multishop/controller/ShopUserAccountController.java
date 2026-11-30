@@ -36,6 +36,9 @@ public class ShopUserAccountController {
 	@GetMapping
 	@Operation(summary = "获取账号信息" , description = "获取账号信息")
 	public ServerResponseEntity<AuthAccountVO> getAccount(Long shopUserId) {
+		if (shopUserService.getByUserId(shopUserId, AuthUserContext.get().getTenantId()) == null) {
+			throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");
+		}
 		return shopUserAccountService.getByUserIdAndSysType(shopUserId, AuthUserContext.get().getSysType());
 	}
 
@@ -43,15 +46,15 @@ public class ShopUserAccountController {
 	@PostMapping
 	@Operation(summary = "添加账号" , description = "添加账号")
 	public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {
-		ShopUserVO shopUserVO = shopUserService.getByUserId(changeAccountDTO.getUserId());
+		ShopUserVO shopUserVO = shopUserService.getByUserId(changeAccountDTO.getUserId(), AuthUserContext.get().getTenantId());
 		if (shopUserVO == null) {
-			return ServerResponseEntity.showFailMsg("无法获取账户信息");
+			throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");
 		}
 		if (Objects.equals(shopUserVO.getHasAccount(), 1)) {
 			return ServerResponseEntity.showFailMsg("已有账号，无需重复添加");
 		}
-		if (!Objects.equals(shopUserVO.getShopId(), AuthUserContext.get().getTenantId())) {
-			return ServerResponseEntity.fail(ResponseEnum.UNAUTHORIZED);
+		if (!Objects.equals(shopUserVO.getStatus(), 1)) {
+			throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "已停用员工不能创建账号");
 		}
 		return shopUserAccountService.save(changeAccountDTO);
 	}
@@ -59,12 +62,9 @@ public class ShopUserAccountController {
 	@PutMapping
 	@Operation(summary = "修改账号" , description = "修改账号")
 	public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {
-		ShopUserVO shopUserVO = shopUserService.getByUserId(changeAccountDTO.getUserId());
+		ShopUserVO shopUserVO = shopUserService.getByUserId(changeAccountDTO.getUserId(), AuthUserContext.get().getTenantId());
 		if (shopUserVO == null || Objects.equals(shopUserVO.getHasAccount(), 0)) {
-			return ServerResponseEntity.showFailMsg("无法获取账户信息");
-		}
-		if (!Objects.equals(shopUserVO.getShopId(), AuthUserContext.get().getTenantId())) {
-			return ServerResponseEntity.fail(ResponseEnum.UNAUTHORIZED);
+			throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected(shopUserVO == null ? "NOT_FOUND" : "ACCOUNT_NOT_FOUND");
 		}
 		return shopUserAccountService.update(changeAccountDTO);
 	}

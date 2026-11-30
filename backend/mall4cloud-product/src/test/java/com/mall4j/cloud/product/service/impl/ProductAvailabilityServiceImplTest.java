@@ -49,11 +49,30 @@ class ProductAvailabilityServiceImplTest {
     }
 
     @Test
+    void transactionSnapshotSaleabilityNeverReadsStaleProductCache() {
+        SpuVO old = spu(0, 0L);
+        old.setReviewStatus("DRAFT");
+        when(spuService.getBySpuId(SPU_ID)).thenReturn(old);
+        SpuVO current = spu(1, 0L);
+        current.setReviewStatus("APPROVED");
+        when(categoryMapper.getByIdAndShopId(10L, 0L)).thenReturn(enabledCategory());
+
+        ProductAvailabilityVO result = service.getSpuSaleabilityForSnapshot(current);
+
+        assertEquals("ON_SALE", result.getSaleStatus());
+        assertTrue(result.getAvailable());
+        assertNull(result.getUnavailableReason());
+        verify(spuService, never()).getBySpuId(SPU_ID);
+    }
+
+    @Test
     void distinguishesReviewingOffShelfAndClosedShop() {
         SpuVO spu = spu(3, 0L);
+        spu.setReviewStatus("PENDING");
         when(spuService.getBySpuId(SPU_ID)).thenReturn(spu);
         assertEquals(ProductSaleStatusEnum.REVIEWING.name(), service.getSpuSaleability(SPU_ID).getSaleStatus());
 
+        spu.setReviewStatus("APPROVED");
         spu.setStatus(0);
         assertEquals(ProductSaleStatusEnum.OFF_SHELF.name(), service.getSpuSaleability(SPU_ID).getSaleStatus());
 
@@ -130,8 +149,46 @@ class ProductAvailabilityServiceImplTest {
 
         ProductAvailabilityVO result = service.getSpuSaleability(SPU_ID);
 
-        assertEquals(ProductSaleStatusEnum.OFF_SHELF.name(), result.getSaleStatus());
+        assertEquals(ProductSaleStatusEnum.CATEGORY_DISABLED.name(), result.getSaleStatus());
         assertEquals("店铺商品分类已停用，暂不可购买", result.getUnavailableReason());
+    }
+
+    @Test
+    void draftRejectedAndLegacyRowsAreNeverSellableEvenIfLegacyStatusSaysEnabled() {
+        SpuVO spu = spu(1, 0L);
+        when(spuService.getBySpuId(SPU_ID)).thenReturn(spu);
+
+        for (String reviewStatus : new String[]{"DRAFT", "REJECTED", "LEGACY_UNVERIFIED", null}) {
+            spu.setReviewStatus(reviewStatus);
+            ProductAvailabilityVO result = service.getSpuSaleability(SPU_ID);
+            assertFalse(result.getAvailable(), "reviewStatus=" + reviewStatus);
+            assertNotEquals(ProductSaleStatusEnum.ON_SALE.name(), result.getSaleStatus());
+        }
+        assertEquals(ProductSaleStatusEnum.REJECTED.name(), serviceStatus(spu, "REJECTED"));
+    }
+
+    @Test
+    void approvedProductMustAlsoBeExplicitlyOnSale() {
+        SpuVO spu = spu(0, 0L);
+        spu.setReviewStatus("APPROVED");
+        when(spuService.getBySpuId(SPU_ID)).thenReturn(spu);
+
+        ProductAvailabilityVO result = service.getSpuSaleability(SPU_ID);
+
+        assertFalse(result.getAvailable());
+        assertEquals(ProductSaleStatusEnum.OFF_SHELF.name(), result.getSaleStatus());
+    }
+
+    @Test
+    void deletedProductCannotBeMadeAvailableByAnApprovedReviewState() {
+        SpuVO spu = spu(-1, 0L);
+        spu.setReviewStatus("APPROVED");
+        when(spuService.getBySpuId(SPU_ID)).thenReturn(spu);
+
+        ProductAvailabilityVO result = service.getSpuSaleability(SPU_ID);
+
+        assertFalse(result.getAvailable());
+        assertEquals(ProductSaleStatusEnum.DELETED.name(), result.getSaleStatus());
     }
 
     private SpuVO spu(int status, long shopId) {
@@ -140,7 +197,13 @@ class ProductAvailabilityServiceImplTest {
         spu.setStatus(status);
         spu.setShopId(shopId);
         spu.setCategoryId(10L);
+        spu.setReviewStatus("APPROVED");
         return spu;
+    }
+
+    private String serviceStatus(SpuVO spu, String reviewStatus) {
+        spu.setReviewStatus(reviewStatus);
+        return service.getSpuSaleability(SPU_ID).getSaleStatus();
     }
 
     private CategoryVO enabledCategory() {
