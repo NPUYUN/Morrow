@@ -4,6 +4,10 @@
 
 ## 环境要求
 
+第16轮合成订单验证脚本为`scripts/verify-fulfillment.ps1`。需要三个普通站点运行；临时TEST支付仅用于本机合成账号，保存配置必须disabled。已有运行状态使用`-Resume`，不会新建第二笔订单；`-Resume -PaidAftersaleOnly`只验证已付款售后，明确保留发货阻塞。脚本在finally恢复支付和TEST承运商配置，通过业务接口回补库存，审计记录保留。当前全履约被配送类型冲突阻塞，运行前阅读[接口交接](../../docs/api/测试付款与履约联调-v0.12.md)。
+
+`start-backend.ps1 -Restart -StartupConcurrency 3`可在中间件重启后重建受本地PID清单管理的Java进程；并发范围1—3，默认1。正常启动根据JAR、JDK、源码及运行配置复用进程，发现临时TEST配置时重启为默认配置，不沿用遗留测试支付。
+
 - Windows PowerShell、Docker Desktop Linux Engine 和 Docker Compose v2。
 - JDK 17（Maven reactor 使用 Java 17 编译目标）及 Maven 3.9+。
 - Python 3.10+，用于生成消费者密码 BCrypt hash。

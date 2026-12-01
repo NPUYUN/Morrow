@@ -63,4 +63,12 @@ foreach ($invalid in @('0', '-1', 'bad', '999999999999999999999')) {
     if ((Get-MorrowRecordedPid $invalid) -ne 0) { throw 'Invalid process ID was accepted.' }
 }
 $checks++
-Write-Output "$checks recovery schema/query/shell/PID checks passed. No database was modified."
+if ((Get-MorrowRuntimeProfile 12345) -ne 'local') { throw 'Legacy process profile was not treated as the baseline.' }
+$checks++
+if ((Get-MorrowRuntimeProfile ([pscustomobject]@{ pid = 12345; runtimeProfile = 'payment-test-SUCCEEDED' })) -eq 'local') { throw 'A test payment process could be reused as the baseline.' }
+$checks++
+if ((Get-MorrowRuntimeProfile ([ordered]@{ pid = 12345; runtimeProfile = 'local' })) -ne 'local') { throw 'Baseline profile was not recognized.' }
+$checks++
+if ((Get-MorrowRuntimeProfile ([ordered]@{ runtimeProfile = 'payment-test-PENDING' })) -eq 'payment-test-SUCCEEDED') { throw 'Different test outcomes were treated as the same runtime.' }
+$checks++
+Write-Output "$checks recovery schema/query/shell/PID/profile checks passed. No database was modified."

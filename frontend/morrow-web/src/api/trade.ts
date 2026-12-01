@@ -284,8 +284,8 @@ export const tradeApi = {
       `${order}/p/myOrder/search_order`,
       { params, signal },
     ),
-  order: (orderId: Id) =>
-    request<OrderDetail>('GET', `${order}/p/myOrder/order_detail`, { params: { orderId } }),
+  order: (orderId: Id, signal?: AbortSignal) =>
+    request<OrderDetail>('GET', `${order}/p/myOrder/order_detail`, { params: { orderId }, signal }),
   cancel: (id: Id, data?: CancelInput, key?: string) =>
     request<void>('PUT', `${order}/p/myOrder/cancel/${encodeURIComponent(id)}`, {
       data,

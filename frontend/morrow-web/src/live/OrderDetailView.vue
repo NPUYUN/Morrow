@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
+import { ElMessageBox } from 'element-plus'
+import 'element-plus/es/components/message-box/style/css'
 import { useRoute } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../api/client'
 import { tradeApi, type OrderDetail } from '../api/trade'
@@ -15,8 +17,10 @@ import { money } from '../lib/money'
 import { siteStorageKey } from '../lib/site'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import { useSession } from '../stores/session'
 
 const route = useRoute(),
+  session = useSession(),
   order = ref<OrderDetail>(),
   loading = ref(true),
   busy = ref(false),
@@ -24,19 +28,39 @@ const route = useRoute(),
   message = ref('')
 const receiptKey = () => siteStorageKey(`receipt.unknown.${String(route.params.id)}`)
 const receiptUnknown = ref(sessionStorage.getItem(receiptKey()) === '1')
+let disposed = false
+let controller: AbortController | undefined
+let confirming = false
+let contextVersion = 0
+const context = () => `${session.accessToken}:${route.params.id}:${contextVersion}`
+const isCurrent = (value: string) => !disposed && value === context()
 async function load() {
+  controller?.abort()
+  const current = new AbortController()
+  controller = current
+  const owner = context(),
+    requestedId = String(route.params.id)
   loading.value = true
   error.value = ''
+  order.value = undefined
+  if (!session.loggedIn) {
+    loading.value = false
+    return
+  }
   try {
-    order.value = await tradeApi.order(String(route.params.id))
+    const value = await tradeApi.order(requestedId, current.signal)
+    if (current.signal.aborted || !isCurrent(owner)) return
+    if (!value || value.orderId !== requestedId)
+      throw new ApiError('返回的订单与当前页面不一致，请重新加载。', 'INVALID_RESPONSE', 502)
+    order.value = value
     if (!hasOrderAction(order.value, 'CONFIRM_RECEIPT')) {
       sessionStorage.removeItem(receiptKey())
       receiptUnknown.value = false
     } else receiptUnknown.value = sessionStorage.getItem(receiptKey()) === '1'
   } catch (reason) {
-    error.value = errorMessage(reason)
+    if (!current.signal.aborted && isCurrent(owner)) error.value = errorMessage(reason)
   } finally {
-    loading.value = false
+    if (!current.signal.aborted && isCurrent(owner)) loading.value = false
   }
 }
 async function mutate(action: 'cancel' | 'receipt') {
@@ -48,7 +72,22 @@ async function mutate(action: 'cancel' | 'receipt') {
     (action === 'receipt' && receiptUnknown.value)
   )
     return
+  const owner = context()
   busy.value = true
+  confirming = true
+  try {
+    await ElMessageBox.confirm(
+      action === 'cancel' ? '取消此未付款订单？' : '确认已收到该订单的全部商品？',
+      action === 'cancel' ? '取消订单' : '确认收货',
+      { confirmButtonText: '确认', cancelButtonText: '返回' },
+    )
+  } catch {
+    if (isCurrent(owner)) busy.value = false
+    return
+  } finally {
+    if (isCurrent(owner)) confirming = false
+  }
+  if (!isCurrent(owner)) return
   error.value = ''
   message.value = ''
   const scope = `order-${action}-${current.orderId}`
@@ -58,10 +97,21 @@ async function mutate(action: 'cancel' | 'receipt') {
       const key = idempotencyKey(scope, input)
       markIntentState(scope, 'PROCESSING')
       await tradeApi.cancel(current.orderId, input, key)
+      if (!isCurrent(owner)) return
       markIntentState(scope, 'COMPLETED')
     } else {
       const updated = await tradeApi.receipt(current.orderId, { version: current.version })
-      if (updated.orderId !== current.orderId) throw new Error('服务端返回了其他订单的状态。')
+      if (!isCurrent(owner)) return
+      if (
+        !updated ||
+        updated.orderId !== current.orderId ||
+        updated.status !== 5 ||
+        !Number.isSafeInteger(updated.version) ||
+        updated.version <= current.version ||
+        !Array.isArray(updated.orderItems) ||
+        !Array.isArray(updated.availableActions)
+      )
+        throw new ApiError('收货结果暂未确认，请查询订单状态。', 'INVALID_RESPONSE', 502)
       order.value = updated
       sessionStorage.removeItem(receiptKey())
       receiptUnknown.value = false
@@ -69,6 +119,7 @@ async function mutate(action: 'cancel' | 'receipt') {
     }
     if (action === 'cancel') await load()
   } catch (reason) {
+    if (!isCurrent(owner)) return
     markIntentState(scope, operationState(reason) || 'UNKNOWN')
     if (
       action === 'receipt' &&
@@ -86,13 +137,31 @@ async function mutate(action: 'cancel' | 'receipt') {
         : errorMessage(reason)
     await load()
   } finally {
-    busy.value = false
+    if (isCurrent(owner)) busy.value = false
   }
 }
 function actionReason(name: string) {
   return order.value?.unavailableReasons?.[name] || '该操作当前不可用。'
 }
-watch(() => route.params.id, load, { immediate: true })
+watch(
+  () => [route.params.id, session.accessToken],
+  () => {
+    contextVersion++
+    if (confirming) {
+      ElMessageBox.close()
+      confirming = false
+    }
+    busy.value = false
+    message.value = ''
+    void load()
+  },
+  { immediate: true },
+)
+onUnmounted(() => {
+  disposed = true
+  controller?.abort()
+  if (confirming) ElMessageBox.close()
+})
 </script>
 
 <template>
@@ -117,6 +186,13 @@ watch(() => route.params.id, load, { immediate: true })
       </div>
       <p class="order-number">订单号 {{ order.orderId }} · 店铺 {{ order.shopName }}</p>
       <nav class="product-extra-actions">
+        <button class="button" :disabled="busy || loading" @click="load">查询订单状态</button>
+        <RouterLink
+          v-if="hasOrderAction(order, 'APPEND_REVIEW')"
+          to="/account/reviews"
+          class="button"
+          >查看与追加评价</RouterLink
+        >
         <RouterLink
           v-if="hasOrderAction(order, 'PAY') && order.paymentGroupId"
           :to="`/payment/${encodeURIComponent(order.paymentGroupId)}`"

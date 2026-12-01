@@ -1,0 +1,59 @@
+{
+  "version": "0.12.0",
+  "tag": "v0.12.0-flow.1",
+  "round": 16,
+  "startedOn": "2026-12-01",
+  "baseCommit": "fef66b4b967252eb7f3ab02283e44ca820e6c640",
+  "backendSource": "60b3cbcdd9c1b948d62f7a0da1d4d93875f49e91",
+  "checks": {
+    "unit": 91,
+    "normalBrowser": 64,
+    "legacyPrototypeBrowser": 94,
+    "independentSitesBrowser": 101,
+    "notApplicableSiteCasesSkipped": 25,
+    "totalFrontend": 350,
+    "scriptProtection": 23,
+    "typecheck": "PASS",
+    "format": "PASS",
+    "productionPrototypeBuilds": "PASS",
+    "roleAndPrototypeIsolation": "PASS",
+    "contractOperations": 274,
+    "contractSchemas": 262,
+    "contractExamples": 2832,
+    "contractBoundaryProbes": 23,
+    "contractResult": "PASS",
+    "pythonSyntax": "PASS",
+    "powershellSyntax": "PASS"
+  },
+  "realHttp": {
+    "paidOrderAftersaleInitial": 83,
+    "sameIntentReplay": 83,
+    "independentCasesCombined": false,
+    "paymentMode": "TEST",
+    "result": "partial",
+    "blockedBy": "FLOW-API-01",
+    "unverifiedStages": [
+      "shipping",
+      "logistics",
+      "receipt",
+      "main-review",
+      "append-review"
+    ],
+    "paymentDisabledRestored": true,
+    "testCarrierDisabled": true,
+    "stockAndCartRestored": true,
+    "aftersaleClosedWithoutRefund": true,
+    "evidence": "fulfillment-v0.12.json"
+  },
+  "backendBusinessSourceChanged": false,
+  "initialVerificationIssues": [
+    "Inventory field physicalStock corrected to actualStock; continued same order.",
+    "Other merchant response 403 recorded without claiming authorized cross-tenant coverage.",
+    "Default Playwright browser absent; reran complete suite with local Chrome.",
+    "Prototype cart test read before initialization; awaited rendered row, then full site rerun passed."
+  ],
+  "githubChecks": "https://github.com/NPUYUN/Morrow/pull/2/checks",
+  "observedBackendHeadAtFinish": "15dc7abbac633038b1161aeccc94d259aabc13af",
+  "observedBackendHeadIntegrated": false,
+  "nextBackendIntegration": "Authentication, verified file delivery and nullable data changes; checkout/shipping blocker code unchanged."
+}
