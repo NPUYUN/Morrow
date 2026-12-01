@@ -53,4 +53,14 @@ if ($script:capturedDockerArgs -notcontains "set -eu`necho ok") { throw 'Contain
 $checks++
 if ($script:capturedDockerArgs -notcontains 'literal\path with spaces') { throw 'Container argument boundaries changed.' }
 $checks++
-Write-Output "$checks recovery schema/query/shell checks passed. No database was modified."
+if ((Get-MorrowRecordedPid '12345') -ne 12345) { throw 'Legacy PID record was not recognized.' }
+$checks++
+if ((Get-MorrowRecordedPid ([pscustomobject]@{ pid = 12345; jarSha256 = 'test' })) -ne 12345) { throw 'Structured PID record was not recognized.' }
+$checks++
+if ((Get-MorrowRecordedPid ([pscustomobject]@{ other = 12345 })) -ne 0) { throw 'Unrecognized record was treated as a process ID.' }
+$checks++
+foreach ($invalid in @('0', '-1', 'bad', '999999999999999999999')) {
+    if ((Get-MorrowRecordedPid $invalid) -ne 0) { throw 'Invalid process ID was accepted.' }
+}
+$checks++
+Write-Output "$checks recovery schema/query/shell/PID checks passed. No database was modified."

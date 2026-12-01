@@ -1,6 +1,20 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+function Get-MorrowRecordedPid {
+    param($Record)
+    if ($null -eq $Record) { return 0 }
+    $value = $Record
+    if ($Record -isnot [string] -and $Record -isnot [ValueType]) {
+        $property = $Record.PSObject.Properties['pid']
+        if (-not $property) { return 0 }
+        $value = $property.Value
+    }
+    $parsed = 0
+    if ([int]::TryParse([string]$value, [ref]$parsed) -and $parsed -gt 0) { return $parsed }
+    return 0
+}
+
 $script:MorrowRepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $script:MorrowComposeFile = Join-Path $script:MorrowRepoRoot 'infra\local\docker-compose.yml'
 $script:MorrowEnvFile = Join-Path $script:MorrowRepoRoot '.env'

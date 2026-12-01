@@ -21,7 +21,7 @@
       "passed": 22,
       "countedAgain": false
     },
-    "migrationQueryShellGuards": 15,
+    "migrationQueryShellGuards": 19,
     "typecheck": "PASS",
     "format": "PASS",
     "frozenInstall": "PASS",

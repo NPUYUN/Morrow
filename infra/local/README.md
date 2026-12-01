@@ -57,7 +57,7 @@ mvn -version
 ./infra/local/scripts/stop-backend.ps1
 ```
 
-脚本不执行 `docker compose down -v`，不会删除数据库、ES 或 RocketMQ 数据卷。PID 清单只管理允许列表中的 Morrow JVM，并核对进程 jar 路径与监听端口，不会结束占用端口的外部程序。
+脚本不执行 `docker compose down -v`，不会删除数据库、ES 或 RocketMQ 数据卷。PID 清单兼容旧数字与新结构化记录，包含Platform/Biz；只管理允许列表中的 Morrow JVM，并核对进程 jar 路径与监听端口，不会结束占用端口的外部程序。
 
 ## 合成账号和测试数据
 
@@ -88,3 +88,5 @@ mvn -version
 `python infra/local/scripts/verify-web-core.py`通过实际前端代理做只读检查；加`--exercise-order`可使用空购物车的合成测试消费者加购、建未付订单、核验预占、取消并等待库存释放。脚本读取本机.env，记录不含凭据的结果，保留取消订单用于审计，不发起付款。默认结果保存在忽略目录`infra/local/.runtime/web-core-verification.json`，可用`--output`覆盖。
 
 完整网关验收命令为 `./infra/local/scripts/verify-local.ps1`。它检查 API-01—11、三层分类及后代和兄弟分类隔离、登录锁定/会话失效、购物车整数增量和库存边界、两个店铺报价及用户地址隔离，并通过商家下架/上架操作检查 MySQL → binlog → Canal → RocketMQ → Search → Elasticsearch 同步。
+
+Docker Desktop关闭后，既有Java进程可能保留失效的连接。恢复中间件后如出现Redis/数据库超时，先停止本项目Java服务并重新启动，再通过实际API检查；TCP端口存在不能替代接口健康。停止脚本核对PID、Java进程名及JAR绝对路径，不结束无关程序。
