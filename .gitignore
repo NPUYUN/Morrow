@@ -42,6 +42,8 @@ AGENTS.md
 
 # Reproducible verification keeps source; generated reports stay local.
 **/coverage/
+**/__pycache__/
+*.py[cod]
 **/test-results/
 **/playwright-report/
 **/.vite/
