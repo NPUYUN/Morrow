@@ -165,22 +165,26 @@ test('mobile primary navigation targets have at least 44px touch height', async 
   page,
 }, info) => {
   const role = info.project.name.split('-')[0]
+  // Layout coordinates can report a 44px CSS target as 43.999984px.
+  const minimumTouchSize = 44 - 0.001
   await page.setViewportSize({ width: 320, height: 568 })
   if (role === 'consumer') {
     await page.goto('/account')
+    await expect(page.locator('.account-sidebar nav a').first()).toBeVisible()
     for (const a of await page.locator('.account-sidebar nav a').all())
-      expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(minimumTouchSize)
   } else {
     await page.goto('/')
     const trigger = page.getByRole('button', { name: '展开管理菜单', exact: true })
-    expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-    expect((await trigger.boundingBox())!.width).toBeGreaterThanOrEqual(44)
+    await expect(trigger).toBeVisible()
+    expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(minimumTouchSize)
+    expect((await trigger.boundingBox())!.width).toBeGreaterThanOrEqual(minimumTouchSize)
     await trigger.click()
     for (const a of await page
       .locator('.admin-sidebar a,.menu-dismiss,.admin-sidebar summary')
       .all()) {
       const bounds = await a.boundingBox()
-      if (bounds && bounds.height) expect(bounds.height).toBeGreaterThanOrEqual(44)
+      if (bounds && bounds.height) expect(bounds.height).toBeGreaterThanOrEqual(minimumTouchSize)
     }
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
