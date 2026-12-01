@@ -2,6 +2,7 @@ package com.mall4j.cloud.order.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.mall4j.cloud.common.vo.BaseVO;
@@ -74,12 +75,17 @@ public class OrderItemVO extends BaseVO{
 
     @JsonIgnore
     private Boolean afterSaleEligible;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Long paidGoodsFee;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Long refundedFee;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Integer refundedQuantity;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Long refundableFee;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Integer refundableQuantity;
-    @JsonIgnore
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String afterSaleUnavailableReason;
     private Boolean reviewable;
     private Boolean appendReviewable;

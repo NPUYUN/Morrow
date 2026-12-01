@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { FeeBreakdown } from '../api/trade'
+import type { Fees } from '../api/trade'
 import { money } from '../lib/money'
-defineProps<{ fees: FeeBreakdown }>()
+defineProps<{ fees: Fees }>()
 </script>
 <template>
   <dl class="fee-breakdown">

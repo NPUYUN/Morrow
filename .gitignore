@@ -46,3 +46,6 @@ AGENTS.md
 **/playwright-report/
 **/.vite/
 .playwright-cli/
+/output/playwright/
+/docs/api/contract-generation-run.json
+/docs/testing/api-http-contract-probe.json

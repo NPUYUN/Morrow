@@ -128,6 +128,12 @@ test('my reviews only offers append when server eligibility and a real order-lin
 }) => {
   let appended = false
   let appendBody: Record<string, unknown> | null = null
+  await page.route('https://cdn.example.test/review.jpg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="#cc432c"/></svg>',
+    }),
+  )
   await page.addInitScript(() => sessionStorage.setItem('morrow.accessToken', 'test-session'))
   await page.route(
     (url: URL) => url.pathname.startsWith('/api/'),
@@ -232,6 +238,7 @@ test('my reviews only offers append when server eligibility and a real order-lin
   await page.goto('/account/reviews')
   await expect(page.getByText('主评', { exact: true })).toBeVisible()
   await expect(page.locator('.service-review-images img')).toHaveCount(1)
+  await expect(page.locator('.service-review-images img')).toHaveJSProperty('naturalWidth', 1)
   await expect(page.getByRole('link', { name: '追加评价' })).toHaveCount(1)
   await expect(page.getByText('已追加')).toBeVisible()
   await expect(page.getByRole('link', { name: '追加评价' })).toHaveAttribute(
@@ -381,7 +388,7 @@ test('FILE upload uses the signed storage PUT without mall credentials, then com
       buffer: proofBytes,
     })
 
-    await expect(page.getByText('proof.png · READY')).toBeVisible()
+    await expect(page.getByText('proof.png · 已上传')).toBeVisible()
     expect(observed.ticketBody).toMatchObject({ scene: 'REVIEW', fileName: 'proof.png', size: 4 })
     expect((observed.ticketBody?.sha256 as string) || '').toMatch(/^[0-9a-f]{64}$/)
     expect(observed.storagePutBytes).toEqual(proofBytes)

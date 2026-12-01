@@ -43,6 +43,9 @@ export interface FeeBreakdown {
   freightFee: number
   payableFee: number
 }
+export type Fees = FeeBreakdown
+export type SubmittedTrade = TradeCreated
+
 export interface QuoteItem {
   skuId: Id
   name: string
@@ -157,6 +160,40 @@ export interface PaymentAttempt {
   action?: { type: 'REDIRECT' | 'QR'; url: string } | null
   expiresAt: string
 }
+export type ConsumerOrderAction =
+  | 'PAY'
+  | 'CANCEL_UNPAID'
+  | 'CANCEL_PAID'
+  | 'CONFIRM_RECEIPT'
+  | 'APPLY_AFTERSALE'
+  | 'REVIEW'
+  | 'APPEND_REVIEW'
+  | 'CHANGE_ADDRESS'
+  | 'VIEW_LOGISTICS'
+  | 'DELETE_RECORD'
+export interface LogisticsEvent {
+  time: string
+  status: 'CREATED' | 'COLLECTED' | 'IN_TRANSIT' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'EXCEPTION'
+  description: string
+  location: string
+}
+export interface Logistics {
+  carrierCode: string | null
+  carrierName: string | null
+  trackingNumber: string | null
+  mode: 'TEST' | 'LIVE' | null
+  status:
+    | 'CREATED'
+    | 'COLLECTED'
+    | 'IN_TRANSIT'
+    | 'OUT_FOR_DELIVERY'
+    | 'DELIVERED'
+    | 'EXCEPTION'
+    | 'UNAVAILABLE'
+  events: LogisticsEvent[]
+  updatedAt: string | null
+  unavailableReason: string | null
+}
 export interface OrderItem {
   orderItemId: Id
   spuId: Id
@@ -167,11 +204,12 @@ export interface OrderItem {
   count: number
   price: number
   spuTotalAmount?: number | null
-  paidGoodsFee?: number | null
-  refundedFee?: number | null
-  refundedQuantity?: number | null
-  refundableFee?: number | null
-  refundableQuantity?: number | null
+  paidGoodsFee: number | null
+  refundedFee: number | null
+  refundedQuantity: number | null
+  refundableFee: number | null
+  refundableQuantity: number | null
+  afterSaleUnavailableReason: string | null
   reviewable?: boolean
   appendReviewable?: boolean
 }
@@ -182,9 +220,16 @@ export interface Order {
   shopName: string
   total: number
   actualTotal: number | null
+  actualTotalUnavailableReason: string | null
+  paymentUnavailableReason: string | null
+  afterSaleEligible: boolean | null
+  refundableFee: number | null
+  refundableQuantity: number | null
+  afterSaleUnavailableReason: string | null
+  isPayed?: 0 | 1 | null
   status: 1 | 2 | 3 | 5 | 6
   version: number
-  availableActions: string[]
+  availableActions: ConsumerOrderAction[]
   unavailableReasons?: Record<string, string>
   createTime: string
   orderItems: OrderItem[]
@@ -208,7 +253,7 @@ export interface OrderDetail extends Order {
   }[]
   remarks?: string
   invoice?: InvoiceInput | null
-  logistics?: unknown
+  logistics?: Logistics | null
   orderAddr?: {
     consignee: string
     mobile: string
@@ -262,8 +307,7 @@ export const tradeApi = {
       headers: { 'Idempotency-Key': key },
     }),
   requote: (data: RequoteInput) => request<Quote>('POST', `${order}/a/checkout/requote`, { data }),
-  group: (id: string) =>
-    request<PaymentGroup>('GET', `${payment}/groups/${encodeURIComponent(id)}`),
+  group: (id: Id) => request<PaymentGroup>('GET', `${payment}/groups/${encodeURIComponent(id)}`),
   closeGroup: (id: string, data: CloseGroupInput, key: string) =>
     request<CloseGroupResult>('POST', `${payment}/groups/${encodeURIComponent(id)}/close`, {
       data,
@@ -284,11 +328,11 @@ export const tradeApi = {
     ),
   order: (orderId: Id) =>
     request<OrderDetail>('GET', `${order}/p/myOrder/order_detail`, { params: { orderId } }),
-  cancel: (id: Id, data: CancelInput, key: string) =>
+  cancel: (id: Id, data?: CancelInput, key?: string) =>
     request<void>('PUT', `${order}/p/myOrder/cancel/${encodeURIComponent(id)}`, {
       data,
-      headers: { 'Idempotency-Key': key },
+      headers: key ? { 'Idempotency-Key': key } : undefined,
     }),
-  receipt: (id: Id, data: VersionInput) =>
+  receipt: (id: Id, data?: VersionInput) =>
     request<OrderDetail>('PUT', `${order}/p/myOrder/receipt/${encodeURIComponent(id)}`, { data }),
 }

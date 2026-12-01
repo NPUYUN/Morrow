@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { prototypePortalApi } from './prototype-api'
+import { portalApi } from './api'
 import { shopApi } from '../api/shop'
 import { errorMessage } from '../api/client'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
+import ShopIcon from '../components/ShopIcon.vue'
 import PageState from '../components/PageState.vue'
 const route = useRoute(),
   data = ref<Record<string, any>>({}),
@@ -15,11 +16,7 @@ const route = useRoute(),
   notice = ref(''),
   keyword = ref('')
 const kind = computed(() => String(route.name)),
-  shop = computed(
-    () =>
-      data.value.shops?.find((shop: any) => shop.id === String(route.params.id)) ||
-      data.value.shops?.[0],
-  ),
+  shop = computed(() => data.value.shops?.find((shop: any) => shop.id === String(route.params.id))),
   activity = computed(() =>
     data.value.activities?.find((item: any) => item.id === String(route.params.id)),
   )
@@ -31,28 +28,44 @@ const products = computed(() =>
       (!activity.value || activity.value.products.includes(item.spuId)),
   ),
 )
+let revision = 0
+onUnmounted(() => revision++)
 async function load() {
+  const current = ++revision
   loading.value = true
   error.value = ''
   try {
-    data.value = await prototypePortalApi.member(kind.value)
-    if (kind.value === 'categories') categories.value = await shopApi.categories()
+    const result = await portalApi.member(kind.value)
+    const list = kind.value === 'categories' ? await shopApi.categories() : []
+    if (current !== revision) return
+    data.value = result
+    categories.value = list
+    if (kind.value === 'shop' && !shop.value) throw new Error('店铺不存在或已关闭。')
+    if (kind.value === 'promotion' && !activity.value) throw new Error('活动不存在或已结束。')
   } catch (e) {
-    error.value = errorMessage(e)
+    if (current === revision) error.value = errorMessage(e)
   } finally {
-    loading.value = false
+    if (current === revision) loading.value = false
   }
 }
 async function claim(id: string) {
   try {
-    await prototypePortalApi.updateMember('coupons', { id })
+    await portalApi.updateMember('coupons', { id })
     notice.value = '已领取，可到我的优惠券查看'
     await load()
   } catch (e) {
     notice.value = errorMessage(e)
   }
 }
-onMounted(load)
+watch(
+  () => route.fullPath,
+  () => {
+    keyword.value = ''
+    notice.value = ''
+    load()
+  },
+  { immediate: true },
+)
 </script>
 <template>
   <div v-if="loading" class="detail-loading" role="status">正在加载…</div>
@@ -72,7 +85,11 @@ onMounted(load)
         class="category-browser trade-section"
       >
         <RouterLink :to="{ path: '/search', query: { category: category.categoryId } }"
-          ><h2>{{ category.name }}</h2></RouterLink
+          ><h2>
+            <ShopIcon :name="category.name.includes('数码') ? 'digital' : 'gift'" />{{
+              category.name
+            }}
+          </h2></RouterLink
         >
         <div v-for="second in category.categories || []" :key="second.categoryId">
           <h3>{{ second.name }}</h3>
@@ -92,7 +109,11 @@ onMounted(load)
         <RouterLink to="/account/coupons">我的优惠券</RouterLink>
       </div>
       <div class="coupon-grid">
-        <article v-for="coupon in data.coupons || []" :key="coupon.id" class="coupon-card">
+        <article
+          v-for="coupon in (data.coupons || []).filter((c: any) => c.status !== '已过期')"
+          :key="coupon.id"
+          class="coupon-card"
+        >
           <div class="coupon-value">
             <strong>¥{{ coupon.amount }}</strong
             ><span>满 {{ coupon.threshold }} 元可用</span>
@@ -110,7 +131,30 @@ onMounted(load)
             </button>
           </div>
         </article>
-      </div></template
+      </div>
+      <details
+        v-if="(data.coupons || []).some((c: any) => c.status === '已过期')"
+        class="expired-coupons"
+      >
+        <summary>已结束的优惠券</summary>
+        <div class="coupon-grid">
+          <article
+            v-for="coupon in (data.coupons || []).filter((c: any) => c.status === '已过期')"
+            :key="coupon.id"
+            class="coupon-card"
+          >
+            <div class="coupon-value">
+              <strong>¥{{ coupon.amount }}</strong
+              ><span>满 {{ coupon.threshold }} 元可用</span>
+            </div>
+            <div>
+              <h2>{{ coupon.name }}</h2>
+              <p>{{ coupon.scope }}</p>
+              <p>已于 {{ coupon.expiry }} 结束</p>
+            </div>
+          </article>
+        </div>
+      </details> </template
     ><template v-else
       ><template v-if="kind === 'shop'"
         ><section class="shop-profile">

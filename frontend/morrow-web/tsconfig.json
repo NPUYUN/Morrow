@@ -11,7 +11,7 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "paths": {
-      "@prototype/adapter": ["./src/lib/no-prototype.ts"],
+      "@prototype/adapter": ["./src/prototype/adapter.ts"],
       "@site/routes": ["./src/sites/routes/unified.ts"],
       "@site/resources": ["./src/sites/resources/unified.ts"]
     }

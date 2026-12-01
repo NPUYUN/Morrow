@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { StarFilled } from '@element-plus/icons-vue'
-import { prototypePortalApi } from './prototype-api'
+import { portalApi } from './api'
 import { errorMessage } from '../api/client'
+import { canAppendReview } from '../lib/review'
+import { tradeApi } from '../api/trade'
+import { request } from '../api/client'
+import { uploadFile, type UploadedFile } from '../prototype/files'
 import { money, toCents } from '../lib/money'
 import PageState from '../components/PageState.vue'
 import ProductImage from '../components/ProductImage.vue'
@@ -15,11 +19,7 @@ const route = useRoute(),
   notice = ref(''),
   saving = ref(false)
 const kind = computed(() => String(route.name)),
-  order = computed(
-    () =>
-      data.value.orders?.find((o: any) => o.orderId === String(route.params.id)) ||
-      data.value.orders?.[0],
-  ),
+  order = computed(() => data.value.order),
   record = computed(() => data.value.aftersales?.find((a: any) => a.id === String(route.params.id)))
 const form = ref<Record<string, any>>({
   type: '退货退款',
@@ -36,60 +36,242 @@ const form = ref<Record<string, any>>({
   files: [],
 })
 const previews = ref<string[]>([])
+const attachments = ref<UploadedFile[]>([]),
+  uploading = ref(false),
+  uploadFailed = ref(false),
+  selectedId = ref('')
+const selectedItem = computed(() =>
+  order.value?.orderItems?.find((item: any) => String(item.orderItemId) === selectedId.value),
+)
+const appendRecord = computed(() =>
+  data.value.reviews?.find(
+    (r: any) =>
+      String(r.id) === String(route.query.append) &&
+      String(r.orderId) === String(route.params.id) &&
+      String(r.orderItemId) === selectedId.value,
+  ),
+)
+const appendUnavailable = computed(() =>
+  Boolean(route.query.append && !canAppendReview(appendRecord.value)),
+)
+const maxQuantity = computed(() => Number(selectedItem.value?.refundableQuantity || 0))
+const maxRefund = computed(() => {
+  const item = selectedItem.value
+  if (!item || !maxQuantity.value) return 0
+  return Math.floor(
+    (Number(item.refundableFee || 0) * Number(form.value.quantity || 1)) / maxQuantity.value,
+  )
+})
+function chooseItem() {
+  form.value.quantity = maxQuantity.value || 1
+  form.value.amount = String(maxRefund.value / 100)
+}
+let revision = 0
+onUnmounted(() => {
+  revision++
+  previews.value.forEach(URL.revokeObjectURL)
+})
 async function load() {
   loading.value = true
   error.value = ''
+  const current = ++revision
   try {
-    data.value = await prototypePortalApi.member(kind.value)
-    if (order.value) form.value.amount = String(order.value.actualTotal / 100)
+    const result = await portalApi.member(kind.value)
+    if (['refund-apply', 'review', 'logistics'].includes(kind.value)) {
+      const detail = await tradeApi.order(String(route.params.id))
+      if (!detail) throw new Error('订单不存在或无权访问，请返回订单列表。')
+      result.order = { ...detail, orderId: String(route.params.id) }
+      if (kind.value === 'logistics')
+        result.orderLogistics = await request<any>(
+          'GET',
+          `/mall4cloud_order/a/orders/${encodeURIComponent(String(route.params.id))}/logistics`,
+        )
+    }
+    if (current !== revision) return
+    data.value = result
+    selectedId.value = String(
+      route.query.item ||
+        (kind.value === 'review' && !route.query.append
+          ? order.value?.orderItems?.find((i: any) => i.reviewable === true)?.orderItemId
+          : order.value?.orderItems?.[0]?.orderItemId) ||
+        '',
+    )
+    chooseItem()
     if (kind.value === 'open-shop') form.value = { ...form.value, ...data.value.application }
   } catch (e) {
-    error.value = errorMessage(e)
+    if (current === revision) error.value = errorMessage(e)
   } finally {
-    loading.value = false
+    if (current === revision) loading.value = false
   }
 }
-function files(event: Event) {
-  const list = Array.from((event.target as HTMLInputElement).files || [])
-  if (list.some((file) => file.size > 10 * 1024 * 1024)) {
-    notice.value = '单个文件不能超过 10MB。'
+async function files(event: Event) {
+  const input = event.target as HTMLInputElement
+  const list = Array.from(input.files || [])
+  if (!list.length || uploading.value) return
+  notice.value = ''
+  uploadFailed.value = true
+  if (list.length > 9) {
+    notice.value = '最多选择9个文件。'
     return
   }
-  form.value.files = list.map((file) => file.name)
-  previews.value = list
-    .filter((file) => file.type.startsWith('image/'))
-    .map((file) => URL.createObjectURL(file))
+  uploading.value = true
+  const current = revision
+  const uploaded: UploadedFile[] = []
+  try {
+    for (const file of list)
+      uploaded.push(
+        await uploadFile(
+          file,
+          kind.value === 'open-shop'
+            ? 'SHOP_QUALIFICATION'
+            : kind.value === 'review'
+              ? 'REVIEW'
+              : 'AFTERSALE',
+        ),
+      )
+    if (current !== revision) return
+    previews.value.forEach(URL.revokeObjectURL)
+    previews.value = list
+      .filter((file) => file.type.startsWith('image/'))
+      .map((file) => URL.createObjectURL(file))
+    attachments.value = uploaded
+    uploadFailed.value = false
+    notice.value = `已上传 ${uploaded.length} 个文件`
+  } catch (e) {
+    if (current === revision) notice.value = errorMessage(e)
+  } finally {
+    uploading.value = false
+    input.value = ''
+  }
 }
 async function submit() {
+  if (saving.value || uploading.value || uploadFailed.value) return
   saving.value = true
   notice.value = ''
   try {
     if (kind.value === 'refund-apply') {
       const cents = toCents(form.value.amount)
-      if (cents === undefined || cents <= 0 || cents > order.value.actualTotal) {
-        notice.value = '退款金额需大于 0 且不超过实付金额。'
+      if (
+        !selectedItem.value ||
+        !Number.isSafeInteger(Number(form.value.quantity)) ||
+        form.value.quantity < 1 ||
+        form.value.quantity > maxQuantity.value ||
+        cents === undefined ||
+        cents <= 0 ||
+        cents > maxRefund.value
+      ) {
+        notice.value = '请选择可售后商品和有效数量，退款金额须在该商品可退金额内。'
         return
       }
-      await prototypePortalApi.updateMember('aftersales', {
-        ...form.value,
-        orderId: order.value.orderId,
-        product: order.value.orderItems[0].spuName,
-        image: order.value.orderItems[0].pic,
-        amountFee: cents,
+      const reasons: Record<string, string> = {
+        '不喜欢 / 不合适': 'CHANGE_MIND',
+        商品质量问题: 'QUALITY',
+        收到商品与描述不符: 'NOT_AS_DESCRIBED',
+        未收到商品: 'NOT_RECEIVED',
+        其他: 'OTHER',
+      }
+      await request('POST', '/mall4cloud_order/a/aftersales', {
+        data: {
+          orderId: order.value.orderId,
+          items: [
+            {
+              orderItemId: selectedItem.value.orderItemId,
+              quantity: Number(form.value.quantity),
+              refundGoodsFee: cents,
+            },
+          ],
+          type: form.value.type === '仅退款' ? 'REFUND_ONLY' : 'RETURN_REFUND',
+          reasonCode: reasons[form.value.reason] || 'OTHER',
+          description: form.value.description,
+          refundFreightFee: 0,
+          evidenceFileIds: attachments.value.map((f) => f.fileId),
+          version: order.value.version,
+        },
+        headers: {
+          'Idempotency-Key': requestKey({
+            kind: kind.value,
+            orderId: order.value?.orderId,
+            item: selectedId.value,
+            form: form.value,
+            files: attachments.value.map((f) => f.fileId),
+            append: route.query.append,
+          }),
+        },
       })
-      router.push('/aftersales')
+      await router.push('/aftersales')
     } else if (kind.value === 'review') {
-      await prototypePortalApi.updateMember('reviews', {
-        ...form.value,
-        product: order.value.orderItems[0].spuName,
-      })
-      router.push('/account/reviews')
+      if (
+        !selectedItem.value ||
+        (!route.query.append && selectedItem.value.reviewable === false) ||
+        order.value.status !== 5
+      ) {
+        notice.value = '请选择可以评价的订单商品。'
+        return
+      }
+      const append = route.query.append
+        ? data.value.reviews?.find(
+            (r: any) =>
+              r.id === String(route.query.append) &&
+              String(r.orderId) === order.value.orderId &&
+              String(r.orderItemId) === selectedId.value,
+          )
+        : undefined
+      if (route.query.append && (!append || !canAppendReview(append))) {
+        notice.value = '该评价不能再次追加，请返回评价列表。'
+        return
+      }
+      if (!form.value.content.trim()) {
+        notice.value = '请填写评价内容。'
+        return
+      }
+      await request(
+        'POST',
+        append
+          ? `/mall4cloud_product/a/reviews/${encodeURIComponent(append.id)}/append`
+          : '/mall4cloud_product/a/reviews',
+        {
+          data: append
+            ? {
+                content: form.value.content.trim(),
+                imageFileIds: attachments.value.map((f) => f.fileId),
+                version: append.version,
+              }
+            : {
+                orderItemId: selectedItem.value.orderItemId,
+                rating: form.value.rating,
+                content: form.value.content.trim(),
+                imageFileIds: attachments.value.map((f) => f.fileId),
+                anonymous: form.value.anonymous,
+              },
+          headers: {
+            'Idempotency-Key': requestKey({
+              kind: kind.value,
+              orderId: order.value?.orderId,
+              item: selectedId.value,
+              form: form.value,
+              files: attachments.value.map((f) => f.fileId),
+              append: route.query.append,
+            }),
+          },
+        },
+      )
+      await router.push('/account/reviews')
     } else if (kind.value === 'open-shop') {
-      await prototypePortalApi.updateMember('application', form.value)
+      if (!attachments.value.length && !data.value.application?.qualificationFileIds?.length) {
+        notice.value = '请先上传营业资质。'
+        return
+      }
+      await portalApi.updateMember('application', {
+        ...form.value,
+        files: undefined,
+        qualificationFileIds: attachments.value.length
+          ? attachments.value.map((f) => f.fileId)
+          : data.value.application?.qualificationFileIds,
+      })
       notice.value = '申请已提交'
       await load()
     } else if (kind.value === 'refund-detail') {
-      await prototypePortalApi.updateMember('aftersales', {
+      await portalApi.updateMember('aftersales', {
         id: record.value.id,
         tracking: form.value.tracking,
         carrier: form.value.carrier,
@@ -108,8 +290,31 @@ const refundStep = computed(
   () =>
     ({ 待审核: 0, 已驳回: 1, 待寄回: 2, 待验收: 3, 已退款: 4 })[String(record.value?.status)] ?? 0,
 )
-const logistics = computed(() => data.value.logistics || [])
-onMounted(load)
+const intent = ref(crypto.randomUUID())
+let fingerprint = ''
+function requestKey(body: object) {
+  const next = JSON.stringify(body)
+  if (next !== fingerprint) {
+    fingerprint = next
+    intent.value = crypto.randomUUID()
+  }
+  return intent.value
+}
+const logistics = computed(() => data.value.orderLogistics?.events || [])
+watch(
+  () => route.fullPath,
+  () => {
+    notice.value = ''
+    data.value = {}
+    attachments.value = []
+    uploadFailed.value = false
+    previews.value.forEach(URL.revokeObjectURL)
+    previews.value = []
+    intent.value = crypto.randomUUID()
+    load()
+  },
+  { immediate: true },
+)
 </script>
 <template>
   <nav class="breadcrumb">
@@ -117,8 +322,8 @@ onMounted(load)
       kind === 'open-shop' ? '商城首页' : '我的订单'
     }}</RouterLink><span>/</span><span>{{ route.meta.title }}</span>
   </nav>
-  <h1>{{ route.meta.title }}</h1>
-  <p v-if="notice" class="inline-notice" role="status">{{ notice }}</p>
+  <h1>{{ kind === 'review' && route.query.append ? '追加评价' : route.meta.title }}</h1>
+  <p v-if="notice" class="inline-notice" role="alert">{{ notice }}</p>
   <div v-if="loading" class="detail-loading" role="status">正在加载…</div>
   <PageState
     v-else-if="error"
@@ -154,13 +359,24 @@ onMounted(load)
       class="service-form trade-section"
       @submit.prevent="submit"
     >
-      <div class="trade-item">
-        <ProductImage :src="order.orderItems[0]?.pic" :alt="order.orderItems[0]?.spuName" />
+      <label v-if="order.orderItems.length > 1"
+        >选择商品<select v-model="selectedId" @change="chooseItem">
+          <option
+            v-for="item in order.orderItems"
+            :key="item.orderItemId"
+            :value="String(item.orderItemId)"
+          >
+            {{ item.spuName }} · {{ item.skuName }}
+          </option>
+        </select></label
+      >
+      <div v-if="selectedItem" class="trade-item">
+        <ProductImage :src="selectedItem?.pic" :alt="selectedItem?.spuName" />
         <div>
-          <h2>{{ order.orderItems[0]?.spuName }}</h2>
-          <p>{{ order.orderItems[0]?.skuName }}</p>
+          <h2>{{ selectedItem?.spuName }}</h2>
+          <p>{{ selectedItem?.skuName }}</p>
         </div>
-        <span>实付 {{ money(order.actualTotal) }}</span>
+        <span>该商品可退 {{ money(maxRefund) }}</span>
       </div>
       <label
         >售后类型<select v-model="form.type">
@@ -176,6 +392,13 @@ onMounted(load)
           <option>未收到商品</option>
           <option>其他</option>
         </select></label
+      ><label
+        >申请数量<input
+          v-model.number="form.quantity"
+          type="number"
+          min="1"
+          :max="maxQuantity"
+          required /></label
       ><label>退款金额（元）<input v-model="form.amount" inputmode="decimal" required /></label
       ><label>问题说明<textarea v-model="form.description" rows="4" maxlength="500" /></label
       ><label
@@ -189,7 +412,13 @@ onMounted(load)
       <div class="upload-previews">
         <img v-for="src in previews" :key="src" :src="src" alt="凭证预览" />
       </div>
-      <button class="button primary" :disabled="saving">提交售后申请</button>
+      <p v-if="uploading" role="status">正在上传附件…</p>
+      <button
+        class="button primary"
+        :disabled="saving || uploading || uploadFailed || !selectedItem || !maxRefund"
+      >
+        提交售后申请
+      </button>
     </form>
     <template v-else-if="kind === 'refund-detail' && record"
       ><section class="trade-section">
@@ -237,7 +466,9 @@ onMounted(load)
             <option>中通快递</option>
           </select></label
         ><label>物流单号<input v-model="form.tracking" required /></label
-        ><button class="button primary" :disabled="saving">提交寄回信息</button>
+        ><button class="button primary" :disabled="saving || uploading || uploadFailed">
+          提交寄回信息
+        </button>
       </form>
       <section class="trade-section">
         <h2>申请信息</h2>
@@ -258,38 +489,54 @@ onMounted(load)
       </section></template
     >
     <section v-else-if="kind === 'logistics'" class="trade-section">
-      <h2>{{ data.logisticsInfo?.carrier || '承运信息' }}</h2>
-      <p v-if="data.logisticsInfo?.tracking">物流单号 {{ data.logisticsInfo.tracking }}</p>
+      <h2>{{ data.orderLogistics?.carrierName || '承运信息' }}</h2>
+      <p v-if="data.orderLogistics?.trackingNumber">
+        物流单号 {{ data.orderLogistics.trackingNumber }}
+      </p>
       <ol class="process-timeline">
         <li
           v-for="(item, index) in logistics"
-          :key="item.date"
+          :key="item.time"
           :class="{ current: index === 0, done: index > 0 }"
         >
           <span />
           <div>
-            <strong>{{ item.name }}</strong>
-            <p>{{ item.content }}</p>
-            <time>{{ item.date }}</time>
+            <strong>{{ item.status }}</strong>
+            <p>{{ item.description }}</p>
+            <time>{{ item.time }}</time>
           </div>
         </li>
       </ol>
       <PageState v-if="!logistics.length" title="暂无物流信息" />
     </section>
+    <PageState v-else-if="kind === 'review' && appendUnavailable" title="该评价不能再次追加"
+      ><RouterLink to="/account/reviews" class="button">返回我的评价</RouterLink></PageState
+    >
     <form
       v-else-if="kind === 'review' && order"
       class="service-form trade-section"
       @submit.prevent="submit"
     >
-      <div class="trade-item">
-        <ProductImage :src="order.orderItems[0]?.pic" :alt="order.orderItems[0]?.spuName" />
+      <label v-if="order.orderItems.length > 1"
+        >选择商品<select v-model="selectedId" @change="chooseItem">
+          <option
+            v-for="item in order.orderItems"
+            :key="item.orderItemId"
+            :value="String(item.orderItemId)"
+          >
+            {{ item.spuName }} · {{ item.skuName }}
+          </option>
+        </select></label
+      >
+      <div v-if="selectedItem" class="trade-item">
+        <ProductImage :src="selectedItem?.pic" :alt="selectedItem?.spuName" />
         <div>
-          <h2>{{ order.orderItems[0]?.spuName }}</h2>
-          <p>{{ order.orderItems[0]?.skuName }}</p>
+          <h2>{{ selectedItem?.spuName }}</h2>
+          <p>{{ selectedItem?.skuName }}</p>
         </div>
       </div>
-      <fieldset class="rating-picker">
-        <legend>{{ route.query.append ? '追加评价' : '商品评分' }}</legend>
+      <fieldset v-if="!route.query.append" class="rating-picker">
+        <legend>商品评分</legend>
         <button
           v-for="star in 5"
           :key="star"
@@ -317,8 +564,16 @@ onMounted(load)
       <div class="upload-previews">
         <img v-for="src in previews" :key="src" :src="src" alt="评价图片预览" />
       </div>
-      <label class="check-label"><input v-model="form.anonymous" type="checkbox" />匿名评价</label
-      ><button class="button primary" :disabled="saving">提交评价</button>
+      <label v-if="!route.query.append" class="check-label"
+        ><input v-model="form.anonymous" type="checkbox" />匿名评价</label
+      >
+      <p v-if="uploading" role="status">正在上传附件…</p>
+      <button
+        class="button primary"
+        :disabled="saving || uploading || uploadFailed || !selectedItem"
+      >
+        提交评价
+      </button>
     </form>
     <template v-else-if="kind === 'open-shop'"
       ><section v-if="data.application?.status === '待审核'" class="trade-section">
@@ -348,7 +603,11 @@ onMounted(load)
             @change="files" /></label
         ><label class="check-label"
           ><input type="checkbox" required />我已阅读入驻规则并确认资料准确</label
-        ><button class="button primary" :disabled="saving">提交入驻申请</button>
+        >
+        <p v-if="uploading" role="status">正在上传附件…</p>
+        <button class="button primary" :disabled="saving || uploading || uploadFailed">
+          提交入驻申请
+        </button>
       </form></template
     ><PageState v-else title="暂无相关记录"
       ><RouterLink to="/orders" class="button">返回订单</RouterLink></PageState

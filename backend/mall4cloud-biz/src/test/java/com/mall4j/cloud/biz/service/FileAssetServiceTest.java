@@ -10,6 +10,7 @@ import com.mall4j.cloud.biz.dto.FileCompleteRequest;
 import com.mall4j.cloud.biz.dto.FileCreateRequest;
 import com.mall4j.cloud.biz.mapper.FileAssetMapper;
 import com.mall4j.cloud.biz.model.FileAsset;
+import com.mall4j.cloud.biz.vo.FileInfoVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import java.io.ByteArrayInputStream;
 import java.sql.Timestamp;
@@ -99,6 +100,61 @@ class FileAssetServiceTest {
         assertEquals("PROCESSING", service.get(consumer, 1).getStatus());
         verify(storage, never()).copyObject(anyString(), anyString(), anyString(), anyString());
         verify(mapper, never()).markReady(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void infectedScanRejectsTheFileAndNeverPublishesTheSnapshot() throws Exception {
+        AtomicReference<FileAsset> state = new AtomicReference<>(asset("PROCESSING", null, EXPIRY));
+        when(mapper.find(1L, false)).thenAnswer(invocation -> state.get());
+        when(mapper.find(1L, true)).thenAnswer(invocation -> state.get());
+        when(scanner.scan(any())).thenReturn(ClamAvFileScanner.Result.INFECTED);
+        doAnswer(invocation -> {
+            FileAsset current = state.get();
+            state.set(new FileAsset(current.fileId(), current.ownerSysType(), current.ownerUserId(), current.tenantId(),
+                    current.scene(), current.fileName(), current.declaredContentType(), current.contentType(),
+                    current.declaredSize(), current.size(), current.declaredSha256(), current.sha256(),
+                    current.privateFile(), "REJECTED", current.bucketName(), current.stagingBucket(),
+                    current.stagingObjectKey(), current.snapshotObjectKey(), null, current.expiresAt(),
+                    current.completeKey(), current.completeSha256(), "INFECTED", null, current.deletedAt()));
+            return null;
+        }).when(mapper).markRejected(eq(1L), anyString(), anyString(), eq("INFECTED"), isNull());
+
+        FileInfoVO result = service.get(consumer, 1L);
+
+        assertEquals("REJECTED", result.getStatus());
+        assertNull(result.getUrl());
+        verify(mapper).markRejected(1L, "complete_key_123456", HASH, "INFECTED", null);
+        verify(storage, never()).copyObject(anyString(), anyString(), anyString(), anyString());
+        verify(mapper, never()).markReady(anyLong(), anyString(), anyString());
+        verify(storage).removeObject("private", "snapshot");
+    }
+
+    @Test
+    void activeReferenceBlocksDeletionBeforeAnyObjectIsRemoved() throws Exception {
+        when(mapper.findIncludingDeleted(1L, true)).thenReturn(asset("READY", "public-object", EXPIRY));
+        when(mapper.activeReferences(1L)).thenReturn(1);
+
+        ApiV1Exception error = assertThrows(ApiV1Exception.class, () -> service.delete(consumer, 1L));
+
+        assertEquals("RESOURCE_IN_USE", error.getCode());
+        verify(mapper, never()).softDelete(anyLong());
+        verify(storage, never()).removeObject(anyString(), anyString());
+    }
+
+    @Test
+    void privateReadUrlRequiresAnActiveReferenceAndIsShortLived() {
+        when(mapper.find(1L, false)).thenReturn(privateReadyAsset());
+        when(mapper.hasReference(1L, "AFTERSALE_EVIDENCE", "case-1")).thenReturn(true);
+        when(storage.getPresignedGetUrl("private", "private-object", 300))
+                .thenReturn("http://127.0.0.1:9000/private/signed-read");
+
+        assertEquals("http://127.0.0.1:9000/private/signed-read",
+                service.privateReferenceUrl(1L, "AFTERSALE_EVIDENCE", "case-1"));
+
+        when(mapper.hasReference(1L, "AFTERSALE_EVIDENCE", "case-2")).thenReturn(false);
+        assertThrows(ApiV1Exception.class,
+                () -> service.privateReferenceUrl(1L, "AFTERSALE_EVIDENCE", "case-2"));
+        verify(storage, times(1)).getPresignedGetUrl("private", "private-object", 300);
     }
 
     @Test
@@ -221,5 +277,11 @@ class FileAssetServiceTest {
         return new FileAsset(1L, 0, 7L, null, "REVIEW", "photo.png", "image/png", "image/png", 8L, 8L,
                 HASH, HASH, false, status, "public", "private", "staging", "snapshot", objectKey, expiry,
                 "complete_key_123456", HASH, "PENDING", null, null);
+    }
+
+    private static FileAsset privateReadyAsset() {
+        return new FileAsset(1L, 0, 7L, null, "AFTERSALE", "proof.pdf", "application/pdf", "application/pdf",
+                8L, 8L, HASH, HASH, true, "READY", "private", "private", "staging", "snapshot",
+                "private-object", EXPIRY, "complete_key_123456", HASH, "CLEAN", null, null);
     }
 }

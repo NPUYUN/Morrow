@@ -253,7 +253,7 @@ public class ConsumerAftersaleService {
             // No durable product-level seven-day-return policy is stored in the current checkout snapshot.
             items.add(new AftersaleEligibilityVO.Item(String.valueOf(item.getOrderItemId()), String.valueOf(item.getSpuId()),
                     item.getSpuName(), item.getPic(), remainingFee, Math.max(0, remainingQuantity),
-                    available ? List.of("REFUND_ONLY") : List.of(), false, reasonOptions(), unavailable, 0));
+                    available ? List.of("REFUND_ONLY") : List.of(), false, reasonOptions(), unavailable));
         }
         AftersaleEligibilityVO result = new AftersaleEligibilityVO();
         result.setOrderId(String.valueOf(orderId)); result.setItems(items); result.setRefundableFreightFee(0L);

@@ -4,30 +4,42 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElInputNumber } from 'element-plus'
 import 'element-plus/es/components/input-number/style/css'
 import { shopApi, type ProductDetail, type Sku } from '../api/shop'
-import { errorMessage } from '../api/client'
-import { money } from '../lib/money'
+import { errorMessage, operationState } from '../api/client'
 import { siteStorageKey } from '../lib/site'
-import { useSession } from '../stores/session'
-import { useCart } from '../stores/cart'
+import { prototypeMode } from '../lib/mode'
+import { portalApi } from '../portal/api'
+import { money } from '../lib/money'
 import { saveBuyNow } from '../lib/buy-now'
+import { useCart } from '../stores/cart'
+import { useSession } from '../stores/session'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import ShopIcon from '../components/ShopIcon.vue'
+import PublicReviews from '../components/PublicReviews.vue'
 const route = useRoute(),
   router = useRouter(),
-  session = useSession()
-const cart = useCart()
+  session = useSession(),
+  cartStore = useCart()
 const product = ref<ProductDetail>(),
   sku = ref<Sku>(),
   quantity = ref<number | undefined>(1),
-  picture = ref('')
+  picture = ref(''),
+  detailTab = ref('商品详情'),
+  shareNotice = ref('')
 const loading = ref(true),
   error = ref(''),
   actionError = ref(''),
   success = ref(false),
   saving = ref(false)
-const specPicker = ref<HTMLElement>()
-const addedItem = ref<{ image: string; name: string; skuName: string; count: number }>()
-const sellableSkus = computed(() => product.value?.skus.filter((item) => item.stock > 0) || [])
+const added = ref<{ name: string; count: number; image: string }>()
+const cartUncertainKey = siteStorageKey('pendingCartUnknown')
+const pendingCartKey = siteStorageKey('pendingCart')
+const cartUncertain = ref(Boolean(sessionStorage.getItem(cartUncertainKey)))
+const favoriteSelected = ref(false),
+  favoriteKnown = ref(false),
+  favoriteBusy = ref(false),
+  favoriteNotice = ref(''),
+  favoriteError = ref('')
 const images = computed(() => [
   ...new Set(
     [product.value?.mainImgUrl, ...(product.value?.imgUrls?.split(',') || [])].filter(
@@ -35,6 +47,8 @@ const images = computed(() => [
     ) as string[],
   ),
 ])
+const marketPrice = computed(() => sku.value?.marketPriceFee ?? product.value?.marketPriceFee)
+let disposed = false
 let controller: AbortController | undefined
 async function load() {
   controller?.abort()
@@ -44,6 +58,7 @@ async function load() {
   error.value = ''
   success.value = false
   actionError.value = ''
+  cartUncertain.value = Boolean(sessionStorage.getItem(cartUncertainKey))
   sku.value = undefined
   quantity.value = 1
   try {
@@ -51,12 +66,57 @@ async function load() {
     if (current.signal.aborted) return
     if (!result?.spuId) throw new Error('商品不存在或已下架。')
     product.value = result
+    favoriteKnown.value = false
+    favoriteNotice.value = ''
+    favoriteError.value = ''
+    if (prototypeMode && session.loggedIn)
+      portalApi
+        .member('favorites')
+        .then((data) => {
+          if (current.signal.aborted) return
+          favoriteSelected.value = (data.favorites || []).some(
+            (id: string | number) => String(id) === String(result.spuId),
+          )
+          favoriteKnown.value = true
+        })
+        .catch(() => {
+          if (!current.signal.aborted) favoriteError.value = '收藏状态暂时无法加载，请稍后重试。'
+        })
     picture.value = result.mainImgUrl
-    if (sellableSkus.value.length === 1) choose(sellableSkus.value[0])
+    const available = result.skus?.filter((item) => item.stock > 0) || []
+    if (available.length === 1) choose(available[0])
   } catch (reason) {
     if (!current.signal.aborted) error.value = errorMessage(reason)
   } finally {
     if (!current.signal.aborted) loading.value = false
+  }
+}
+async function share() {
+  try {
+    await navigator.clipboard.writeText(location.href)
+    shareNotice.value = '商品链接已复制'
+  } catch {
+    shareNotice.value = '可复制浏览器地址分享此商品'
+  }
+}
+async function favorite() {
+  if (!session.loggedIn) {
+    await router.push({ name: 'login', query: { redirect: route.fullPath } })
+    return
+  }
+  if (!favoriteKnown.value || favoriteBusy.value) return
+  favoriteBusy.value = true
+  favoriteNotice.value = ''
+  favoriteError.value = ''
+  const selected = !favoriteSelected.value
+  try {
+    await portalApi.updateMember('favorites', { id: String(product.value?.spuId), selected })
+    favoriteSelected.value = selected
+    favoriteNotice.value = selected ? '已收藏此商品' : '已取消收藏此商品'
+  } catch (e) {
+    favoriteError.value = errorMessage(e)
+  } finally {
+    favoriteBusy.value = false
   }
 }
 function choose(item: Sku) {
@@ -66,17 +126,39 @@ function choose(item: Sku) {
   actionError.value = ''
   success.value = false
 }
-async function add() {
-  if (!sku.value || !product.value || saving.value) {
-    actionError.value = '请先选择有库存的商品规格。'
-    specPicker.value?.focus()
-    return
+function validSelection() {
+  if (!prototypeMode && product.value?.saleStatus !== 'ON_SALE') {
+    actionError.value = product.value?.unavailableReason || '该商品暂不可购买。'
+    return false
   }
+  if (!sku.value) {
+    actionError.value = '请先选择商品规格。'
+    document.querySelector<HTMLButtonElement>('.sku-picker button:not(:disabled)')?.focus()
+    return false
+  }
+  if (
+    !Number.isSafeInteger(quantity.value) ||
+    !quantity.value ||
+    quantity.value < 1 ||
+    quantity.value > sku.value.stock
+  ) {
+    actionError.value = '请输入库存范围内的正整数。'
+    return false
+  }
+  return true
+}
+async function buyNow() {
+  if (!product.value || saving.value || !validSelection()) return
+  saveBuyNow({ spuId: product.value.spuId, skuId: sku.value!.skuId, count: quantity.value! })
+  await router.push('/checkout?source=buy-now')
+}
+async function add() {
+  if (!product.value || saving.value || cartUncertain.value || !validSelection() || !sku.value)
+    return
   if (
     !Number.isInteger(quantity.value) ||
     !quantity.value ||
     quantity.value < 1 ||
-    quantity.value > 999 ||
     quantity.value > sku.value.stock
   ) {
     actionError.value = '请输入库存范围内的正整数。'
@@ -84,66 +166,42 @@ async function add() {
   }
   if (!session.loggedIn) {
     sessionStorage.setItem(
-      siteStorageKey('pendingCart'),
+      pendingCartKey,
       JSON.stringify({ spuId: product.value.spuId, skuId: sku.value.skuId, count: quantity.value }),
     )
     await router.push({ name: 'login', query: { redirect: route.fullPath } })
     return
   }
+  const owner = session.accessToken
+  const input = { spuId: product.value.spuId, skuId: sku.value.skuId, count: quantity.value }
+  const confirmation = { name: sku.value.skuName, count: quantity.value, image: picture.value }
   saving.value = true
   actionError.value = ''
   success.value = false
   try {
-    await shopApi.changeCart({
-      spuId: product.value.spuId,
-      skuId: sku.value.skuId,
-      count: quantity.value,
-    })
-    await cart.refresh()
+    await shopApi.changeCart(input)
+    if (disposed || session.accessToken !== owner) return
+    added.value = confirmation
     success.value = true
-    addedItem.value = {
-      image: sku.value.imgUrl || product.value.mainImgUrl,
-      name: product.value.name,
-      skuName: sku.value.skuName || sku.value.properties || '默认规格',
-      count: quantity.value,
-    }
+    await cartStore.refresh()
   } catch (reason) {
-    actionError.value = errorMessage(reason)
+    if (disposed || session.accessToken !== owner) return
+    if (!prototypeMode && operationState(reason) !== 'REJECTED') {
+      cartUncertain.value = true
+      sessionStorage.setItem(cartUncertainKey, '1')
+      actionError.value = '加购结果暂未确认，请先查看购物车中的数量。'
+    } else actionError.value = errorMessage(reason)
   } finally {
     saving.value = false
   }
 }
-async function buyNow() {
-  if (!sku.value || !product.value || saving.value) {
-    actionError.value = '请先选择有库存的商品规格。'
-    specPicker.value?.focus()
-    return
-  }
-  if (
-    !Number.isInteger(quantity.value) ||
-    !quantity.value ||
-    quantity.value < 1 ||
-    quantity.value > 999 ||
-    quantity.value > sku.value.stock
-  ) {
-    actionError.value = '请输入库存范围内的 1—999 正整数。'
-    return
-  }
-  try {
-    saveBuyNow({ spuId: product.value.spuId, skuId: sku.value.skuId, count: quantity.value })
-    if (!session.loggedIn) {
-      await router.push({ name: 'login', query: { redirect: '/checkout?source=buy-now' } })
-      return
-    }
-    await router.push('/checkout?source=buy-now')
-  } catch (reason) {
-    actionError.value = errorMessage(reason)
-  }
-}
 watch(() => route.params.id, load, { immediate: true })
-onUnmounted(() => controller?.abort())
+onUnmounted(() => {
+  disposed = true
+  controller?.abort()
+})
 watch(product, () => {
-  const pending = sessionStorage.getItem(siteStorageKey('pendingCart'))
+  const pending = sessionStorage.getItem(pendingCartKey)
   if (!pending || !session.loggedIn) return
   try {
     const value = JSON.parse(pending)
@@ -154,9 +212,9 @@ watch(product, () => {
       quantity.value = Math.min(value.count, item.stock) || 1
     }
     // Restore the user's choice; adding remains an explicit action after login.
-    sessionStorage.removeItem(siteStorageKey('pendingCart'))
+    sessionStorage.removeItem(pendingCartKey)
   } catch {
-    sessionStorage.removeItem(siteStorageKey('pendingCart'))
+    sessionStorage.removeItem(pendingCartKey)
   }
 })
 </script>
@@ -185,14 +243,16 @@ watch(product, () => {
       <div class="purchase-panel">
         <h1>{{ product.name }}</h1>
         <p v-if="product.sellingPoint">{{ product.sellingPoint }}</p>
-        <p v-if="product.saleNum !== undefined" class="sales">已售 {{ product.saleNum }}</p>
         <div class="detail-price">
-          <strong>{{ money(sku?.priceFee ?? product.priceFee) }}</strong><del
-            v-if="sku?.marketPriceFee && sku.marketPriceFee > sku.priceFee"
-            >{{ money(sku.marketPriceFee) }}</del
-          >
+          <div class="price-values">
+            <strong>{{ money(sku?.priceFee ?? product.priceFee) }}</strong><del
+              v-if="marketPrice && marketPrice > (sku?.priceFee ?? product.priceFee)"
+              >{{ money(marketPrice) }}</del
+            >
+          </div>
+          <span v-if="product.saleNum !== undefined" class="sales">已售 {{ product.saleNum }}</span>
         </div>
-        <fieldset ref="specPicker" class="sku-picker" tabindex="-1">
+        <fieldset class="sku-picker">
           <legend>规格</legend>
           <div>
             <button
@@ -217,33 +277,118 @@ watch(product, () => {
             :max="sku?.stock || 1"
             :precision="0"
             :disabled="!sku || sku.stock <= 0 || saving"
-          /><span v-if="sku">库存 {{ sku.stock }} 件</span>
+          /><span v-if="sku" :class="{ 'stock-low': sku.stock > 0 && sku.stock <= 5 }"
+            >{{ sku.stock > 0 && sku.stock <= 5 ? '仅剩' : '库存' }} {{ sku.stock }} 件</span
+          >
         </div>
         <p v-if="!product.skus?.some((item) => item.stock > 0)" class="field-error">
           商品暂无库存。
         </p>
         <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
-        <div v-if="success && addedItem" class="added-confirmation" role="status">
-          <ProductImage :src="addedItem.image" :alt="addedItem.name" />
+        <div v-if="success" class="added-confirmation" role="status">
+          <ProductImage :src="added?.image" :alt="product.name" />
           <div>
             <strong>已加入购物车</strong>
-            <p>{{ addedItem.name }} · {{ addedItem.skuName }} × {{ addedItem.count }}</p>
+            <p>{{ added?.name }} · {{ added?.count }} 件</p>
             <RouterLink to="/cart" class="text-button">查看购物车</RouterLink>
-            <button class="text-button" @click="success = false">继续浏览</button>
+            <button class="text-button" @click="success = false">继续选购</button>
           </div>
         </div>
         <div class="purchase-actions">
-          <button class="button primary add-to-cart" :disabled="saving" @click="add">
-            {{ saving ? '正在加入…' : '加入购物车' }}
+          <button
+            class="button add-to-cart"
+            :disabled="
+              cartUncertain ||
+              (!prototypeMode && product.saleStatus !== 'ON_SALE') ||
+              !product.skus.some((item) => item.stock > 0) ||
+              saving
+            "
+            @click="add"
+          >
+            {{ saving ? '正在加入…' : '加入购物车' }}</button><button
+            class="button primary"
+            :disabled="
+              (!prototypeMode && product.saleStatus !== 'ON_SALE') ||
+              !product.skus.some((item) => item.stock > 0) ||
+              saving
+            "
+            @click="buyNow"
+          >
+            立即购买
           </button>
-          <button class="button primary" :disabled="saving" @click="buyNow">立即购买</button>
         </div>
       </div>
     </section>
+    <p v-if="!prototypeMode && product.saleStatus !== 'ON_SALE'" class="field-error">
+      {{ product.unavailableReason || '该商品暂不可购买。' }}
+    </p>
+    <p v-if="cartUncertain && !actionError" class="field-error" role="alert">
+      上次加购结果尚未确认，请先查看购物车。
+    </p>
+    <RouterLink v-if="cartUncertain" to="/cart" class="button">查看购物车确认数量</RouterLink>
+    <nav class="product-extra-actions" aria-label="商品相关操作">
+      <div class="product-social-actions">
+        <button class="button icon-action" aria-label="分享商品" @click="share">
+          <ShopIcon name="share" /></button
+        ><span v-if="shareNotice" role="status">{{ shareNotice }}</span>
+        <button
+          class="button icon-action favorite-action"
+          :aria-label="favoriteBusy ? '正在保存…' : favoriteSelected ? '取消收藏' : '收藏商品'"
+          :aria-pressed="favoriteKnown ? favoriteSelected : undefined"
+          :disabled="!prototypeMode || favoriteBusy || (session.loggedIn && !favoriteKnown)"
+          :title="!prototypeMode ? '收藏暂未开放' : undefined"
+          @click="favorite"
+        >
+          <ShopIcon name="heart" />
+        </button>
+      </div>
+      <div class="product-related-links">
+        <RouterLink v-if="product.shopId" :to="`/shops/${product.shopId}`" class="text-button"
+          >进入店铺</RouterLink
+        ><RouterLink to="/account/reviews" class="text-button">我的评价</RouterLink>
+      </div>
+    </nav>
+    <p v-if="favoriteNotice" class="success-message" role="status">{{ favoriteNotice }}</p>
+    <p v-if="favoriteError" class="field-error" role="alert">{{ favoriteError }}</p>
     <section class="product-description">
-      <h2>商品信息</h2>
-      <p v-if="!product.detail">暂无详细说明</p>
-      <p v-else class="plain-detail">{{ product.detail.replace(/<[^>]*>/g, '') }}</p>
+      <nav class="order-tabs">
+        <button
+          v-for="tab in ['商品详情', '商品参数', '买家评价']"
+          :key="tab"
+          :class="{ selected: detailTab === tab }"
+          @click="detailTab = tab"
+        >
+          {{ tab }}
+        </button>
+      </nav>
+      <template v-if="detailTab === '商品参数'"
+        ><dl class="detail-list">
+          <div v-for="item in product.attributes || []" :key="item.name">
+            <dt>{{ item.name }}</dt>
+            <dd>{{ item.value }}</dd>
+          </div>
+        </dl>
+        <p v-if="!product.attributes?.length">暂无参数信息</p></template
+      >
+      <PublicReviews
+        v-else-if="detailTab === '买家评价' && !prototypeMode"
+        :spu-id="product.spuId"
+      />
+      <template v-else-if="detailTab === '买家评价'"
+        ><article v-for="review in product.reviews || []" :key="review.id" class="review-entry">
+          <h3>
+            {{ review.nickname }} <span class="rating-text">{{ review.rating }} / 5</span>
+          </h3>
+          <p>{{ review.content }}</p>
+          <time class="muted">{{ review.date }}</time>
+        </article>
+        <p v-if="!product.reviews?.length">暂无买家评价</p></template
+      >
+      <template v-else
+        ><h2>商品信息</h2>
+        <p v-if="!product.detail">暂无详细说明</p>
+        <p v-else class="plain-detail">{{ product.detail.replace(/<[^>]*>/g, '') }}</p></template
+      >
     </section></template
   >
 </template>

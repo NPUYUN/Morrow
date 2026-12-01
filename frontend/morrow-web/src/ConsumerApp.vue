@@ -1,35 +1,44 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ShoppingCart, Goods } from '@element-plus/icons-vue'
 import { useSession } from './stores/session'
-import { cartBadgeLabel, useCart } from './stores/cart'
 import { errorMessage } from './api/client'
+import { focusPage } from './lib/focus'
 import ProductSearch from './components/ProductSearch.vue'
+import { useCart } from './stores/cart'
 import ConsumerNav from './components/ConsumerNav.vue'
+import { prototypeMode } from './lib/mode'
 const route = useRoute(),
   router = useRouter(),
   session = useSession(),
   cart = useCart()
-const accountMenu = ref<HTMLDetailsElement>(),
-  notice = ref(''),
-  busy = ref(false)
+const notice = ref(''),
+  busy = ref(false),
+  accountMenu = ref<HTMLDetailsElement>()
 const authPage = computed(() => /\/(login|register|forgot-password)$/.test(route.path))
 watch(
-  () => session.accessToken,
-  (token) => (token ? void cart.refresh() : cart.clear()),
+  () => session.loggedIn,
+  (loggedIn) => {
+    if (loggedIn) void cart.refresh()
+    else cart.clear()
+  },
   { immediate: true },
 )
 watch(
   () => route.fullPath,
   () => {
+    const fromMenu = Boolean(accountMenu.value?.open)
     if (accountMenu.value) accountMenu.value.open = false
+    if (fromMenu) nextTick(() => focusPage())
   },
 )
 function closeAccount(event: Event) {
   if (accountMenu.value && !accountMenu.value.contains(event.target as Node))
     accountMenu.value.open = false
 }
+document.addEventListener('pointerdown', closeAccount)
+onUnmounted(() => document.removeEventListener('pointerdown', closeAccount))
 function escapeAccount() {
   if (accountMenu.value) {
     accountMenu.value.open = false
@@ -48,18 +57,15 @@ async function logout() {
     notice.value = ''
     await router.push('/')
   } catch (error) {
-    notice.value = errorMessage(error)
+    notice.value = '已退出本机登录，服务器会话注销未确认。'
+    await router.push('/')
   } finally {
     busy.value = false
   }
 }
 // Register before child pages can receive a fast unauthorized response.
 window.addEventListener('morrow:session-expired', expired)
-onMounted(() => document.addEventListener('pointerdown', closeAccount))
-onUnmounted(() => {
-  window.removeEventListener('morrow:session-expired', expired)
-  document.removeEventListener('pointerdown', closeAccount)
-})
+onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
 </script>
 <template>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -68,6 +74,7 @@ onUnmounted(() => {
       <div class="desktop-utility">
         <RouterLink to="/open-shop">申请开店</RouterLink>
         <RouterLink to="/account">会员中心</RouterLink>
+        <RouterLink v-if="!prototypeMode" to="/account/addresses">收货地址</RouterLink>
         <RouterLink to="/orders">我的订单</RouterLink
         ><template v-if="session.loggedIn"
           ><span>已登录</span><button :disabled="busy" @click="logout">退出登录</button></template
@@ -79,10 +86,11 @@ onUnmounted(() => {
       <details ref="accountMenu" class="mobile-account" @keydown.esc="escapeAccount">
         <summary>我的账户</summary>
         <nav aria-label="账户菜单">
-          <RouterLink to="/account">会员中心</RouterLink>
-          <RouterLink to="/orders">我的订单</RouterLink>
-          <button v-if="session.loggedIn" :disabled="busy" @click="logout">退出登录</button>
-          <RouterLink v-else :to="{ name: 'login', query: { redirect: route.fullPath } }"
+          <RouterLink v-if="!prototypeMode" to="/account/addresses">收货地址</RouterLink>
+          <RouterLink to="/account">会员中心</RouterLink
+          ><RouterLink to="/orders">我的订单</RouterLink
+          ><button v-if="session.loggedIn" :disabled="busy" @click="logout">退出登录</button
+          ><RouterLink v-else :to="{ name: 'login', query: { redirect: route.fullPath } }"
             >登录</RouterLink
           >
         </nav>
@@ -98,7 +106,9 @@ onUnmounted(() => {
         class="cart-link"
         :aria-label="cart.count ? `购物车，${cart.count}件商品` : '购物车'"
         ><ShoppingCart aria-hidden="true" /><span>购物车</span
-        ><b v-if="cart.count" class="cart-badge">{{ cartBadgeLabel(cart.count) }}</b></RouterLink
+        ><b v-if="cart.count" class="cart-badge">{{
+          cart.count > 99 ? '99+' : cart.count
+        }}</b></RouterLink
       >
     </div>
   </header>

@@ -27,10 +27,7 @@ export function createSiteConfig(site: Site, configUrl: string) {
           },
         },
       ],
-      define: {
-        __MORROW_SITE__: JSON.stringify(site),
-        'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/api'),
-      },
+      define: { __MORROW_SITE__: JSON.stringify(site) },
       resolve: {
         dedupe: ['vue', 'vue-router', 'pinia'],
         alias: {

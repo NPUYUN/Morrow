@@ -64,7 +64,8 @@
   </select>
 
   <update id="updatePassword">
-    update auth_account set password = #{newPassWord} where sys_type = #{sysType} and user_id = #{userId}
+    update auth_account set password = #{newPassWord}, update_time = UTC_TIMESTAMP(3)
+    where sys_type = #{sysType} and user_id = #{userId}
   </update>
   <insert id="save">
     insert into auth_account (`uid`,`username`,`password`,`create_ip`,`status`,`sys_type`,`user_id`,`tenant_id`,`is_admin`)
@@ -101,10 +102,10 @@
   </update>
 
   <select id="getAccountByInputUserName" resultType="com.mall4j.cloud.auth.model.AuthAccount">
-    select uid,sys_type,user_id from auth_account where username = #{validAccount} and sys_type = #{systemType}
+    select uid,sys_type,user_id,status from auth_account where username = #{validAccount} and sys_type = #{systemType}
   </select>
   <select id="getByUsernameAndSysType" resultType="com.mall4j.cloud.api.auth.vo.AuthAccountVO">
-    select uid, username from auth_account
+    select uid, username from auth_account where 1=1
     <if test="sysType != null">
       and sys_type = #{sysType}
     </if>

@@ -1,15 +1,6 @@
 . (Join-Path $PSScriptRoot 'common.ps1')
 Import-MorrowEnv
-
-function Get-MorrowMysqlQueryResult {
-    param([string] $Sql)
-    $output = Invoke-MorrowCompose -ComposeArgs @(
-        'exec', '-T', 'mysql', 'sh', '-c',
-        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -N -uroot -e "$1"',
-        'sh', $Sql
-    )
-    return ((@($output) -join "`n").Trim() -split '\s+')
-}
+. (Join-Path $PSScriptRoot 'recovery-schema.ps1')
 
 $migrationFiles = @(
     '20261128_auth_phone_username_unique.sql',
@@ -99,17 +90,17 @@ SELECT
   (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_one_open_group' AND non_unique=0 AND seq_in_index=1 AND column_name='open_group_id'),
   (SELECT COUNT(*) FROM information_schema.tables WHERE (table_schema='mall4cloud_order' AND table_name IN ('checkout_order_operation','checkout_trade')) OR (table_schema='mall4cloud_payment' AND table_name IN ('checkout_payment_fence','checkout_payment_operation','checkout_refund_intent','checkout_payment_event','checkout_inside_nonce'))),
   (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='open_group_id' AND extra NOT LIKE '%GENERATED%'),
-  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_request' AND non_unique=0 AND seq_in_index=2 AND column_name='idempotency_key');
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_request' AND non_unique=0 AND seq_in_index=2 AND column_name='idempotency_key'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_order' AND table_name='order' AND column_name='version' AND data_type='int' AND is_nullable='YES'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_order' AND table_name='order' AND column_name='version' AND data_type IN ('int','bigint') AND is_nullable='NO' AND column_default='1'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='open_group_id' AND extra LIKE '%STORED GENERATED%' AND generation_expression LIKE '%status%' AND generation_expression NOT LIKE '%CREATING%'),
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND column_name='open_group_id' AND extra LIKE '%STORED GENERATED%' AND generation_expression LIKE '%CREATING%'),
+  (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_payment' AND table_name='checkout_payment_attempt' AND index_name='uk_checkout_attempt_request');
 "@
-if ($recoveryShape.Count -ne 13) { throw 'Could not determine the BE-06-08 transaction recovery schema state.' }
 $shape = @($recoveryShape | ForEach-Object { [int]::Parse(([string]$_).Trim()) })
-$recoveryComplete = $shape[0] -eq 1 -and $shape[1] -eq 1 -and $shape[2] -eq 1 -and
-    $shape[3] -eq 1 -and $shape[4] -eq 1 -and $shape[5] -eq 1 -and
-    $shape[6] -eq 1 -and $shape[7] -eq 1 -and $shape[8] -eq 1 -and
-    $shape[9] -eq 1 -and $shape[10] -eq 7 -and $shape[11] -eq 0 -and $shape[12] -eq 0
-$recoveryFresh = $shape[0] -eq 0 -and $shape[1] -eq 0 -and $shape[3] -eq 0 -and
-    $shape[4] -eq 0 -and $shape[5] -eq 0 -and $shape[10] -eq 0 -and
-    $shape[11] -eq 1 -and $shape[12] -eq 1
+$recoveryState = Get-MorrowRecoverySchemaState -Shape $shape
+$recoveryComplete = $recoveryState -eq 'complete'
+$recoveryFresh = $recoveryState -eq 'fresh'
 if ($recoveryComplete) {
     Write-Output 'BE-06-08 transaction recovery migration is already present; no DDL was repeated.'
 } elseif ($recoveryFresh) {
@@ -150,7 +141,8 @@ foreach ($name in @(
     '20261130_order_after_sale_settlement.sql',
     '20261130_consumer_review_tables.sql',
     '20261130_consumer_review_leaf_segment.sql',
-    '20261130_order_aftersale_leaf_segment.sql'
+    '20261130_order_aftersale_leaf_segment.sql',
+    '20261201_consumer_registration_consent.sql'
 )) {
     Invoke-MorrowCompose -ComposeArgs @(
         'exec', '-T', 'mysql', 'sh', '-c',

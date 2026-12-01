@@ -45,6 +45,12 @@ test('an attempt success stays pending until the payment group confirms settleme
     shopName: '课程装备店',
     total: 5000,
     actualTotal: null,
+    actualTotalUnavailableReason: '订单尚未支付',
+    paymentUnavailableReason: '未付款订单尚无实付分摊',
+    afterSaleEligible: false,
+    refundableFee: null,
+    refundableQuantity: null,
+    afterSaleUnavailableReason: '订单尚未支付',
     status: 1,
     version: 1,
     availableActions: ['PAY'],
@@ -60,8 +66,12 @@ test('an attempt success stays pending until the payment group confirms settleme
         count: 1,
         price: 5000,
         spuTotalAmount: 5000,
+        paidGoodsFee: null,
+        refundedFee: null,
+        refundedQuantity: null,
         refundableFee: null,
         refundableQuantity: null,
+        afterSaleUnavailableReason: '订单尚未支付',
       },
     ],
     totalNum: 1,
@@ -163,5 +173,5 @@ test('a closed attempt does not close its pending group and retry gets a fresh i
   await page.getByRole('button', { name: '确认支付', exact: true }).click()
   await expect.poll(() => keys.length).toBe(1)
   expect(keys[0]).not.toBe('closed-attempt-original-key')
-  await expect(page.getByRole('button', { name: '确认支付', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: '等待付款', exact: true })).toBeDisabled()
 })

@@ -1,7 +1,7 @@
 . (Join-Path $PSScriptRoot 'common.ps1')
 Import-MorrowEnv
 
-$uri = 'http://127.0.0.1:9200'
+$uri = "http://127.0.0.1:$($env:MORROW_ELASTIC_PORT)"
 $basic = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("elastic:$env:ELASTIC_PASSWORD"))
 $headers = @{ Authorization = "Basic $basic" }
 $indexBody = Get-Content -LiteralPath (Join-Path $script:MorrowRepoRoot 'infra\local\elasticsearch\product-index.json') -Raw

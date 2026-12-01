@@ -17,12 +17,30 @@ export default defineConfig({
   projects: roles.flatMap((role, index) => [
     {
       name: role + '-production',
-      testMatch: '**/{production,merchant}.spec.ts',
+      testMatch:
+        role === 'merchant'
+          ? ['**/production.spec.ts', '**/merchant.spec.ts']
+          : '**/production.spec.ts',
       use: { baseURL: `http://127.0.0.1:${5280 + index}` },
     },
     {
       name: role + '-prototype',
-      testMatch: '**/prototype.spec.ts',
+      testMatch:
+        role === 'consumer'
+          ? [
+              '**/prototype.spec.ts',
+              '**/consumer-ux.spec.ts',
+              '**/audit.spec.ts',
+              '**/followup.spec.ts',
+            ]
+          : role === 'merchant'
+            ? [
+                '**/prototype.spec.ts',
+                '**/merchant-ux.spec.ts',
+                '**/audit.spec.ts',
+                '**/followup.spec.ts',
+              ]
+            : ['**/prototype.spec.ts', '**/audit.spec.ts', '**/followup.spec.ts'],
       use: { baseURL: `http://127.0.0.1:${5190 + index}` },
     },
   ]),

@@ -4,6 +4,11 @@ export const legacyAdminRoutes: RouteRecordRaw[] = [
   ...(prototypeMode
     ? [
         {
+          path: '/prototype',
+          component: () => import('../../prototype/Directory.vue'),
+          meta: { title: '页面目录' },
+        },
+        {
           path: '/:role(merchant|platform)/login',
           name: 'admin-login',
           component: () => import('../../portal/AuthView.vue'),

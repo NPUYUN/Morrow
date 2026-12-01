@@ -6,10 +6,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [vue()],
-    define: {
-      __MORROW_SITE__: JSON.stringify('unified'),
-      'import.meta.env.VITE_API_BASE_URL': JSON.stringify('/api'),
-    },
+    define: { __MORROW_SITE__: JSON.stringify('unified') },
     resolve: {
       alias: {
         '@prototype/toolbar': fileURLToPath(

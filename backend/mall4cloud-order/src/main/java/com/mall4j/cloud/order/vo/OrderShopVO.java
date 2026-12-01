@@ -1,6 +1,7 @@
 package com.mall4j.cloud.order.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -72,15 +73,24 @@ public class OrderShopVO implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orderId;
     private Long version;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Long actualTotal;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String paymentGroupId;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String cancelRefundStatus;
     private List<String> availableActions;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String paymentUnavailableReason;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String actualTotalUnavailableReason;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Boolean afterSaleEligible;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Long refundableFee;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Integer refundableQuantity;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String afterSaleUnavailableReason;
 
     public Long getShopId() {

@@ -18,9 +18,14 @@ $values = @{
     'NACOS_IDENTITY_VALUE' = New-LocalHex
     'MORROW_FEIGN_KEY' = New-LocalHex 16
     'MORROW_FEIGN_SECRET' = New-LocalHex
+    'MORROW_AUTH_SMS_HMAC_KEY' = New-LocalHex
     'SEATA_CONSOLE_PASSWORD' = New-LocalHex
     'SEATA_SECRET_KEY' = New-LocalHex
     'MORROW_DEMO_PASSWORD' = 'Morrow7' + (New-LocalHex 6)
+    'MORROW_TEST_PASSWORD' = 'Morrow7' + (New-LocalHex 6)
+    'MORROW_DEMO_SHOP_PASSWORD' = 'Shop7_' + (New-LocalHex 4)
+    'MORROW_TEST_SHOP_PASSWORD' = 'Shop7_' + (New-LocalHex 4)
+    'MORROW_PLATFORM_PASSWORD' = 'Admin7!' + (New-LocalHex 4)
 }
 foreach ($name in $values.Keys) { $content = [regex]::Replace($content, "(?m)^$name=.*$", "$name=$($values[$name])") }
 [System.IO.File]::WriteAllText($envPath, $content, [System.Text.UTF8Encoding]::new($false))

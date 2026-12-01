@@ -30,7 +30,7 @@ test('cart badge uses real quantity, refreshes after add, and does not show a st
   await page.getByRole('button', { name: '米白色 · 500ml', exact: true }).click()
   await page.getByRole('button', { name: '加入购物车', exact: true }).click()
   await expect(page.getByRole('link', { name: '购物车，3件商品' })).toBeVisible()
-  await expect(page.locator('.added-confirmation')).toContainText('米白色 · 500ml × 1')
+  await expect(page.locator('.added-confirmation')).toContainText('米白色 · 500ml · 1 件')
 
   await page.route('**/api/mall4cloud_product/a/shop_cart/info', (route) =>
     route.fulfill({
@@ -212,3 +212,28 @@ for (const width of [320, 390, 1440]) {
     }
   })
 }
+
+test('a lost add-to-cart response requires reading the cart before another increment', async ({
+  page,
+}) => {
+  await fixtures(page)
+  await page.addInitScript(() => sessionStorage.setItem('morrow.accessToken', 'test-session'))
+  let writes = 0
+  await page.route('**/api/mall4cloud_product/a/shop_cart/change_item', async (route) => {
+    writes++
+    await route.abort('failed')
+  })
+  await page.goto('/products/100')
+  await page.getByRole('button', { name: '米白色 · 500ml', exact: true }).click()
+  await page.getByRole('button', { name: '加入购物车', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('加购结果暂未确认')
+  await expect(page.getByRole('button', { name: '加入购物车', exact: true })).toBeDisabled()
+  await page.reload()
+  await expect(page.getByRole('button', { name: '加入购物车', exact: true })).toBeDisabled()
+  await page.getByRole('link', { name: '查看购物车确认数量', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '购物车', exact: true })).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem('morrow.pendingCartUnknown')))
+    .toBeNull()
+  expect(writes).toBe(1)
+})

@@ -3,6 +3,9 @@ Import-MorrowEnv
 & (Join-Path $PSScriptRoot 'prepare.ps1')
 
 Invoke-MorrowCompose -ComposeArgs @('up', '-d', '--wait', '--wait-timeout', '300', 'mysql', 'redis', 'elasticsearch', 'minio', 'rocketmq-namesrv')
+& (Join-Path $PSScriptRoot 'initialize-minio.ps1')
+Invoke-MorrowCompose -ComposeArgs @('up', '-d', 'clamav')
+Wait-MorrowComposeHealthy -ServiceName 'clamav' -TimeoutSeconds 1200
 Wait-MorrowTcpPort -Name 'MySQL' -HostName 127.0.0.1 -Port ([int]$env:MORROW_MYSQL_PORT) -TimeoutSeconds 300
 Invoke-MorrowCompose -ComposeArgs @('exec', '-T', 'mysql', 'sh', '-c', 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot < /morrow-seed/mysql-users.sql')
 & (Join-Path $PSScriptRoot 'apply-migrations.ps1')
@@ -12,7 +15,7 @@ Invoke-MorrowCompose -ComposeArgs @('up', '-d', 'rocketmq-broker')
 
 Invoke-MorrowCompose -ComposeArgs @('up', '-d', 'nacos', 'seata', 'canal')
 Wait-MorrowTcpPort -Name 'Nacos' -HostName 127.0.0.1 -Port 8848 -TimeoutSeconds 300
-Wait-MorrowTcpPort -Name 'Elasticsearch' -HostName 127.0.0.1 -Port 9200 -TimeoutSeconds 300
+Wait-MorrowTcpPort -Name 'Elasticsearch' -HostName 127.0.0.1 -Port ([int]$env:MORROW_ELASTIC_PORT) -TimeoutSeconds 300
 Wait-MorrowTcpPort -Name 'RocketMQ nameserver' -HostName 127.0.0.1 -Port 9876 -TimeoutSeconds 180
 Wait-MorrowTcpPort -Name 'RocketMQ broker' -HostName 127.0.0.1 -Port 10911 -TimeoutSeconds 180
 Wait-MorrowTcpPort -Name 'Canal' -HostName 127.0.0.1 -Port 11111 -TimeoutSeconds 240
@@ -26,7 +29,7 @@ $esUntil = [DateTime]::UtcNow.AddSeconds(180)
 $esReady = $false
 while (-not $esReady -and [DateTime]::UtcNow -lt $esUntil) {
     try {
-        $health = Invoke-RestMethod -Uri 'http://127.0.0.1:9200/_cluster/health' -Headers $esHeaders -TimeoutSec 5
+        $health = Invoke-RestMethod -Uri "http://127.0.0.1:$($env:MORROW_ELASTIC_PORT)/_cluster/health" -Headers $esHeaders -TimeoutSec 5
         $esReady = $health.status -in @('yellow', 'green')
     } catch { Start-Sleep -Seconds 3 }
 }

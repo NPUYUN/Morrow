@@ -1,6 +1,7 @@
 package com.mall4j.cloud.order.vo.merchant;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mall4j.cloud.order.vo.OrderItemVO;
 import java.util.Date;
 import java.util.List;
@@ -8,11 +9,14 @@ import java.util.List;
 /** Merchant-facing fields backed by the current order row and the verified payment projection. */
 public class MerchantOrderSummaryVO {
     private Long orderId;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String paymentGroupId;
     private Long shopId;
     private String shopName;
     private Integer status;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Long actualTotal;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String actualTotalUnavailableReason;
     private Long total;
     private Integer totalNum;
@@ -21,11 +25,17 @@ public class MerchantOrderSummaryVO {
     private List<OrderItemVO> orderItems;
     private Long version;
     private List<String> availableActions;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String cancelRefundStatus;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String paymentUnavailableReason;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Boolean afterSaleEligible;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Long refundableFee;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Integer refundableQuantity;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String afterSaleUnavailableReason;
 
     public Long getOrderId() { return orderId; }

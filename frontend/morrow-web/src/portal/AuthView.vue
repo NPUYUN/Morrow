@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { prototypePortalApi } from './prototype-api'
+import { siteRole, adminRole } from '../lib/site'
+import { portalApi } from './api'
 import { errorMessage } from '../api/client'
 const route = useRoute(),
   router = useRouter(),
@@ -10,7 +11,7 @@ const route = useRoute(),
   sent = ref(false)
 const admin = computed(() => route.name === 'admin-login'),
   register = computed(() => route.name === 'register'),
-  role = computed(() => (route.path.startsWith('/platform') ? 'platform' : 'merchant'))
+  role = computed(() => (siteRole === 'consumer' || !admin.value ? 'consumer' : adminRole(route)))
 const title = computed(() =>
   admin.value
     ? role.value === 'merchant'
@@ -23,7 +24,7 @@ const title = computed(() =>
 const form = ref({ account: '', phone: '', code: '', password: '', confirm: '', agreement: false })
 async function send() {
   try {
-    await prototypePortalApi.updateMember('sms', { phone: form.value.phone })
+    await portalApi.updateMember('sms', { phone: form.value.phone })
     sent.value = true
     notice.value = '验证码已发送'
   } catch (e) {
@@ -35,11 +36,12 @@ async function submit() {
     notice.value = '两次输入的密码不一致。'
     return
   }
+  if (busy.value) return
   busy.value = true
   try {
-    await prototypePortalApi.updateMember(
+    await portalApi.updateMember(
       admin.value ? 'login' : register.value ? 'register' : 'reset-password',
-      { ...form.value, role: role.value },
+      { ...form.value, ...(admin.value ? { role: role.value } : {}) },
     )
     if (admin.value) router.push(`/${role.value}`)
     else {

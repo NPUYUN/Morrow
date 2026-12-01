@@ -145,7 +145,7 @@ describe('expired responses belong to the requesting account', () => {
             data: null,
             msg: '登录已过期',
             requestId: 'current-request',
-            serverTime: '2026-11-30T01:00:00Z',
+            details: { operationState: 'REJECTED', retryable: false },
           },
         }),
       }),

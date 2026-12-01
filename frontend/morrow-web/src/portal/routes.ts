@@ -2,9 +2,16 @@ import type { RouteRecordRaw } from 'vue-router'
 import { prototypeMode } from '../lib/mode'
 
 const notMigrated = () => import('./UnavailableFeatureView.vue')
+const consumerAuthRoute = () => import('./ConsumerAuthView.vue')
 const productionReviewRoute: RouteRecordRaw[] = prototypeMode
   ? []
   : [
+      {
+        path: '/account/addresses',
+        name: 'addresses',
+        component: () => import('../live/AddressesView.vue'),
+        meta: { title: '收货地址', auth: true },
+      },
       {
         path: '/account/reviews',
         name: 'my-reviews',
@@ -17,13 +24,17 @@ export const portalRoutes: RouteRecordRaw[] = [
   {
     path: '/categories',
     name: 'categories',
-    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ExploreView.vue')
+      : () => import('../views/CatalogView.vue'),
     meta: { title: '商品分类' },
   },
   {
     path: '/shops/:id',
     name: 'shop',
-    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ExploreView.vue')
+      : () => import('../live/ShopView.vue'),
     meta: { title: '店铺首页' },
   },
   {
@@ -53,13 +64,13 @@ export const portalRoutes: RouteRecordRaw[] = [
   {
     path: '/register',
     name: 'register',
-    component: prototypeMode ? () => import('./AuthView.vue') : notMigrated,
+    component: prototypeMode ? () => import('./AuthView.vue') : consumerAuthRoute,
     meta: { title: '注册' },
   },
   {
     path: '/forgot-password',
     name: 'forgot-password',
-    component: prototypeMode ? () => import('./AuthView.vue') : notMigrated,
+    component: prototypeMode ? () => import('./AuthView.vue') : consumerAuthRoute,
     meta: { title: '找回密码' },
   },
   {

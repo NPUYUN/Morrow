@@ -211,8 +211,8 @@ public class AuthAccountServiceImpl implements AuthAccountService {
     }
 
 	@Override
-	public void updatePassword(Long userId, Integer sysType, String newPassWord) {
-		authAccountMapper.updatePassword(userId, sysType, passwordEncoder.encode(newPassWord));
+	public int updatePassword(Long userId, Integer sysType, String newPassWord) {
+		return authAccountMapper.updatePassword(userId, sysType, passwordEncoder.encode(newPassWord));
 	}
 
 	@Override

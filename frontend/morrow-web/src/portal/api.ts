@@ -1,4 +1,5 @@
 import { ApiError, request } from '../api/client'
+import { prototypeMode } from '../lib/mode'
 export interface Row {
   id: string
   [key: string]: unknown
@@ -189,7 +190,40 @@ export const dashboardApi = {
     ),
 }
 
+function unmigrated<T>(): Promise<T> {
+  return Promise.reject(
+    new ApiError('此功能暂未开放。', 'NOT_IMPLEMENTED', 501, {
+      operationState: 'REJECTED',
+      retryable: false,
+    }),
+  )
+}
 export const portalApi = {
+  dashboard: (role: 'merchant' | 'platform') =>
+    prototypeMode
+      ? request<Record<string, number>>(
+          'GET',
+          role === 'merchant'
+            ? '/mall4cloud_multishop/m/dashboard'
+            : '/mall4cloud_platform/p/dashboard',
+        )
+      : dashboardApi.dashboard(role),
+  member: (key: string): Promise<Record<string, any>> =>
+    prototypeMode
+      ? request<Record<string, any>>('GET', `/mall4cloud_user/a/member/${key}`)
+      : unmigrated(),
+  updateMember: (key: string, data: object): Promise<void> =>
+    prototypeMode
+      ? request<void>('POST', `/mall4cloud_user/a/member/${key}`, { data })
+      : unmigrated(),
+  adjustStock: (
+    data: { skuId: string; delta: number; kind: 'REPLENISH'; reason: string; version: number },
+    key: string,
+  ) =>
+    request<void>('POST', '/mall4cloud_product/m/inventory/adjustments', {
+      data,
+      headers: { 'Idempotency-Key': key },
+    }),
   list: (api: string, params: object = {}) =>
     request<{ list: Row[]; total: number }>('GET', `${api}/page`, { params }),
   save: (api: string, data: object, editing: boolean) =>

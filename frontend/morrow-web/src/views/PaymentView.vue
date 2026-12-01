@@ -1,337 +1,206 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ApiError, errorMessage, operationState } from '../api/client'
-import { tradeApi, type OrderDetail, type PaymentAttempt, type PaymentGroup } from '../api/trade'
+import QRCode from 'qrcode'
+import { prototypeMode } from '../lib/mode'
+import { portalApi } from '../portal/api'
+import { useRoute } from 'vue-router'
+import { tradeApi, type PaymentGroup, type PaymentAttempt, type OrderDetail } from '../api/trade'
+import { ambiguousResult, errorMessage } from '../api/client'
 import {
-  closeGroupReason,
   displayTime,
   idempotencyKey,
-  markIntentState,
   normalizePaymentStatus,
-  paymentGroupStatus,
   paymentLink,
   paymentStatus,
 } from '../lib/trade'
 import { money } from '../lib/money'
-import { siteStorageKey } from '../lib/site'
-import PageState from '../components/PageState.vue'
 import ProductImage from '../components/ProductImage.vue'
-
-const route = useRoute(),
-  router = useRouter()
+import PageState from '../components/PageState.vue'
+const route = useRoute()
 const group = ref<PaymentGroup>(),
   attempt = ref<PaymentAttempt>(),
   selected = ref(''),
-  password = ref('')
-const loading = ref(true),
+  loading = ref(true),
   busy = ref(false),
   checking = ref(false),
   error = ref(''),
-  message = ref(''),
-  uncertain = ref(false)
-const summaryOrders = ref<OrderDetail[]>([]),
-  summaryLoading = ref(false),
-  summaryError = ref('')
-let summaryGeneration = 0
+  actionError = ref('')
 const labels: Record<string, string> = {
   ALIPAY: '支付宝',
   WECHAT: '微信支付',
   PAYPAL: 'PayPal',
   BALANCE: '余额支付',
 }
-const groupId = computed(() => String(route.params.id))
-const attemptStorageKey = computed(() => siteStorageKey(`payment.attempt.${groupId.value}`))
-const intentStorageKey = computed(() => siteStorageKey(`payment.intent.${groupId.value}`))
-const revisionStorageKey = computed(() => siteStorageKey(`payment.revision.${groupId.value}`))
+const summary = ref<{ id: string; order: OrderDetail }[]>([])
+const commonMode = computed(() => {
+  const modes = [...new Set(group.value?.channels.map((channel) => channel.mode) || [])]
+  return modes.length === 1 ? modes[0] : undefined
+})
 const status = computed(() => {
-  const resolved = paymentGroupStatus(group.value?.status, attempt.value?.status)
-  if (
-    uncertain.value &&
-    normalizePaymentStatus(attempt.value?.status) !== 'SUCCEEDED' &&
-    !['SUCCEEDED', 'CLOSED'].includes(resolved)
-  )
-    return 'UNKNOWN'
-  return resolved
+  const groupStatus = normalizePaymentStatus(group.value?.status)
+  if (['SUCCEEDED', 'CLOSED'].includes(groupStatus)) return groupStatus
+  if (uncertain.value || groupStatus === 'UNKNOWN') return 'UNKNOWN'
+  const attemptStatus = attempt.value ? normalizePaymentStatus(attempt.value.status) : groupStatus
+  return attemptStatus === 'SUCCEEDED' ? 'PROCESSING' : attemptStatus
 })
 const terminal = computed(() => ['SUCCEEDED', 'CLOSED'].includes(status.value))
+const link = computed(() => paymentLink(attempt.value?.action?.url))
 const currentChannel = computed(() =>
   group.value?.channels.find((channel) => channel.code === selected.value),
 )
-const link = computed(() => paymentLink(attempt.value?.action?.url))
-const activeChannel = ref('')
-const canPay = computed(() =>
-  Boolean(
-    group.value &&
+const qrImage = ref(''),
+  uncertain = ref(false)
+const channelLocked = computed(
+  () =>
+    busy.value ||
+    uncertain.value ||
+    ['UNKNOWN', 'PROCESSING'].includes(status.value) ||
+    Boolean(attempt.value && status.value === 'PENDING'),
+)
+const canPay = computed(
+  () =>
     !busy.value &&
     !terminal.value &&
-    !uncertain.value &&
     currentChannel.value?.enabled &&
-    !['PROCESSING', 'UNKNOWN'].includes(normalizePaymentStatus(group.value.status)) &&
-    (!attempt.value || ['FAILED', 'CLOSED'].includes(normalizePaymentStatus(attempt.value.status))),
-  ),
+    (uncertain.value ||
+      (!['UNKNOWN', 'PROCESSING'].includes(status.value) &&
+        !(attempt.value && status.value === 'PENDING'))),
 )
-const canRetrySameRequest = computed(
-  () => uncertain.value && activeChannel.value && activeChannel.value !== 'BALANCE' && !busy.value,
+watch(
+  () => attempt.value?.action,
+  async (action) => {
+    qrImage.value = ''
+    if (action?.type === 'QR' && action.url && action.url.length <= 2000) {
+      try {
+        qrImage.value = await QRCode.toDataURL(action.url, {
+          width: 240,
+          margin: 2,
+          errorCorrectionLevel: 'M',
+        })
+      } catch {
+        actionError.value = '支付二维码无法生成，请查询支付状态后重试。'
+      }
+    }
+  },
 )
-
+let timer: ReturnType<typeof setInterval> | undefined
+let disposed = false
+const attemptKey = `morrow.paymentAttempt.${String(route.params.id)}`
+const intentKey = `${attemptKey}.intent`
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    group.value = await tradeApi.group(groupId.value)
-    void loadSummary(group.value, group.value.status === 'SUCCEEDED')
-    const savedIntent = JSON.parse(sessionStorage.getItem(intentStorageKey.value) || 'null') as {
-      channel?: string
-      uncertain?: boolean
-    } | null
-    selected.value =
-      savedIntent?.channel || group.value.channels.find((channel) => channel.enabled)?.code || ''
-    activeChannel.value = savedIntent?.channel || ''
-    uncertain.value = Boolean(savedIntent?.uncertain)
-    const attemptId = sessionStorage.getItem(attemptStorageKey.value)
-    if (attemptId) attempt.value = await tradeApi.attemptStatus(attemptId)
-    reconcileStatus()
+    group.value = await tradeApi.group(String(route.params.id))
+    void Promise.allSettled(
+      (group.value.orderIds || []).map(async (id) => ({
+        id: String(id),
+        order: await tradeApi.order(id),
+      })),
+    ).then((results) => {
+      if (!disposed)
+        summary.value = results.flatMap((r) =>
+          r.status === 'fulfilled' && r.value.order ? [r.value] : [],
+        )
+    })
+    selected.value = group.value.channels.find((channel) => channel.enabled)?.code || ''
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(intentKey) || 'null')
+      if (
+        saved?.channel &&
+        group.value.channels.some((channel) => channel.code === saved.channel)
+      ) {
+        selected.value = saved.channel
+        uncertain.value = Boolean(saved.uncertain)
+      }
+    } catch {
+      sessionStorage.removeItem(intentKey)
+    }
+    const pending = sessionStorage.getItem(attemptKey)
+    if (pending) attempt.value = await tradeApi.attemptStatus(pending)
   } catch (reason) {
     error.value = errorMessage(reason)
   } finally {
     loading.value = false
   }
 }
-
-function reconcileStatus() {
-  if (!group.value) return
-  const attemptStatus = normalizePaymentStatus(attempt.value?.status)
-  const groupStatus = normalizePaymentStatus(group.value.status)
-  if (groupStatus === 'SUCCEEDED' || groupStatus === 'CLOSED') {
-    uncertain.value = false
-    sessionStorage.setItem(
-      intentStorageKey.value,
-      JSON.stringify({
-        channel: activeChannel.value || attempt.value?.channel || selected.value,
-        uncertain: false,
-      }),
-    )
-    markIntentState(`payment-${groupId.value}`, 'COMPLETED')
-  } else if (attemptStatus === 'SUCCEEDED' || ['UNKNOWN', 'PROCESSING'].includes(attemptStatus)) {
-    // An attempt result is not settlement confirmation; keep this payment intent frozen and query.
-    uncertain.value = true
-    sessionStorage.setItem(
-      intentStorageKey.value,
-      JSON.stringify({
-        channel: activeChannel.value || attempt.value?.channel || selected.value,
-        uncertain: true,
-      }),
-    )
-    markIntentState(
-      `payment-${groupId.value}`,
-      attemptStatus === 'UNKNOWN' ? 'UNKNOWN' : 'PROCESSING',
-    )
-  } else if (attemptStatus === 'FAILED' || attemptStatus === 'CLOSED') {
-    uncertain.value = false
-    sessionStorage.setItem(
-      intentStorageKey.value,
-      JSON.stringify({
-        channel: activeChannel.value || attempt.value?.channel || selected.value,
-        uncertain: false,
-      }),
-    )
-    markIntentState(`payment-${groupId.value}`, 'COMPLETED')
-  }
-}
-
-async function loadSummary(current: PaymentGroup, force = false) {
-  if (!force && summaryOrders.value.length === current.orderIds.length && !summaryError.value)
-    return
-  const generation = ++summaryGeneration
-  const expectedGroupId = current.paymentGroupId
-  summaryLoading.value = true
-  summaryError.value = ''
-  summaryOrders.value = []
-  try {
-    const rows = await Promise.all(current.orderIds.map((id) => tradeApi.order(id)))
-    if (
-      generation === summaryGeneration &&
-      group.value?.paymentGroupId === expectedGroupId &&
-      !disposed
-    )
-      summaryOrders.value = rows
-  } catch (reason) {
-    if (generation === summaryGeneration && !disposed) summaryError.value = errorMessage(reason)
-  } finally {
-    if (generation === summaryGeneration && !disposed) summaryLoading.value = false
-  }
-}
-
 async function check() {
-  if (checking.value || !group.value) return
+  if (checking.value || !group.value || disposed) return
   checking.value = true
-  message.value = ''
+  actionError.value = ''
   try {
-    const savedAttempt = sessionStorage.getItem(attemptStorageKey.value)
-    if (savedAttempt) attempt.value = await tradeApi.attemptStatus(savedAttempt)
-    group.value = await tradeApi.group(groupId.value)
-    void loadSummary(group.value, group.value.status === 'SUCCEEDED')
-    reconcileStatus()
+    if (attempt.value) {
+      const result = await tradeApi.attemptStatus(attempt.value.attemptId)
+      attempt.value = { ...attempt.value, ...result, action: result.action || attempt.value.action }
+    }
+    group.value = await tradeApi.group(String(route.params.id))
   } catch (reason) {
-    message.value = errorMessage(reason)
+    if (!disposed) actionError.value = errorMessage(reason)
   } finally {
     checking.value = false
   }
 }
-
-function currentRevision() {
-  return Number(sessionStorage.getItem(revisionStorageKey.value) || '0')
-}
-function intent(channel: string) {
-  return {
-    channel,
-    previousAttemptId:
-      attempt.value && ['FAILED', 'CLOSED'].includes(attempt.value.status)
-        ? attempt.value.attemptId
-        : null,
-    revision: currentRevision(),
-  }
-}
-
-async function pay(useSameRequest = false) {
-  const channel = useSameRequest ? activeChannel.value : selected.value
-  if (
-    (!useSameRequest && !canPay.value) ||
-    (useSameRequest && !canRetrySameRequest.value) ||
-    !channel
-  )
-    return
-  if (channel === 'BALANCE' && !password.value) {
-    message.value = '请输入余额支付密码。'
-    return
-  }
+async function pay() {
+  if (!canPay.value || !selected.value) return
   busy.value = true
-  message.value = ''
-  error.value = ''
-  activeChannel.value = channel
-  const scope = `payment-${groupId.value}`
-  const requestIntent = intent(channel)
+  actionError.value = ''
   try {
-    const key = idempotencyKey(scope, requestIntent)
-    markIntentState(scope, 'PROCESSING')
-    sessionStorage.setItem(intentStorageKey.value, JSON.stringify({ channel, uncertain: true }))
-    const result = await tradeApi.attempt(
-      groupId.value,
-      channel,
-      key,
-      channel === 'BALANCE' ? password.value : undefined,
-    )
-    password.value = ''
-    if (!result.attemptId)
-      throw new ApiError('支付请求已发送，请查询支付组状态。', 'A00005', 500, {
-        operationState: 'UNKNOWN',
-        retryable: true,
-      })
+    const retryScope = attempt.value?.status === 'FAILED' ? `.after-${attempt.value.attemptId}` : ''
+    const key = idempotencyKey(`payment.${route.params.id}.${selected.value}${retryScope}`)
+    sessionStorage.setItem(intentKey, JSON.stringify({ channel: selected.value, uncertain: true }))
+    const result = await tradeApi.attempt(String(route.params.id), selected.value, key)
+    if (!result.attemptId) throw new Error('支付受理结果暂未确认，请重试本次支付。')
     attempt.value = result
-    sessionStorage.setItem(attemptStorageKey.value, result.attemptId)
-    uncertain.value = ['UNKNOWN', 'PROCESSING'].includes(result.status)
-    markIntentState(
-      scope,
-      uncertain.value ? (result.status === 'UNKNOWN' ? 'UNKNOWN' : 'PROCESSING') : 'COMPLETED',
-    )
-    sessionStorage.setItem(
-      intentStorageKey.value,
-      JSON.stringify({ channel, uncertain: uncertain.value }),
-    )
+    uncertain.value = false
+    sessionStorage.setItem(attemptKey, String(result.attemptId))
+    sessionStorage.setItem(intentKey, JSON.stringify({ channel: selected.value, uncertain: false }))
+    // Even a successful attempt is followed by a fresh authoritative group query.
     await check()
   } catch (reason) {
-    password.value = ''
-    const state = operationState(reason) || 'UNKNOWN'
-    markIntentState(scope, state)
-    uncertain.value = state === 'UNKNOWN' || state === 'PROCESSING'
-    if (state === 'REJECTED')
-      sessionStorage.setItem(revisionStorageKey.value, String(currentRevision() + 1))
+    uncertain.value = ambiguousResult(reason)
     sessionStorage.setItem(
-      intentStorageKey.value,
-      JSON.stringify({ channel, uncertain: uncertain.value }),
+      intentKey,
+      JSON.stringify({ channel: selected.value, uncertain: uncertain.value }),
     )
-    message.value = uncertain.value
-      ? `${errorMessage(reason)} 请查询支付组或支付尝试；未知结果不创建新幂等键。`
-      : errorMessage(reason)
+    actionError.value = `${errorMessage(reason)} 请查询支付结果或重试本次支付。`
   } finally {
     busy.value = false
   }
 }
-
-async function closeGroup() {
-  if (!group.value || busy.value || uncertain.value || group.value.status === 'SUCCEEDED') return
+async function simulate() {
+  if (busy.value) return
   busy.value = true
-  message.value = ''
-  error.value = ''
-  const scope = `close-group-${groupId.value}`
-  const payload = { version: group.value.version, reason: closeGroupReason }
   try {
-    const key = idempotencyKey(scope, payload)
-    markIntentState(scope, 'PROCESSING')
-    const result = await tradeApi.closeGroup(groupId.value, payload, key)
-    markIntentState(scope, 'COMPLETED')
-    if (result.replacementQuoteId) {
-      await router.push(
-        `/checkout?replacement=${encodeURIComponent(groupId.value)}&replacementReady=${result.canRequote ? '1' : '0'}&quoteId=${encodeURIComponent(result.replacementQuoteId)}`,
-      )
-    } else if (result.canRequote)
-      await router.push(
-        `/checkout?replacement=${encodeURIComponent(groupId.value)}&replacementReady=1`,
-      )
-    else {
-      message.value = '关闭请求已受理，等待支付服务确认所有尝试均已关闭且未扣款。'
-      await check()
-    }
+    await portalApi.updateMember('simulate-payment', { paymentGroupId: String(route.params.id) })
+    await check()
   } catch (reason) {
-    markIntentState(scope, operationState(reason) || 'UNKNOWN')
-    message.value = errorMessage(reason)
+    actionError.value = errorMessage(reason)
   } finally {
     busy.value = false
   }
 }
-
-let timer: ReturnType<typeof setInterval> | undefined
-let disposed = false
-function onVisible() {
-  if (document.visibilityState === 'visible' && !terminal.value) check()
+function visible() {
+  if (document.visibilityState === 'visible') check()
 }
-watch(groupId, () => {
-  summaryGeneration++
-  attempt.value = undefined
-  uncertain.value = false
-  load()
-})
 onMounted(async () => {
   await load()
-  if (!loading.value) {
+  if (!disposed) {
     timer = setInterval(() => {
       if (document.visibilityState === 'visible' && !terminal.value) check()
     }, 5000)
-    document.addEventListener('visibilitychange', onVisible)
+    document.addEventListener('visibilitychange', visible)
   }
 })
 onUnmounted(() => {
   disposed = true
-  summaryGeneration++
   clearInterval(timer)
-  document.removeEventListener('visibilitychange', onVisible)
+  document.removeEventListener('visibilitychange', visible)
 })
 </script>
-
 <template>
-  <nav class="breadcrumb">
-    <RouterLink to="/orders">我的订单</RouterLink><span>/</span><span>收银台</span>
-  </nav>
   <h1>收银台</h1>
   <div v-if="loading" class="detail-loading" role="status">正在查询支付信息…</div>
-  <PageState
-    v-else-if="error && !group"
-    title="支付信息暂时无法加载"
-    :message="error"
-    error
-    @retry="load"
-  />
+  <PageState v-else-if="error" title="支付信息暂时无法加载" :message="error" error @retry="load" />
   <section v-else-if="group" class="payment-panel trade-section">
     <div class="payment-heading">
       <h2 role="status">{{ paymentStatus(status) }}</h2>
@@ -339,40 +208,32 @@ onUnmounted(() => {
     </div>
     <dl class="payment-meta">
       <div>
-        <dt>支付组</dt>
+        <dt>支付单号</dt>
         <dd>{{ group.paymentGroupId }}</dd>
       </div>
       <div>
         <dt>支付截止</dt>
         <dd>{{ displayTime(group.expiresAt) }}</dd>
       </div>
-      <div>
-        <dt>币种</dt>
-        <dd>{{ group.currency }}</dd>
-      </div>
     </dl>
-    <details v-if="group.orderIds.length" class="payment-summary" open>
-      <summary>本次订单（{{ group.orderIds.length }}）</summary>
-      <p v-if="summaryLoading" role="status">正在读取订单摘要…</p>
-      <p v-else-if="summaryError" class="field-error" role="alert">
-        订单摘要暂时无法加载：{{ summaryError }}
-      </p>
-      <article v-for="order in summaryOrders" :key="order.orderId" class="payment-order-summary">
-        <header>
-          <strong>{{ order.shopName }}</strong>
-          <RouterLink :to="`/orders/${encodeURIComponent(order.orderId)}`"
-            >订单 {{ order.orderId }}</RouterLink
-          >
-        </header>
-        <div v-for="item in order.orderItems" :key="item.orderItemId" class="trade-item">
+    <details v-if="summary.length" class="payment-summary" open>
+      <summary>
+        本次购买 · {{ summary.reduce((n, entry) => n + entry.order.totalNum, 0) }} 件商品
+      </summary>
+      <div v-for="entry in summary" :key="entry.id">
+        <RouterLink :to="`/orders/${entry.id}`">{{ entry.order.shopName }} · 查看订单</RouterLink>
+        <div v-for="item in entry.order.orderItems" :key="item.orderItemId" class="trade-item">
           <ProductImage :src="item.pic" :alt="item.spuName" />
-          <span>{{ item.spuName }} · {{ item.skuName }} × {{ item.count }}</span>
-          <strong>{{ money(item.spuTotalAmount ?? item.price * item.count) }}</strong>
+          <div>
+            <h3>{{ item.spuName }}</h3>
+            <p>{{ item.skuName }} × {{ item.count }}</p>
+          </div>
+          <strong>{{ money(item.price * item.count) }}</strong>
         </div>
-      </article>
+      </div>
     </details>
-    <template v-if="!terminal">
-      <fieldset class="channel-list">
+    <template v-if="!terminal"
+      ><fieldset class="channel-list">
         <legend>支付方式</legend>
         <label
           v-for="channel in group.channels"
@@ -383,14 +244,9 @@ onUnmounted(() => {
             name="payment-channel"
             type="radio"
             :value="channel.code"
-            :disabled="
-              !channel.enabled ||
-              uncertain ||
-              busy ||
-              Boolean(attempt && !['FAILED', 'CLOSED'].includes(attempt.status))
-            "
+            :disabled="!channel.enabled || channelLocked"
           /><span>{{ labels[channel.code] || channel.code }}</span
-          ><span v-if="channel.mode !== 'LIVE'" class="channel-mode">{{
+          ><span v-if="!commonMode && channel.mode !== 'LIVE'" class="channel-mode">{{
             channel.mode === 'TEST' ? '测试通道' : '官方沙箱'
           }}</span
           ><small v-if="!channel.enabled">{{
@@ -398,35 +254,48 @@ onUnmounted(() => {
           }}</small></label
         >
       </fieldset>
-      <label v-if="selected === 'BALANCE'" class="form-row"
-        >余额支付密码<input
-          v-model="password"
-          type="password"
-          autocomplete="current-password"
-          maxlength="20"
-          :disabled="uncertain || busy"
-      /></label>
+      <p v-if="commonMode && commonMode !== 'LIVE'" class="muted">
+        {{ commonMode === 'TEST' ? '当前为测试支付，不会真实扣款。' : '当前为官方沙箱支付。' }}
+      </p>
+      <p v-if="attempt && status === 'PENDING'" class="payment-note" role="status">
+        支付已发起，请完成付款；结果会自动更新。
+      </p>
       <p v-if="!group.channels.some((channel) => channel.enabled)" class="field-error">
-        当前没有可用支付方式。
+        当前没有可用的支付方式。
       </p>
       <p v-if="status === 'UNKNOWN' || status === 'PROCESSING'" class="payment-note">
-        支付结果尚未确认。页面只查询现有支付状态，不自动发起新的扣款请求。
+        支付结果尚未确认，请先查询，避免重复支付。
       </p>
       <p v-if="attempt?.failureReason" class="field-error">{{ attempt.failureReason }}</p>
-      <p v-if="message" class="payment-note" role="status">{{ message }}</p>
-      <p v-if="error" class="field-error" role="alert">{{ error }}</p>
-      <div class="payment-actions">
-        <button class="button primary" :disabled="!canPay" @click="pay()">
+      <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
+      <div v-if="qrImage && status === 'PENDING'" class="payment-qr">
+        <img :src="qrImage" alt="支付二维码" width="240" height="240" />
+        <p>
           {{
-            busy ? '正在受理…' : attempt?.status === 'FAILED' ? '使用新幂等键重新支付' : '确认支付'
-          }}</button><button
-          v-if="canRetrySameRequest"
-          class="button"
-          :disabled="busy"
-          @click="pay(true)"
-        >
-          使用原幂等键查询或重试同一请求</button
-        ><button class="button" :disabled="checking || busy" @click="check">
+            prototypeMode
+              ? '演示环境，不会真实扣款。'
+              : '请使用所选支付方式扫码，完成后查询支付结果。'
+          }}
+        </p>
+      </div>
+      <div class="payment-actions">
+        <button v-if="prototypeMode" class="button" :disabled="busy" @click="simulate">
+          模拟完成支付
+        </button>
+        <button class="button primary" :disabled="!canPay" @click="pay">
+          {{
+            busy
+              ? '正在受理…'
+              : uncertain
+                ? '重试本次支付'
+                : attempt && status === 'PENDING'
+                  ? '等待付款'
+                  : attempt
+                    ? status === 'FAILED'
+                      ? '重新支付'
+                      : '重试本次支付'
+                    : '确认支付'
+          }}</button><button class="button" :disabled="checking" @click="check">
           {{ checking ? '正在查询…' : '查询支付结果' }}</button
         ><a
           v-if="link && status === 'PENDING'"
@@ -435,19 +304,13 @@ onUnmounted(() => {
           target="_blank"
           rel="noopener noreferrer"
           >打开支付页面</a
-        ><button class="button" :disabled="busy || uncertain" @click="closeGroup">
-          关闭支付组并重新报价
-        </button>
-      </div>
-    </template>
+        >
+      </div></template
+    >
     <p v-else-if="status === 'SUCCEEDED'" class="success-message">
-      支付服务已确认成功。<RouterLink to="/orders">查看订单</RouterLink>
+      支付结果已确认，可到订单查看履约进度。
     </p>
-    <div v-else>
-      <p>支付组已关闭。重新报价资格由支付服务确认。</p>
-      <button class="button primary" :disabled="busy" @click="closeGroup">查询重新报价资格</button
-      ><button class="button" :disabled="checking" @click="check">查询支付组状态</button>
-    </div>
+    <p v-else>支付已关闭，请到订单查看当前状态。</p>
     <RouterLink to="/orders" class="button">查看订单</RouterLink>
   </section>
 </template>

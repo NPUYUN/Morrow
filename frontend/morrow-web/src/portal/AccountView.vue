@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElDialog, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/message-box/style/css'
 import { memberLinks } from './schema'
-import { prototypePortalApi } from './prototype-api'
+import { portalApi } from './api'
 import { errorMessage } from '../api/client'
+import { canAppendReview } from '../lib/review'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import ShopIcon from '../components/ShopIcon.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 const route = useRoute(),
   section = computed(() => String(route.params.section || 'overview'))
@@ -21,14 +23,25 @@ const data = ref<Record<string, any>>({}),
   saving = ref(false),
   tab = ref('可使用'),
   dialog = ref(false),
+  addressError = ref(''),
+  addressAlert = ref<HTMLElement>(),
   address = ref<Record<string, any>>({}),
   profile = ref<Record<string, any>>({}),
   security = ref({ current: '', password: '', confirm: '' })
+const pendingReviews = computed(() =>
+  (data.value.orders || [])
+    .filter((order: any) => order.status === 5)
+    .flatMap((order: any) =>
+      (order.orderItems || [])
+        .filter((item: any) => item.reviewable === true)
+        .map((item: any) => ({ orderId: order.orderId, item })),
+    ),
+)
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    data.value = await prototypePortalApi.member(section.value)
+    data.value = await portalApi.member(section.value)
     profile.value = { ...data.value.profile }
   } catch (e) {
     error.value = errorMessage(e)
@@ -40,12 +53,16 @@ async function update(key: string, body: object, message = '已保存') {
   saving.value = true
   notice.value = ''
   try {
-    await prototypePortalApi.updateMember(key, body)
+    await portalApi.updateMember(key, body)
     notice.value = message
     dialog.value = false
     await load()
   } catch (e) {
-    notice.value = errorMessage(e)
+    if (key === 'addresses' && dialog.value) {
+      addressError.value = errorMessage(e)
+      await nextTick()
+      addressAlert.value?.focus()
+    } else notice.value = errorMessage(e)
   } finally {
     saving.value = false
   }
@@ -64,6 +81,7 @@ function avatar(event: Event) {
   reader.readAsDataURL(file)
 }
 function editAddress(value?: Record<string, any>) {
+  addressError.value = ''
   address.value = value
     ? { ...value }
     : {
@@ -104,8 +122,9 @@ onMounted(load)
   <div class="account-layout">
     <aside class="account-sidebar">
       <div class="account-person">
-        <span class="avatar-letter">林</span
-        ><strong>{{ data.profile?.nickname || '我的账户' }}</strong>
+        <span class="avatar-letter">{{
+          String(data.profile?.nickname || '我').slice(0, 1)
+        }}</span><strong>{{ data.profile?.nickname || '我的账户' }}</strong>
       </div>
       <nav>
         <RouterLink
@@ -177,6 +196,7 @@ onMounted(load)
                 ]"
                 :key="status"
                 :to="{ path: '/orders', query: { status } }"
+                :class="{ 'pending-payment': status === '1' }"
                 ><strong>{{
                   data.orders?.filter((o: any) => String(o.status) === status).length || 0
                 }}</strong
@@ -345,10 +365,13 @@ onMounted(load)
                   <strong class="price">{{ money(item.priceFee) }}</strong>
                 </div></RouterLink
               ><button
-                class="text-button"
-                @click="update('favorites', { id: item.spuId }, '已取消收藏')"
+                class="button icon-action favorite-action favorite-remove"
+                aria-label="取消收藏"
+                aria-pressed="true"
+                :disabled="saving"
+                @click="update('favorites', { id: item.spuId, selected: false }, '已取消收藏')"
               >
-                取消收藏
+                <ShopIcon name="heart" />
               </button>
             </article>
           </div>
@@ -357,15 +380,15 @@ onMounted(load)
           ></template
         >
         <template v-else-if="section === 'reviews'"
-          ><section class="trade-section">
+          ><section v-if="pendingReviews.length" class="trade-section">
             <h2>待评价商品</h2>
             <div
-              v-for="order in (data.orders || []).filter((o: any) => o.status === 5)"
-              :key="order.orderId"
+              v-for="entry in pendingReviews"
+              :key="entry.item.orderItemId"
               class="review-pending"
             >
-              <span>{{ order.orderItems[0]?.spuName }}</span><RouterLink
-                :to="`/orders/${order.orderId}/review`"
+              <span>{{ entry.item.spuName }}</span><RouterLink
+                :to="`/orders/${entry.orderId}/review?item=${entry.item.orderItemId}`"
                 class="button"
                 >去评价</RouterLink
               >
@@ -379,8 +402,14 @@ onMounted(load)
             <p class="rating-text">评分 {{ review.rating }} / 5</p>
             <p>{{ review.content }}</p>
             <p class="muted">{{ review.date }}</p>
+            <p v-if="review.append || review.appendContent" class="review-reply">
+              追加评价：{{ review.append?.content || review.appendContent }}
+            </p>
             <p v-if="review.reply" class="review-reply">商家回复：{{ review.reply }}</p>
-            <RouterLink :to="`/orders/904/review?append=${review.id}`" class="text-button"
+            <RouterLink
+              v-if="canAppendReview(review)"
+              :to="`/orders/${review.orderId}/review?append=${review.id}&item=${review.orderItemId}`"
+              class="text-button"
               >追加评价</RouterLink
             >
           </article></template
@@ -391,15 +420,20 @@ onMounted(load)
               全部已读
             </button>
           </div>
-          <article v-for="message in data.messages || []" :key="message.id" class="message-row">
+          <article
+            v-for="message in data.messages || []"
+            :key="message.id"
+            class="message-row"
+            :class="{ 'message-read': message.read }"
+          >
             <div>
               <h2><span v-if="!message.read" class="unread-dot" />{{ message.name }}</h2>
               <p>{{ message.content }}</p>
               <time>{{ message.date }}</time>
             </div>
             <RouterLink
-              v-if="message.name.includes('订单')"
-              to="/orders/903/logistics"
+              v-if="message.orderId"
+              :to="`/orders/${message.orderId}/logistics`"
               class="text-button"
               >查看物流</RouterLink
             >
@@ -441,7 +475,21 @@ onMounted(load)
     </section>
   </div>
   <ElDialog v-model="dialog" :title="address.addrId ? '编辑收货地址' : '新增收货地址'" width="560px"
-    ><form class="member-form address-form" @submit.prevent="update('addresses', address)">
+    ><form
+      class="member-form address-form"
+      @submit.prevent="update('addresses', address)"
+      :aria-describedby="addressError ? 'address-error' : undefined"
+    >
+      <p
+        v-if="addressError"
+        id="address-error"
+        ref="addressAlert"
+        class="field-error"
+        role="alert"
+        tabindex="-1"
+      >
+        {{ addressError }}
+      </p>
       <label>收货人<input v-model="address.consignee" maxlength="20" required /></label
       ><label
         >手机号<input

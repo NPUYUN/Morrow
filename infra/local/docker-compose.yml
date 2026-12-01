@@ -78,7 +78,7 @@ services:
     image: ${ELASTICSEARCH_IMAGE:-registry.cn-hongkong.aliyuncs.com/mall4j-images/elasticsearch:7.17.21}
     restart: unless-stopped
     ports:
-      - "127.0.0.1:9200:9200"
+      - "127.0.0.1:${MORROW_ELASTIC_PORT:-9200}:9200"
     environment:
       discovery.type: single-node
       xpack.security.enabled: "true"
@@ -103,9 +103,35 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-morrow-local}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+      MINIO_API_CORS_ALLOW_ORIGIN: ${MINIO_API_CORS_ALLOW_ORIGIN:-http://127.0.0.1:5180,http://127.0.0.1:5181,http://127.0.0.1:5182,http://localhost:5180,http://localhost:5181,http://localhost:5182,http://127.0.0.1:5173,http://localhost:5173}
     command: ["server", "/data", "--console-address", ":9001"]
     volumes:
       - minio-data:/data
+
+  clamav:
+    # Cisco-Talos' official ClamAV image, pinned to an immutable multi-arch manifest.
+    image: clamav/clamav:1.4.7-debian13-slim@sha256:72cf8d43f4479f38c30bc76010e6d2659ef627df23e578948169f3498f60ef29
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${CLAMAV_PORT:-3310}:3310"
+    environment:
+      CLAMAV_NO_MILTERD: "true"
+      CLAMD_STARTUP_TIMEOUT: "1200"
+      CLAMD_CONF_TCPAddr: 0.0.0.0
+      CLAMD_CONF_StreamMaxLength: 64M
+      CLAMD_CONF_MaxFileSize: 64M
+      CLAMD_CONF_MaxScanSize: 128M
+    volumes:
+      - clamav-data:/var/lib/clamav
+      - ./clamav/clamdscan.conf:/etc/clamav/clamdscan.conf:ro
+      - ./clamav/healthcheck.sh:/usr/local/bin/morrow-clamav-healthcheck.sh:ro
+    healthcheck:
+      # PING alone can pass before signatures are usable; this check requires an actual EICAR match.
+      test: ["CMD-SHELL", "sh /usr/local/bin/morrow-clamav-healthcheck.sh"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 15m
 
   rocketmq-namesrv:
     image: registry.cn-hongkong.aliyuncs.com/mall4j-images/rocketmq:5.2.0
@@ -180,6 +206,7 @@ volumes:
   nacos-logs:
   elasticsearch-data:
   minio-data:
+  clamav-data:
   rocketmq-namesrv-data:
   rocketmq-broker-data:
   canal-logs:

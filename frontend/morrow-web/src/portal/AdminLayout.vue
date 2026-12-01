@@ -7,7 +7,7 @@ import { adminRole, adminPath, siteUrl, standaloneSite } from '../lib/site'
 import { prototypeMode } from '../lib/mode'
 import PreviewDirectoryLink from '@prototype/directory-link'
 import { useSession } from '../stores/session'
-import { errorMessage } from '../api/client'
+import { focusPage } from '../lib/focus'
 const route = useRoute(),
   open = ref(false)
 const router = useRouter(),
@@ -23,7 +23,7 @@ async function logout() {
     await session.logout()
     await router.replace({ name: 'admin-login' })
   } catch (e) {
-    error.value = errorMessage(e)
+    await router.replace({ name: 'admin-login', query: { logout: 'local' } })
   } finally {
     busy.value = false
   }
@@ -53,7 +53,7 @@ async function toggleMenu() {
 function trapFocus(event: KeyboardEvent) {
   if (!open.value || event.key !== 'Tab') return
   const items = Array.from(
-    menu.value?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])') || [],
+    menu.value?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),summary') || [],
   ).filter((item) => item.getClientRects().length)
   const first = items[0],
     last = items.at(-1)
@@ -81,10 +81,26 @@ onUnmounted(() => {
   const toolbar = document.querySelector<HTMLElement>('.prototype-toolbar')
   if (toolbar) toolbar.inert = false
 })
+let focusAfterNavigation = false
+function followMenu() {
+  focusAfterNavigation = true
+  closeMenu(false)
+}
+const stopNavigation = router.afterEach(async () => {
+  const moving =
+    focusAfterNavigation || open.value || Boolean(menu.value?.contains(document.activeElement))
+  focusAfterNavigation = false
+  closeMenu(false)
+  if (moving) {
+    await nextTick()
+    focusPage()
+  }
+})
+onUnmounted(stopNavigation)
 const groups = computed(() => [...new Set(resources.value.map((resource) => resource.group))])
 </script>
 <template>
-  <div class="admin-shell">
+  <div class="admin-shell" :class="{ 'merchant-shell': role === 'merchant' }">
     <button
       v-if="open"
       class="menu-backdrop"
@@ -105,26 +121,47 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
       <button ref="dismiss" class="menu-dismiss" @click="closeMenu()">
         <Close aria-hidden="true" />关闭菜单
       </button>
-      <RouterLink :to="adminPath(role)" class="admin-brand"
+      <RouterLink :to="adminPath(role)" class="admin-brand" @click="followMenu"
         ><Goods /><span
           >鑫动商城<small>{{ role === 'merchant' ? '商家工作台' : '平台管理' }}</small></span
         ></RouterLink
       >
       <nav>
-        <RouterLink :to="adminPath(role)" class="admin-home" @click="closeMenu(false)"
-          >工作台</RouterLink
-        >
-        <section v-for="group in groups" :key="group">
-          <h2>{{ group }}</h2>
-          <RouterLink
-            v-for="item in resources.filter((resource) => resource.group === group)"
-            :key="item.key"
-            :to="adminPath(role, item.key)"
-            :class="{ active: (route.meta.resource || route.params.resource) === item.key }"
-            @click="closeMenu(false)"
-            >{{ item.title }}<ArrowRight
-          /></RouterLink>
-        </section>
+        <RouterLink :to="adminPath(role)" class="admin-home" @click="followMenu">工作台</RouterLink>
+        <template v-if="role === 'merchant'"
+          ><details
+            v-for="group in groups"
+            :key="group"
+            :open="
+              ['商品', '交易', '权限'].includes(group) ||
+              resources.some(
+                (item) =>
+                  item.group === group &&
+                  (route.meta.resource || route.params.resource) === item.key,
+              )
+            "
+          >
+            <summary>{{ group }}<ArrowRight aria-hidden="true" /></summary>
+            <RouterLink
+              v-for="item in resources.filter((resource) => resource.group === group)"
+              :key="item.key"
+              :to="adminPath(role, item.key)"
+              @click="followMenu"
+              :class="{ active: (route.meta.resource || route.params.resource) === item.key }"
+              >{{ item.title }}<ArrowRight
+            /></RouterLink></details></template
+        ><template v-else>
+          <section v-for="group in groups" :key="group">
+            <h2>{{ group }}</h2>
+            <RouterLink
+              v-for="item in resources.filter((resource) => resource.group === group)"
+              :key="item.key"
+              :to="adminPath(role, item.key)"
+              @click="followMenu"
+              :class="{ active: (route.meta.resource || route.params.resource) === item.key }"
+              >{{ item.title }}<ArrowRight
+            /></RouterLink></section
+        ></template>
       </nav>
       <PreviewDirectoryLink />
     </aside>

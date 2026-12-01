@@ -49,7 +49,7 @@ export class IntentRecoveryRequired extends Error {
   }
 }
 
-export function idempotencyKey(scope: string, intent: unknown) {
+export function idempotencyKey(scope: string, intent: unknown = scope) {
   const storageKey = siteStorageKey(`idempotency.${scope}`)
   const fingerprint = canonical(intent)
   let current: StoredIntent | null = null
@@ -88,6 +88,7 @@ export function paymentGroupStatus(groupValue: unknown, attemptValue?: unknown) 
   const group = normalizePaymentStatus(groupValue)
   if (group === 'SUCCEEDED' || group === 'CLOSED') return group
   if (group === 'UNKNOWN' || group === 'PROCESSING') return group
+  if (attemptValue === undefined) return group
   const attempt = normalizePaymentStatus(attemptValue)
   if (attempt === 'SUCCEEDED') return 'PROCESSING'
   if (attempt === 'UNKNOWN' || attempt === 'PROCESSING') return attempt

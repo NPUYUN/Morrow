@@ -44,6 +44,7 @@ export const products = Array.from({ length: 20 }, (_, index) => ({
   saleNum: 100 + index,
 }))
 export const detail = {
+  saleStatus: 'ON_SALE',
   spuId: '100',
   name: products[0].spuName,
   priceFee: 2990,

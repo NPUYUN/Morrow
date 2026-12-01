@@ -9,3 +9,11 @@ mall4cloud:
     login:
       # This config is published only to the loopback development stack.
       require-https: false
+morrow:
+  auth:
+    captcha:
+      public-base-url: ${MORROW_AUTH_CAPTCHA_PUBLIC_BASE_URL:}
+    sms:
+      hmac-key: ${MORROW_AUTH_SMS_HMAC_KEY:}
+      test-sink:
+        enabled: ${MORROW_AUTH_SMS_TEST_SINK_ENABLED:false}

@@ -14,6 +14,8 @@ export interface FileInfo {
   status: FileStatus
   expiresAt?: string | null
 }
+export type UploadedFile = FileInfo
+
 export interface UploadTicket {
   fileId: string
   uploadUrl: string
@@ -35,10 +37,21 @@ interface UploadIntent {
   ticket: UploadTicket
   completeKey: string
   completeAttempted: boolean
+  request?: FileCreateInput
+  scene?: FileScene
+  context?: string
+  status?: FileStatus
+}
+
+export interface RecoverableUpload {
+  fileId: string
+  name: string
+  status: FileStatus
 }
 
 const base = '/mall4cloud_biz/a/files'
 const intentKey = (fingerprint: string) => siteStorageKey(`files.upload.${fingerprint}`)
+const intentPrefix = siteStorageKey('files.upload.')
 const bytesToHex = (value: ArrayBuffer) =>
   Array.from(new Uint8Array(value), (byte) => byte.toString(16).padStart(2, '0')).join('')
 const sha256 = async (value: ArrayBuffer | string) =>
@@ -124,7 +137,7 @@ function assertSession(token: string) {
 }
 
 /** Upload bytes with the short-lived storage grant, then recover FILE-002 under the same key. */
-export async function uploadFile(file: File, scene: FileScene): Promise<FileInfo> {
+export async function uploadFile(file: File, scene: FileScene, context = ''): Promise<FileInfo> {
   const max = fileSizeLimit(scene, file.type)
   if (!max || file.size < 1 || file.size > max) throw new Error('文件格式或大小不符合此用途要求。')
   const token = currentToken()
@@ -133,9 +146,15 @@ export async function uploadFile(file: File, scene: FileScene): Promise<FileInfo
   assertSession(token)
   const tokenDigest = await sha256(token)
   assertSession(token)
-  const fingerprint = await sha256(
-    `${tokenDigest}\n${scene}\n${file.name}\n${file.type}\n${file.size}\n${contentHash}`,
-  )
+  const requestBody: FileCreateInput = {
+    scene,
+    fileName: file.name,
+    contentType: file.type,
+    size: file.size,
+    sha256: contentHash,
+  }
+  const fingerprintInput = `${tokenDigest}\n${scene}\n${file.name}\n${file.type}\n${file.size}\n${contentHash}${context ? `\n${context}` : ''}`
+  const fingerprint = await sha256(fingerprintInput)
   const storageKey = intentKey(fingerprint)
   let intent = await loadIntent(storageKey)
 
@@ -151,7 +170,11 @@ export async function uploadFile(file: File, scene: FileScene): Promise<FileInfo
       sessionStorage.removeItem(storageKey)
       return existing
     }
-    if (existing.status === 'PROCESSING') return existing
+    if (existing.status === 'PROCESSING') {
+      intent.status = existing.status
+      saveIntent(storageKey, intent)
+      return existing
+    }
     if (!intent.completeAttempted) {
       if (Date.parse(intent.ticket.expiresAt) <= Date.now()) {
         await fileApi.delete(intent.ticket.fileId)
@@ -183,6 +206,9 @@ export async function uploadFile(file: File, scene: FileScene): Promise<FileInfo
       ticket,
       completeKey: crypto.randomUUID(),
       completeAttempted: false,
+      request: requestBody,
+      scene,
+      context,
     }
     saveIntent(storageKey, intent)
     await uploadBytes(file, ticket)
@@ -195,7 +221,72 @@ export async function uploadFile(file: File, scene: FileScene): Promise<FileInfo
   const info = await fileApi.complete(intent.ticket.fileId, contentHash, intent.completeKey)
   assertSession(token)
   if (info.status === 'READY') sessionStorage.removeItem(storageKey)
+  else {
+    intent.status = info.status
+    saveIntent(storageKey, intent)
+  }
   return info
+}
+
+/** Find this session's unresolved file intents for the current route context without needing file bytes. */
+export async function recoverableUploads(
+  scene: FileScene,
+  context: string,
+): Promise<RecoverableUpload[]> {
+  const token = currentToken()
+  if (!token) return []
+  const tokenDigest = await sha256(token)
+  assertSession(token)
+  const rows: RecoverableUpload[] = []
+  const keys = Array.from({ length: sessionStorage.length }, (_, index) =>
+    sessionStorage.key(index),
+  )
+  for (const key of keys) {
+    if (!key?.startsWith(intentPrefix)) continue
+    const intent = await loadIntent(key)
+    if (
+      !intent ||
+      !intent.completeAttempted ||
+      intent.tokenDigest !== tokenDigest ||
+      intent.scene !== scene ||
+      intent.context !== context ||
+      !/^[1-9]\d{0,18}$/.test(intent.ticket?.fileId || '')
+    )
+      continue
+    rows.push({
+      fileId: intent.ticket.fileId,
+      name: intent.request?.fileName || `文件 ${intent.ticket.fileId}`,
+      status: intent.status || 'PROCESSING',
+    })
+  }
+  assertSession(token)
+  return rows
+}
+
+/** Query an existing file directly; this never replays PUT or changes FILE-002's original key/body. */
+export async function refreshFileStatus(
+  fileId: string,
+  expectedToken = currentToken(),
+): Promise<FileInfo> {
+  assertSession(expectedToken)
+  const info = await fileApi.get(fileId)
+  assertSession(expectedToken)
+  if (info.fileId !== fileId) throw new Error('文件状态响应与当前文件不一致。')
+  return info
+}
+
+export function forgetRecoverableUpload(fileId: string, context: string) {
+  for (let index = sessionStorage.length - 1; index >= 0; index--) {
+    const key = sessionStorage.key(index)
+    if (!key?.startsWith(intentPrefix)) continue
+    try {
+      const intent = JSON.parse(sessionStorage.getItem(key) || 'null') as UploadIntent | null
+      if (intent?.ticket?.fileId === fileId && intent.context === context)
+        sessionStorage.removeItem(key)
+    } catch {
+      // Leave malformed entries to loadIntent's existing invalid-record cleanup path.
+    }
+  }
 }
 
 async function uploadBytes(file: File, ticket: UploadTicket) {

@@ -26,6 +26,7 @@ class WrappedTransactionExceptionTest {
         ApiError body = assertInstanceOf(ApiError.class, response.getBody());
         assertEquals(422, response.getStatusCode().value());
         assertEquals("roleIds", body.details().fieldErrors().get(0).field());
+        assertEquals("VALIDATION_FAILED", body.details().fieldErrors().get(0).code());
         assertFalse(body.toString().contains("sensitive request material"));
     }
 

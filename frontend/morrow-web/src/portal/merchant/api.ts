@@ -101,7 +101,38 @@ export interface MerchantOrderSummary {
   createTime: string
   orderItems: MerchantOrderItem[]
   version: number
-  availableActions: string[]
+  availableActions: MerchantOrderAction[]
+}
+
+export type MerchantOrderAction =
+  | 'PAY'
+  | 'CANCEL_UNPAID'
+  | 'CANCEL_PAID'
+  | 'CONFIRM_RECEIPT'
+  | 'APPLY_AFTERSALE'
+  | 'REVIEW'
+  | 'APPEND_REVIEW'
+  | 'CHANGE_ADDRESS'
+  | 'VIEW_LOGISTICS'
+  | 'DELETE_RECORD'
+  | 'SHIP'
+
+const merchantOrderActions: readonly MerchantOrderAction[] = [
+  'PAY',
+  'CANCEL_UNPAID',
+  'CANCEL_PAID',
+  'CONFIRM_RECEIPT',
+  'APPLY_AFTERSALE',
+  'REVIEW',
+  'APPEND_REVIEW',
+  'CHANGE_ADDRESS',
+  'VIEW_LOGISTICS',
+  'DELETE_RECORD',
+  'SHIP',
+]
+
+function isMerchantOrderAction(value: unknown): value is MerchantOrderAction {
+  return typeof value === 'string' && merchantOrderActions.includes(value as MerchantOrderAction)
 }
 
 export interface MerchantOrderDetail extends MerchantOrderSummary {
@@ -507,7 +538,7 @@ function normalizeOrderSummary(value: unknown): MerchantOrderSummary | null {
     !Array.isArray(items) ||
     items.some((item) => item === null) ||
     !Array.isArray(value.availableActions) ||
-    !value.availableActions.every((action) => typeof action === 'string')
+    !value.availableActions.every(isMerchantOrderAction)
   )
     return null
   if (value.actualTotal != null && !isNonnegativeInteger(value.actualTotal)) return null
@@ -544,7 +575,7 @@ function normalizeOrderSummary(value: unknown): MerchantOrderSummary | null {
     createTime,
     orderItems: items as MerchantOrderItem[],
     version: Number(value.version),
-    availableActions: value.availableActions as string[],
+    availableActions: value.availableActions as MerchantOrderAction[],
   }
 }
 

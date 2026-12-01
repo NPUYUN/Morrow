@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '../stores/session'
 import { errorMessage } from '../api/client'
@@ -11,6 +11,13 @@ const account = ref(''),
   password = ref(''),
   error = ref(''),
   busy = ref(false)
+const successNotice = computed(() =>
+  route.query.registered === '1'
+    ? '注册完成，请使用手机号和新密码登录。'
+    : route.query.passwordReset === '1'
+      ? '密码已重设，请使用新密码登录。'
+      : '',
+)
 async function login() {
   if (busy.value) return
   error.value = ''
@@ -39,6 +46,7 @@ async function login() {
     <div class="login-brand"><h1>鑫动商城</h1></div>
     <form class="login-form" @submit.prevent="login">
       <h2>登录</h2>
+      <p v-if="successNotice" class="login-success" role="status">{{ successNotice }}</p>
       <label for="account">手机号</label
       ><input
         id="account"
@@ -62,7 +70,32 @@ async function login() {
       />
       <p v-if="error" class="field-error" role="alert">{{ error }}</p>
       <button class="button primary" :disabled="busy" type="submit">
-        {{ busy ? '正在登录…' : '登录' }}</button><RouterLink to="/">返回商城</RouterLink>
+        {{ busy ? '正在登录…' : '登录' }}
+      </button>
+      <nav class="login-auth-links" aria-label="账号帮助">
+        <RouterLink to="/register">注册账号</RouterLink>
+        <RouterLink to="/forgot-password">忘记密码？</RouterLink>
+      </nav>
+      <RouterLink to="/">返回商城</RouterLink>
     </form>
   </div>
 </template>
+
+<style scoped>
+.login-auth-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+}
+.login-auth-links a {
+  color: #8d3e28;
+}
+.login-success {
+  padding: 10px 12px;
+  border: 1px solid #b8d9c6;
+  border-radius: 8px;
+  color: #225b3c;
+  background: #eff9f2;
+}
+</style>

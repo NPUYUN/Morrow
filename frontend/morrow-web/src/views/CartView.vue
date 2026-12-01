@@ -1,81 +1,53 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElInputNumber, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/input-number/style/css'
 import 'element-plus/es/components/message-box/style/css'
 import { shopApi, type Cart, type CartItem } from '../api/shop'
-import { errorMessage, operationState } from '../api/client'
+import { errorMessage } from '../api/client'
+import { useCart } from '../stores/cart'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
-import { useCart } from '../stores/cart'
-import { useSession } from '../stores/session'
-import { tokenKey } from '../lib/site'
+const cartStore = useCart()
+const removed = ref<CartItem>()
+let undoTimer: ReturnType<typeof setTimeout> | undefined
+onUnmounted(() => clearTimeout(undoTimer))
 const cart = ref<Cart>({ shopCarts: [], totalMoney: 0 }),
   loading = ref(true),
   busy = ref(false),
   error = ref(''),
   actionError = ref('')
-const router = useRouter()
-const badge = useCart()
-const session = useSession()
-const undoItem = ref<CartItem>()
-const undoChecked = ref(false)
-const undoSeconds = ref(0)
-let undoTimer: ReturnType<typeof setInterval> | undefined
-let requestGeneration = 0
-let undoToken = ''
-let disposed = false
 const items = computed(() => cart.value.shopCarts.flatMap((shop) => shop.shopCartItem))
 const selected = computed(() => items.value.filter((item) => item.isChecked === 1))
 const allChecked = computed(
   () => items.value.length > 0 && selected.value.length === items.value.length,
 )
-const checkoutBlocked = computed(
-  () => !selected.value.length || selected.value.some((item) => item.available !== true),
-)
 async function load() {
-  const generation = ++requestGeneration
-  const token = sessionStorage.getItem(tokenKey)
   loading.value = true
   error.value = ''
   try {
-    const result = await shopApi.cart()
-    if (generation === requestGeneration && sessionStorage.getItem(tokenKey) === token) {
-      cart.value = result
-      badge.set(result)
-    }
+    cart.value = await shopApi.cart()
+    cartStore.set(cart.value)
+    return true
   } catch (reason) {
-    if (generation === requestGeneration && sessionStorage.getItem(tokenKey) === token) {
-      error.value = errorMessage(reason)
-      badge.clear()
-    }
+    error.value = errorMessage(reason)
   } finally {
-    if (generation === requestGeneration) loading.value = false
+    loading.value = false
   }
 }
 async function mutate(action: () => Promise<void>) {
   if (busy.value) return
   busy.value = true
   actionError.value = ''
-  const token = sessionStorage.getItem(tokenKey)
-  const generation = ++requestGeneration
   try {
     await action()
-    const result = await shopApi.cart()
-    if (generation === requestGeneration && sessionStorage.getItem(tokenKey) === token) {
-      cart.value = result
-      badge.set(result)
-    }
+    cart.value = await shopApi.cart()
+    cartStore.set(cart.value)
+    return true
   } catch (reason) {
-    if (generation === requestGeneration && sessionStorage.getItem(tokenKey) === token) {
-      actionError.value =
-        operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING'
-          ? `${errorMessage(reason)} 已刷新购物车状态，请核对数量后再决定下一步。`
-          : errorMessage(reason)
-      await load()
-    }
+    actionError.value = errorMessage(reason)
+    await load()
   } finally {
     busy.value = false
   }
@@ -99,128 +71,63 @@ function count(item: CartItem, value: number | undefined) {
     }),
   )
 }
-async function remove(rows: CartItem[], bulk = false) {
-  if (rows.length === 1 && !bulk) {
-    const item = rows[0]
-    if (busy.value) return
-    busy.value = true
-    actionError.value = ''
-    const token = sessionStorage.getItem(tokenKey) || ''
+async function remove(rows: CartItem[]) {
+  if (busy.value) return
+  if (rows.length > 1) {
     try {
-      await shopApi.deleteCart([item.cartItemId])
-      await load()
-      if (sessionStorage.getItem(tokenKey) === token) {
-        undoItem.value = { ...item }
-        undoChecked.value = item.isChecked === 1
-        undoToken = token
-        undoSeconds.value = 5
-        if (undoTimer) clearInterval(undoTimer)
-        undoTimer = setInterval(() => {
-          undoSeconds.value--
-          if (undoSeconds.value <= 0) clearUndo()
-        }, 1000)
-      }
-    } catch (reason) {
-      actionError.value = errorMessage(reason)
-      await load()
-    } finally {
-      busy.value = false
+      await ElMessageBox.confirm(`删除选中的 ${rows.length} 件商品？`, '删除商品', {
+        confirmButtonText: '删除',
+        cancelButtonText: '保留',
+        type: 'warning',
+      })
+    } catch {
+      return
     }
-    return
   }
-  try {
-    await ElMessageBox.confirm(`删除选中的 ${rows.length} 件商品？`, '删除商品', {
-      confirmButtonText: '删除',
-      cancelButtonText: '保留',
-      type: 'warning',
-    })
-    await mutate(() => shopApi.deleteCart(rows.map((item) => item.cartItemId)))
-  } catch {
-    /* User cancelled the confirmation. */
+  removed.value = undefined
+  clearTimeout(undoTimer)
+  const snapshot = rows.length === 1 ? { ...rows[0] } : undefined
+  if (await mutate(() => shopApi.deleteCart(rows.map((item) => item.cartItemId)))) {
+    removed.value = snapshot
+    undoTimer = setTimeout(() => {
+      removed.value = undefined
+    }, 5000)
   }
 }
-function clearUndo() {
-  if (undoTimer) clearInterval(undoTimer)
-  undoTimer = undefined
-  undoItem.value = undefined
-  undoSeconds.value = 0
-}
-async function undoDelete() {
-  const item = undoItem.value
-  if (!item || busy.value) return
-  if (!undoToken || sessionStorage.getItem(tokenKey) !== undoToken) {
-    clearUndo()
-    return
-  }
-  busy.value = true
-  actionError.value = ''
-  const token = undoToken
-  const generation = ++requestGeneration
-  const checked = undoChecked.value
-  const current = () =>
-    !disposed && generation === requestGeneration && sessionStorage.getItem(tokenKey) === token
-  try {
+async function undo() {
+  if (!removed.value || busy.value) return
+  const item = removed.value
+  removed.value = undefined
+  clearTimeout(undoTimer)
+  await mutate(async () => {
     await shopApi.changeCart({ spuId: item.spuId, skuId: item.skuId, count: item.count })
-    if (!current()) return
-    const refreshed = await shopApi.cart()
-    if (!current()) return
-    const restored = refreshed.shopCarts
+    const fresh = await shopApi.cart()
+    const restored = fresh.shopCarts
       .flatMap((shop) => shop.shopCartItem)
-      .filter((row) => row.skuId === item.skuId)
-      .at(-1)
-    if (!restored) throw new Error('商品已恢復，但购物车未返回新条目，请刷新确认。')
-    await shopApi.checkCart([{ shopCartItemId: restored.cartItemId, isChecked: checked ? 1 : 0 }])
-    if (!current()) return
-    const finalCart = await shopApi.cart()
-    if (current()) {
-      cart.value = finalCart
-      badge.set(finalCart)
-      clearUndo()
-    }
-  } catch (reason) {
-    if (!current()) return
-    actionError.value = `${errorMessage(reason)} 已按服务器购物车状态刷新。`
-    clearUndo()
-    await load()
-  } finally {
-    busy.value = false
-  }
+      .find((row) => String(row.skuId) === String(item.skuId))
+    if (restored)
+      await shopApi.checkCart([{ shopCartItemId: restored.cartItemId, isChecked: item.isChecked }])
+  })
 }
-watch(
-  () => session.accessToken,
-  (token) => {
-    requestGeneration++
-    clearUndo()
-    if (!token) badge.clear()
-  },
-)
 onMounted(load)
-onUnmounted(() => {
-  disposed = true
-  requestGeneration++
-  clearUndo()
-})
 </script>
 <template>
   <div class="results-heading">
     <h1>购物车</h1>
     <span v-if="!loading && !error">{{ items.length }} 件商品</span>
   </div>
+  <p v-if="removed" class="undo-notice" role="status">
+    已移除 {{ removed.spuName
+    }}<button class="text-button" :disabled="busy" @click="undo">撤销删除</button>
+  </p>
+  <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
   <div v-if="loading" class="detail-loading" role="status">正在加载购物车…</div>
   <PageState v-else-if="error" title="购物车暂时无法加载" :message="error" error @retry="load" />
-  <PageState v-else-if="!items.length && !undoItem && !actionError" title="购物车还是空的"
+  <PageState v-else-if="!items.length" title="购物车还是空的"
     ><RouterLink to="/" class="button primary">去逛逛</RouterLink></PageState
   >
   <template v-else
-    ><p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
-    <p v-if="!items.length" class="payment-note">购物车还是空的，请核对服务端购物车状态。</p>
-    <div v-if="undoItem" class="undo-notice" role="status">
-      <span
-        >已删除 {{ undoItem.spuName }} × {{ undoItem.count }}，{{ undoSeconds }} 秒内可撤销</span
-      >
-      <button class="text-button" :disabled="busy" @click="undoDelete">撤销删除</button>
-    </div>
-    <section v-for="shop in cart.shopCarts" :key="shop.shopId" class="cart-shop">
+    ><section v-for="shop in cart.shopCarts" :key="shop.shopId" class="cart-shop">
       <h2>
         <label class="check-label"
           ><input
@@ -243,22 +150,28 @@ onUnmounted(() => {
           <div>
             <h3>{{ item.spuName }}</h3>
             <p>{{ item.skuName }}</p>
-            <p v-if="item.available !== true" class="field-error">
-              {{ item.unavailableReason || '当前商品状态未知' }}；可售库存
-              {{ item.availableStock ?? '未知' }}
-            </p>
           </div></RouterLink
-        ><span>{{ money(item.skuPriceFee) }}</span
-        ><ElInputNumber
-          :model-value="item.count"
-          :min="1"
-          :max="999"
-          :precision="0"
+        >
+        <div class="cart-quantity">
+          <ElInputNumber
+            :model-value="item.count"
+            :min="1"
+            :max="999"
+            :precision="0"
+            :disabled="busy"
+            :aria-label="`${item.spuName} 数量`"
+            @change="(value) => count(item, value)"
+          /><span v-if="item.count > 1" class="cart-unit-price"
+            >单价 {{ money(item.skuPriceFee) }}</span
+          >
+        </div>
+        <strong class="price">{{ money(item.totalAmount) }}</strong><button
+          class="text-button"
           :disabled="busy"
-          :aria-label="`${item.spuName} 数量`"
-          @change="(value) => count(item, value)"
-        /><strong class="price">{{ money(item.totalAmount) }}</strong
-        ><button class="text-button" :disabled="busy" @click="remove([item])">删除</button>
+          @click="remove([item])"
+        >
+          删除
+        </button>
       </div>
     </section>
     <div class="cart-summary">
@@ -269,25 +182,23 @@ onUnmounted(() => {
           :disabled="busy"
           @change="check(items, ($event.target as HTMLInputElement).checked)"
         />全选</label
-      ><button
-        class="text-button"
-        :disabled="busy || !selected.length"
-        @click="remove(selected, true)"
-      >
+      ><button class="text-button" :disabled="busy || !selected.length" @click="remove(selected)">
         删除所选</button
       ><span class="cart-total"
         >已选 {{ selected.length }} 件
         <strong class="price">{{ money(cart.totalMoney) }}</strong></span
-      ><button
+      ><RouterLink
+        to="/checkout"
         class="button primary"
-        :disabled="busy || checkoutBlocked"
-        @click="router.push('/checkout')"
+        :class="{ disabled: busy || !selected.length }"
+        :aria-disabled="busy || !selected.length"
+        @click="
+          (event) => {
+            if (busy || !selected.length) event.preventDefault()
+          }
+        "
+        >去结算</RouterLink
       >
-        去结算
-      </button>
-    </div>
-    <p v-if="selected.some((item) => item.available !== true)" class="checkout-status">
-      所选商品包含不可售或状态未知的条目，刷新商品状态后才能结算。
-    </p></template
+    </div></template
   >
 </template>

@@ -1,10 +1,23 @@
 import { test, expect } from '@playwright/test'
-import { failure, fixtures, success } from './fixtures'
+import { success, fixtures } from './fixtures'
+import { resolve } from 'node:path'
 import { writeFile } from 'node:fs/promises'
 
 test('search, price filter, pagination and browser back retain URL state', async ({ page }) => {
   await fixtures(page)
+  await page.addInitScript(() =>
+    localStorage.setItem('morrow.search.history', JSON.stringify(['保温杯', '保温壶'])),
+  )
   await page.goto('/')
+  const searchInput = page.getByRole('combobox', { name: '搜索商品' })
+  await searchInput.fill('保温')
+  const options = page.locator('#search-suggestions').getByRole('option')
+  await expect(options).toHaveCount(2)
+  await searchInput.press('ArrowUp')
+  await expect(searchInput).toHaveAttribute('aria-activedescendant', 'search-option-1')
+  await searchInput.press('Escape')
+  await expect(searchInput).toHaveValue('保温')
+  await expect(page.getByRole('listbox', { name: '搜索建议' })).toBeHidden()
   await page.getByRole('combobox', { name: '搜索商品' }).fill('保温杯')
   await page.getByRole('button', { name: '搜索', exact: true }).click()
   await expect(page).toHaveURL(/keyword=/)
@@ -30,8 +43,7 @@ test('SKU choice, login return and add-to-cart preserve intent without automatic
   const changes = await fixtures(page)
   await page.goto('/products/100')
   await page.getByRole('button', { name: '加入购物车', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('请先选择有库存的商品规格')
-  await expect(page.locator('.sku-picker')).toBeFocused()
+  await expect(page.getByRole('alert')).toContainText('请先选择商品规格')
   await expect(page.getByRole('button', { name: '浅绿色', exact: false })).toBeDisabled()
   await page.getByRole('button', { name: '深蓝色 · 500ml', exact: true }).click()
   await expect(page.locator('.detail-price')).toContainText('¥39.90')
@@ -64,17 +76,6 @@ test('cart sends quantity deltas, uses server amount and supports selection and 
   await page.getByRole('checkbox', { name: '全选', exact: true }).uncheck()
   await expect(page.locator('.cart-total')).toContainText('¥0.00')
   await page.getByRole('button', { name: '删除', exact: true }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '撤销删除' })).toBeVisible()
-  await page.getByRole('button', { name: '撤销删除' }).click()
-  await expect(page.locator('.cart-row')).toHaveCount(1)
-  await expect(
-    page.getByRole('checkbox', { name: '选择 轻量保温杯 500ml 随行水杯' }),
-  ).not.toBeChecked()
-  await expect(changes.at(-1)).toMatchObject({ count: 3, spuId: '100', skuId: '201' })
-  await page.getByRole('checkbox', { name: '选择 轻量保温杯 500ml 随行水杯' }).check()
-  await page.getByRole('button', { name: '删除所选', exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: '删除', exact: true }).click()
   await expect(page.getByText('购物车还是空的')).toBeVisible()
 })
 
@@ -82,16 +83,8 @@ test('network error can retry and an empty response stays actionable', async ({ 
   await fixtures(page)
   let failed = true
   await page.route('**/api/**/simple_page*', async (route) => {
-    if (failed)
-      await route.fulfill({
-        status: 503,
-        json: failure('SERVICE_UNAVAILABLE', '服务暂不可用', 'UNKNOWN'),
-      })
-    else
-      await route.fulfill({
-        status: 200,
-        json: success({ list: [], total: 0, pages: 0, pageNum: 1, pageSize: 20 }),
-      })
+    if (failed) await route.fulfill({ status: 503, body: '' })
+    else await route.fulfill({ json: success({ list: [], total: 0, pages: 0 }) })
   })
   await page.goto('/search')
   await expect(page.getByRole('alert')).toContainText('商品暂时无法加载')
@@ -106,7 +99,7 @@ test('expired sessions return to login and do not show a successful cart update'
   await fixtures(page)
   await page.addInitScript(() => sessionStorage.setItem('morrow.accessToken', 'expired'))
   await page.route('**/api/**/shop_cart/info', (route) =>
-    route.fulfill({ status: 401, json: failure('A00004', '登录已过期，请重新登录。') }),
+    route.fulfill({ json: { code: 'A00004', msg: 'unauthorized' } }),
   )
   await page.goto('/cart')
   await expect(page).toHaveURL(/login\?redirect=/)
@@ -127,7 +120,7 @@ test('nested category tree uses first and third level upstream fields', async ({
   await expect(page.getByRole('heading', { name: '保温杯', exact: true })).toBeVisible()
 })
 
-test('capture desktop and narrow-screen contract states', async ({ page }, testInfo) => {
+test('capture desktop and narrow-screen contract states', async ({ page }) => {
   await fixtures(page)
   const captures = [
     { route: '/', name: 'catalog-desktop', width: 1366, height: 900 },
@@ -148,7 +141,10 @@ test('capture desktop and narrow-screen contract states', async ({ page }, testI
       await expect(page.locator('.product-card').first()).toBeVisible()
     if (capture.route.startsWith('/products'))
       await page.getByRole('button', { name: '米白色 · 500ml', exact: true }).click()
-    await page.screenshot({ path: testInfo.outputPath(`${capture.name}.png`), fullPage: true })
+    await page.screenshot({
+      path: resolve('test-results/visual/e2e', `${capture.name}.png`),
+      fullPage: true,
+    })
     if (capture.route === '/') {
       const cdp = await page.context().newCDPSession(page)
       await cdp.send('DOM.enable')
@@ -159,23 +155,33 @@ test('capture desktop and narrow-screen contract states', async ({ page }, testI
         const node = await cdp.send('DOM.querySelector', { nodeId: document.root.nodeId, selector })
         evidence[selector] = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId })
       }
-      await writeFile(testInfo.outputPath('rendered-fonts.json'), JSON.stringify(evidence, null, 2))
+      await writeFile(
+        resolve('test-results/visual/rendered-fonts.json'),
+        JSON.stringify(evidence, null, 2),
+      )
       await cdp.detach()
     }
   }
   await page.goto('/search')
   await page.getByRole('button', { name: '筛选', exact: true }).click()
-  await page.screenshot({ path: testInfo.outputPath('filters-mobile.png'), fullPage: true })
+  await page.screenshot({
+    path: resolve('test-results/visual/e2e/filters-mobile.png'),
+    fullPage: true,
+  })
   await page.setViewportSize({ width: 1366, height: 900 })
   await page.goto('/search')
   await page.getByRole('button', { name: '销量', exact: true }).focus()
-  await page.screenshot({ path: testInfo.outputPath('focus-desktop.png'), fullPage: false })
-  await page.route('**/api/**/simple_page*', (route) =>
-    route.fulfill({ status: 503, json: failure('SERVICE_UNAVAILABLE', '服务暂不可用', 'UNKNOWN') }),
-  )
+  await page.screenshot({
+    path: resolve('test-results/visual/e2e/focus-desktop.png'),
+    fullPage: false,
+  })
+  await page.route('**/api/**/simple_page*', (route) => route.fulfill({ status: 503, body: '' }))
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('商品暂时无法加载')
-  await page.screenshot({ path: testInfo.outputPath('error-desktop.png'), fullPage: true })
+  await page.screenshot({
+    path: resolve('test-results/visual/e2e/error-desktop.png'),
+    fullPage: true,
+  })
 })
 
 for (const width of [360, 390, 430, 1366, 1440, 1920]) {

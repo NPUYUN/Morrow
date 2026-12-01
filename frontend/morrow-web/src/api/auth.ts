@@ -1,11 +1,72 @@
-import { request } from './client'
+import { http, request } from './client'
 import { sessionType, siteRole } from '../lib/site'
 
-interface TokenInfo {
+export interface TokenInfo {
   accessToken: string
+  refreshToken: string
   expiresIn: number
+  refreshExpiresIn: number
   sysType: number
 }
+
+export interface CaptchaChallenge {
+  captchaToken: string
+  backgroundUrl: string
+  pieceUrl: string
+  expiresAt: string
+}
+
+export interface CaptchaProof {
+  captchaVerification: string
+  expiresAt: string
+}
+
+export interface SmsSendResult {
+  requestId: string
+  cooldownSeconds: number
+  expiresIn: number
+  deliveryMode: string
+}
+
+export interface LegalDocument {
+  type: 'TERMS' | 'PRIVACY' | 'SHOP_RULES'
+  version: string
+  title: string
+  content: string
+  effectiveAt: string
+}
+
+interface SiteConfig {
+  agreementVersion: string
+}
+
+function base64Url(bytes: Uint8Array): string {
+  let binary = ''
+  bytes.forEach((byte) => (binary += String.fromCharCode(byte)))
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
+}
+
+/** v1 challenge-point envelope: AES-GCM with an IV and token AAD; the server re-encodes it for Anji. */
+export async function encryptCaptchaPoint(captchaToken: string, point: { x: number; y: number }) {
+  const encoder = new TextEncoder()
+  const keyBytes = await crypto.subtle.digest('SHA-256', encoder.encode(captchaToken))
+  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, [
+    'encrypt',
+  ])
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const ciphertext = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv, additionalData: encoder.encode(captchaToken) },
+      key,
+      encoder.encode(JSON.stringify(point)),
+    ),
+  )
+  const packed = new Uint8Array(iv.length + ciphertext.length)
+  packed.set(iv)
+  packed.set(ciphertext, iv.length)
+  return base64Url(packed)
+}
+
 export const authApi = {
   async login(principal: string, credentials: string) {
     const result = await request<TokenInfo>('POST', '/mall4cloud_auth/ua/login', {
@@ -16,5 +77,55 @@ export const authApi = {
       throw new Error('登录身份与当前网站不匹配，请使用对应账号。')
     return result
   },
+  getCaptcha: (clientNonce: string) =>
+    request<CaptchaChallenge>('POST', '/mall4cloud_auth/ua/captcha/get', {
+      data: { captchaType: 'blockPuzzle', clientNonce },
+    }),
+  checkCaptcha: async (captchaToken: string, point: { x: number; y: number }) => {
+    const encryptedPoint = await encryptCaptchaPoint(captchaToken, point)
+    return request<CaptchaProof>('POST', '/mall4cloud_auth/ua/captcha/check', {
+      data: { captchaToken, encryptedPoint },
+    })
+  },
+  async sendSms(phone: string, scene: 'REGISTER' | 'RESET_PASSWORD', captchaVerification: string) {
+    const response = await http.request<{
+      code: string
+      data: Omit<SmsSendResult, 'deliveryMode'>
+      msg: string
+      requestId: string
+      serverTime: string
+    }>({
+      method: 'POST',
+      url: '/mall4cloud_auth/ua/sms',
+      data: { phone, scene, captchaVerification },
+    })
+    return {
+      ...response.data.data,
+      deliveryMode: String(response.headers['x-morrow-sms-mode'] || 'UNKNOWN'),
+    }
+  },
+  async registrationAgreement() {
+    const [site, terms] = await Promise.all([
+      request<SiteConfig>('GET', '/mall4cloud_platform/ua/site-config'),
+      request<LegalDocument>('GET', '/mall4cloud_platform/ua/documents/TERMS'),
+    ])
+    if (!site.agreementVersion || site.agreementVersion !== terms.version)
+      throw new Error('当前用户协议版本暂不可确认，请稍后再试。')
+    return terms
+  },
+  register: (input: {
+    userName: string
+    password: string
+    smsRequestId: string
+    smsCode: string
+    agreementVersion: string
+    nickName?: string
+  }) => request<null>('POST', '/mall4cloud_user/ua/user/register', { data: input }),
+  resetPassword: (input: {
+    phone: string
+    smsRequestId: string
+    code: string
+    newPassword: string
+  }) => request<null>('POST', '/mall4cloud_auth/ua/password/reset', { data: input }),
   logout: () => request<void>('POST', '/mall4cloud_auth/login_out'),
 }

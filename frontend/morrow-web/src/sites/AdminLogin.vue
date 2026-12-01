@@ -32,6 +32,9 @@ async function login() {
   <main id="main" class="admin-auth">
     <div class="admin-auth-brand"><Goods aria-hidden="true" />鑫动商城</div>
     <form class="login-form" @submit.prevent="login">
+      <p v-if="route.query.logout === 'local'" class="inline-notice" role="status">
+        已退出本机登录，服务器会话注销未确认。
+      </p>
       <h1>{{ siteRole === 'merchant' ? '商家登录' : '平台登录' }}</h1>
       <label for="admin-principal">登录账号</label>
       <input

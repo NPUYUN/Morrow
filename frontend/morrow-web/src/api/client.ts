@@ -132,6 +132,17 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (response: AxiosResponse) => {
     const body = response.data
+    // Error envelopes do not carry the success-only serverTime field.
+    if (
+      body &&
+      typeof body === 'object' &&
+      typeof body.code === 'string' &&
+      body.code !== '00000'
+    ) {
+      const error = apiErrorFrom(response.status, body)
+      clearExpiredSession(error, response.config.headers.get('Authorization'))
+      throw error
+    }
     if (
       !body ||
       typeof body !== 'object' ||
@@ -141,12 +152,9 @@ http.interceptors.response.use(
       typeof body.requestId !== 'string' ||
       typeof body.serverTime !== 'string'
     ) {
-      throw apiErrorFrom(response.status, body, '商城服务响应不符合接口契约。')
+      throw apiErrorFrom(response.status, body, '商城服务返回的数据不完整，请稍后重试。')
     }
-    if (body.code === '00000') return response
-    const error = apiErrorFrom(response.status, body)
-    clearExpiredSession(error, response.config.headers.get('Authorization'))
-    throw error
+    return response
   },
   (error) => {
     if (axios.isCancel(error)) return Promise.reject(error)
@@ -155,7 +163,13 @@ http.interceptors.response.use(
     const apiError = apiErrorFrom(
       status,
       error.response?.data,
-      status ? '请求未完成。' : '商城服务暂不可用，请查询本次操作状态。',
+      status === 403
+        ? '没有权限执行此操作。'
+        : status === 404
+          ? '请求的内容不存在。'
+          : status
+            ? '请求未完成。'
+            : '商城服务暂不可用，请查询本次操作状态。',
     )
     clearExpiredSession(apiError, error.config?.headers?.get?.('Authorization'))
     return Promise.reject(apiError)
@@ -178,3 +192,25 @@ export async function request<T>(
 
 export const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : '请求未完成。'
+
+// Compatibility for the preserved prototype views; live writes use operationState.
+// Only explicit precondition/authorization refusals prove a mutation was not accepted.
+// Generic upstream A00005 and unknown errors may follow a committed transaction.
+export const ambiguousResult = (error: unknown) =>
+  !(error instanceof ApiError) ||
+  ![
+    '400',
+    '401',
+    '403',
+    '404',
+    '422',
+    'A00004',
+    'A00008',
+    'OUT_OF_STOCK',
+    'PRODUCT_UNAVAILABLE',
+    'PRICE_CHANGED',
+    'QUOTE_EXPIRED',
+    'ADDRESS_REQUIRED',
+    'COUPON_UNAVAILABLE',
+    'PAYMENT_CHANNEL_UNAVAILABLE',
+  ].includes(error.code)

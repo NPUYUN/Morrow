@@ -1,6 +1,6 @@
 {
   "name": "@morrow/web",
-  "version": "0.5.1",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,11 +12,16 @@
     "test:e2e": "playwright test",
     "format": "prettier --write src tests scripts *.ts *.json index.html build \"../morrow-{consumer,merchant,platform}/src/**/*.ts\" \"../morrow-{consumer,merchant,platform}/*.{ts,json,html}\"",
     "format:check": "prettier --check src tests scripts *.ts *.json index.html build \"../morrow-{consumer,merchant,platform}/src/**/*.ts\" \"../morrow-{consumer,merchant,platform}/*.{ts,json,html}\"",
+    "prototype": "vite --mode prototype --host 127.0.0.1 --port 5174",
+    "build:prototype": "vue-tsc --noEmit && vite build --mode prototype --outDir dist-prototype",
+    "test:prototype": "playwright test -c playwright.prototype.config.ts",
     "check:production": "node scripts/check-production.mjs",
+    "capture:prototype": "node scripts/capture-prototype.mjs",
     "check:sites": "node scripts/check-sites.mjs",
+    "check:normal-isolation": "node scripts/check-normal-isolation.mjs",
     "test:sites": "playwright test -c playwright.sites.config.ts",
     "capture:sites": "node scripts/capture-sites.mjs",
-    "check:normal-isolation": "node scripts/check-normal-isolation.mjs"
+    "capture:consumer": "node scripts/capture-consumer-ux.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "2.3.2",

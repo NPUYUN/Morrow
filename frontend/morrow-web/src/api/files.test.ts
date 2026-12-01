@@ -4,10 +4,18 @@ const requestMock = vi.hoisted(() => vi.fn())
 vi.mock('./client', () => ({ request: requestMock }))
 vi.mock('axios', () => ({ default: { put: vi.fn() } }))
 
-import { fileApi, fileOperationState, fileSizeLimit, uploadFile } from './files'
+import {
+  fileApi,
+  fileOperationState,
+  fileSizeLimit,
+  recoverableUploads,
+  refreshFileStatus,
+  uploadFile,
+} from './files'
 
 afterEach(() => {
   requestMock.mockReset()
+  vi.mocked(axios.put).mockReset()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -82,4 +90,92 @@ it('recovers an uncertain completion with the same file id and completion key', 
   expect(
     Object.keys(storageRequest?.headers || {}).some((key) => /authorization|cookie/i.test(key)),
   ).toBe(false)
+})
+
+it('restores PROCESSING by route context and refreshes the original file id without replaying PUT or FILE-002', async () => {
+  const values = new Map<string, string>()
+  vi.stubGlobal('sessionStorage', {
+    get length() {
+      return values.size
+    },
+    key: (index: number) => Array.from(values.keys())[index] ?? null,
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key),
+  })
+  vi.stubGlobal('window', { location: { origin: 'http://localhost' } })
+  sessionStorage.setItem('morrow.accessToken', 'account-one')
+  vi.mocked(axios.put).mockResolvedValue({} as never)
+  vi.spyOn(fileApi, 'ticket').mockResolvedValue({
+    fileId: '9410',
+    uploadUrl: 'https://storage.example.test/signed-put',
+    method: 'PUT',
+    headers: { 'Content-Type': 'image/png' },
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    maxSize: 10 * 1024 * 1024,
+  })
+  vi.spyOn(fileApi, 'complete').mockResolvedValue({
+    fileId: '9410',
+    url: null,
+    contentType: 'image/png',
+    size: 4,
+    status: 'PROCESSING',
+  })
+  vi.spyOn(fileApi, 'get').mockResolvedValue({
+    fileId: '9410',
+    url: 'http://127.0.0.1:9000/public/ready',
+    contentType: 'image/png',
+    size: 4,
+    status: 'READY',
+  })
+  const file = new File([new Uint8Array([137, 80, 78, 71])], 'review.png', { type: 'image/png' })
+
+  const initial = await uploadFile(file, 'REVIEW', 'review-main:order-1:item-2')
+  const recovered = await recoverableUploads('REVIEW', 'review-main:order-1:item-2')
+  const ready = await refreshFileStatus(recovered[0].fileId)
+
+  expect(initial.status).toBe('PROCESSING')
+  expect(recovered).toEqual([{ fileId: '9410', name: 'review.png', status: 'PROCESSING' }])
+  expect(ready.status).toBe('READY')
+  expect(fileApi.ticket).toHaveBeenCalledTimes(1)
+  expect(fileApi.complete).toHaveBeenCalledTimes(1)
+  expect(axios.put).toHaveBeenCalledTimes(1)
+  expect(fileApi.get).toHaveBeenCalledTimes(1)
+  expect(fileApi.get).toHaveBeenCalledWith('9410')
+})
+
+it('does not recover another account upload after the session changes', async () => {
+  const values = new Map<string, string>()
+  vi.stubGlobal('sessionStorage', {
+    get length() {
+      return values.size
+    },
+    key: (index: number) => Array.from(values.keys())[index] ?? null,
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key),
+  })
+  vi.stubGlobal('window', { location: { origin: 'http://localhost' } })
+  sessionStorage.setItem('morrow.accessToken', 'account-one')
+  vi.mocked(axios.put).mockResolvedValue({} as never)
+  vi.spyOn(fileApi, 'ticket').mockResolvedValue({
+    fileId: '9411',
+    uploadUrl: 'https://storage.example.test/signed-put',
+    method: 'PUT',
+    headers: { 'Content-Type': 'image/png' },
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    maxSize: 10 * 1024 * 1024,
+  })
+  vi.spyOn(fileApi, 'complete').mockResolvedValue({
+    fileId: '9411',
+    url: null,
+    contentType: 'image/png',
+    size: 4,
+    status: 'PROCESSING',
+  })
+  const file = new File([new Uint8Array([137, 80, 78, 71])], 'review.png', { type: 'image/png' })
+  await uploadFile(file, 'REVIEW', 'review-main:order-1:item-2')
+  sessionStorage.setItem('morrow.accessToken', 'account-two')
+
+  expect(await recoverableUploads('REVIEW', 'review-main:order-1:item-2')).toEqual([])
 })

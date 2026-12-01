@@ -41,7 +41,7 @@ public interface AuthAccountService {
 	 * @param sysType 系统类型
 	 * @param newPassWord 新密码
 	 */
-	void updatePassword(Long userId, Integer sysType, String newPassWord);
+	int updatePassword(Long userId, Integer sysType, String newPassWord);
 
 	void clearLoginProtection(String principal, Integer sysType);
 

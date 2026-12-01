@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Filter } from '@element-plus/icons-vue'
 import { shopApi, type Category, type Product, type Banner } from '../api/shop'
 import { errorMessage } from '../api/client'
+import { prototypeMode } from '../lib/mode'
 import { money, toCents } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import ShopIcon from '../components/ShopIcon.vue'
 
 const route = useRoute(),
   router = useRouter()
@@ -38,7 +40,7 @@ const shownCategories = computed(() => (children.value.length ? children.value :
 const heading = computed(() =>
   route.query.keyword
     ? `“${route.query.keyword}”的搜索结果`
-    : chosenCategory.value?.name || '全部商品',
+    : chosenCategory.value?.name || (route.name === 'categories' ? '全部分类' : '全部商品'),
 )
 let controller: AbortController | undefined
 
@@ -151,20 +153,31 @@ onUnmounted(() => controller?.abort())
       v-for="item in banners.slice(0, 3)"
       :key="item.imgUrl"
       :to="`/products/${item.spuId}`"
-      ><ProductImage :src="item.imgUrl" :alt="item.title || '查看活动商品'" eager
-    /></RouterLink>
+      ><ProductImage :src="item.imgUrl" :alt="item.title || '查看活动商品'" eager /><span
+        v-if="item.title"
+        class="banner-caption"
+        ><strong>{{ item.title }}</strong
+        ><ArrowRight aria-hidden="true" /></span
+    ></RouterLink>
   </section>
-  <section v-if="isHome && roots.length" class="category-strip" aria-labelledby="category-heading">
-    <h2 id="category-heading">商品分类</h2>
-    <div>
-      <button v-for="item in roots" :key="item.categoryId" @click="category(item)">
-        <ProductImage v-if="item.imgUrl" :src="item.imgUrl" :alt="item.name" /><span>{{
-          item.name
-        }}</span
-        ><ArrowRight aria-hidden="true" />
-      </button>
-    </div>
-  </section>
+  <nav v-if="isHome && prototypeMode" class="home-shortcuts" aria-label="快捷入口">
+    <RouterLink
+      v-for="item in [
+        { label: '全部分类', path: '/categories', icon: 'category' },
+        { label: '精选店铺', path: '/shops/1', icon: 'shop' },
+        { label: '领券中心', path: '/coupons', icon: 'coupon' },
+        { label: '限时活动', path: '/promotions', icon: 'activity' },
+        { label: '积分好物', path: '/account/points', icon: 'gift' },
+        { label: '每日签到', path: '/account/points', icon: 'calendar' },
+        { label: '我的收藏', path: '/account/favorites', icon: 'heart' },
+        { label: '会员中心', path: '/account', icon: 'user' },
+      ]"
+      :key="item.label"
+      :to="item.path"
+      ><span class="shortcut-icon"><ShopIcon :name="item.icon" /></span
+      ><span>{{ item.label }}</span></RouterLink
+    >
+  </nav>
   <div class="catalog-layout">
     <aside class="filters" :class="{ 'filters-open': showFilters }" aria-label="商品筛选">
       <h2><Filter aria-hidden="true" />商品筛选</h2>
@@ -224,6 +237,19 @@ onUnmounted(() => controller?.abort())
     <section class="catalog-results" :aria-busy="loading">
       <div class="results-heading">
         <h1>{{ heading }}</h1>
+        <nav v-if="isHome && roots.length" class="category-strip" aria-label="商品分类">
+          <button
+            v-for="item in roots.slice(0, 3)"
+            :key="item.categoryId"
+            :title="item.name"
+            @click="category(item)"
+          >
+            <span>{{ item.name }}</span><ArrowRight aria-hidden="true" />
+          </button>
+          <RouterLink v-if="roots.length > 3" to="/categories" class="text-button"
+            >全部分类</RouterLink
+          >
+        </nav>
         <span v-if="!loading && !error">{{ total }} 件商品</span
         ><button
           class="button mobile-filter"

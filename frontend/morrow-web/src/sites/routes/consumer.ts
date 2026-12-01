@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { portalRoutes } from '../../portal/routes'
+import { prototypeMode } from '../../lib/mode'
 
 export const consumerPageRoutes: RouteRecordRaw[] = [
   ...portalRoutes,
@@ -24,31 +25,41 @@ export const consumerPageRoutes: RouteRecordRaw[] = [
   {
     path: '/cart',
     name: 'cart',
-    component: () => import('../../views/CartView.vue'),
+    component: prototypeMode
+      ? () => import('../../views/CartView.vue')
+      : () => import('../../live/CartView.vue'),
     meta: { title: '购物车', auth: true },
   },
   {
     path: '/checkout',
     name: 'checkout',
-    component: () => import('../../views/CheckoutView.vue'),
+    component: prototypeMode
+      ? () => import('../../views/CheckoutView.vue')
+      : () => import('../../live/CheckoutView.vue'),
     meta: { title: '确认订单', auth: true },
   },
   {
     path: '/payment/:id',
     name: 'payment',
-    component: () => import('../../views/PaymentView.vue'),
+    component: prototypeMode
+      ? () => import('../../views/PaymentView.vue')
+      : () => import('../../live/PaymentView.vue'),
     meta: { title: '收银台', auth: true },
   },
   {
     path: '/orders',
     name: 'orders',
-    component: () => import('../../views/OrdersView.vue'),
+    component: prototypeMode
+      ? () => import('../../views/OrdersView.vue')
+      : () => import('../../live/OrdersView.vue'),
     meta: { title: '我的订单', auth: true },
   },
   {
     path: '/orders/:id',
     name: 'order',
-    component: () => import('../../views/OrderDetailView.vue'),
+    component: prototypeMode
+      ? () => import('../../views/OrderDetailView.vue')
+      : () => import('../../live/OrderDetailView.vue'),
     meta: { title: '订单详情', auth: true },
   },
   {

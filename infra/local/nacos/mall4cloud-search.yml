@@ -1,5 +1,5 @@
 elastic:
   address: 127.0.0.1
-  port: 9200
+  port: ${MORROW_ELASTIC_PORT:9200}
   username: elastic
   password: ${ELASTIC_PASSWORD}

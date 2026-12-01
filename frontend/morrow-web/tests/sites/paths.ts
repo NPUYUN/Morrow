@@ -6,7 +6,7 @@ export const consumerPaths = [
   '/shops/1',
   '/cart',
   '/checkout',
-  '/payment/G901',
+  '/payment/701',
   '/orders',
   '/orders/903',
   '/orders/903/logistics',

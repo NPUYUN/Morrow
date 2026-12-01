@@ -218,9 +218,9 @@ test('merchant production route allowlist opens products, stock and orders only'
   await expect(page.getByText('129.00', { exact: false })).toHaveCount(0)
 
   await page.goto('/aftersales')
-  await expect(page.getByText(/专用 v1 接口尚未接入/)).toBeVisible()
+  await expect(page.getByText('此功能暂未开放。', { exact: true })).toBeVisible()
   await page.goto('/products/new')
-  await expect(page.getByText(/专用 v1 接口尚未接入/)).toBeVisible()
+  await expect(page.getByText('此功能暂未开放。', { exact: true })).toBeVisible()
 })
 
 test('product list sends accepted SpuPageSearchDTO filters and does not guess sellable stock', async ({
@@ -473,7 +473,7 @@ test('an old merchant write 401 cannot sign out a newly logged in account', asyn
   await page.getByLabel('登录账号', { exact: true }).fill('merchant-b')
   await page.getByLabel('密码', { exact: true }).fill('Example_123')
   await page.getByRole('button', { name: '登录', exact: true }).click()
-  await page.getByRole('link', { name: '商品管理', exact: true }).click()
+  await page.getByLabel('管理导航').getByRole('link', { name: '商品管理', exact: true }).click()
   await page.getByRole('link', { name: '查看', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'B账号商品', exact: true })).toBeVisible()
   await page.evaluate(() =>

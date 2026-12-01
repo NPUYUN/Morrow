@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
 import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
 import com.mall4j.cloud.api.auth.dto.AuthAccountDTO;
+import com.mall4j.cloud.api.auth.dto.SmsCodeConsumeDTO;
 import com.mall4j.cloud.api.auth.feign.AccountFeignClient;
 import com.mall4j.cloud.api.auth.vo.AuthAccountVO;
 import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
@@ -13,6 +14,8 @@ import com.mall4j.cloud.auth.mapper.AdminScopeGuardMapper;
 import com.mall4j.cloud.auth.model.AuthAccount;
 import com.mall4j.cloud.auth.service.AuthAccountService;
 import com.mall4j.cloud.auth.service.LoginCredentialPolicy;
+import com.mall4j.cloud.auth.service.SmsCodeService;
+import com.mall4j.cloud.auth.dto.SmsCodeConsumeRequest;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.response.ResponseEnum;
@@ -28,6 +31,7 @@ import com.mall4j.cloud.common.util.BeanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.DuplicateKeyException;
 import io.seata.spring.annotation.GlobalTransactional;
 import org.springframework.web.bind.annotation.RestController;
 import org.slf4j.Logger;
@@ -64,6 +68,9 @@ public class AccountFeignController implements AccountFeignClient {
     @Autowired
     private SegmentFeignClient segmentFeignClient;
 
+    @Autowired
+    private SmsCodeService smsCodeService;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ServerResponseEntity<Long> save(AuthAccountDTO authAccountDTO) {
@@ -81,7 +88,15 @@ public class AccountFeignController implements AccountFeignClient {
         }
         AuthAccount data = verify.getData();
         data.setUid(segmentIdResponse.getData());
-        authAccountMapper.save(data);
+        try {
+            authAccountMapper.save(data);
+        }
+        catch (DuplicateKeyException exception) {
+            if (Objects.equals(data.getSysType(), SysTypeEnum.ORDINARY.value())) {
+                throw ApiV1Exception.rejected("PHONE_ALREADY_REGISTERED");
+            }
+            throw ApiV1Exception.rejected("RESOURCE_CONFLICT");
+        }
 
         return ServerResponseEntity.success(data.getUid());
     }
@@ -249,6 +264,7 @@ public class AccountFeignController implements AccountFeignClient {
         Integer accountType = consumer ? InputUserNameEnum.PHONE.value() : InputUserNameEnum.USERNAME.value();
         AuthAccountInVerifyBO userNameBo = authAccountMapper.getAuthAccountInVerifyByInputUserName(accountType, authAccountDTO.getUsername(), authAccountDTO.getSysType());
         if (userNameBo != null && !Objects.equals(userNameBo.getUserId(), authAccountDTO.getUserId())) {
+            if (consumer) throw ApiV1Exception.rejected("PHONE_ALREADY_REGISTERED");
             return ServerResponseEntity.showFailMsg("用户名已存在，请更换用户名再次尝试");
         }
 
@@ -315,6 +331,18 @@ public class AccountFeignController implements AccountFeignClient {
         if (previous != null && StrUtil.isNotBlank(authAccountDTO.getPassword())) {
             tokenStore.deleteAllToken(previous.getSysType().toString(), previous.getUid());
         }
+        return ServerResponseEntity.success();
+    }
+
+    @Override
+    public ServerResponseEntity<Void> consumeSmsCode(SmsCodeConsumeDTO request) {
+        if (request == null) throw ApiV1Exception.rejected("SMS_CODE_INVALID");
+        SmsCodeConsumeRequest consume = new SmsCodeConsumeRequest();
+        consume.setPhone(request.getPhone());
+        consume.setScene(request.getScene());
+        consume.setRequestId(request.getRequestId());
+        consume.setCode(request.getCode());
+        smsCodeService.consume(consume);
         return ServerResponseEntity.success();
     }
 }

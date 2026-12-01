@@ -67,6 +67,9 @@ describe('trade intent recovery and server-driven state', () => {
   })
 
   it('requires payment-group confirmation for final success', () => {
+    expect(paymentGroupStatus('PENDING')).toBe('PENDING')
+    expect(paymentGroupStatus(undefined)).toBe('UNKNOWN')
+    expect(paymentGroupStatus('PENDING', 'INVALID')).toBe('UNKNOWN')
     expect(paymentGroupStatus('PENDING', 'SUCCEEDED')).toBe('PROCESSING')
     expect(paymentGroupStatus('PROCESSING', 'SUCCEEDED')).toBe('PROCESSING')
     expect(paymentGroupStatus('UNKNOWN', 'SUCCEEDED')).toBe('UNKNOWN')
