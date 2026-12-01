@@ -8,6 +8,7 @@ import { focusPage } from './lib/focus'
 import ProductSearch from './components/ProductSearch.vue'
 import { useCart } from './stores/cart'
 import ConsumerNav from './components/ConsumerNav.vue'
+import { prototypeMode } from './lib/mode'
 const route = useRoute(),
   router = useRouter(),
   session = useSession(),
@@ -73,6 +74,7 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
       <div class="desktop-utility">
         <RouterLink to="/open-shop">申请开店</RouterLink>
         <RouterLink to="/account">会员中心</RouterLink>
+        <RouterLink v-if="!prototypeMode" to="/account/addresses">收货地址</RouterLink>
         <RouterLink to="/orders">我的订单</RouterLink
         ><template v-if="session.loggedIn"
           ><span>已登录</span><button :disabled="busy" @click="logout">退出登录</button></template
@@ -84,6 +86,7 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
       <details ref="accountMenu" class="mobile-account" @keydown.esc="escapeAccount">
         <summary>我的账户</summary>
         <nav aria-label="账户菜单">
+          <RouterLink v-if="!prototypeMode" to="/account/addresses">收货地址</RouterLink>
           <RouterLink to="/account">会员中心</RouterLink
           ><RouterLink to="/orders">我的订单</RouterLink
           ><button v-if="session.loggedIn" :disabled="busy" @click="logout">退出登录</button

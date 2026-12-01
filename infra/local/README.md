@@ -90,3 +90,5 @@ mvn -version
 完整网关验收命令为 `./infra/local/scripts/verify-local.ps1`。它检查 API-01—11、三层分类及后代和兄弟分类隔离、登录锁定/会话失效、购物车整数增量和库存边界、两个店铺报价及用户地址隔离，并通过商家下架/上架操作检查 MySQL → binlog → Canal → RocketMQ → Search → Elasticsearch 同步。
 
 Docker Desktop关闭后，既有Java进程可能保留失效的连接。恢复中间件后如出现Redis/数据库超时，先停止本项目Java服务并重新启动，再通过实际API检查；TCP端口存在不能替代接口健康。停止脚本核对PID、Java进程名及JAR绝对路径，不结束无关程序。
+
+`python infra/local/scripts/verify-public-read.py`通过消费者Web代理检查两店商品隔离、公开评价排序/有图查询及两位合成消费者地址隔离。仅认证会话会创建/退出，不新增或修改业务记录；结果默认写入忽略目录`.runtime/public-read-verification.json`（位于infra/local）。

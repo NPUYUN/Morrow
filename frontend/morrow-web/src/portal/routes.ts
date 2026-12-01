@@ -6,6 +6,12 @@ const productionReviewRoute: RouteRecordRaw[] = prototypeMode
   ? []
   : [
       {
+        path: '/account/addresses',
+        name: 'addresses',
+        component: () => import('../live/AddressesView.vue'),
+        meta: { title: '收货地址', auth: true },
+      },
+      {
         path: '/account/reviews',
         name: 'my-reviews',
         component: () => import('./RealServiceView.vue'),
@@ -25,7 +31,9 @@ export const portalRoutes: RouteRecordRaw[] = [
   {
     path: '/shops/:id',
     name: 'shop',
-    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ExploreView.vue')
+      : () => import('../live/ShopView.vue'),
     meta: { title: '店铺首页' },
   },
   {

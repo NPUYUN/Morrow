@@ -15,6 +15,7 @@ import { useSession } from '../stores/session'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
 import ShopIcon from '../components/ShopIcon.vue'
+import PublicReviews from '../components/PublicReviews.vue'
 const route = useRoute(),
   router = useRouter(),
   session = useSession(),
@@ -369,6 +370,10 @@ watch(product, () => {
         </dl>
         <p v-if="!product.attributes?.length">暂无参数信息</p></template
       >
+      <PublicReviews
+        v-else-if="detailTab === '买家评价' && !prototypeMode"
+        :spu-id="product.spuId"
+      />
       <template v-else-if="detailTab === '买家评价'"
         ><article v-for="review in product.reviews || []" :key="review.id" class="review-entry">
           <h3>

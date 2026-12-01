@@ -627,6 +627,9 @@ onUnmounted(() => {
     </section>
     <section class="trade-section">
       <h2>收货地址</h2>
+      <RouterLink to="/account/addresses?from=checkout" class="text-button"
+        >查看收货地址</RouterLink
+      >
       <p v-if="!addresses.length" class="field-error">暂无收货地址，暂时无法提交订单。</p>
       <label v-for="address in addresses" :key="address.addrId" class="address-option">
         <input
