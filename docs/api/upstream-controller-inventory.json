@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendCommit": "fbb45ea8c4d2db629c595a7d2139fb3dbb0737a9",
+  "backendCommit": "60b3cbcdd9c1b948d62f7a0da1d4d93875f49e91",
   "operations": [
     {
       "method": "POST",
