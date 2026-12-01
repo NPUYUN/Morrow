@@ -35,7 +35,12 @@
     "sourceMappings": 206,
     "sourceLocatedOperations": 149,
     "sourceUnlocatedOperations": 125,
-    "semanticContractChanges": false
+    "semanticContractChanges": false,
+    "consumerServicesRecheck": {
+      "passed": 4,
+      "countedAgain": false,
+      "reviewImage": "served by deterministic in-test image response; decoded width asserted"
+    }
   },
   "realBackend": {
     "evidence": "live-core-v0.10.json",
