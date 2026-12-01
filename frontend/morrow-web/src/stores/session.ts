@@ -1,14 +1,14 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { authApi } from '../api/auth'
-import { tokenKey } from '../lib/site'
+import { clearSiteSessionStorage, tokenKey } from '../lib/site'
 
 export const useSession = defineStore('session', () => {
   const token = ref(sessionStorage.getItem(tokenKey) || '')
   const loggedIn = computed(() => Boolean(token.value))
   function clear() {
     token.value = ''
-    sessionStorage.removeItem(tokenKey)
+    clearSiteSessionStorage(sessionStorage)
   }
   async function login(principal: string, credentials: string) {
     const result = await authApi.login(principal, credentials)
@@ -23,5 +23,5 @@ export const useSession = defineStore('session', () => {
       clear()
     }
   }
-  return { loggedIn, login, logout, clear }
+  return { loggedIn, accessToken: computed(() => token.value), login, logout, clear }
 })

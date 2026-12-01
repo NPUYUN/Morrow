@@ -66,7 +66,8 @@ public interface MenuPermissionMapper {
 	 * @param sysType 系统类型
 	 * @return 权限列表
 	 */
-	List<String> listPermissionByUserIdAndSysType(@Param("userId") Long userId, @Param("sysType") Integer sysType);
+	List<String> listPermissionByUserIdAndSysType(@Param("userId") Long userId,
+			@Param("sysType") Integer sysType, @Param("tenantId") Long tenantId);
 
 	/**
 	 * 根据系统类型，获取该类型用户拥有的所有权限数据
@@ -92,4 +93,7 @@ public interface MenuPermissionMapper {
 	 * @return
 	 */
 	MenuPermission getByPermission(@Param("permission") String permission, @Param("sysType") Integer sysType);
+	long countByIdsInScope(@Param("permissionIds") List<Long> permissionIds, @Param("sysType") Integer sysType);
+	List<String> listPermissionsByIdsInScope(@Param("permissionIds") List<Long> permissionIds,
+	                                        @Param("sysType") Integer sysType);
 }

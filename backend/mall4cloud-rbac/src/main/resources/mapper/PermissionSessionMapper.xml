@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.rbac.mapper.PermissionSessionMapper">
+    <select id="listEnabledMenus" resultType="com.mall4j.cloud.rbac.mapper.PermissionSessionMapper$SessionMenuRow">
+        SELECT menu_id AS menuId,parent_id AS parentId,name,title,path,component,permission,
+               hidden,seq,status,biz_type AS sysType,version
+        FROM menu WHERE biz_type=#{sysType} AND status=1
+        ORDER BY seq,menu_id
+    </select>
+    <select id="listGrantedMenuIds" resultType="java.lang.Long">
+        SELECT DISTINCT COALESCE(rm.menu_id,mp.menu_id)
+        FROM user_role ur JOIN role r ON r.role_id=ur.role_id
+        JOIN role_menu rm ON rm.role_id=r.role_id
+        LEFT JOIN menu_permission mp ON mp.menu_permission_id=rm.menu_permission_id
+        WHERE ur.user_id=#{userId} AND r.biz_type=#{sysType} AND r.tenant_id &lt;=&gt; #{tenantId}
+          AND COALESCE(rm.menu_id,mp.menu_id) IS NOT NULL
+          AND (rm.menu_id IS NULL OR EXISTS(SELECT 1 FROM menu m WHERE m.menu_id=rm.menu_id AND m.biz_type=#{sysType}))
+          AND (rm.menu_permission_id IS NULL OR mp.biz_type=#{sysType})
+    </select>
+    <select id="listGrantedMenuPermissions" resultType="com.mall4j.cloud.rbac.mapper.PermissionSessionMapper$SessionMenuPermissionRow">
+        SELECT DISTINCT mp.menu_id AS menuId,mp.permission
+        FROM user_role ur JOIN role r ON r.role_id=ur.role_id
+        JOIN role_menu rm ON rm.role_id=r.role_id
+        JOIN menu_permission mp ON mp.menu_permission_id=rm.menu_permission_id
+        WHERE ur.user_id=#{userId} AND r.biz_type=#{sysType} AND r.tenant_id &lt;=&gt; #{tenantId}
+          AND mp.biz_type=#{sysType}
+        ORDER BY mp.menu_id,mp.permission
+    </select>
+    <select id="listAllMenuPermissions" resultType="com.mall4j.cloud.rbac.mapper.PermissionSessionMapper$SessionMenuPermissionRow">
+        SELECT menu_id AS menuId,permission FROM menu_permission WHERE biz_type=#{sysType}
+        ORDER BY menu_id,permission
+    </select>
+</mapper>

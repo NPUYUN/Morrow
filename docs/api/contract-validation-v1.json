@@ -5,8 +5,8 @@
   "responseExamples": 2331,
   "boundaryProbes": 23,
   "mappedManagementModules": 35,
-  "sourceMatched": 114,
-  "newRoutes": 160,
+  "sourceMatched": 149,
+  "newRoutes": 125,
   "checks": [
     "local refs",
     "unique paths/operationIds",

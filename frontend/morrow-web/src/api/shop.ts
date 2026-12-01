@@ -1,6 +1,6 @@
 import { request } from './client'
 
-export type Id = string | number
+export type Id = string
 export interface Category {
   categoryId: Id
   name: string
@@ -28,6 +28,8 @@ export interface Sku {
   properties?: string
 }
 export interface ProductDetail {
+  saleStatus?: string
+  unavailableReason?: string | null
   marketPriceFee?: number
   shopId?: Id
   attributes?: { name: string; value: string }[]
@@ -62,6 +64,9 @@ export interface CartItem {
   isChecked: number
   skuPriceFee: number
   totalAmount: number
+  available?: boolean
+  availableStock?: number
+  unavailableReason?: string
 }
 export interface CartShop {
   shopId: Id
@@ -106,9 +111,4 @@ export const shopApi = {
     request<void>('POST', `${product}/a/shop_cart/check_items`, { data }),
   deleteCart: (ids: Id[]) =>
     request<void>('DELETE', `${product}/a/shop_cart/delete_item`, { data: ids }),
-  login: (principal: string, credentials: string) =>
-    request<{ accessToken: string; expiresIn: number }>('POST', '/mall4cloud_auth/ua/login', {
-      data: { principal, credentials, sysType: 0 },
-    }),
-  logout: () => request<void>('POST', '/mall4cloud_auth/login_out'),
 }

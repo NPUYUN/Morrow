@@ -76,7 +76,8 @@ public class MenuPermissionController {
 	public ServerResponseEntity<List<String>> permissions() {
 		UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
 		return ServerResponseEntity.success(menuPermissionService.listUserPermissions(userInfoInTokenBO.getUserId(),
-				userInfoInTokenBO.getSysType(), BooleanUtil.isTrue(userInfoInTokenBO.getIsAdmin())));
+				userInfoInTokenBO.getSysType(), userInfoInTokenBO.getTenantId(),
+				BooleanUtil.isTrue(userInfoInTokenBO.getIsAdmin())));
 	}
 
 	@GetMapping(value = "/page")

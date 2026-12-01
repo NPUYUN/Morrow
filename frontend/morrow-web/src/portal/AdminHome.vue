@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { portalApi, type Row } from './api'
+import { dashboardApi, portalApi, type Row } from './api'
+import { prototypeMode } from '../lib/mode'
+import { money } from '../lib/money'
+import { displayTime, orderStatus } from '../lib/trade'
 import { siteResources } from '@site/resources'
 import { adminRole, adminPath } from '../lib/site'
-import { errorMessage } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import PageState from '../components/PageState.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { ArrowRight } from '@element-plus/icons-vue'
@@ -13,6 +16,8 @@ const route = useRoute(),
   error = ref(''),
   loading = ref(true)
 const counts = ref<Record<string, number>>({})
+const forbidden = ref(false),
+  generatedAt = ref('')
 const role = computed(() => adminRole(route))
 const resources = computed(() => siteResources(role.value))
 const shortcuts = computed(() =>
@@ -40,7 +45,36 @@ const queues = computed(() =>
 async function load() {
   loading.value = true
   error.value = ''
+  forbidden.value = false
+  generatedAt.value = ''
   try {
+    if (!prototypeMode) {
+      const dashboard = await dashboardApi.dashboard(role.value)
+      generatedAt.value = dashboard.generatedAt
+      counts.value = Object.fromEntries(
+        Object.entries(dashboard).filter(
+          (entry): entry is [string, number] => typeof entry[1] === 'number',
+        ),
+      )
+      rows.value =
+        role.value === 'merchant'
+          ? dashboard.recentOrders.map((order) => ({
+              id: order.orderId,
+              name: order.orderId,
+              customer: '—',
+              shopName: order.shopName,
+              displayAmount: money(order.actualTotal),
+              createTime: order.createTime,
+              status: orderStatus(order.status),
+            }))
+          : dashboard.recentApplications.map((application) => ({
+              id: application.applicationId,
+              name: application.shopName,
+              owner: application.contactName,
+              status: application.status,
+            }))
+      return
+    }
     const [dashboard, result] = await Promise.all([
       portalApi.dashboard(role.value),
       portalApi.list(
@@ -49,10 +83,14 @@ async function load() {
         )!.api,
       ),
     ])
-    counts.value = dashboard
+    counts.value = dashboard as Record<string, number>
     rows.value = result.list
   } catch (e) {
-    error.value = errorMessage(e)
+    forbidden.value = e instanceof ApiError && e.status === 403
+    error.value =
+      (e instanceof ApiError
+        ? e.details.fieldErrors?.find((field) => field.field === 'dataSources')?.message
+        : undefined) || errorMessage(e)
   } finally {
     loading.value = false
   }
@@ -62,6 +100,9 @@ onMounted(load)
 <template>
   <div class="admin-page-heading">
     <h1>工作台</h1>
+    <time v-if="generatedAt" :datetime="generatedAt" class="muted"
+      >更新于 {{ displayTime(generatedAt) }}</time
+    >
   </div>
   <section class="work-queues">
     <RouterLink
@@ -82,13 +123,20 @@ onMounted(load)
       >
     </div>
     <p v-if="loading" role="status">正在加载…</p>
-    <PageState v-else-if="error" title="数据暂时无法加载" :message="error" error @retry="load" />
+    <PageState
+      v-else-if="error"
+      :title="forbidden ? '权限不足' : '工作台数据暂时无法加载'"
+      :message="error"
+      error
+      :retryable="!forbidden"
+      @retry="load"
+    />
     <div v-else class="table-scroll">
       <table class="data-table">
         <thead>
           <tr>
             <th>{{ role === 'merchant' ? '订单号' : '申请店铺' }}</th>
-            <th>{{ role === 'merchant' ? '收件人' : '负责人' }}</th>
+            <th>{{ role === 'merchant' ? (prototypeMode ? '收件人' : '店铺') : '负责人' }}</th>
             <th v-if="role === 'merchant'">金额（元）</th>
             <th v-if="role === 'merchant'">创建时间</th>
             <th>状态</th>
@@ -97,10 +145,19 @@ onMounted(load)
         </thead>
         <tbody>
           <tr v-for="row in rows" :key="row.id">
-            <td data-label="订单号">{{ row.name }}</td>
-            <td data-label="收件人">{{ row.customer || row.owner }}</td>
+            <td data-label="订单号">
+              <RouterLink
+                v-if="!prototypeMode"
+                :to="
+                  adminPath(role, (role === 'merchant' ? 'orders' : 'applications') + '/' + row.id)
+                "
+                >{{ row.name }}</RouterLink><template v-else>{{ row.name }}</template>
+            </td>
+            <td :data-label="!prototypeMode && role === 'merchant' ? '店铺' : '收件人'">
+              {{ !prototypeMode && role === 'merchant' ? row.shopName : row.customer || row.owner }}
+            </td>
             <td v-if="role === 'merchant'" data-label="金额（元）">
-              {{ Number(row.total).toFixed(2) }}
+              {{ row.displayAmount ?? Number(row.total).toFixed(2) }}
             </td>
             <td v-if="role === 'merchant'" data-label="创建时间">
               {{

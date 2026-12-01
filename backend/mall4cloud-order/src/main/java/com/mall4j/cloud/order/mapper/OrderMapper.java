@@ -3,6 +3,7 @@ package com.mall4j.cloud.order.mapper;
 import com.mall4j.cloud.api.order.bo.EsOrderBO;
 import com.mall4j.cloud.api.order.bo.OrderSimpleAmountInfoBO;
 import com.mall4j.cloud.api.order.bo.OrderStatusBO;
+import com.mall4j.cloud.api.order.bo.OrderItemReviewQualificationBO;
 import com.mall4j.cloud.api.order.vo.OrderAmountVO;
 import com.mall4j.cloud.order.bo.SubmitOrderPayAmountInfoBO;
 import com.mall4j.cloud.order.model.Order;
@@ -62,6 +63,7 @@ public interface OrderMapper {
 	 * @param orderIds 订单ids
 	 */
 	void updateByToPaySuccess(@Param("orderIds") List<Long> orderIds);
+    int completeZeroAmountOrders(@Param("orderIds") List<Long> orderIds);
 
 	/**
 	 * 获取订单中的金额信息
@@ -76,7 +78,9 @@ public interface OrderMapper {
 	 *
 	 * @param orderIds 订单ids
 	 */
-	void cancelOrders(@Param("orderIds") List<Long> orderIds);
+	int cancelOrders(@Param("orderIds") List<Long> orderIds);
+	int cancelOrderAtVersion(@Param("orderId") Long orderId, @Param("userId") Long userId,
+	                         @Param("version") Long version);
 
 	/**
 	 * 根据订单号和用户id获取订单
@@ -92,7 +96,9 @@ public interface OrderMapper {
 	 * @param orderId
 	 * @return
 	 */
-	int receiptOrder(@Param("orderId") Long orderId);
+	int receiptOrder(@Param("orderId") Long orderId, @Param("userId") Long userId, @Param("version") Long version);
+	OrderItemReviewQualificationBO getReviewQualification(@Param("orderItemId") Long orderItemId,
+	                                                     @Param("userId") Long userId);
 
 
 	/**
@@ -120,6 +126,10 @@ public interface OrderMapper {
 	 */
 	Order getOrderAndOrderItemData(@Param("orderId") Long orderId, @Param("shopId") Long shopId);
 
+	/** Atomic merchant shipment transition; callers must check for exactly one changed row. */
+	int markShippedAtVersion(@Param("orderId") Long orderId, @Param("shopId") Long shopId,
+	                         @Param("version") Long version);
+
 	/**
 	 * 根据订单id列表获取订单金额信息
 	 *
@@ -143,4 +153,7 @@ public interface OrderMapper {
 	 * @return
 	 */
     OrderCountVO countNumberOfStatus(@Param("userId") Long userId);
+
+	/** Count visible, paid orders that still await shipment for one merchant shop. */
+	long countDashboardPendingShipmentByShopId(@Param("shopId") Long shopId);
 }

@@ -11,6 +11,9 @@ import com.mall4j.cloud.multishop.dto.ChangeAccountDTO;
 import com.mall4j.cloud.multishop.mapper.ShopUserMapper;
 import com.mall4j.cloud.multishop.model.ShopUser;
 import com.mall4j.cloud.multishop.service.ShopUserAccountService;
+import com.mall4j.cloud.multishop.vo.ShopUserVO;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
+import java.util.Objects;
 import io.seata.spring.annotation.GlobalTransactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -34,6 +37,8 @@ public class ShopUserAccountServiceImpl implements ShopUserAccountService {
 	@GlobalTransactional(rollbackFor = Exception.class)
 	@Transactional(rollbackFor = Exception.class)
     public ServerResponseEntity<Void> save(ChangeAccountDTO changeAccountDTO) {
+		ShopUserVO employee = lockEmployee(changeAccountDTO);
+		if (!Objects.equals(employee.getStatus(), 1)) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "已停用员工不能创建账号，请先启用员工");
 		AuthAccountDTO authAccountDTO = getAuthAccountDTO(changeAccountDTO);
 		authAccountDTO.setCreateIp(IpHelper.getIpAddr());
 		authAccountDTO.setIsAdmin(0);
@@ -45,27 +50,45 @@ public class ShopUserAccountServiceImpl implements ShopUserAccountService {
 		ShopUser shopUser = new ShopUser();
 		shopUser.setShopUserId(changeAccountDTO.getUserId());
 		shopUser.setHasAccount(1);
+		shopUser.setStatus(changeAccountDTO.getStatus());
 		shopUser.setShopId(AuthUserContext.get().getTenantId());
 		shopUserMapper.update(shopUser);
 		return ServerResponseEntity.success();
     }
 
 	@Override
+	@GlobalTransactional(rollbackFor = Exception.class)
+	@Transactional(rollbackFor = Exception.class)
 	public ServerResponseEntity<Void> update(ChangeAccountDTO changeAccountDTO) {
-
+		ShopUserVO employee = lockEmployee(changeAccountDTO);
+		if (!Objects.equals(employee.getStatus(), 1) && Objects.equals(changeAccountDTO.getStatus(), 1)) {
+			throw ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "已停用员工不能通过账号编辑重新启用，请先启用员工");
+		}
 		AuthAccountDTO authAccountDTO = getAuthAccountDTO(changeAccountDTO);
-		// 更新，不涉及分布式事务
+		// Account and employee enabled state change in the same global transaction.
 		ServerResponseEntity<Void> serverResponseEntity = accountFeignClient.update(authAccountDTO);
 		if (!serverResponseEntity.isSuccess()) {
 			return serverResponseEntity;
 		}
+		ShopUser employeeUpdate = new ShopUser(); employeeUpdate.setShopUserId(employee.getShopUserId());
+		employeeUpdate.setShopId(employee.getShopId()); employeeUpdate.setStatus(changeAccountDTO.getStatus());
+		shopUserMapper.update(employeeUpdate);
 
 		return ServerResponseEntity.success();
 	}
 
+	private ShopUserVO lockEmployee(ChangeAccountDTO request) {
+		if (!Objects.equals(request.getStatus(), 0) && !Objects.equals(request.getStatus(), 1)) {
+			throw ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "账号状态只能为0或1");
+		}
+		ShopUserVO employee = shopUserMapper.lockByUserId(request.getUserId(), AuthUserContext.get().getTenantId());
+		if (employee == null) throw ApiV1Exception.rejected("NOT_FOUND");
+		return employee;
+	}
+
 	@Override
 	public ServerResponseEntity<AuthAccountVO> getByUserIdAndSysType(Long userId, Integer sysType) {
-		return accountFeignClient.getByUserIdAndSysType(userId,sysType);
+		return accountFeignClient.getByUserIdAndSysType(userId,sysType,AuthUserContext.get().getTenantId());
 	}
 
 	private AuthAccountDTO getAuthAccountDTO(ChangeAccountDTO changeAccountDTO) {

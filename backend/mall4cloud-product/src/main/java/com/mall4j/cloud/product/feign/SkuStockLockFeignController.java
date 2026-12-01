@@ -2,6 +2,7 @@ package com.mall4j.cloud.product.feign;
 
 import com.mall4j.cloud.api.product.dto.SkuStockLockDTO;
 import com.mall4j.cloud.api.product.feign.SkuStockLockFeignClient;
+import com.mall4j.cloud.api.product.feign.StockConsumptionResult;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.product.service.*;
 import com.mall4j.cloud.product.service.SkuStockLockService;
@@ -24,5 +25,10 @@ public class SkuStockLockFeignController implements SkuStockLockFeignClient {
     @Override
     public ServerResponseEntity<Void> lock(List<SkuStockLockDTO> skuStockLocksParam) {
         return skuStockLockService.lock(skuStockLocksParam);
+    }
+
+    @Override
+    public ServerResponseEntity<StockConsumptionResult> consume(List<Long> orderIds) {
+        return ServerResponseEntity.success(skuStockLockService.consumeStock(orderIds));
     }
 }

@@ -3,6 +3,8 @@ package com.mall4j.cloud.platform.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.List;
 
 /**
@@ -30,6 +32,9 @@ public class SysUserDTO {
 
     @Schema(description = "角色id列表" )
     private List<Long> roleIds;
+
+    @Min(0) @Max(1)
+    private Integer status;
 
     public String getNickName() {
         return nickName;
@@ -78,6 +83,9 @@ public class SysUserDTO {
     public void setRoleIds(List<Long> roleIds) {
         this.roleIds = roleIds;
     }
+
+    public Integer getStatus() { return status; }
+    public void setStatus(Integer status) { this.status = status; }
 
     @Override
     public String toString() {

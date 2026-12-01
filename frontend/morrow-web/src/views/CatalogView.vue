@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Filter } from '@element-plus/icons-vue'
 import { shopApi, type Category, type Product, type Banner } from '../api/shop'
 import { errorMessage } from '../api/client'
+import { prototypeMode } from '../lib/mode'
 import { money, toCents } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
@@ -39,7 +40,7 @@ const shownCategories = computed(() => (children.value.length ? children.value :
 const heading = computed(() =>
   route.query.keyword
     ? `“${route.query.keyword}”的搜索结果`
-    : chosenCategory.value?.name || '全部商品',
+    : chosenCategory.value?.name || (route.name === 'categories' ? '全部分类' : '全部商品'),
 )
 let controller: AbortController | undefined
 
@@ -159,7 +160,7 @@ onUnmounted(() => controller?.abort())
         ><ArrowRight aria-hidden="true" /></span
     ></RouterLink>
   </section>
-  <nav v-if="isHome" class="home-shortcuts" aria-label="快捷入口">
+  <nav v-if="isHome && prototypeMode" class="home-shortcuts" aria-label="快捷入口">
     <RouterLink
       v-for="item in [
         { label: '全部分类', path: '/categories', icon: 'category' },

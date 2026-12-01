@@ -9,7 +9,7 @@
         <result column="menu_id" property="menuId"/>
         <result column="menu_permission_id" property="menuPermissionId"/>
     </resultMap>
-    <insert id="insertBatch">
+    <insert id="insertBatch" useGeneratedKeys="true">
         insert into role_menu (role_id, menu_id, menu_permission_id) values
         <foreach collection="roleMenus" item="roleMenu" separator=",">
           (#{roleMenu.roleId},#{roleMenu.menuId},#{roleMenu.menuPermissionId})

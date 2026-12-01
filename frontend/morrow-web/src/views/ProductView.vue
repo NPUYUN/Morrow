@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElInputNumber } from 'element-plus'
 import 'element-plus/es/components/input-number/style/css'
 import { shopApi, type ProductDetail, type Sku } from '../api/shop'
-import { errorMessage } from '../api/client'
+import { errorMessage, operationState } from '../api/client'
+import { siteStorageKey } from '../lib/site'
+import { prototypeMode } from '../lib/mode'
 import { portalApi } from '../portal/api'
 import { money } from '../lib/money'
 import { saveBuyNow } from '../lib/buy-now'
@@ -29,6 +31,9 @@ const loading = ref(true),
   success = ref(false),
   saving = ref(false)
 const added = ref<{ name: string; count: number; image: string }>()
+const cartUncertainKey = siteStorageKey('pendingCartUnknown')
+const pendingCartKey = siteStorageKey('pendingCart')
+const cartUncertain = ref(Boolean(sessionStorage.getItem(cartUncertainKey)))
 const favoriteSelected = ref(false),
   favoriteKnown = ref(false),
   favoriteBusy = ref(false),
@@ -42,6 +47,7 @@ const images = computed(() => [
   ),
 ])
 const marketPrice = computed(() => sku.value?.marketPriceFee ?? product.value?.marketPriceFee)
+let disposed = false
 let controller: AbortController | undefined
 async function load() {
   controller?.abort()
@@ -51,6 +57,7 @@ async function load() {
   error.value = ''
   success.value = false
   actionError.value = ''
+  cartUncertain.value = Boolean(sessionStorage.getItem(cartUncertainKey))
   sku.value = undefined
   quantity.value = 1
   try {
@@ -61,7 +68,7 @@ async function load() {
     favoriteKnown.value = false
     favoriteNotice.value = ''
     favoriteError.value = ''
-    if (session.loggedIn)
+    if (prototypeMode && session.loggedIn)
       portalApi
         .member('favorites')
         .then((data) => {
@@ -119,6 +126,10 @@ function choose(item: Sku) {
   success.value = false
 }
 function validSelection() {
+  if (!prototypeMode && product.value?.saleStatus !== 'ON_SALE') {
+    actionError.value = product.value?.unavailableReason || '该商品暂不可购买。'
+    return false
+  }
   if (!sku.value) {
     actionError.value = '请先选择商品规格。'
     document.querySelector<HTMLButtonElement>('.sku-picker button:not(:disabled)')?.focus()
@@ -141,7 +152,8 @@ async function buyNow() {
   await router.push('/checkout?source=buy-now')
 }
 async function add() {
-  if (!product.value || saving.value || !validSelection() || !sku.value) return
+  if (!product.value || saving.value || cartUncertain.value || !validSelection() || !sku.value)
+    return
   if (
     !Number.isInteger(quantity.value) ||
     !quantity.value ||
@@ -153,34 +165,42 @@ async function add() {
   }
   if (!session.loggedIn) {
     sessionStorage.setItem(
-      'morrow.pendingCart',
+      pendingCartKey,
       JSON.stringify({ spuId: product.value.spuId, skuId: sku.value.skuId, count: quantity.value }),
     )
     await router.push({ name: 'login', query: { redirect: route.fullPath } })
     return
   }
+  const owner = session.accessToken
+  const input = { spuId: product.value.spuId, skuId: sku.value.skuId, count: quantity.value }
+  const confirmation = { name: sku.value.skuName, count: quantity.value, image: picture.value }
   saving.value = true
   actionError.value = ''
   success.value = false
   try {
-    await shopApi.changeCart({
-      spuId: product.value.spuId,
-      skuId: sku.value.skuId,
-      count: quantity.value,
-    })
-    added.value = { name: sku.value.skuName, count: quantity.value, image: picture.value }
+    await shopApi.changeCart(input)
+    if (disposed || session.accessToken !== owner) return
+    added.value = confirmation
     success.value = true
     await cartStore.refresh()
   } catch (reason) {
-    actionError.value = errorMessage(reason)
+    if (disposed || session.accessToken !== owner) return
+    if (!prototypeMode && operationState(reason) !== 'REJECTED') {
+      cartUncertain.value = true
+      sessionStorage.setItem(cartUncertainKey, '1')
+      actionError.value = '加购结果暂未确认，请先查看购物车中的数量。'
+    } else actionError.value = errorMessage(reason)
   } finally {
     saving.value = false
   }
 }
 watch(() => route.params.id, load, { immediate: true })
-onUnmounted(() => controller?.abort())
+onUnmounted(() => {
+  disposed = true
+  controller?.abort()
+})
 watch(product, () => {
-  const pending = sessionStorage.getItem('morrow.pendingCart')
+  const pending = sessionStorage.getItem(pendingCartKey)
   if (!pending || !session.loggedIn) return
   try {
     const value = JSON.parse(pending)
@@ -191,9 +211,9 @@ watch(product, () => {
       quantity.value = Math.min(value.count, item.stock) || 1
     }
     // Restore the user's choice; adding remains an explicit action after login.
-    sessionStorage.removeItem('morrow.pendingCart')
+    sessionStorage.removeItem(pendingCartKey)
   } catch {
-    sessionStorage.removeItem('morrow.pendingCart')
+    sessionStorage.removeItem(pendingCartKey)
   }
 })
 </script>
@@ -276,12 +296,21 @@ watch(product, () => {
         <div class="purchase-actions">
           <button
             class="button add-to-cart"
-            :disabled="!product.skus.some((item) => item.stock > 0) || saving"
+            :disabled="
+              cartUncertain ||
+              (!prototypeMode && product.saleStatus !== 'ON_SALE') ||
+              !product.skus.some((item) => item.stock > 0) ||
+              saving
+            "
             @click="add"
           >
             {{ saving ? '正在加入…' : '加入购物车' }}</button><button
             class="button primary"
-            :disabled="!product.skus.some((item) => item.stock > 0) || saving"
+            :disabled="
+              (!prototypeMode && product.saleStatus !== 'ON_SALE') ||
+              !product.skus.some((item) => item.stock > 0) ||
+              saving
+            "
             @click="buyNow"
           >
             立即购买
@@ -289,6 +318,13 @@ watch(product, () => {
         </div>
       </div>
     </section>
+    <p v-if="!prototypeMode && product.saleStatus !== 'ON_SALE'" class="field-error">
+      {{ product.unavailableReason || '该商品暂不可购买。' }}
+    </p>
+    <p v-if="cartUncertain && !actionError" class="field-error" role="alert">
+      上次加购结果尚未确认，请先查看购物车。
+    </p>
+    <RouterLink v-if="cartUncertain" to="/cart" class="button">查看购物车确认数量</RouterLink>
     <nav class="product-extra-actions" aria-label="商品相关操作">
       <div class="product-social-actions">
         <button class="button icon-action" aria-label="分享商品" @click="share">
@@ -298,7 +334,8 @@ watch(product, () => {
           class="button icon-action favorite-action"
           :aria-label="favoriteBusy ? '正在保存…' : favoriteSelected ? '取消收藏' : '收藏商品'"
           :aria-pressed="favoriteKnown ? favoriteSelected : undefined"
-          :disabled="favoriteBusy || (session.loggedIn && !favoriteKnown)"
+          :disabled="!prototypeMode || favoriteBusy || (session.loggedIn && !favoriteKnown)"
+          :title="!prototypeMode ? '收藏暂未开放' : undefined"
           @click="favorite"
         >
           <ShopIcon name="heart" />

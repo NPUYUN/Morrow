@@ -4,7 +4,9 @@ import com.mall4j.cloud.api.multishop.bo.EsShopDetailBO;
 import com.mall4j.cloud.api.multishop.feign.ShopDetailFeignClient;
 import com.mall4j.cloud.api.product.bo.EsProductBO;
 import com.mall4j.cloud.api.product.feign.ProductFeignClient;
+import com.mall4j.cloud.api.product.vo.ProductAvailabilityVO;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
+import com.mall4j.cloud.product.service.ProductAvailabilityService;
 import com.mall4j.cloud.product.service.SpuService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,6 +25,8 @@ public class ProductFeignController implements ProductFeignClient {
     private SpuService spuService;
     @Autowired
     private ShopDetailFeignClient shopDetailFeignClient;
+    @Autowired
+    private ProductAvailabilityService productAvailabilityService;
 
     @Override
     public ServerResponseEntity<EsProductBO> loadEsProductBO(Long spuId) {
@@ -57,6 +61,11 @@ public class ProductFeignController implements ProductFeignClient {
     @Override
     public ServerResponseEntity<List<Long>> getSpuIdsByShopId(Long shopId) {
         return getSpuIdsBySpuUpdateDTO(null, null, null, shopId);
+    }
+
+    @Override
+    public ServerResponseEntity<ProductAvailabilityVO> getAvailability(Long spuId, Long skuId, Integer count) {
+        return ServerResponseEntity.success(productAvailabilityService.checkAvailability(spuId, skuId, count));
     }
 
     /**

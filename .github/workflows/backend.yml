@@ -1,0 +1,26 @@
+name: Backend tests
+on:
+  push:
+    paths: ['backend/**', 'infra/local/**', 'database/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', 'infra/local/**', 'database/**', '.github/workflows/backend.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: mvn -B -ntp -f backend/pom.xml test
+      - run: pwsh -NoProfile -File infra/local/tests/recovery-schema.tests.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-test-results
+          path: backend/**/target/surefire-reports/*.xml
+          retention-days: 7

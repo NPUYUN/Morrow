@@ -1,6 +1,6 @@
 {
   "name": "morrow",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "engines": {
@@ -23,6 +23,7 @@
     "build:sites": "pnpm -r --workspace-concurrency=1 --filter @morrow/consumer --filter @morrow/merchant --filter @morrow/platform run build",
     "build:sites:prototype": "pnpm -r --workspace-concurrency=1 --filter @morrow/consumer --filter @morrow/merchant --filter @morrow/platform run build:prototype",
     "check:sites": "pnpm --dir frontend/morrow-web check:sites",
+    "check:normal-isolation": "pnpm --dir frontend/morrow-web check:normal-isolation",
     "test:sites": "pnpm --dir frontend/morrow-web test:sites",
     "format:check": "pnpm --dir frontend/morrow-web format:check",
     "prototype:legacy": "pnpm --dir frontend/morrow-web prototype",

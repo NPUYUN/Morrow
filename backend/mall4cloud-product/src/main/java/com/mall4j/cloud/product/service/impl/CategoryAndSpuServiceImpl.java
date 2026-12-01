@@ -42,7 +42,9 @@ public class CategoryAndSpuServiceImpl implements CategoryAndSpuService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean categoryEnableOrDisable(CategoryDTO categoryDTO) {
-        CategoryVO categoryDb = categoryService.getById(categoryDTO.getCategoryId());
+        Long currentShopId = Objects.equals(AuthUserContext.get().getSysType(), com.mall4j.cloud.api.auth.constant.SysTypeEnum.PLATFORM.value())
+                ? Constant.PLATFORM_SHOP_ID : AuthUserContext.get().getTenantId();
+        CategoryVO categoryDb = categoryService.getByIdForShop(categoryDTO.getCategoryId(), currentShopId, false);
         // 如果是重复提交，则直接返回
         if (Objects.equals(categoryDb.getStatus(), categoryDTO.getStatus())) {
             return Boolean.TRUE;
@@ -71,7 +73,7 @@ public class CategoryAndSpuServiceImpl implements CategoryAndSpuService {
         updateList.add(categoryDb.getCategoryId());
         categoryService.updateBatchOfStatus(updateList, categoryDTO.getStatus());
 
-        categoryService.removeCategoryCache(AuthUserContext.get().getTenantId(), null);
+        categoryService.removeCategoryCache(currentShopId, null);
 
         // 分类下架后，下架分类中的商品
         if (Objects.equals(categoryDTO.getStatus(), StatusEnum.DISABLE.value())) {

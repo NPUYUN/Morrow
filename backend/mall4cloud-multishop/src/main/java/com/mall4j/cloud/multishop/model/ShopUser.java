@@ -43,6 +43,8 @@ public class ShopUser extends BaseModel implements Serializable{
      */
     private Integer hasAccount;
 
+    private Integer status;
+
 	public Long getShopUserId() {
 		return shopUserId;
 	}
@@ -90,6 +92,9 @@ public class ShopUser extends BaseModel implements Serializable{
 	public void setHasAccount(Integer hasAccount) {
 		this.hasAccount = hasAccount;
 	}
+
+	public Integer getStatus() { return status; }
+	public void setStatus(Integer status) { this.status = status; }
 
 	@Override
 	public String toString() {

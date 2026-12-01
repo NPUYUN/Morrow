@@ -15,13 +15,15 @@ public interface UserRoleMapper {
      * @param userId
      */
     void deleteByUserId(Long userId);
+    int deleteByUserIdAndScope(@Param("userId") Long userId, @Param("sysType") Integer sysType,
+                               @Param("tenantId") Long tenantId, @Param("roleIds") List<Long> roleIds);
 
     /**
      * 根据用户id 批量添加用户角色关系
      * @param userId
      * @param roleIdList
      */
-    void insertUserAndUserRole(@Param("userId") Long userId, @Param("roleIdList") List<Long> roleIdList);
+    int insertUserAndUserRole(@Param("userId") Long userId, @Param("roleIdList") List<Long> roleIdList);
 
     /**
      * 根据用户id 获取用户角色关系
@@ -29,6 +31,16 @@ public interface UserRoleMapper {
      * @return 角色id列表
      */
     List<Long> getRoleIds(Long userId);
+    List<Long> getRoleIdsByScope(@Param("userId") Long userId, @Param("sysType") Integer sysType,
+                                 @Param("tenantId") Long tenantId);
+    List<Long> getUserIdsByRole(@Param("roleId") Long roleId);
+    boolean userHasPermission(@Param("userId") Long userId, @Param("sysType") Integer sysType,
+                              @Param("tenantId") Long tenantId, @Param("roleIds") List<Long> roleIds,
+                              @Param("permission") String permission);
+    List<Long> listUsersWithPermission(@Param("sysType") Integer sysType, @Param("tenantId") Long tenantId,
+                                       @Param("permission") String permission,
+                                       @Param("excludedRoleId") Long excludedRoleId,
+                                       @Param("excludedUserId") Long excludedUserId);
 
     /**
      * 根据角色id 删除用户角色关系

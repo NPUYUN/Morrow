@@ -54,6 +54,13 @@ public class SpuVO extends BaseVO {
 	@Schema(description = "状态 1:enable, 0:disable, -1:deleted" )
 	private Integer status;
 
+	private String reviewStatus;
+	private String reviewReason;
+	private Integer version;
+	private Long mainImgFileId;
+	private String imageFileIds;
+	private Boolean supportsSevenDay;
+
 	@Schema(description = "sku是否含有图片 0无 1有" )
 	private Integer hasSkuImg;
 
@@ -209,6 +216,19 @@ public class SpuVO extends BaseVO {
 	public void setStatus(Integer status) {
 		this.status = status;
 	}
+
+	public String getReviewStatus() { return reviewStatus; }
+	public void setReviewStatus(String reviewStatus) { this.reviewStatus = reviewStatus; }
+	public String getReviewReason() { return reviewReason; }
+	public void setReviewReason(String reviewReason) { this.reviewReason = reviewReason; }
+	public Integer getVersion() { return version; }
+	public void setVersion(Integer version) { this.version = version; }
+	public Long getMainImgFileId() { return mainImgFileId; }
+	public void setMainImgFileId(Long mainImgFileId) { this.mainImgFileId = mainImgFileId; }
+	public String getImageFileIds() { return imageFileIds; }
+	public void setImageFileIds(String imageFileIds) { this.imageFileIds = imageFileIds; }
+	public Boolean getSupportsSevenDay() { return supportsSevenDay; }
+	public void setSupportsSevenDay(Boolean supportsSevenDay) { this.supportsSevenDay = supportsSevenDay; }
 
 	public String getSellingPoint() {
 		return sellingPoint;

@@ -22,6 +22,9 @@ public interface CategoryService {
 	 */
 	CategoryVO getById(Long categoryId);
 
+	/** Management lookup scoped to the current shop, optionally including public platform categories. */
+	CategoryVO getByIdForShop(Long categoryId, Long shopId, boolean allowPlatformCategory);
+
 	/**
 	 * 保存分类信息
 	 * @param category 分类信息

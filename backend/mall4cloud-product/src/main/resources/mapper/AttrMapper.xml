@@ -90,11 +90,15 @@
     update_time = NOW()
     where attr_id = #{attr.attrId}
   </update>
-  <delete id="deleteById">
-    delete from attr where attr_id = #{attrId};
-    delete from attr_value where attr_id = #{attrId};
-    delete from attr_category where attr_id = #{attrId};
-  </delete>
+    <delete id="deleteAttrCategoryLinksByAttrId">
+      delete from attr_category where attr_id = #{attrId}
+    </delete>
+    <delete id="deleteAttrValuesByAttrId">
+      delete from attr_value where attr_id = #{attrId}
+    </delete>
+    <delete id="deleteAttrById">
+      delete from attr where attr_id = #{attrId}
+    </delete>
 
   <select id="getAttrsByCategoryIdAndAttrType" resultMap="attrListMap">
     SELECT a.*,av.attr_value_id,av.value FROM attr AS a

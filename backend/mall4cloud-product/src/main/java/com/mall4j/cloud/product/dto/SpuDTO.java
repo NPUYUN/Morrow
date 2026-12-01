@@ -17,8 +17,14 @@ public class SpuDTO{
 	@Schema(description = "spuId" )
 	private Long spuId;
 
+	private Integer version;
+	private Long mainImgFileId;
+	private String imageFileIds;
+	private Boolean supportsSevenDay;
+
 	@Schema(description = "品牌ID" )
 	private Long brandId;
+	private boolean brandIdPresent;
 
 	@NotNull(message = "分类不能为空")
 	@Schema(description = "分类ID" )
@@ -164,6 +170,15 @@ public class SpuDTO{
 		return spuId;
 	}
 
+	public Integer getVersion() { return version; }
+	public void setVersion(Integer version) { this.version = version; }
+	public Long getMainImgFileId() { return mainImgFileId; }
+	public void setMainImgFileId(Long mainImgFileId) { this.mainImgFileId = mainImgFileId; }
+	public String getImageFileIds() { return imageFileIds; }
+	public void setImageFileIds(String imageFileIds) { this.imageFileIds = imageFileIds; }
+	public Boolean getSupportsSevenDay() { return supportsSevenDay; }
+	public void setSupportsSevenDay(Boolean supportsSevenDay) { this.supportsSevenDay = supportsSevenDay; }
+
 	public void setSpuId(Long spuId) {
 		this.spuId = spuId;
 	}
@@ -171,6 +186,10 @@ public class SpuDTO{
 	public Long getBrandId() {
 		return brandId;
 	}
+
+	public boolean isBrandIdPresent() { return brandIdPresent; }
+
+	public void setBrandIdPresent(boolean brandIdPresent) { this.brandIdPresent = brandIdPresent; }
 
 	public void setBrandId(Long brandId) {
 		this.brandId = brandId;

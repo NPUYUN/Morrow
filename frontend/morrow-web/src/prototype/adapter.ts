@@ -97,7 +97,13 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
   const body = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : config.data || {}
   const snapshot = method === 'GET' ? undefined : structuredClone(state)
   const response = (data: any, code = '00000', msg = '') => ({
-    data: { code, data: structuredClone(data), msg },
+    data: {
+      code,
+      data: structuredClone(data),
+      msg,
+      requestId: crypto.randomUUID(),
+      serverTime: new Date().toISOString(),
+    },
     status: 200,
     statusText: 'OK',
     headers: { 'x-morrow-prototype': prototypeMarker },

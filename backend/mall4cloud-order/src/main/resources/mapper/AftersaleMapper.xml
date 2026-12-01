@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.order.mapper.AftersaleMapper">
+    <sql id="applicationColumns">
+        aftersale_id AS aftersaleId,order_id AS orderId,user_id AS userId,shop_id AS shopId,status,type,
+        reason_code AS reasonCode,description,refund_goods_fee AS refundGoodsFee,
+        refund_freight_fee AS refundFreightFee,version,review_deadline AS reviewDeadline,create_time AS createTime,
+        file_reference_id AS fileReferenceId
+    </sql>
+    <insert id="insertApplication">
+        INSERT INTO order_aftersale(aftersale_id,order_id,user_id,shop_id,status,type,reason_code,description,
+                                    refund_goods_fee,refund_freight_fee,version,review_deadline,file_reference_id)
+        VALUES(#{application.aftersaleId},#{application.orderId},#{application.userId},#{application.shopId},
+               #{application.status},#{application.type},#{application.reasonCode},#{application.description},
+               #{application.refundGoodsFee},#{application.refundFreightFee},#{application.version},#{application.reviewDeadline},
+               #{application.fileReferenceId})
+    </insert>
+    <insert id="insertFiles">
+        INSERT INTO order_aftersale_file(aftersale_id,file_id,user_id,reference_id,content_type,size)
+        VALUES
+        <foreach collection="files" item="file" separator=",">
+            (#{file.aftersaleId},#{file.fileId},#{file.userId},#{file.referenceId},#{file.contentType},#{file.size})
+        </foreach>
+    </insert>
+    <insert id="insertItems">
+        INSERT INTO order_aftersale_item(aftersale_id,order_id,order_item_id,user_id,quantity,refund_goods_fee)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (#{item.aftersaleId},#{item.orderId},#{item.orderItemId},#{item.userId},#{item.quantity},#{item.refundGoodsFee})
+        </foreach>
+    </insert>
+    <insert id="insertReservations" useGeneratedKeys="true" keyProperty="items.ledgerId" keyColumn="ledger_id">
+        INSERT INTO order_item_refund_ledger(aftersale_id,order_id,order_item_id,user_id,quantity,refund_goods_fee,status)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (#{item.aftersaleId},#{item.orderId},#{item.orderItemId},#{item.userId},#{item.quantity},#{item.refundGoodsFee},'RESERVED')
+        </foreach>
+    </insert>
+    <insert id="insertEvent" useGeneratedKeys="true" keyProperty="event.eventId" keyColumn="event_id">
+        INSERT INTO order_aftersale_event(aftersale_id,code,title,content,actor_type)
+        VALUES(#{event.aftersaleId},#{event.code},#{event.title},#{event.content},#{event.actorType})
+    </insert>
+    <select id="getOwned" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="applicationColumns"/> FROM order_aftersale
+        WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId}
+    </select>
+    <select id="lockOwned" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="applicationColumns"/> FROM order_aftersale
+        WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId} FOR UPDATE
+    </select>
+    <select id="listItems" resultType="com.mall4j.cloud.order.model.AftersaleItemEntity">
+        SELECT aftersale_id AS aftersaleId,order_id AS orderId,order_item_id AS orderItemId,user_id AS userId,
+               quantity,refund_goods_fee AS refundGoodsFee
+        FROM order_aftersale_item WHERE user_id=#{userId} AND aftersale_id IN
+        <foreach collection="aftersaleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY aftersale_id,order_item_id
+    </select>
+    <select id="listFiles" resultType="com.mall4j.cloud.order.model.AftersaleFileEntity">
+        SELECT aftersale_id AS aftersaleId,file_id AS fileId,user_id AS userId,reference_id AS referenceId,
+               content_type AS contentType,size
+        FROM order_aftersale_file WHERE user_id=#{userId} AND aftersale_id IN
+        <foreach collection="aftersaleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY aftersale_id,file_id
+    </select>
+    <select id="listEvents" resultType="com.mall4j.cloud.order.model.AftersaleEventEntity">
+        SELECT aftersale_id AS aftersaleId,code,title,content,actor_type AS actorType,create_time AS createTime
+        FROM order_aftersale_event WHERE aftersale_id IN
+        <foreach collection="aftersaleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY create_time,event_id
+    </select>
+    <select id="countOwned" resultType="long">
+        SELECT COUNT(*) FROM order_aftersale WHERE user_id=#{userId}
+        <if test="status != null and status != ''">AND status=#{status}</if>
+    </select>
+    <select id="pageOwned" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="applicationColumns"/> FROM order_aftersale WHERE user_id=#{userId}
+        <if test="status != null and status != ''">AND status=#{status}</if>
+        ORDER BY create_time DESC,aftersale_id DESC LIMIT #{offset},#{pageSize}
+    </select>
+    <select id="hasUnresolvedRefund" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM order_item_refund_ledger
+          WHERE aftersale_id=#{aftersaleId} AND status IN ('UNKNOWN','SUCCEEDED'))
+    </select>
+    <select id="countReserved" resultType="int">
+        SELECT COUNT(*) FROM order_item_refund_ledger
+        WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId} AND status='RESERVED'
+    </select>
+    <update id="closePending">
+        UPDATE order_aftersale SET status='CLOSED',version=version+1,update_time=UTC_TIMESTAMP(3)
+        WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId} AND version=#{version} AND status='PENDING_REVIEW'
+    </update>
+    <update id="releaseReservations">
+        UPDATE order_item_refund_ledger SET status='RELEASED',update_time=UTC_TIMESTAMP(3)
+        WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId} AND status='RESERVED'
+    </update>
+</mapper>

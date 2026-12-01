@@ -82,10 +82,10 @@ public class UserRegisterDTO {
 	@Override
 	public String toString() {
 		return "UserRegisterDTO{" +
-				"password='" + password + '\'' +
+				"password='[REDACTED]'" +
 				", img='" + img + '\'' +
 				", nickName='" + nickName + '\'' +
-				", userName='" + userName + '\'' +
+				", userName='[REDACTED]'" +
 				", tempUid='" + tempUid + '\'' +
 				", userId=" + userId +
 				'}';

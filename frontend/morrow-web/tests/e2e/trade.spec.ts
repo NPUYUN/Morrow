@@ -1,6 +1,61 @@
 import { test, expect, type Page } from '@playwright/test'
 import { resolve } from 'node:path'
-import { fixtures } from './fixtures'
+import { fixtures, success } from './fixtures'
+
+function contract(value: any) {
+  if (value && typeof value === 'object') {
+    if ('quoteId' in value && 'shops' in value)
+      value = {
+        createdAt: new Date().toISOString(),
+        serverTime: new Date().toISOString(),
+        availableCoupons: [],
+        availablePoints: 0,
+        pointsUsed: 0,
+        allocations: [],
+        replacementOf: null,
+        ...value,
+      }
+    if ('paymentGroupId' in value && 'channels' in value)
+      value = {
+        tradeId: '601',
+        currency: 'CNY',
+        version: 1,
+        orderIds: ['901'],
+        ...value,
+      }
+    if ('tradeId' in value && !('channels' in value))
+      value = {
+        orders: [{ orderId: '901', shopId: '1', payableFee: 5480 }],
+        ...value,
+      }
+    if ('orderItems' in value)
+      value = {
+        orderId: '901',
+        shopId: '1',
+        paymentGroupId: '701',
+        version: 1,
+        availableActions: value.status === 1 ? ['PAY', 'CANCEL_UNPAID'] : [],
+        ...value,
+      }
+    if ('list' in value)
+      value = {
+        ...value,
+        list: value.list.map((row: any) =>
+          row.orderItems
+            ? {
+                orderId: '901',
+                shopId: '1',
+                paymentGroupId: '701',
+                version: 1,
+                availableActions: row.status === 1 ? ['PAY', 'CANCEL_UNPAID'] : [],
+                ...row,
+              }
+            : row,
+        ),
+      }
+  }
+  return success(value)
+}
 
 async function tradeFixtures(page: Page) {
   await fixtures(page)
@@ -10,6 +65,7 @@ async function tradeFixtures(page: Page) {
     paymentKeys: string[] = []
   let loseSubmitResponse = false,
     losePaymentResponse = false
+  let lastQuote: any = null
   let paymentState = 'PENDING',
     orderState = 1
   const item = {
@@ -76,6 +132,8 @@ async function tradeFixtures(page: Page) {
           freightFee: 500,
           payableFee: 5480,
         }
+      } else if (url.pathname.includes('/checkout/quotes/')) {
+        data = { quote: lastQuote, status: 'VALID', trade: null }
       } else if (url.pathname.endsWith('/checkout/submit')) {
         submitKeys.push(request.headers()['idempotency-key'])
         if (loseSubmitResponse) {
@@ -110,7 +168,7 @@ async function tradeFixtures(page: Page) {
           status: paymentState,
           payableFee: 5480,
           expiresAt: new Date(Date.now() + 300000).toISOString(),
-          serverTime: '2026-11-28T11:30:00Z',
+          serverTime: new Date().toISOString(),
           channels: [
             { code: 'WECHAT', enabled: true, mode: 'TEST' },
             { code: 'BALANCE', enabled: true, mode: 'TEST' },
@@ -152,7 +210,8 @@ async function tradeFixtures(page: Page) {
             addr: '测试路 1 号',
           },
         }
-      await route.fulfill({ json: { code: '00000', data } })
+      if (url.pathname.endsWith('/checkout/quote')) lastQuote = contract(data).data
+      await route.fulfill({ json: contract(data) })
     },
   )
   return {
@@ -176,14 +235,14 @@ test('checkout uses server fees and preserves idempotency after lost submit resp
 }) => {
   const fixture = await tradeFixtures(page)
   await page.goto('/checkout')
-  await expect(page.locator('.fee-total')).toContainText('¥54.80')
+  await expect(page.locator('.quote-total')).toContainText('¥54.80')
   fixture.loseSubmit()
   await page.getByRole('button', { name: '提交订单', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('重试将查询或恢复同一次提交')
+  await expect(page.getByRole('button', { name: '重试原提交', exact: true })).toBeVisible()
   await expect(page.getByRole('radio', { name: /测试收件人/ })).toBeDisabled()
   await page.reload()
-  await expect(page.getByRole('heading', { name: '上次下单结果尚未确认' })).toBeVisible()
-  await page.getByRole('button', { name: '重试本次提交', exact: true }).click()
+  await expect(page.getByText('订单提交结果尚未确认', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: '重试原提交', exact: true }).click()
   await expect(page).toHaveURL(/payment\/701$/)
   expect(fixture.submitKeys).toHaveLength(2)
   expect(fixture.submitKeys[0]).toBe(fixture.submitKeys[1])
@@ -197,8 +256,7 @@ test('changing invoice or remarks automatically requotes before order submission
   await tradeFixtures(page)
   await page.goto('/checkout')
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
-  await page.getByText('给这家店留言（选填）', { exact: true }).click()
-  await page.getByLabel('给生活用品店留言', { exact: true }).fill('请勿放快递柜')
+  await page.getByLabel('生活用品店 备注', { exact: true }).fill('请勿放快递柜')
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
 })
@@ -208,56 +266,52 @@ test('late quotes cannot replace newer fees and incomplete invoice blocks submis
 }) => {
   const fixture = await tradeFixtures(page)
   await page.goto('/checkout')
-  await expect(page.locator('.fee-total')).toContainText('54.80')
+  await expect(page.locator('.quote-total')).toContainText('54.80')
   const pending: { data: any; release: () => void }[] = []
   await page.route('**/api/**/checkout/quote', async (route) => {
     const input = route.request().postDataJSON()
     await new Promise<void>((release) => pending.push({ data: input, release }))
     await route.fulfill({
-      json: {
-        code: '00000',
-        data: {
-          quoteId: 'quote-' + input.remarksByShop['1'],
-          expiresAt: new Date(Date.now() + 300000).toISOString(),
-          goodsFee: 5980,
-          discountFee: 0,
-          pointsFee: 0,
-          freightFee: 0,
-          payableFee: input.remarksByShop['1'] === '第二次' ? 5000 : 5100,
-          shops: [{ shopId: '1', shopName: '生活用品店', items: [] }],
-        },
-      },
+      json: contract({
+        quoteId: 'quote-' + input.remarksByShop['1'],
+        expiresAt: new Date(Date.now() + 300000).toISOString(),
+        goodsFee: 5980,
+        discountFee: 0,
+        pointsFee: 0,
+        freightFee: 0,
+        payableFee: input.remarksByShop['1'] === '第二次' ? 5000 : 5100,
+        shops: [{ shopId: '1', shopName: '生活用品店', items: [] }],
+      }),
     })
   })
-  await page.getByText('给这家店留言（选填）', { exact: true }).click()
-  const remark = page.getByLabel('给生活用品店留言', { exact: true })
+  const remark = page.getByLabel('生活用品店 备注', { exact: true })
   await remark.fill('第一次')
   await expect.poll(() => pending.length).toBe(1)
-  await expect(page.locator('.fee-total')).toContainText('54.80')
+  await expect(page.locator('.quote-total')).toContainText('54.80')
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
   await remark.fill('第二次')
   await expect.poll(() => pending.length).toBe(2)
   pending[1].release()
-  await expect(page.locator('.fee-total')).toContainText('50.00')
+  await expect(page.locator('.quote-total')).toContainText('50.00')
   pending[0].release()
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
   await page.getByLabel('发票类型', { exact: true }).selectOption('VAT')
   await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
-  await expect(page.locator('.checkout-total')).toContainText('请补全发票信息')
+  await expect(page.getByRole('alert')).toContainText('发票')
   expect(fixture.submitKeys).toHaveLength(0)
 })
 
 test('a successful attempt still waits for authoritative group confirmation', async ({ page }) => {
   await tradeFixtures(page)
   await page.route('**/api/**/groups/701/attempts', (route) =>
-    route.fulfill({ json: { code: '00000', data: { attemptId: '801', status: 'SUCCEEDED' } } }),
+    route.fulfill({ json: contract({ attemptId: '801', status: 'SUCCEEDED' }) }),
   )
   await page.route('**/api/**/attempts/801', (route) =>
-    route.fulfill({ json: { code: '00000', data: { attemptId: '801', status: 'SUCCEEDED' } } }),
+    route.fulfill({ json: contract({ attemptId: '801', status: 'SUCCEEDED' }) }),
   )
   await page.goto('/payment/701')
   await page.getByRole('button', { name: '确认支付', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('支付处理中')
+  await expect(page.locator('.payment-heading [role="status"]')).toContainText('支付处理中')
   await expect(page.locator('main')).not.toContainText('支付结果已确认')
 })
 
@@ -292,11 +346,11 @@ test('payment unknown state never becomes success until server confirms it', asy
   await expect(page.getByRole('button', { name: '确认支付', exact: true })).toBeEnabled()
   fixture.setPayment('UNKNOWN')
   await page.getByRole('button', { name: '确认支付', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('支付结果待确认')
-  await expect(page.getByRole('button', { name: '重试本次支付', exact: true })).toBeDisabled()
+  await expect(page.locator('.payment-heading [role="status"]')).toContainText('支付结果待确认')
+  await expect(page.getByRole('button', { name: '确认支付', exact: true })).toBeDisabled()
   fixture.setPayment('SUCCEEDED')
   await page.getByRole('button', { name: '查询支付结果', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('支付成功')
+  await expect(page.locator('.payment-heading [role="status"]')).toContainText('支付成功')
 })
 
 test('unexpected payment statuses lock channels and never permit a new attempt', async ({
@@ -307,7 +361,7 @@ test('unexpected payment statuses lock channels and never permit a new attempt',
   await expect(page.getByRole('button', { name: '确认支付', exact: true })).toBeEnabled()
   fixture.setPayment('UNRECOGNIZED')
   await page.getByRole('button', { name: '查询支付结果', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('支付结果待确认')
+  await expect(page.locator('.payment-heading [role="status"]')).toContainText('支付结果待确认')
   await expect(page.getByRole('button', { name: '确认支付', exact: true })).toBeDisabled()
   await expect(page.getByRole('radio', { name: /余额支付/ })).toBeDisabled()
   expect(fixture.paymentKeys).toHaveLength(0)
@@ -317,19 +371,21 @@ test('lost payment response keeps the channel and retries with the same key', as
   const fixture = await tradeFixtures(page)
   await page.goto('/payment/701')
   await page.getByRole('radio', { name: /余额支付/ }).check()
+  await page.getByLabel('余额支付密码').fill('Payment#123')
   fixture.losePayment()
   await page.getByRole('button', { name: '确认支付', exact: true }).click()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.getByRole('radio', { name: /余额支付/ })).toBeDisabled()
   await page.reload()
   await expect(page.getByRole('radio', { name: /余额支付/ })).toBeChecked()
+  await page.getByLabel('余额支付密码').fill('Payment#123')
   await expect(page.getByRole('radio', { name: /微信支付/ })).toBeDisabled()
   await Promise.all([
     page.waitForResponse(
       (response) =>
         response.url().endsWith('/groups/701/attempts') && response.request().method() === 'POST',
     ),
-    page.getByRole('button', { name: '重试本次支付', exact: true }).click(),
+    page.getByRole('button', { name: '继续查询本次支付', exact: true }).click(),
   ])
   await expect(page.getByRole('button', { name: '等待付款', exact: true })).toBeDisabled()
   expect(fixture.paymentKeys).toHaveLength(2)
@@ -375,9 +431,12 @@ test('trade states render at desktop and narrow widths', async ({ page }) => {
       await page.goto(route)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await expect(page.locator('.detail-loading')).toHaveCount(0)
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      ).toBeTruthy()
+      if (name === 'checkout') await expect(page.locator('.quote-total')).toContainText('¥54.80')
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), {
+          message: `${route} at ${width}px`,
+        })
+        .toBeTruthy()
       await page.evaluate(() => window.scrollTo(0, 0))
       await page.screenshot({
         path: resolve('test-results/visual/e2e', `${name}-${width}.png`),

@@ -7,14 +7,21 @@ import com.mall4j.cloud.common.constant.StatusEnum;
 import com.mall4j.cloud.common.database.dto.PageDTO;
 import com.mall4j.cloud.common.database.vo.PageVO;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
+import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
 import com.mall4j.cloud.product.dto.SkuDTO;
 import com.mall4j.cloud.product.dto.SpuDTO;
 import com.mall4j.cloud.product.dto.SpuPageSearchDTO;
+import com.mall4j.cloud.product.dto.ProductStatusInput;
+import com.mall4j.cloud.product.dto.ProductWriteDTO;
+import com.mall4j.cloud.product.dto.ProductUpdateDTO;
 import com.mall4j.cloud.product.model.SpuExtension;
 import com.mall4j.cloud.product.service.*;
 import com.mall4j.cloud.api.product.vo.*;
+import com.mall4j.cloud.product.vo.ProductAdminVO;
+import com.mall4j.cloud.product.service.impl.ProductWriteAdapter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,69 +52,110 @@ public class SpuController {
     private AttrService attrService;
     @Autowired
     private BrandService brandService;
+    @Autowired
+    private ProductReviewService productReviewService;
+    @Autowired
+    private ProductWriteAdapter productWriteAdapter;
 
     @GetMapping("/platform_page")
     @Operation(summary = "获取平台spu信息列表" , description = "分页获取平台spu信息列表")
-    public ServerResponseEntity<PageVO<SpuVO>> platformPage(PageDTO pageDTO, SpuPageSearchDTO spuDTO) {
+    public ServerResponseEntity<com.mall4j.cloud.product.vo.ProductReviewPageVO<ProductAdminVO>> platformPage(PageDTO pageDTO, SpuPageSearchDTO spuDTO) {
+        normalizePage(pageDTO);
+        validateProductFilters(spuDTO);
+        productReviewService.assertPlatformProductRead();
         PageVO<SpuVO> spuPage = spuService.platformPage(pageDTO, spuDTO);
-        return ServerResponseEntity.success(spuPage);
+        return ServerResponseEntity.success(productReviewService.projectPage(spuPage, pageDTO.getPageNum(), pageDTO.getPageSize()));
     }
 
     @GetMapping("/page")
     @Operation(summary = "获取spu信息列表" , description = "分页获取spu信息列表")
-    public ServerResponseEntity<PageVO<SpuVO>> page(PageDTO pageDTO, SpuPageSearchDTO spuDTO) {
+    public ServerResponseEntity<com.mall4j.cloud.product.vo.ProductReviewPageVO<ProductAdminVO>> page(PageDTO pageDTO, SpuPageSearchDTO spuDTO) {
+        normalizePage(pageDTO);
+        validateProductFilters(spuDTO);
+        productReviewService.assertMerchantProductRead();
         PageVO<SpuVO> spuPage = spuService.page(pageDTO, spuDTO);
-        return ServerResponseEntity.success(spuPage);
+        return ServerResponseEntity.success(productReviewService.projectPage(spuPage, pageDTO.getPageNum(), pageDTO.getPageSize()));
+    }
+
+    private void normalizePage(PageDTO pageDTO) {
+        if (pageDTO.getPageNum() == null) pageDTO.setPageNum(1);
+        if (pageDTO.getPageSize() == null) pageDTO.setPageSize(20);
+        if (pageDTO.getPageNum() < 1 || pageDTO.getPageNum() > 500
+                || pageDTO.getPageSize() < 1 || pageDTO.getPageSize() > 100) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "pageSize", "分页参数超出范围");
+        }
+    }
+
+    private void validateProductFilters(SpuPageSearchDTO request) {
+        if (request == null) return;
+        if (request.getKeyword() != null && request.getKeyword().length() > 100) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "keyword", "关键词最多100个字符");
+        }
+        if (request.getReviewStatus() != null && !request.getReviewStatus().isBlank()
+                && !List.of("DRAFT", "PENDING", "APPROVED", "REJECTED").contains(request.getReviewStatus())) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "reviewStatus", "审核状态不合法");
+        }
+        if (request.getSaleStatus() != null && !request.getSaleStatus().isBlank()
+                && !List.of("ON_SALE", "OFF_SHELF", "REVIEWING", "REJECTED").contains(request.getSaleStatus())) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "saleStatus", "当前仅支持销售与审核状态筛选，店铺/分类停用及已删除筛选尚不可用");
+        }
     }
 
     @GetMapping
     @Operation(summary = "获取spu信息" , description = "根据spuId获取spu信息")
-    public ServerResponseEntity<SpuVO> getBySpuId(@RequestParam Long spuId) {
-        // 获取spu信息
+    public ServerResponseEntity<ProductAdminVO> getBySpuId(@RequestParam Long spuId) {
+        productReviewService.assertAdminProductRead();
         SpuVO spuVO = spuService.getBySpuId(spuId);
-        SpuExtension spuExtension = spuService.getSpuExtension(spuId);
-        spuVO.setTotalStock(spuExtension.getActualStock());
-        spuVO.setSaleNum(spuExtension.getSaleNum());
-        // 品牌信息
-        spuVO.setBrand(brandService.getByBrandId(spuVO.getBrandId()));
-        // sku信息
-        spuVO.setSkus(skuService.listBySpuIdAndExtendInfo(spuId));
-        loadSpuAttrs(spuVO);
-        // 平台分类、店铺分类信息
-        spuVO.setCategory(categoryService.getPathNameByCategoryId(spuVO.getCategoryId()));
-        spuVO.setShopCategory(categoryService.getPathNameByCategoryId(spuVO.getShopCategoryId()));
-        return ServerResponseEntity.success(spuVO);
+        assertSpuReadable(spuVO);
+        return ServerResponseEntity.success(productReviewService.getProductAdmin(spuId));
     }
 
 
     @PostMapping
     @Operation(summary = "保存spu信息" , description = "保存spu信息")
-    public ServerResponseEntity<Void> save(@Valid @RequestBody SpuDTO spuDTO) {
+    public ServerResponseEntity<ProductAdminVO> create(@Valid @RequestBody ProductWriteDTO request) {
+        SpuDTO spuDTO = productWriteAdapter.toCreate(request);
         checkSaveOrUpdateInfo(spuDTO);
         spuService.save(spuDTO);
-        return ServerResponseEntity.success();
+        spuService.removeSpuCacheBySpuId(spuDTO.getSpuId());
+        skuService.removeSkuCacheBySpuIdOrSkuIds(spuDTO.getSpuId(), null);
+        return ServerResponseEntity.success(productReviewService.getProductAdmin(spuDTO.getSpuId()));
+    }
+
+    /** Source compatibility for old direct controller tests; the external route only accepts ProductWrite. */
+    public ServerResponseEntity<Void> save(SpuDTO spuDTO) {
+        checkSaveOrUpdateInfo(spuDTO); spuService.save(spuDTO); return ServerResponseEntity.success();
     }
 
     @PutMapping
     @Operation(summary = "更新spu信息" , description = "更新spu信息")
-    public ServerResponseEntity<Void> update(@Valid @RequestBody SpuDTO spuDTO) {
+    public ServerResponseEntity<ProductAdminVO> update(@Valid @RequestBody ProductUpdateDTO request) {
+        SpuDTO spuDTO = productWriteAdapter.toUpdate(request);
         checkSaveOrUpdateInfo(spuDTO);
-        List<Long> skuIds = spuDTO.getSkuList().stream().filter(sku -> Objects.nonNull(sku.getSkuId())).map(SkuDTO::getSkuId).collect(Collectors.toList());
+        List<Long> skuIds = skuService.listBySpuIdAndExtendInfo(spuDTO.getSpuId()).stream()
+                .map(SkuVO::getSkuId).collect(Collectors.toList());
         spuService.update(spuDTO);
         // 清除缓存
         spuService.removeSpuCacheBySpuId(spuDTO.getSpuId());
         skuService.removeSkuCacheBySpuIdOrSkuIds(spuDTO.getSpuId(), skuIds);
-        return ServerResponseEntity.success();
+        return ServerResponseEntity.success(productReviewService.getProductAdmin(spuDTO.getSpuId()));
+    }
+
+    /** Source compatibility for internal callers; public updates use versioned ProductUpdate. */
+    public ServerResponseEntity<Void> update(SpuDTO spuDTO) {
+        checkSaveOrUpdateInfo(spuDTO); spuService.update(spuDTO); return ServerResponseEntity.success();
     }
 
 
     @DeleteMapping
     @Operation(summary = "删除spu信息" , description = "根据spu信息id删除spu信息")
     public ServerResponseEntity<Void> delete(@RequestParam Long spuId) {
+        List<Long> skuIds = skuService.listBySpuIdAndExtendInfo(spuId).stream()
+                .map(SkuVO::getSkuId).collect(Collectors.toList());
         spuService.deleteById(spuId);
         // 清除缓存
         spuService.removeSpuCacheBySpuId(spuId);
-        skuService.removeSkuCacheBySpuIdOrSkuIds(spuId, null);
+        skuService.removeSkuCacheBySpuIdOrSkuIds(spuId, skuIds);
         return ServerResponseEntity.success();
     }
 
@@ -127,13 +175,8 @@ public class SpuController {
      */
     @PutMapping("/prod_status")
     @Operation(summary = "商品上下架" , description = "商品上下架")
-    public ServerResponseEntity<Void> spuChangeStatus(@RequestBody SpuDTO spuDTO) {
-        if (Objects.nonNull(spuDTO.getSpuId())) {
-            spuUpdateStatus(spuDTO);
-        } else if (CollUtil.isNotEmpty(spuDTO.getSpuIds())) {
-            spuBatchUpdateStatus(spuDTO);
-        }
-        return ServerResponseEntity.success();
+    public ServerResponseEntity<ProductAdminVO> spuChangeStatus(@Valid @RequestBody ProductStatusInput request) {
+        return ServerResponseEntity.success(productReviewService.changeSaleStatus(request));
     }
 
     /**
@@ -155,29 +198,16 @@ public class SpuController {
      * @param spu
      */
     private void spuBatchUpdateStatus(SpuDTO spu) {
-        List<Long> spuIds = new ArrayList<>(spu.getSpuIds());
-        List<Long> errorList = new ArrayList<>(spu.getSpuIds());
-        List<SpuVO> spuList = spuService.listBySpuIds(spu.getSpuIds(), null, null);
-        if (CollUtil.isEmpty(spuList)) {
-            throw new Mall4cloudException("您选择的商品信息有误，请刷新后重试");
-        }
-        Map<Long, SpuVO> spuMap = spuList.stream().collect(Collectors.toMap(SpuVO::getSpuId, s -> s));
-        for (Long spuId : spu.getSpuIds()) {
+        if (spu.getSpuIds() == null || spu.getSpuIds().isEmpty()) throw new Mall4cloudException("请选择要操作的商品");
+        List<Long> spuIds = spu.getSpuIds().stream().filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        List<SpuVO> products = spuService.listBySpuIds(spuIds, null, null);
+        if (products.size() != spuIds.size()) throw new Mall4cloudException("商品不存在或不可访问");
+        Map<Long, SpuVO> spuMap = products.stream().collect(Collectors.toMap(SpuVO::getSpuId, s -> s));
+        for (Long spuId : spuIds) {
             String errorInfo = checkUpdateStatusData(spuMap.get(spuId));
-            if (StrUtil.isNotBlank(errorInfo)) {
-                spuIds.remove(spuId);
-                errorList.add(spuId);
-            }
+            if (StrUtil.isNotBlank(errorInfo)) throw new Mall4cloudException(errorInfo);
         }
-        if (CollUtil.isEmpty(spuIds)) {
-            throw new Mall4cloudException("您所选择的商品中没有符合操作条件的商品");
-        }
-        spuService.batchRemoveSpuCacheBySpuId(spuIds);
-        if (errorList.size() > 0) {
-            throw new Mall4cloudException("商品id为：" + errorList.toString() + "的" + errorList.size() + "件商品不符合操作条件");
-        }
-        spuService.changeSpuStatus(spu.getSpuId(), spu.getStatus());
-        spuService.removeSpuCacheBySpuId(spu.getSpuId());
+        spuService.batchChangeSpuStatus(spuIds, spu.getStatus());
     }
 
     /**
@@ -222,11 +252,21 @@ public class SpuController {
      * @param spuDTO
      */
     private void checkSaveOrUpdateInfo(SpuDTO spuDTO) {
-        if (!Objects.equals(Constant.PLATFORM_SHOP_ID, AuthUserContext.get().getTenantId()) && Objects.isNull(spuDTO.getShopCategoryId())) {
+        if (AuthUserContext.get() == null
+                || !Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.MULTISHOP.value())
+                || AuthUserContext.get().getTenantId() == null) {
+            throw ApiV1Exception.rejected("FORBIDDEN");
+        }
+        if (Objects.isNull(spuDTO.getShopCategoryId())) {
             throw new Mall4cloudException("店铺分类不能为空");
         }
         if (Objects.isNull(spuDTO.getCategoryId())) {
             throw new Mall4cloudException("平台分类不能为空");
+        }
+        categoryService.getByIdForShop(spuDTO.getCategoryId(), Constant.PLATFORM_SHOP_ID, false);
+        if (spuDTO.getShopCategoryId() != null) {
+            Long expectedShopId = AuthUserContext.get().getTenantId();
+            categoryService.getByIdForShop(spuDTO.getShopCategoryId(), expectedShopId, false);
         }
         if (Objects.isNull(spuDTO.getSeq())) {
             spuDTO.setSeq(0);
@@ -242,11 +282,15 @@ public class SpuController {
      * @return
      */
     private String checkUpdateStatusData(SpuVO spu) {
-        Long shopId = AuthUserContext.get().getTenantId();
+        if (AuthUserContext.get() == null
+                || !Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.MULTISHOP.value())
+                || AuthUserContext.get().getTenantId() == null) {
+            throw ApiV1Exception.rejected("FORBIDDEN");
+        }
         if (Objects.isNull(spu)) {
             return "查找不到该商品信息";
         }
-        if (!Objects.equals(spu.getShopId(), shopId)) {
+        if (!Objects.equals(spu.getShopId(), AuthUserContext.get().getTenantId())) {
             return "查找不到该商品信息";
         }
         if (!(Objects.equals(spu.getStatus(), StatusEnum.ENABLE.value())
@@ -254,18 +298,32 @@ public class SpuController {
             return "商品状态异常，清刷新后重试";
         }
         if(Objects.equals(spu.getStatus(),StatusEnum.ENABLE.value())){
-            CategoryVO category = categoryService.getById(spu.getCategoryId());
-            if (Objects.equals(category.getStatus(), StatusEnum.DISABLE.value())){
-                return "该商品所属的平台分类处于下线中，商品不能上架，请联系管理员后再进行操作";            }
+            CategoryVO category = categoryService.getByIdForShop(spu.getCategoryId(), Constant.PLATFORM_SHOP_ID, false);
+            if (category == null || Objects.equals(category.getStatus(), StatusEnum.DISABLE.value())){
+                return "该商品所属的平台分类处于下线中，商品不能上架，请联系管理员后再进行操作";
+            }
 
-            if (Objects.equals(Constant.PLATFORM_SHOP_ID, AuthUserContext.get().getTenantId())) {
-                CategoryVO shopCategory = categoryService.getById(spu.getShopCategoryId());
-                if (Objects.equals(category.getStatus(), StatusEnum.DISABLE.value())){
+            if (spu.getShopCategoryId() != null) {
+                CategoryVO shopCategory = categoryService.getByIdForShop(spu.getShopCategoryId(), spu.getShopId(), false);
+                if (shopCategory == null || Objects.equals(shopCategory.getStatus(), StatusEnum.DISABLE.value())){
                     return "该商品所属的店铺分类禁用中，商品不能进行上架操作";
                 }
             }
         }
         return null;
+    }
+
+    private void assertSpuReadable(SpuVO spu) {
+        if (spu == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (AuthUserContext.get() == null || AuthUserContext.get().getSysType() == null) throw ApiV1Exception.rejected("FORBIDDEN");
+        if (Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.MULTISHOP.value())
+                && !Objects.equals(spu.getShopId(), AuthUserContext.get().getTenantId())) {
+            throw ApiV1Exception.rejected("NOT_FOUND");
+        }
+        if (!Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.MULTISHOP.value())
+                && !Objects.equals(AuthUserContext.get().getSysType(), SysTypeEnum.PLATFORM.value())) {
+            throw ApiV1Exception.rejected("FORBIDDEN");
+        }
     }
 
 

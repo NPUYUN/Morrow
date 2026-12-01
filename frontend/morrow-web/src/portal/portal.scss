@@ -112,6 +112,9 @@
   position: relative;
   overflow: hidden;
 }
+.banner-grid > a:only-child {
+  grid-column: 1 / -1;
+}
 .banner-grid .product-image img {
   object-fit: cover;
 }

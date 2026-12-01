@@ -16,10 +16,15 @@
     `role_id`,`create_time`,`update_time`,`role_name`,`remark`,`create_user_id`,`biz_type`, `tenant_id`
   </sql>
   <select id="list" resultType="com.mall4j.cloud.rbac.vo.RoleVO">
-    select <include refid="Vo_Column_List"/> from role where biz_type = #{sysType} and `tenant_id` = #{tenantId} order by role_id desc
+    select <include refid="Vo_Column_List"/> from role where biz_type = #{sysType}
+    and `tenant_id` &lt;=&gt; #{tenantId} order by role_id desc
   </select>
   <select id="getByRoleId" resultType="com.mall4j.cloud.rbac.vo.RoleVO">
     select <include refid="Vo_Column_List"/> from role where role_id = #{roleId}
+  </select>
+  <select id="getByRoleIdInScope" resultType="com.mall4j.cloud.rbac.vo.RoleVO">
+    select <include refid="Vo_Column_List"/> from role
+    where role_id = #{roleId} and biz_type = #{sysType} and tenant_id &lt;=&gt; #{tenantId}
   </select>
   <insert id="save" useGeneratedKeys="true" keyProperty="roleId">
     insert into role (`role_name`,`remark`,`create_user_id`,`biz_type`, `tenant_id`)
@@ -49,5 +54,47 @@
   <select id="getBizType" resultType="java.lang.Integer">
     select biz_type from role where role_id = #{roleId}
   </select>
+
+  <select id="lockByIdInScope" resultType="com.mall4j.cloud.rbac.model.Role">
+    SELECT role_id AS roleId,biz_type AS bizType,tenant_id AS tenantId,role_name AS roleName
+    FROM role WHERE role_id=#{roleId} AND biz_type=#{sysType} AND tenant_id &lt;=&gt; #{tenantId}
+    FOR UPDATE
+  </select>
+  <select id="lockRolesInScope" resultType="java.lang.Long">
+    SELECT role_id FROM role WHERE role_id IN
+    <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">#{roleId}</foreach>
+      AND biz_type=#{sysType} AND tenant_id &lt;=&gt; #{tenantId}
+    ORDER BY role_id FOR UPDATE
+  </select>
+  <select id="countAssignments" resultType="long">
+    SELECT COUNT(*) FROM user_role WHERE role_id=#{roleId}
+  </select>
+  <select id="listUserIdsByRole" resultType="java.lang.Long">
+    SELECT user_id FROM user_role WHERE role_id=#{roleId} ORDER BY user_id
+  </select>
+  <select id="roleHasPermission" resultType="boolean">
+    SELECT EXISTS(SELECT 1 FROM role_menu rm JOIN role r ON r.role_id=rm.role_id
+      JOIN menu_permission mp ON mp.menu_permission_id=rm.menu_permission_id
+      WHERE rm.role_id=#{roleId} AND r.biz_type=#{sysType} AND r.tenant_id &lt;=&gt; #{tenantId}
+        AND mp.biz_type=#{sysType} AND mp.permission=#{permission})
+  </select>
+  <select id="exists" resultType="boolean">
+    SELECT EXISTS(SELECT 1 FROM role WHERE role_id=#{roleId})
+  </select>
+  <select id="rolesHavePermission" resultType="boolean">
+    SELECT EXISTS(SELECT 1 FROM role r JOIN role_menu rm ON rm.role_id=r.role_id
+      JOIN menu_permission mp ON mp.menu_permission_id=rm.menu_permission_id
+      WHERE r.biz_type=#{sysType} AND r.tenant_id &lt;=&gt; #{tenantId}
+        AND mp.biz_type=#{sysType} AND mp.permission=#{permission}
+        AND r.role_id IN
+        <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">#{roleId}</foreach>)
+  </select>
+  <update id="updateInScope">
+    UPDATE role SET role_name=#{role.roleName},remark=#{role.remark},update_time=CURRENT_TIMESTAMP
+    WHERE role_id=#{role.roleId} AND biz_type=#{sysType} AND tenant_id &lt;=&gt; #{tenantId}
+  </update>
+  <delete id="deleteInScope">
+    DELETE FROM role WHERE role_id=#{roleId} AND biz_type=#{sysType} AND tenant_id &lt;=&gt; #{tenantId}
+  </delete>
 
 </mapper>

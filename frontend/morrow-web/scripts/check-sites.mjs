@@ -17,6 +17,7 @@ const consumerViews = [
   'LoginView',
 ]
 const adminViews = ['AdminHome', 'ResourceView', 'ProductEditor', 'AdminLogin']
+const merchantViews = ['MerchantProductsView', 'MerchantInventoryView', 'MerchantOrdersView']
 for (const role of roles) {
   const root = new URL(`../../morrow-${role}/dist/`, import.meta.url)
   const site = JSON.parse(await readFile(new URL('site-manifest.json', root), 'utf8'))
@@ -25,13 +26,26 @@ for (const role of roles) {
   )
   assert.deepEqual(site, { site: role, version, mode: 'production', prototype: false })
   const manifest = JSON.parse(await readFile(new URL('.vite/manifest.json', root), 'utf8'))
-  const modules = Object.keys(manifest).join('\n')
+  const modules = Object.keys(manifest)
+  if (role === 'merchant') {
+    for (const view of merchantViews) {
+      assert(
+        modules.some((module) => new RegExp(`(^|/)${view}\\.vue$`).test(module)),
+        `merchant is missing production ${view}`,
+      )
+    }
+  }
   const forbidden =
     role === 'consumer'
-      ? adminViews
-      : [...consumerViews, ...(role === 'platform' ? ['ProductEditor'] : [])]
-  for (const view of forbidden)
-    assert(!modules.includes(view + '.vue'), `${role} includes forbidden ${view}`)
+      ? [...adminViews, ...merchantViews]
+      : [...consumerViews, ...(role === 'platform' ? ['ProductEditor', ...merchantViews] : [])]
+  for (const view of forbidden) {
+    const modulePattern = new RegExp(`(^|/)${view}\\.vue$`)
+    assert(
+      !modules.some((module) => modulePattern.test(module)),
+      `${role} includes forbidden ${view}`,
+    )
+  }
   for (const name of await readdir(new URL('assets/', root))) {
     assert(
       !/^(headphones|watch|sneakers|camera|perfume|coffee)-.*\.jpg$/.test(name),
@@ -45,6 +59,8 @@ for (const role of roles) {
       'prototype-session',
       '预览工具',
       '页面目录',
+      'simulate-payment',
+      '/mall4cloud_user/a/member/',
     ])
       assert(!source.includes(marker), `${role}: ${marker} leaked in ${name}`)
   }

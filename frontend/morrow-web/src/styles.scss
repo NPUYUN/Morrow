@@ -1996,3 +1996,76 @@ textarea:disabled,
     position: static;
   }
 }
+
+/* Service-backed checkout and payment pages. */
+.trade-section .form-row {
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
+  margin-block: 16px;
+}
+.trade-section .form-row input,
+.trade-section .form-row select {
+  min-width: 0;
+  width: 100%;
+}
+.channel-list {
+  min-inline-size: 0;
+}
+.trade-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 20px;
+}
+.quote-preview header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+}
+.quote-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block: 12px;
+}
+.quote-line span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quote-line strong {
+  white-space: nowrap;
+}
+.quote-total {
+  display: block;
+  text-align: right;
+  font-size: 22px;
+  margin-top: 20px;
+}
+.payment-summary,
+.payment-order-summary {
+  min-width: 0;
+}
+.payment-order-summary header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+}
+@media (max-width: 760px) {
+  .payment-panel .trade-item {
+    min-width: 0;
+  }
+  .payment-panel .trade-item {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .payment-panel .trade-item > span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .payment-actions .button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

@@ -14,6 +14,9 @@ public class SpuPageSearchDTO {
 	@Schema(description = "spuId" )
 	private Long spuId;
 
+	@Schema(description = "商家店铺ID；由服务端从当前登录租户覆盖" )
+	private Long shopId;
+
 	@Schema(description = "品牌ID" )
 	private Long brandId;
 
@@ -22,6 +25,12 @@ public class SpuPageSearchDTO {
 
 	@Schema(description = "spu名称" )
 	private String name;
+
+	private String keyword;
+
+	private String reviewStatus;
+
+	private String saleStatus;
 
 	@Schema(description = "状态 1:enable, 0:disable, -1:deleted" )
 	private Integer status;
@@ -74,6 +83,10 @@ public class SpuPageSearchDTO {
 		this.spuId = spuId;
 	}
 
+	public Long getShopId() { return shopId; }
+
+	public void setShopId(Long shopId) { this.shopId = shopId; }
+
 	public Long getBrandId() {
 		return brandId;
 	}
@@ -97,6 +110,13 @@ public class SpuPageSearchDTO {
 	public void setName(String name) {
 		this.name = name;
 	}
+
+	public String getKeyword() { return keyword; }
+	public void setKeyword(String keyword) { this.keyword = keyword; }
+	public String getReviewStatus() { return reviewStatus; }
+	public void setReviewStatus(String reviewStatus) { this.reviewStatus = reviewStatus; }
+	public String getSaleStatus() { return saleStatus; }
+	public void setSaleStatus(String saleStatus) { this.saleStatus = saleStatus; }
 
 	public Integer getStatus() {
 		return status;
@@ -214,6 +234,7 @@ public class SpuPageSearchDTO {
 	public String toString() {
 		return "SpuPageSearchDTO{" +
 				"spuId=" + spuId +
+				", shopId=" + shopId +
 				", brandId=" + brandId +
 				", categoryId=" + categoryId +
 				", name='" + name + '\'' +

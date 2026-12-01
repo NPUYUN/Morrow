@@ -16,6 +16,8 @@
 **/.vscode/
 /logs/
 /infra/runtime/
+**/.runtime/
+.playwright-cli/
 *.log
 .DS_Store
 Thumbs.db

@@ -1,8 +1,15 @@
 import type { RouteRecordRaw } from 'vue-router'
 import type { AdminRole } from '../../lib/site'
+import { prototypeMode } from '../../lib/mode'
 import { siteResources } from '@site/resources'
 
-export function adminRoutes(role: AdminRole, extra: RouteRecordRaw[] = []): RouteRecordRaw[] {
+const pendingFeature = () => import('../../portal/UnavailableFeatureView.vue')
+
+export function adminRoutes(
+  role: AdminRole,
+  extra: RouteRecordRaw[] = [],
+  productionComponents: Partial<Record<string, RouteRecordRaw['component']>> = {},
+): RouteRecordRaw[] {
   return [
     {
       path: '/',
@@ -18,7 +25,9 @@ export function adminRoutes(role: AdminRole, extra: RouteRecordRaw[] = []): Rout
     ...extra,
     ...siteResources(role).map((resource) => ({
       path: '/' + resource.key + '/:id?',
-      component: () => import('../../portal/ResourceView.vue'),
+      component: prototypeMode
+        ? () => import('../../portal/ResourceView.vue')
+        : productionComponents[resource.key] || pendingFeature,
       meta: { title: resource.title, resource: resource.key, auth: true, role },
     })),
     {

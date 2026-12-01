@@ -37,6 +37,22 @@ public interface ShopCartItemMapper {
 	 */
 	void save(@Param("shopCartItem") ShopCartItem shopCartItem);
 
+	ShopCartItem getByIdAndUserIdForUpdate(@Param("cartItemId") Long cartItemId, @Param("userId") Long userId);
+
+	Long getOwnerByCartItemIdForUpdate(@Param("cartItemId") Long cartItemId);
+
+	List<ShopCartItem> listByUserIdAndSkuIdForUpdate(@Param("userId") Long userId, @Param("skuId") Long skuId);
+
+	int updateCountByIdAndUserId(@Param("cartItemId") Long cartItemId, @Param("userId") Long userId,
+								 @Param("count") Integer count);
+
+	int updateSkuAndCountByIdAndUserId(@Param("cartItemId") Long cartItemId, @Param("userId") Long userId,
+									   @Param("spuId") Long spuId, @Param("shopId") Long shopId,
+									   @Param("oldSkuId") Long oldSkuId, @Param("skuId") Long skuId,
+									   @Param("count") Integer count, @Param("priceFee") Long priceFee);
+
+	int deleteOneByIdAndUserId(@Param("cartItemId") Long cartItemId, @Param("userId") Long userId);
+
 	/**
 	 * 更新购物车
 	 *
@@ -67,7 +83,9 @@ public interface ShopCartItemMapper {
 	 * @param userId          用户id
 	 * @param shopCartItemIds 购物车项id
 	 */
-	void deleteShopCartItemsByShopCartItemIds(@Param("userId") Long userId, @Param("shopCartItemIds") List<Long> shopCartItemIds);
+	int deleteShopCartItemsByShopCartItemIds(@Param("userId") Long userId, @Param("shopCartItemIds") List<Long> shopCartItemIds);
+
+	List<ShopCartItemVO> getShopCartItemsByIds(@Param("userId") Long userId, @Param("cartItemIds") List<Long> cartItemIds);
 
 	/**
 	 * 清空用户购物车
@@ -97,5 +115,5 @@ public interface ShopCartItemMapper {
 	 * @param userId 用户id
 	 * @param checkShopCartItems 参数
 	 */
-    void checkShopCartItems(@Param("userId") Long userId, @Param("checkShopCartItems") List<CheckShopCartItemDTO> checkShopCartItems);
+    int checkShopCartItems(@Param("userId") Long userId, @Param("checkShopCartItems") List<CheckShopCartItemDTO> checkShopCartItems);
 }

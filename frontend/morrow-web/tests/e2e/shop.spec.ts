@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { fixtures } from './fixtures'
+import { success, fixtures } from './fixtures'
 import { resolve } from 'node:path'
 import { writeFile } from 'node:fs/promises'
 
@@ -84,7 +84,7 @@ test('network error can retry and an empty response stays actionable', async ({ 
   let failed = true
   await page.route('**/api/**/simple_page*', async (route) => {
     if (failed) await route.fulfill({ status: 503, body: '' })
-    else await route.fulfill({ json: { code: '00000', data: { list: [], total: 0, pages: 0 } } })
+    else await route.fulfill({ json: success({ list: [], total: 0, pages: 0 }) })
   })
   await page.goto('/search')
   await expect(page.getByRole('alert')).toContainText('商品暂时无法加载')

@@ -9,8 +9,43 @@ export interface Address {
   city: string
   area: string
   addr: string
-  isDefault: number
+  isDefault: boolean | number
 }
+export interface InvoiceInput {
+  type: 'NONE' | 'ORDINARY' | 'VAT'
+  title?: string
+  taxNumber?: string
+  bankName?: string
+  bankAccount?: string
+  companyAddress?: string
+  companyPhone?: string
+}
+export interface QuoteInput {
+  cartItemIds: Id[]
+  addressId: Id
+  platformCouponId?: Id
+  shopCouponIds?: Record<Id, Id>
+  /** Deprecated v0.3 field; mutually exclusive with platform/shop coupon selections. */
+  couponId?: Id
+  points?: number
+  invoice?: InvoiceInput
+  remarksByShop?: Record<Id, string>
+}
+/** Tentative UX-API-01 extension; this route is not part of frozen v1 OpenAPI. */
+export interface BuyNowQuoteInput extends Omit<QuoteInput, 'cartItemIds'> {
+  skuId: Id
+  count: number
+}
+export interface FeeBreakdown {
+  goodsFee: number
+  discountFee: number
+  pointsFee: number
+  freightFee: number
+  payableFee: number
+}
+export type Fees = FeeBreakdown
+export type SubmittedTrade = TradeCreated
+
 export interface QuoteItem {
   skuId: Id
   name: string
@@ -18,98 +53,165 @@ export interface QuoteItem {
   count: number
   unitPriceFee: number
   itemTotalFee: number
-  imgUrl?: string
+  imgUrl: string
 }
-export interface Fees {
-  goodsFee: number
-  discountFee: number
-  pointsFee: number
-  freightFee: number
-  payableFee: number
+export interface QuoteShop extends FeeBreakdown {
+  shopId: Id
+  shopName: string
+  items: QuoteItem[]
 }
-export interface Quote extends Fees {
+export interface Quote extends FeeBreakdown {
   quoteId: string
+  createdAt: string
   expiresAt: string
-  shops: (Fees & { shopId: Id; shopName: string; items: QuoteItem[] })[]
+  shops: QuoteShop[]
+  serverTime: string
+  availableCoupons: {
+    couponId: Id
+    shopId: Id | null
+    name: string
+    discountFee: number
+    available: boolean
+    unavailableReason?: string | null
+  }[]
+  availablePoints: number
+  pointsUsed: number
+  allocations: {
+    shopId: Id
+    goodsFee: number
+    discountFee: number
+    pointsFee: number
+    freightFee: number
+    payableFee: number
+  }[]
+  replacementOf: string | null
 }
-export interface QuoteInput {
-  cartItemIds: Id[]
-  addressId: Id
-  couponId?: Id
-  points?: number
-  remarksByShop?: Record<string, string>
-  invoice?: {
-    type: 'NONE' | 'ORDINARY' | 'VAT'
-    title?: string
-    taxNumber?: string
-    bankName?: string
-    bankAccount?: string
-    companyAddress?: string
-    companyPhone?: string
-  }
-}
-export interface SubmittedTrade {
-  orders?: { orderId: Id; shopId: Id; payableFee: number }[]
+export type QuoteRecoveryStatus = 'VALID' | 'EXPIRED' | 'SUBMITTING' | 'SUBMITTED' | 'REJECTED'
+export interface TradeCreated {
   tradeId: Id
-  paymentGroupId: Id
+  paymentGroupId: string
   payableFee: number
   expiresAt: string
   status: string
+  orders: { orderId: Id; shopId: Id; payableFee: number }[]
+}
+export function isTradeCreated(value: unknown): value is TradeCreated {
+  if (!value || typeof value !== 'object') return false
+  const result = value as Partial<TradeCreated>
+  const decimalId = (id: unknown) => typeof id === 'string' && /^[1-9]\d{0,18}$/.test(id)
+  return (
+    decimalId(result.tradeId) &&
+    typeof result.paymentGroupId === 'string' &&
+    result.paymentGroupId.length > 0 &&
+    Number.isSafeInteger(result.payableFee) &&
+    Number(result.payableFee) >= 0 &&
+    typeof result.expiresAt === 'string' &&
+    ['PENDING', 'PROCESSING', 'SUCCEEDED', 'FAILED', 'UNKNOWN', 'CLOSED'].includes(
+      String(result.status),
+    ) &&
+    Array.isArray(result.orders) &&
+    result.orders.length > 0 &&
+    result.orders.every(
+      (order) =>
+        decimalId(order?.orderId) &&
+        decimalId(order?.shopId) &&
+        Number.isSafeInteger(order?.payableFee) &&
+        Number(order.payableFee) >= 0,
+    )
+  )
+}
+export interface QuoteRecovery {
+  quote: Quote | null
+  status: QuoteRecoveryStatus
+  trade: TradeCreated | null
+}
+export interface PaymentChannel {
+  code: 'ALIPAY' | 'WECHAT' | 'PAYPAL' | 'BALANCE'
+  enabled: boolean
+  mode: 'SANDBOX' | 'TEST' | 'LIVE'
+  unavailableReason?: string | null
+  requiresPaymentPassword?: boolean
 }
 export type PaymentStatus = 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'UNKNOWN' | 'CLOSED'
 export interface PaymentGroup {
-  orderIds?: Id[]
-  paymentGroupId: Id
+  paymentGroupId: string
+  tradeId: Id
   status: PaymentStatus
   payableFee: number
+  currency: 'CNY'
   expiresAt: string
   serverTime: string
-  channels: {
-    code: string
-    enabled: boolean
-    mode: 'SANDBOX' | 'TEST' | 'LIVE'
-    unavailableReason?: string
-  }[]
+  version: number
+  channels: PaymentChannel[]
+  orderIds: Id[]
+}
+export interface CloseGroupResult {
+  paymentGroupId: string
+  status: string
+  canRequote: boolean
+  replacementQuoteId: string | null
 }
 export interface PaymentAttempt {
-  attemptId: Id
+  attemptId: string
+  paymentGroupId: string
   status: PaymentStatus
-  failureReason?: string
-  action?: { type: 'REDIRECT' | 'QR'; url: string }
-  expiresAt?: string
+  channel: string
+  failureReason?: string | null
+  action?: { type: 'REDIRECT' | 'QR'; url: string } | null
+  expiresAt: string
 }
 export interface OrderItem {
   orderItemId: Id
   spuId: Id
+  skuId: Id
   spuName: string
   skuName: string
   pic?: string
   count: number
   price: number
-  spuTotalAmount?: number
+  spuTotalAmount?: number | null
+  paidGoodsFee?: number | null
+  refundedFee?: number | null
+  refundedQuantity?: number | null
+  refundableFee?: number | null
+  refundableQuantity?: number | null
+  reviewable?: boolean
+  appendReviewable?: boolean
 }
 export interface Order {
-  paymentGroupId?: Id
   orderId: Id
+  paymentGroupId: string | null
+  shopId: Id
   shopName: string
-  actualTotal: number
-  status: number
+  total: number
+  actualTotal: number | null
+  status: 1 | 2 | 3 | 5 | 6
+  version: number
+  availableActions: string[]
+  unavailableReasons?: Record<string, string>
   createTime: string
   orderItems: OrderItem[]
 }
-export interface OrderDetail {
-  paymentGroupId?: Id
-  shopName: string
-  status: number
-  total: number
-  actualTotal?: number
+export interface OrderDetail extends Order {
   totalNum: number
-  orderItems: OrderItem[]
-  createTime: string
-  payTime?: string
-  deliveryTime?: string
-  finallyTime?: string
-  cancelTime?: string
+  fees?: {
+    goodsFee: number
+    discountFee: number
+    pointsFee: number
+    freightFee: number
+    payableFee: number
+  } | null
+  allocations?: {
+    shopId: Id
+    goodsFee: number
+    discountFee: number
+    pointsFee: number
+    freightFee: number
+    payableFee: number
+  }[]
+  remarks?: string
+  invoice?: InvoiceInput | null
+  logistics?: unknown
   orderAddr?: {
     consignee: string
     mobile: string
@@ -117,30 +219,64 @@ export interface OrderDetail {
     city: string
     area: string
     addr: string
-  }
+  } | null
+  payTime?: string | null
+  deliveryTime?: string | null
+  finallyTime?: string | null
+  cancelTime?: string | null
 }
-const order = '/mall4cloud_order',
-  payment = '/mall4cloud_payment/a/payment'
+export interface CancelInput {
+  version: number
+  reason: string
+}
+export interface VersionInput {
+  version: number
+}
+export interface CloseGroupInput {
+  version: number
+  reason: string
+}
+export interface RequoteInput {
+  paymentGroupId: string
+  orderIds: Id[]
+  addressId: Id
+  platformCouponId?: Id
+  shopCouponIds?: Record<Id, Id>
+  points?: number
+  invoice?: InvoiceInput
+  remarksByShop?: Record<Id, string>
+  version: number
+}
+
+const order = '/mall4cloud_order'
+const payment = '/mall4cloud_payment/a/payment'
 export const tradeApi = {
   addresses: () => request<Address[]>('GET', '/mall4cloud_user/user_addr/list'),
   quote: (data: QuoteInput, signal?: AbortSignal) =>
     request<Quote>('POST', `${order}/a/checkout/quote`, { data, signal }),
-  buyNowQuote: (
-    data: Omit<QuoteInput, 'cartItemIds'> & { skuId: Id; count: number },
-    signal?: AbortSignal,
-  ) => request<Quote>('POST', `${order}/a/checkout/buy-now/quote`, { data, signal }),
+  // Local UX proposal only. Do not treat this route as a frozen v1 endpoint.
+  buyNowQuote: (data: BuyNowQuoteInput, signal?: AbortSignal) =>
+    request<Quote>('POST', `${order}/a/checkout/buy-now/quote`, { data, signal }),
+  quoteRecovery: (quoteId: string) =>
+    request<QuoteRecovery>('GET', `${order}/a/checkout/quotes/${encodeURIComponent(quoteId)}`),
   submit: (quoteId: string, key: string) =>
-    request<SubmittedTrade>('POST', `${order}/a/checkout/submit`, {
+    request<TradeCreated>('POST', `${order}/a/checkout/submit`, {
       data: { quoteId },
       headers: { 'Idempotency-Key': key },
     }),
+  requote: (data: RequoteInput) => request<Quote>('POST', `${order}/a/checkout/requote`, { data }),
   group: (id: Id) => request<PaymentGroup>('GET', `${payment}/groups/${encodeURIComponent(id)}`),
-  attempt: (id: Id, channel: string, key: string) =>
-    request<PaymentAttempt>('POST', `${payment}/groups/${encodeURIComponent(id)}/attempts`, {
-      data: { channel },
+  closeGroup: (id: string, data: CloseGroupInput, key: string) =>
+    request<CloseGroupResult>('POST', `${payment}/groups/${encodeURIComponent(id)}/close`, {
+      data,
       headers: { 'Idempotency-Key': key },
     }),
-  attemptStatus: (id: Id) =>
+  attempt: (id: string, channel: string, key: string, paymentPassword?: string) =>
+    request<PaymentAttempt>('POST', `${payment}/groups/${encodeURIComponent(id)}/attempts`, {
+      data: paymentPassword ? { channel, paymentPassword } : { channel },
+      headers: { 'Idempotency-Key': key },
+    }),
+  attemptStatus: (id: string) =>
     request<PaymentAttempt>('GET', `${payment}/attempts/${encodeURIComponent(id)}`),
   orders: (params: object, signal?: AbortSignal) =>
     request<{ list: Order[]; total: number; pages: number }>(
@@ -150,6 +286,11 @@ export const tradeApi = {
     ),
   order: (orderId: Id) =>
     request<OrderDetail>('GET', `${order}/p/myOrder/order_detail`, { params: { orderId } }),
-  cancel: (id: Id) => request<void>('PUT', `${order}/p/myOrder/cancel/${encodeURIComponent(id)}`),
-  receipt: (id: Id) => request<void>('PUT', `${order}/p/myOrder/receipt/${encodeURIComponent(id)}`),
+  cancel: (id: Id, data?: CancelInput, key?: string) =>
+    request<void>('PUT', `${order}/p/myOrder/cancel/${encodeURIComponent(id)}`, {
+      data,
+      headers: key ? { 'Idempotency-Key': key } : undefined,
+    }),
+  receipt: (id: Id, data?: VersionInput) =>
+    request<OrderDetail>('PUT', `${order}/p/myOrder/receipt/${encodeURIComponent(id)}`, { data }),
 }

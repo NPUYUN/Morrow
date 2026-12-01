@@ -61,7 +61,7 @@ public interface MenuPermissionService {
 	 * @param isAdmin 是否为管理员
 	 * @return 权限列表
 	 */
-	List<String> listUserPermissions(Long userId, Integer sysType, boolean isAdmin);
+	List<String> listUserPermissions(Long userId, Integer sysType, Long tenantId, boolean isAdmin);
 
 	/**
 	 * 清除用户权限缓存

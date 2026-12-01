@@ -38,6 +38,9 @@ public class SkuStock extends BaseModel implements Serializable{
 	 */
 	private Integer stock;
 
+	/** Optimistic inventory version exposed to merchant operations. */
+	private Integer version;
+
 	public Long getStockId() {
 		return stockId;
 	}
@@ -78,6 +81,10 @@ public class SkuStock extends BaseModel implements Serializable{
 		this.stock = stock;
 	}
 
+	public Integer getVersion() { return version; }
+
+	public void setVersion(Integer version) { this.version = version; }
+
 	@Override
 	public String toString() {
 		return "SkuStock{" +
@@ -88,6 +95,7 @@ public class SkuStock extends BaseModel implements Serializable{
 				",actualStock=" + actualStock +
 				",lockStock=" + lockStock +
 				",stock=" + stock +
+				",version=" + version +
 				'}';
 	}
 }

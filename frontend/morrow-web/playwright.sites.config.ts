@@ -17,7 +17,10 @@ export default defineConfig({
   projects: roles.flatMap((role, index) => [
     {
       name: role + '-production',
-      testMatch: '**/production.spec.ts',
+      testMatch:
+        role === 'merchant'
+          ? ['**/production.spec.ts', '**/merchant.spec.ts']
+          : '**/production.spec.ts',
       use: { baseURL: `http://127.0.0.1:${5280 + index}` },
     },
     {
