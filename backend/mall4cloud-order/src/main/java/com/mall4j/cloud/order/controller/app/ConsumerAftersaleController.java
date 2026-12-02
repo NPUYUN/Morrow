@@ -4,6 +4,7 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.order.dto.app.AftersaleApplyRequest;
 import com.mall4j.cloud.order.dto.app.ReasonInput;
+import com.mall4j.cloud.order.dto.app.ReturnSubmitRequest;
 import com.mall4j.cloud.order.service.ConsumerAftersaleService;
 import com.mall4j.cloud.order.vo.app.AftersaleEligibilityVO;
 import com.mall4j.cloud.order.vo.app.AftersalePageVO;
@@ -55,6 +56,15 @@ public class ConsumerAftersaleController {
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestBody ReasonInput request) {
         return ServerResponseEntity.success(service.cancel(AuthUserContext.get(), aftersaleId, idempotencyKey, request));
+    }
+
+    @PostMapping("/aftersales/{aftersaleId}/return")
+    @Operation(summary = "提交自行寄回运单")
+    public ServerResponseEntity<AftersaleVO> submitReturn(
+            @PathVariable("aftersaleId") String aftersaleId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestBody ReturnSubmitRequest request) {
+        return ServerResponseEntity.success(service.submitReturn(AuthUserContext.get(), aftersaleId, request, idempotencyKey));
     }
 
     @GetMapping("/orders/{orderId}/aftersale-eligibility")

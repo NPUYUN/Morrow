@@ -142,7 +142,9 @@ foreach ($name in @(
     '20261130_consumer_review_tables.sql',
     '20261130_consumer_review_leaf_segment.sql',
     '20261130_order_aftersale_leaf_segment.sql',
-    '20261201_consumer_registration_consent.sql', '20261202_consumer_address_version.sql', '20261202_area_reference_encoding.sql'
+    '20261201_consumer_registration_consent.sql', '20261202_consumer_address_version.sql', '20261202_area_reference_encoding.sql',
+    '20261202_order_merchant_aftersale.sql', '20261202_payment_aftersale_refunds.sql',
+    '20261202_consumer_review_moderation.sql', '20261202_aftersale_review_permissions.sql'
 )) {
     Invoke-MorrowCompose -ComposeArgs @(
         'exec', '-T', 'mysql', 'sh', '-c',

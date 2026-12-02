@@ -46,6 +46,9 @@ public class DefaultAuthConfigAdapter implements AuthConfigAdapter {
 		List<String> arrayList = new ArrayList<>();
 		arrayList.add(DOC_URI);
 		arrayList.add(FEIGN_INSIDER_URI);
+		// AuthFilter verifies inside secret and socket peer before evaluating this list.
+		// Durable background refunds must query original payment-group facts without a browser token.
+		arrayList.add(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/checkout/payment-groups/**");
 		arrayList.add(EXTERNAL_URI);
 		arrayList.addAll(Arrays.asList(paths));
 		return arrayList;

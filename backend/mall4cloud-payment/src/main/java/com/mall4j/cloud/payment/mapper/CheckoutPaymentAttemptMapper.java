@@ -39,6 +39,7 @@ public interface CheckoutPaymentAttemptMapper {
                                        @Param("idempotencyKey") String idempotencyKey);
     int completeEvent(@Param("eventId") String eventId, @Param("resultJson") String resultJson);
     CheckoutPaymentAttempt getByIdInternal(@Param("attemptId") String attemptId);
+    CheckoutPaymentAttempt lockByIdInternal(@Param("attemptId") String attemptId);
     int recordRefundEvent(@Param("refundId") String refundId, @Param("status") String status,
                           @Param("providerRefundId") String providerRefundId);
     int purgeExpiredNonces(@Param("nowEpochMs") Long nowEpochMs);

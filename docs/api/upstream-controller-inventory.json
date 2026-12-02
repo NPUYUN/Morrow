@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "0cf3e9e007f2241b0b549babce0be844b90f2e7ca0310ba41d098c0463fb5952",
+  "backendFingerprint": "37f482f25ac96fd6a8e1019f37bc52ba03ab26acb2d218a3fee71af794b0f83d",
   "operations": [
     {
       "method": "POST",
@@ -404,6 +404,22 @@
     },
     {
       "method": "GET",
+      "path": "/mall4cloud_multishop/m/return-address",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopReturnAddressController.java",
+      "line": 11,
+      "handler": "get",
+      "signature": "public ServerResponseEntity<ReturnAddressVO> get(){"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/m/return-address",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopReturnAddressController.java",
+      "line": 12,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<ReturnAddressVO> save(@RequestBody ReturnAddressWrite body){"
+    },
+    {
+      "method": "GET",
       "path": "/mall4cloud_multishop/m/shop_user/info",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopUserController.java",
       "line": 40,
@@ -566,7 +582,7 @@
       "method": "POST",
       "path": "/mall4cloud_order/a/aftersales",
       "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
-      "line": 28,
+      "line": 29,
       "handler": "apply",
       "signature": "public ServerResponseEntity<AftersaleVO> apply( @RequestBody AftersaleApplyRequest request, @RequestHeader(value = \"Idempotency-Key\", required = false) String idempotencyKey) {"
     },
@@ -574,7 +590,7 @@
       "method": "GET",
       "path": "/mall4cloud_order/a/aftersales/page",
       "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
-      "line": 36,
+      "line": 37,
       "handler": "page",
       "signature": "public ServerResponseEntity<AftersalePageVO> page( @RequestParam(value = \"pageNum\", required = false) Integer pageNum, @RequestParam(value = \"pageSize\", required = false) Integer pageSize, @RequestParam(value = \"status\", required = false) String status) {"
     },
@@ -582,7 +598,7 @@
       "method": "GET",
       "path": "/mall4cloud_order/a/aftersales/{aftersaleId}",
       "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
-      "line": 45,
+      "line": 46,
       "handler": "detail",
       "signature": "public ServerResponseEntity<AftersaleVO> detail(@PathVariable(\"aftersaleId\") String aftersaleId) {"
     },
@@ -590,15 +606,23 @@
       "method": "POST",
       "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/cancel",
       "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
-      "line": 51,
+      "line": 52,
       "handler": "cancel",
       "signature": "public ServerResponseEntity<AftersaleVO> cancel( @PathVariable(\"aftersaleId\") String aftersaleId, @RequestHeader(value = \"Idempotency-Key\", required = false) String idempotencyKey, @RequestBody ReasonInput request) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/return",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
+      "line": 61,
+      "handler": "submitReturn",
+      "signature": "public ServerResponseEntity<AftersaleVO> submitReturn( @PathVariable(\"aftersaleId\") String aftersaleId, @RequestHeader(value = \"Idempotency-Key\", required = false) String idempotencyKey, @RequestBody ReturnSubmitRequest request) {"
     },
     {
       "method": "GET",
       "path": "/mall4cloud_order/a/orders/{orderId}/aftersale-eligibility",
       "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
-      "line": 60,
+      "line": 70,
       "handler": "eligibility",
       "signature": "public ServerResponseEntity<AftersaleEligibilityVO> eligibility(@PathVariable(\"orderId\") String orderId) {"
     },
@@ -691,6 +715,62 @@
       "signature": "public ServerResponseEntity<SubmitOrderPayInfoVO> getOrderPayInfoByOrderNumber(@RequestParam(\"orderIds\") String orderIds) {"
     },
     {
+      "method": "POST",
+      "path": "/mall4cloud_order/insider/aftersales/refund-authorization",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/feign/AftersaleRefundFeignController.java",
+      "line": 23,
+      "handler": "authorization",
+      "signature": "public ServerResponseEntity<AftersaleRefundAuthorizationVO> authorization(@RequestBody AftersaleRefundAuthorizationQueryDTO query){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_order/insider/aftersales/refund-result",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/feign/AftersaleRefundFeignController.java",
+      "line": 27,
+      "handler": "result",
+      "signature": "public ServerResponseEntity<Boolean> result(@RequestBody RefundResultEventDTO event){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/insider/aftersales/restock-authorization",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/feign/AftersaleRefundFeignController.java",
+      "line": 31,
+      "handler": "restock",
+      "signature": "public ServerResponseEntity<AftersaleRestockAuthorizationVO> restock(@RequestParam(\"businessId\") String businessId){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/m/aftersales/page",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantAftersaleController.java",
+      "line": 18,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<AftersalePageVO> page(@RequestParam(required=false) Integer pageNum, @RequestParam(required=false) Integer pageSize, @RequestParam(required=false) String keyword, @RequestParam(required=false) String status){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/m/aftersales/{aftersaleId}",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantAftersaleController.java",
+      "line": 25,
+      "handler": "detail",
+      "signature": "public ServerResponseEntity<AftersaleVO> detail(@PathVariable String aftersaleId){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_order/m/aftersales/{aftersaleId}/review",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantAftersaleController.java",
+      "line": 29,
+      "handler": "review",
+      "signature": "public ServerResponseEntity<AftersaleVO> review(@PathVariable String aftersaleId, @RequestHeader(value=\"Idempotency-Key\",required=false) String key,@RequestBody ReviewDecisionInput request){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_order/m/aftersales/{aftersaleId}/inspect",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantAftersaleController.java",
+      "line": 34,
+      "handler": "inspect",
+      "signature": "public ServerResponseEntity<AftersaleVO> inspect(@PathVariable String aftersaleId, @RequestHeader(value=\"Idempotency-Key\",required=false) String key,@RequestBody ReturnInspectionInput request){"
+    },
+    {
       "method": "GET",
       "path": "/mall4cloud_order/m/order/page",
       "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/OrderController.java",
@@ -729,6 +809,46 @@
       "line": 78,
       "handler": "delivery",
       "signature": "public ServerResponseEntity<MerchantOrderDetailVO> delivery( @Valid @RequestBody ShipInput input, @RequestHeader(value = \"Idempotency-Key\", required = false) String idempotencyKey) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_payment/a/refunds/{refundId}",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundController.java",
+      "line": 30,
+      "handler": "getMine",
+      "signature": "public ServerResponseEntity<AftersaleRefundVO> getMine(@PathVariable String refundId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_payment/m/refunds/{refundId}/retry",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundController.java",
+      "line": 36,
+      "handler": "retry",
+      "signature": "public ServerResponseEntity<AftersaleRefundVO> retry( @PathVariable String refundId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody AftersaleRefundRetryRequest request) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_payment/feign/insider/aftersale-refunds",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundFeignController.java",
+      "line": 27,
+      "handler": "createOrRecover",
+      "signature": "public ServerResponseEntity<AftersaleRefundVO> createOrRecover(@RequestBody AftersaleRefundCreateDTO request) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_payment/feign/insider/aftersale-refunds/by-business-key",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundFeignController.java",
+      "line": 33,
+      "handler": "getByBusinessKey",
+      "signature": "public ServerResponseEntity<AftersaleRefundVO> getByBusinessKey(@RequestParam String businessKey) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_payment/feign/insider/aftersale-refunds/{refundId}",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundFeignController.java",
+      "line": 38,
+      "handler": "getByRefundId",
+      "signature": "public ServerResponseEntity<AftersaleRefundVO> getByRefundId(@PathVariable String refundId) {"
     },
     {
       "method": "POST",
@@ -1283,6 +1403,38 @@
       "signature": "public ServerResponseEntity<SpuAppVO> prodInfo(@RequestParam(\"spuId\") Long spuId) {"
     },
     {
+      "method": "POST",
+      "path": "/mall4cloud_product/insider/inventory/aftersale-restock",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/feign/AftersaleStockRestockFeignController.java",
+      "line": 16,
+      "handler": "restock",
+      "signature": "public ServerResponseEntity<Boolean> restock(@RequestBody AftersaleStockRestockDTO request){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/m/reviews/page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
+      "line": 24,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) Boolean replied) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/m/reviews/{reviewId}",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
+      "line": 33,
+      "handler": "detail",
+      "signature": "public ServerResponseEntity<ReviewMineVO> detail(@PathVariable String reviewId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/m/reviews/{reviewId}/reply",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
+      "line": 38,
+      "handler": "reply",
+      "signature": "public ServerResponseEntity<ReviewMineVO> reply(@PathVariable String reviewId, @Valid @RequestBody ReviewReplyRequest request) {"
+    },
+    {
       "method": "GET",
       "path": "/mall4cloud_product/m/inventory/page",
       "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/InventoryController.java",
@@ -1361,6 +1513,30 @@
       "line": 99,
       "handler": "updateBrandStatus",
       "signature": "public ServerResponseEntity<Void> updateBrandStatus(@RequestBody BrandDTO brandDTO) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/p/reviews/page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/ConsumerReviewManagementController.java",
+      "line": 25,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) String status) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/p/reviews/{reviewId}",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/ConsumerReviewManagementController.java",
+      "line": 34,
+      "handler": "detail",
+      "signature": "public ServerResponseEntity<ReviewMineVO> detail(@PathVariable String reviewId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/p/reviews/{reviewId}/review",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/ConsumerReviewManagementController.java",
+      "line": 39,
+      "handler": "review",
+      "signature": "public ServerResponseEntity<ReviewMineVO> review(@PathVariable String reviewId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody ReviewDecisionDTO request) {"
     },
     {
       "method": "GET",

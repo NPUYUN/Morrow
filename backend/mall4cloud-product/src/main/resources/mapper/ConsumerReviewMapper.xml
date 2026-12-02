@@ -16,6 +16,14 @@
         <result column="avatar_url_snapshot" property="avatarUrl"/>
         <result column="status" property="status"/>
         <result column="rejection_reason" property="rejectionReason"/>
+        <result column="reviewed_by" property="reviewedBy"/>
+        <result column="reviewed_at" property="reviewedAt"/>
+        <result column="merchant_reply" property="merchantReply"/>
+        <result column="merchant_replied_by" property="merchantRepliedBy"/>
+        <result column="merchant_replied_at" property="merchantRepliedAt"/>
+        <result column="reward_eligible" property="rewardEligible"/>
+        <result column="reward_granted" property="rewardGranted"/>
+        <result column="reward_status" property="rewardStatus"/>
         <result column="created_at" property="createdAt"/>
         <result column="append_deadline" property="appendDeadline"/>
         <result column="append_content" property="appendContent"/>
@@ -85,6 +93,84 @@
         select count(*) as review_count,coalesce(round(avg(rating),1),0.0) as average_rating
         from consumer_review where spu_id=#{spuId} and status='APPROVED'
     </select>
+    <sql id="adminKeywordFilter">
+        <if test="keyword != null and keyword != ''">
+            and (cast(r.review_id as char) like concat('%',#{keyword},'%') escape '!'
+                 or r.content like concat('%',#{keyword},'%') escape '!'
+                 or coalesce(r.append_content,'') like concat('%',#{keyword},'%') escape '!')
+        </if>
+    </sql>
+    <sql id="merchantReviewFilter">
+        from consumer_review r where r.shop_id=#{shopId} and r.status='APPROVED'
+        <include refid="adminKeywordFilter"/>
+        <if test="replied != null and replied">
+            and r.merchant_reply is not null and r.merchant_reply&lt;&gt;''
+        </if>
+        <if test="replied != null and !replied">
+            and (r.merchant_reply is null or r.merchant_reply='')
+        </if>
+    </sql>
+    <select id="listMerchant" resultMap="reviewMap">
+        select r.* <include refid="merchantReviewFilter"/>
+        order by r.created_at desc,r.review_id desc limit #{limit} offset #{offset}
+    </select>
+    <select id="countMerchant" resultType="long">
+        select count(*) <include refid="merchantReviewFilter"/>
+    </select>
+    <select id="getMerchant" resultMap="reviewMap">
+        select * from consumer_review where review_id=#{reviewId} and shop_id=#{shopId} and status='APPROVED'
+    </select>
+    <select id="getMerchantForUpdate" resultMap="reviewMap">
+        select * from consumer_review where review_id=#{reviewId} and shop_id=#{shopId} and status='APPROVED' for update
+    </select>
+    <sql id="platformReviewFilter">
+        from consumer_review r
+        <where>
+            <if test="status != null">r.status=#{status}</if>
+            <include refid="adminKeywordFilter"/>
+        </where>
+    </sql>
+    <select id="listPlatform" resultMap="reviewMap">
+        select r.* <include refid="platformReviewFilter"/>
+        order by r.created_at desc,r.review_id desc limit #{limit} offset #{offset}
+    </select>
+    <select id="countPlatform" resultType="long">
+        select count(*) <include refid="platformReviewFilter"/>
+    </select>
+    <update id="audit">
+        update consumer_review set status=#{status},rejection_reason=#{rejectionReason},reviewed_by=#{reviewedBy},
+            reviewed_at=#{reviewedAt},reward_eligible=#{rewardEligible},reward_granted=#{rewardGranted},
+            reward_status=#{rewardStatus},version=version+1
+        where review_id=#{reviewId} and status='PENDING' and version=#{expectedVersion}
+          and version&lt;2147483647
+    </update>
+    <update id="reply">
+        update consumer_review set merchant_reply=#{reply},merchant_replied_by=#{repliedBy},
+            merchant_replied_at=#{repliedAt},version=version+1
+        where review_id=#{reviewId} and shop_id=#{shopId} and status='APPROVED'
+          and version=#{expectedVersion} and version&lt;2147483647
+    </update>
+    <insert id="insertModerationHistory">
+        insert into consumer_review_moderation_history(review_id,actor_id,actor_sys_type,action,from_status,to_status,
+            reason,previous_reply,reply_content,version,reward_eligible,reward_granted,created_at)
+        values(#{reviewId},#{actorId},#{actorSysType},#{action},#{fromStatus},#{toStatus},#{reason},
+            #{previousReply},#{replyContent},#{version},#{rewardEligible},#{rewardGranted},#{createdAt})
+    </insert>
+    <insert id="insertModerationOperation">
+        insert into consumer_review_moderation_operation(actor_sys_type,actor_id,operation,idempotency_key,
+            request_hash,status)
+        values(#{actorSysType},#{actorId},#{operation},#{key},#{requestHash},'PROCESSING')
+    </insert>
+    <select id="getModerationOperationForUpdate" resultMap="operationMap">
+        select request_hash,status,result_json from consumer_review_moderation_operation
+        where actor_sys_type=#{actorSysType} and actor_id=#{actorId} and operation=#{operation}
+          and idempotency_key=#{key} for update
+    </select>
+    <update id="completeModerationOperation">
+        update consumer_review_moderation_operation set status='COMPLETED',result_json=#{resultJson}
+        where actor_sys_type=#{actorSysType} and actor_id=#{actorId} and operation=#{operation}
+          and idempotency_key=#{key} and request_hash=#{requestHash} and status='PROCESSING'
+    </update>
     <select id="listImages" resultMap="imageMap">
         select review_id,stage,file_id,image_url,position from consumer_review_image
         where stage=#{stage} and review_id in
@@ -112,7 +198,7 @@
     </update>
     <update id="append">
         update consumer_review set append_content=#{content},append_created_at=#{appendCreatedAt},
-            status='PENDING',rejection_reason=null,version=version+1
+            status='PENDING',rejection_reason=null,reviewed_by=null,reviewed_at=null,version=version+1
         where review_id=#{reviewId} and user_id=#{userId} and version=#{expectedVersion} and version&lt;2147483647
           and append_content is null
     </update>

@@ -2,9 +2,15 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.mall4j.cloud.payment.mapper.CheckoutPaymentAttemptMapper">
     <select id="hasUnresolvedRefundIntent" resultType="boolean">
-        SELECT EXISTS(SELECT 1 FROM checkout_refund_intent
+        SELECT EXISTS(
+          SELECT 1 FROM checkout_refund_intent
           WHERE payment_group_id=#{paymentGroupId} AND user_id=#{userId}
-            AND status NOT IN ('SUCCEEDED','FAILED','COMPLETED'))
+            AND status NOT IN ('SUCCEEDED','FAILED','COMPLETED')
+          UNION ALL
+          SELECT 1 FROM checkout_aftersale_refund
+          WHERE payment_group_id=#{paymentGroupId} AND user_id=#{userId}
+            AND status NOT IN ('SUCCEEDED','FAILED','COMPLETED')
+        )
     </select>
     <resultMap id="fenceMap" type="com.mall4j.cloud.payment.model.CheckoutPaymentFence">
         <id column="payment_group_id" property="paymentGroupId"/>
@@ -95,6 +101,9 @@
     </update>
     <select id="getByIdInternal" resultMap="attemptMap">
         select <include refid="columns"/> from checkout_payment_attempt where attempt_id=#{attemptId}
+    </select>
+    <select id="lockByIdInternal" resultMap="attemptMap">
+        select <include refid="columns"/> from checkout_payment_attempt where attempt_id=#{attemptId} for update
     </select>
     <update id="recordRefundEvent">
         update checkout_refund_intent set status=#{status},provider_refund_id=#{providerRefundId},

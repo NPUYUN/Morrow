@@ -6,6 +6,7 @@ import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.order.dto.merchant.ShipInput;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
+import com.mall4j.cloud.order.mapper.AftersaleMapper;
 import com.mall4j.cloud.order.mapper.MerchantOrderQueryMapper;
 import com.mall4j.cloud.order.mapper.OrderMapper;
 import com.mall4j.cloud.order.mapper.OrderShippingMapper;
@@ -16,6 +17,7 @@ import com.mall4j.cloud.order.vo.merchant.MerchantOrderDetailVO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.junit.jupiter.api.BeforeEach;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.nio.charset.StandardCharsets;
@@ -35,6 +37,14 @@ class OrderShippingServiceTest {
     @Mock private MerchantOrderQueryService queryService;
     @Mock private ObjectMapper objectMapper;
     @Mock private PaymentRefundGuard refundGuard;
+    @Mock private AftersaleMapper aftersaleMapper;
+
+    @BeforeEach
+    void prepareAftersaleGuardDefaults() {
+        lenient().when(aftersaleMapper.insertFulfillmentGuard(anyLong())).thenReturn(1);
+        lenient().when(aftersaleMapper.lockFulfillmentGuard(anyLong())).thenAnswer(call -> call.getArgument(0));
+        lenient().when(aftersaleMapper.hasBlockingAftersale(anyLong())).thenReturn(false);
+    }
 
     @Test
     void explicitlyNoLogisticsOrderStillCannotCreateAParcelShipment() {
@@ -159,6 +169,26 @@ class OrderShippingServiceTest {
     }
 
     @Test
+    void pendingAftersaleBlocksShipmentWhileTheOrderFulfillmentGuardIsLocked() {
+        UserInfoInTokenBO identity=merchantIdentity();ShipInput input=input("1001",4);
+        String key="3e95f03a-6851-45c5-a06e-9b43decd8d6d";
+        when(queryService.requireMerchantShop(identity)).thenReturn(77L);
+        when(shippingMapper.lockIdempotency(77L,88L,key)).thenReturn(idempotency(input,"PROCESSING",null));
+        Order order=new Order();order.setOrderId(1001L);order.setUserId(88L);order.setShopId(77L);
+        order.setStatus(2);order.setIsPayed(1);order.setVersion(4L);
+        when(queryMapper.selectOrder(1001L,77L)).thenReturn(order);
+        when(aftersaleMapper.hasBlockingAftersale(1001L)).thenReturn(true);
+
+        ApiV1Exception error=assertThrows(ApiV1Exception.class,()->service().ship(identity,input,key));
+
+        assertEquals("ORDER_STATE_CONFLICT",error.getCode());
+        verify(aftersaleMapper).insertFulfillmentGuard(1001L);
+        verify(aftersaleMapper).lockFulfillmentGuard(1001L);
+        verify(orderMapper,never()).markShippedAtVersion(anyLong(),anyLong(),anyLong());
+        verify(shippingMapper,never()).insertShipment(any());
+    }
+
+    @Test
     void rejectsCompletedOrderAndInvalidCarrierTrackingNumber() {
         OrderShippingService service = service();
         UserInfoInTokenBO identity = merchantIdentity();
@@ -224,7 +254,8 @@ class OrderShippingServiceTest {
     }
 
     private OrderShippingService service() {
-        return new OrderShippingService(queryMapper, shippingMapper, orderMapper, checkoutMapper, queryService, objectMapper,refundGuard);
+        return new OrderShippingService(queryMapper, shippingMapper, orderMapper, checkoutMapper, queryService,
+                objectMapper,refundGuard,aftersaleMapper);
     }
 
     private UserInfoInTokenBO merchantIdentity() {

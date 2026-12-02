@@ -1,6 +1,7 @@
 package com.mall4j.cloud.payment.service.checkout;
 
 import com.mall4j.cloud.payment.mapper.CheckoutPaymentAttemptMapper;
+import com.mall4j.cloud.payment.mapper.AftersaleRefundMapper;
 import com.mall4j.cloud.payment.model.CheckoutPaymentAttempt;
 import com.mall4j.cloud.payment.model.CheckoutRefundIntent;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,22 +16,35 @@ import java.security.SecureRandom;
 @Service
 public class CheckoutRefundIntentLedger {
     @Autowired private CheckoutPaymentAttemptMapper mapper;
+    @Autowired private AftersaleRefundMapper aftersaleRefundMapper;
     private final SecureRandom random = new SecureRandom();
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public CheckoutRefundIntent ensure(CheckoutPaymentAttempt attempt) {
-        CheckoutRefundIntent intent = mapper.getRefundByAttempt(attempt.getAttemptId());
+        if (attempt == null || attempt.getAttemptId() == null) {
+            throw new CheckoutPaymentException("PAYMENT_ATTEMPT_NOT_FOUND", "原支付尝试不存在");
+        }
+        CheckoutPaymentAttempt locked = mapper.lockByIdInternal(attempt.getAttemptId());
+        if (locked == null || !"SUCCEEDED".equals(locked.getStatus()) || !"CNY".equals(locked.getCurrency())
+                || locked.getPaidFee() == null || locked.getPayableFee() == null
+                || !locked.getPaidFee().equals(locked.getPayableFee()) || locked.getPaidFee() <= 0) {
+            throw new CheckoutPaymentException("PAYMENT_RESULT_CONFLICT", "异常退款必须绑定已确认的原支付尝试");
+        }
+        CheckoutRefundIntent intent = mapper.getRefundByAttempt(locked.getAttemptId());
         if (intent != null) return intent;
+        if (aftersaleRefundMapper != null && aftersaleRefundMapper.sumReservedByAttempt(locked.getAttemptId()) > 0) {
+            throw new CheckoutPaymentException("PAYMENT_RESULT_CONFLICT", "该支付尝试已有普通售后退款额度预留，拒绝重复全额异常退款");
+        }
         for (int retry = 0; retry < 5; retry++) {
             CheckoutRefundIntent candidate = new CheckoutRefundIntent();
             long numericId = random.nextLong() & Long.MAX_VALUE;
             if (numericId == 0) continue;
             candidate.setRefundId(Long.toString(numericId));
-            candidate.setAttemptId(attempt.getAttemptId());
-            candidate.setPaymentGroupId(attempt.getPaymentGroupId());
-            candidate.setUserId(attempt.getUserId());
-            candidate.setBusinessKey("late-payment:" + attempt.getAttemptId());
-            candidate.setAmountFee(attempt.getPayableFee());
+            candidate.setAttemptId(locked.getAttemptId());
+            candidate.setPaymentGroupId(locked.getPaymentGroupId());
+            candidate.setUserId(locked.getUserId());
+            candidate.setBusinessKey("late-payment:" + locked.getAttemptId());
+            candidate.setAmountFee(locked.getPayableFee());
             candidate.setCurrency("CNY");
             if (mapper.insertRefundIgnore(candidate) == 1) return candidate;
             CheckoutRefundIntent raced = mapper.getRefundByAttempt(attempt.getAttemptId());

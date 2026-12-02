@@ -6,6 +6,8 @@ import com.mall4j.cloud.api.biz.dto.FileReferenceAccessRequest;
 import com.mall4j.cloud.api.biz.dto.FileReferenceRequest;
 import com.mall4j.cloud.api.biz.feign.FileReferenceFeignClient;
 import com.mall4j.cloud.api.biz.vo.FileReferenceVO;
+import com.mall4j.cloud.api.multishop.feign.ShopDetailFeignClient;
+import com.mall4j.cloud.api.multishop.vo.ShopReturnAddressVO;
 import com.mall4j.cloud.api.order.constant.OrderStatus;
 import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
@@ -13,15 +15,18 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
 import com.mall4j.cloud.order.dto.app.AftersaleApplyRequest;
 import com.mall4j.cloud.order.dto.app.ReasonInput;
+import com.mall4j.cloud.order.dto.app.ReturnSubmitRequest;
 import com.mall4j.cloud.order.dto.app.StrictCheckoutRequest;
 import com.mall4j.cloud.order.mapper.AftersaleMapper;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
 import com.mall4j.cloud.order.mapper.ConsumerOrderQueryMapper;
 import com.mall4j.cloud.order.mapper.OrderItemRefundTotal;
+import com.mall4j.cloud.order.mapper.OrderShippingMapper;
 import com.mall4j.cloud.order.model.AftersaleEntity;
 import com.mall4j.cloud.order.model.AftersaleEventEntity;
 import com.mall4j.cloud.order.model.AftersaleFileEntity;
 import com.mall4j.cloud.order.model.AftersaleItemEntity;
+import com.mall4j.cloud.order.model.AftersaleReturnEntity;
 import com.mall4j.cloud.order.model.CheckoutOrderOperation;
 import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.model.OrderItem;
@@ -31,6 +36,7 @@ import com.mall4j.cloud.order.vo.app.AftersaleEligibilityVO;
 import com.mall4j.cloud.order.vo.app.AftersalePageVO;
 import com.mall4j.cloud.order.vo.app.AftersaleVO;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import io.seata.core.context.RootContext;
 import io.seata.spring.annotation.GlobalTransactional;
 import org.springframework.dao.DuplicateKeyException;
@@ -74,12 +80,16 @@ public class ConsumerAftersaleService {
     private final CheckoutMapper checkoutMapper;
     private final SegmentFeignClient segmentFeignClient;
     private final FileReferenceFeignClient fileReferenceFeignClient;
+    private final OrderShippingMapper orderShippingMapper;
+    private final ShopDetailFeignClient shopDetailFeignClient;
     private final ObjectMapper objectMapper;
 
+    @Autowired
     public ConsumerAftersaleService(ConsumerOrderQueryService consumerOrderQueryService,
                                     ConsumerOrderQueryMapper orderQueryMapper, AftersaleMapper aftersaleMapper,
                                     CheckoutMapper checkoutMapper, SegmentFeignClient segmentFeignClient,
                                     FileReferenceFeignClient fileReferenceFeignClient,
+                                    OrderShippingMapper orderShippingMapper, ShopDetailFeignClient shopDetailFeignClient,
                                     ObjectMapper objectMapper) {
         this.consumerOrderQueryService = consumerOrderQueryService;
         this.orderQueryMapper = orderQueryMapper;
@@ -87,7 +97,17 @@ public class ConsumerAftersaleService {
         this.checkoutMapper = checkoutMapper;
         this.segmentFeignClient = segmentFeignClient;
         this.fileReferenceFeignClient = fileReferenceFeignClient;
+        this.orderShippingMapper = orderShippingMapper;
+        this.shopDetailFeignClient = shopDetailFeignClient;
         this.objectMapper = objectMapper;
+    }
+
+    public ConsumerAftersaleService(ConsumerOrderQueryService consumerOrderQueryService,
+                                    ConsumerOrderQueryMapper orderQueryMapper, AftersaleMapper aftersaleMapper,
+                                    CheckoutMapper checkoutMapper, SegmentFeignClient segmentFeignClient,
+                                    FileReferenceFeignClient fileReferenceFeignClient, ObjectMapper objectMapper) {
+        this(consumerOrderQueryService, orderQueryMapper, aftersaleMapper, checkoutMapper, segmentFeignClient,
+                fileReferenceFeignClient, null, null, objectMapper);
     }
 
     @GlobalTransactional(name = "morrow-consumer-aftersale-apply", rollbackFor = Exception.class)
@@ -104,9 +124,12 @@ public class ConsumerAftersaleService {
         if ("COMPLETED".equals(operation.getStatus())) return restoreWithFreshEvidence(operation.getResultJson(), userId);
 
         long orderId = parseLeafId(request.getOrderId(), "orderId");
+        aftersaleMapper.insertFulfillmentGuard(orderId);
+        if (!Objects.equals(aftersaleMapper.lockFulfillmentGuard(orderId), orderId)) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         Order order = orderQueryMapper.selectOwnedOrderForUpdate(orderId, userId);
         if (order == null) throw ApiV1Exception.rejected("NOT_FOUND");
         validateApplication(request, order);
+        if ("RETURN_REFUND".equals(request.getType())) requireReturnReady(order);
         if (request.getVersion().longValue() != (order.getVersion() == null ? 1L : order.getVersion())) {
             throw ApiV1Exception.rejected("VERSION_CONFLICT");
         }
@@ -188,6 +211,54 @@ public class ConsumerAftersaleService {
     }
 
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
+    public AftersaleVO submitReturn(UserInfoInTokenBO identity, String rawAftersaleId,
+                                    ReturnSubmitRequest request, String idempotencyKey) {
+        long userId = consumerOrderQueryService.requireConsumerUserId(identity);
+        long aftersaleId = parseLeafId(rawAftersaleId, "aftersaleId");
+        if (!IDEMPOTENCY_KEY.matcher(idempotencyKey == null ? "" : idempotencyKey).matches())
+            throw field("Idempotency-Key", "幂等键长度须为16至128，且仅含字母、数字、下划线或连字符");
+        if (request == null) throw field("body", "寄回信息不能为空");
+        rejectUnknownFields(request);
+        if (request.getVersion() == null || request.getVersion() < 1
+                || request.getCarrierCode() == null || request.getCarrierCode().isBlank() || request.getCarrierCode().length() > 32
+                || request.getTrackingNumber() == null || request.getTrackingNumber().length() < 8 || request.getTrackingNumber().length() > 80)
+            throw field("body", "必须提供有效承运商、运单号和 version");
+        String path = "/mall4cloud_order/a/aftersales/" + aftersaleId + "/return";
+        String hash = digest(request.getVersion() + "\n" + request.getCarrierCode() + "\n" + request.getTrackingNumber());
+        CheckoutOrderOperation operation = beginOperation(userId, path, idempotencyKey, hash);
+        if ("COMPLETED".equals(operation.getStatus())) return restoreWithFreshEvidence(operation.getResultJson(), userId);
+        AftersaleEntity application = aftersaleMapper.lockOwned(aftersaleId, userId);
+        if (application == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (!Objects.equals(application.getVersion(), request.getVersion())) throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        if (!"RETURN_REFUND".equals(application.getType()) || !"WAIT_RETURN".equals(application.getStatus()))
+            throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        AftersaleReturnEntity returnInfo = aftersaleMapper.getReturnInfo(aftersaleId);
+        if (returnInfo == null || returnInfo.getReturnAddressJson() == null || returnInfo.getSubmittedAt() != null)
+            throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        var carrier = orderShippingMapper.getCarrier(request.getCarrierCode());
+        if (carrier == null || !carrier.isEnabled() || carrier.getMode() == null
+                || !("TEST".equals(carrier.getMode()) || "LIVE".equals(carrier.getMode())))
+            throw field("carrierCode", "承运商未配置或不可用");
+        Pattern trackingPattern;
+        try { trackingPattern = Pattern.compile(carrier.getTrackingPattern()); }
+        catch (RuntimeException ex) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+        if (!trackingPattern.matcher(request.getTrackingNumber()).matches())
+            throw ApiV1Exception.fieldError("TRACKING_INVALID", "trackingNumber", "运单号不符合该承运商规则");
+        if (aftersaleMapper.submitReturn(aftersaleId, application.getShopId(), request.getVersion(),
+                request.getCarrierCode(), request.getTrackingNumber(), carrier.getMode()) != 1
+                || aftersaleMapper.changeStatus(aftersaleId, application.getShopId(), request.getVersion(),
+                "WAIT_RETURN", "RETURNING", null, null, null) != 1)
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        AftersaleEventEntity event = new AftersaleEventEntity();
+        event.setAftersaleId(aftersaleId); event.setCode("RETURN_SHIPMENT_SUBMITTED"); event.setTitle("已提交寄回运单");
+        event.setContent(request.getCarrierCode() + " / " + request.getTrackingNumber()); event.setActorType("CONSUMER");
+        if (aftersaleMapper.insertEvent(event) != 1) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        AftersaleVO result = ownedProjection(aftersaleId, userId);
+        completeOperation(userId, path, idempotencyKey, result);
+        return result;
+    }
+
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public AftersaleVO cancel(UserInfoInTokenBO identity, String rawAftersaleId, String idempotencyKey,
                               ReasonInput request) {
         long userId = consumerOrderQueryService.requireConsumerUserId(identity);
@@ -252,6 +323,7 @@ public class ConsumerAftersaleService {
             return unavailableEligibility(order,orderItems,now,deadline,false);
         }
         List<AftersaleEligibilityVO.Item> items = new ArrayList<>();
+        boolean returnAvailable = returnReady(order);
         for (OrderItem item : orderItems) {
             LineFinancial line = financial.lines().get(item.getOrderItemId());
             if (line == null) throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
@@ -261,10 +333,10 @@ public class ConsumerAftersaleService {
             String unavailable = available ? null : remainingQuantity <= 0
                     ? "该明细数量已全部退款或被在途申请占用"
                     : "订单状态或权威成交金额不支持新增现金售后";
-            // No durable product-level seven-day-return policy is stored in the current checkout snapshot.
             items.add(new AftersaleEligibilityVO.Item(String.valueOf(item.getOrderItemId()), String.valueOf(item.getSpuId()),
                     item.getSpuName(), item.getPic(), remainingFee, Math.max(0, remainingQuantity),
-                    available ? List.of("REFUND_ONLY") : List.of(), false, reasonOptions(), unavailable));
+                    available ? (returnAvailable ? List.of("REFUND_ONLY", "RETURN_REFUND") : List.of("REFUND_ONLY")) : List.of(),
+                    false, reasonOptions(), unavailable));
         }
         AftersaleEligibilityVO result = new AftersaleEligibilityVO();
         result.setOrderId(String.valueOf(orderId)); result.setItems(items); result.setRefundableFreightFee(0L);
@@ -309,10 +381,6 @@ public class ConsumerAftersaleService {
             throw field("evidenceFileIds", "凭证ID必须为不重复的正十进制字符串");
         }
         if (!eligibleOrderStatus(order.getStatus()) || !Integer.valueOf(1).equals(order.getIsPayed())) {
-            throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
-        }
-        // Return address, return shipment, inspection and resulting refund are not implemented.
-        if ("RETURN_REFUND".equals(request.getType())) {
             throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
         }
     }
@@ -446,14 +514,53 @@ public class ConsumerAftersaleService {
         vo.setReasonCode(entity.getReasonCode()); vo.setDescription(entity.getDescription());
         vo.setEvidence(files.stream().map(this::toEvidence).toList());
         vo.setCreatedAt(iso(entity.getCreateTime())); vo.setReviewDeadline(iso(entity.getReviewDeadline()));
-        vo.setReturnAddress(null); vo.setReturnInfo(null);
+        AftersaleReturnEntity returnRow = aftersaleMapper.getReturnInfo(entity.getAftersaleId());
+        vo.setReturnAddress(returnRow == null ? null : parseReturnAddress(returnRow.getReturnAddressJson()));
+        vo.setReturnInfo(returnRow == null || returnRow.getCarrierCode() == null ? null
+                : new AftersaleVO.ReturnInfo("SELF_SEND", returnRow.getCarrierCode(), returnRow.getTrackingNumber(), null));
         vo.setTimeline(events.stream().map(event -> new AftersaleVO.TimelineEvent(iso(event.getCreateTime()), event.getCode(),
                 event.getTitle(), event.getContent(), event.getActorType())).toList());
         boolean refundInProgress = aftersaleMapper.hasUnresolvedRefund(entity.getAftersaleId());
-        vo.setRefundId(null); vo.setAvailableActions("PENDING_REVIEW".equals(entity.getStatus()) && !refundInProgress
-                ? List.of("CANCEL") : List.of());
-        vo.setRejectionReason(null); vo.setVersion(entity.getVersion());
+        vo.setRefundId(entity.getRefundId());
+        if ("PENDING_REVIEW".equals(entity.getStatus()) && !refundInProgress) vo.setAvailableActions(List.of("CANCEL"));
+        else if ("WAIT_RETURN".equals(entity.getStatus()) && returnRow != null && returnRow.getSubmittedAt() == null) vo.setAvailableActions(List.of("SEND_RETURN"));
+        else vo.setAvailableActions(List.of());
+        vo.setRejectionReason(entity.getRejectionReason()); vo.setVersion(entity.getVersion());
         return vo;
+    }
+
+    public AftersaleVO merchantProjection(long aftersaleId, long shopId) {
+        AftersaleEntity application = aftersaleMapper.getMerchant(aftersaleId, shopId);
+        if (application == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        List<AftersaleItemEntity> items = aftersaleMapper.listMerchantItems(List.of(aftersaleId), shopId);
+        List<AftersaleFileEntity> files = aftersaleMapper.listFiles(List.of(aftersaleId), application.getUserId());
+        List<AftersaleEventEntity> events = aftersaleMapper.listEvents(List.of(aftersaleId));
+        return toVO(application, items == null ? List.of() : items, files == null ? List.of() : files,
+                events == null ? List.of() : events);
+    }
+
+    private AftersaleVO.ReturnAddress parseReturnAddress(String json) {
+        if (json == null) return null;
+        try { return objectMapper.readValue(json, AftersaleVO.ReturnAddress.class); }
+        catch (IOException ex) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+    }
+
+    private void requireReturnReady(Order order) {
+        if (!returnReady(order)) throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+    }
+
+    private boolean returnReady(Order order) {
+        if (orderShippingMapper == null || shopDetailFeignClient == null || order.getShopId() == null
+                || Objects.equals(order.getDeliveryType(), 3)
+                || !(Objects.equals(order.getStatus(), OrderStatus.CONSIGNMENT.value())
+                || Objects.equals(order.getStatus(), OrderStatus.SUCCESS.value()))) return false;
+        if (orderShippingMapper.getShipment(order.getOrderId(), order.getShopId()) == null) return false;
+        try {
+            var response = shopDetailFeignClient.getReturnAddressByShopId(order.getShopId());
+            ShopReturnAddressVO address = response == null || !response.isSuccess() ? null : response.getData();
+            return address != null && Objects.equals(address.getShopId(), order.getShopId())
+                    && address.getAddrId() != null && address.getAddrId() > 0;
+        } catch (RuntimeException ex) { return false; }
     }
 
     private Map<Long, List<AftersaleItemEntity>> itemsById(List<Long> ids, long userId) {

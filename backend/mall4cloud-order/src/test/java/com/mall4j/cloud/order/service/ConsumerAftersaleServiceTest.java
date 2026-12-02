@@ -66,6 +66,7 @@ class ConsumerAftersaleServiceTest {
                 checkoutMapper, segmentFeignClient, fileReferenceFeignClient, new ObjectMapper());
         identity = new UserInfoInTokenBO(); identity.setUserId(USER_ID); identity.setSysType(0);
         when(consumerOrderQueryService.requireConsumerUserId(identity)).thenReturn(USER_ID);
+        lenient().when(aftersaleMapper.lockFulfillmentGuard(anyLong())).thenAnswer(call -> call.getArgument(0));
         order = new Order(); order.setOrderId(ORDER_ID); order.setUserId(USER_ID); order.setShopId(200L);
         order.setStatus(5); order.setIsPayed(1); order.setVersion(4L);
         order.setFinallyTime(Date.from(Instant.now())); order.setDeliveryType(1); order.setDeleteStatus(0);

@@ -1,0 +1,637 @@
+{
+  "result": "PASS",
+  "date": "2026-12-02",
+  "branch": "feat/backend-integration",
+  "backendBase": "763de12606b80bbc3e963af1e0e69e9b6a71aeba",
+  "frontendReference": "bd7a3906e44c6fc8e2416a214098a907ac1c57f7",
+  "maven": {
+    "tests": 532,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 127,
+    "java": "17"
+  },
+  "contract": {
+    "toolTests": 6,
+    "operations": 274,
+    "schemas": 264,
+    "examples": 2851,
+    "sourceMappings": 235,
+    "runtimeBackendTestedByStaticValidator": false
+  },
+  "frontend": {
+    "unitTestsPassed": 100,
+    "browserInitialPassed": 68,
+    "browserInitialTimedOut": 1,
+    "targetedRetryPassed": 1,
+    "uniqueBrowserCases": 69,
+    "fixturesAreNotRuntimeBackendEvidence": true
+  },
+  "realServiceProbe": {
+    "paymentMode": "TEST",
+    "realFunds": false,
+    "assertions": 135,
+    "result": "PASS",
+    "checks": [
+      {
+        "name": "synthetic local account",
+        "passed": true
+      },
+      {
+        "name": "private callback signing configured",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_auth/ua/login response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_auth/ua/login response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_auth/ua/login response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_auth/ua/login response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_auth/ua/login response",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_payment/a/payment/groups/972953f7-be7e-4e74-beaf-8e93620eeead response",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/p/myOrder/order_detail response",
+        "passed": true
+      },
+      {
+        "name": "ORD-002 strict schema",
+        "passed": true
+      },
+      {
+        "name": "paid physical order",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/p/myOrder/order_detail response",
+        "passed": true
+      },
+      {
+        "name": "ORD-002 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/p/myOrder/order_detail response",
+        "passed": true
+      },
+      {
+        "name": "ORD-002 strict schema",
+        "passed": true
+      },
+      {
+        "name": "two paid units retain exact allocation",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/p/myOrder/order_detail response",
+        "passed": true
+      },
+      {
+        "name": "ORD-002 strict schema",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_order/a/aftersales response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-001 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/401 response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_order/m/aftersales/401/review response",
+        "passed": true
+      },
+      {
+        "name": "M-AFTER-03 strict schema",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_order/m/aftersales/401/review response",
+        "passed": true
+      },
+      {
+        "name": "M-AFTER-03 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/401 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "refund id delivered",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_payment/a/refunds/1000000000000 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-009 strict schema",
+        "passed": true
+      },
+      {
+        "name": "partial refund amount isolated",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_payment/a/refunds/1000000000000 response",
+        "passed": true
+      },
+      {
+        "name": "unconfirmed refund retains occupancy",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_payment/inside/events/refund response",
+        "passed": true
+      },
+      {
+        "name": "POST /inside/events/refund response",
+        "passed": true
+      },
+      {
+        "name": "POST /inside/events/refund response",
+        "passed": true
+      },
+      {
+        "name": "POST /inside/events/refund response",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/401 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/401 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/401 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "trusted result completes aftersale",
+        "passed": true
+      },
+      {
+        "name": "same refund id retained",
+        "passed": true
+      },
+      {
+        "name": "shipped refund-only does not restock",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/p/myOrder/order_detail response",
+        "passed": true
+      },
+      {
+        "name": "ORD-002 strict schema",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_order/a/aftersales response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-001 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_order/m/aftersales/501/review response",
+        "passed": true
+      },
+      {
+        "name": "M-AFTER-03 strict schema",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_order/m/aftersales/501/review response",
+        "passed": true
+      },
+      {
+        "name": "M-AFTER-03 strict schema",
+        "passed": true
+      },
+      {
+        "name": "approved return retains address snapshot",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_order/a/aftersales/501/return response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-005 strict schema",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_order/m/aftersales/501/inspect response",
+        "passed": true
+      },
+      {
+        "name": "M-AFTER-04 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "refund id delivered",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_payment/a/refunds/1000000000004 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-009 strict schema",
+        "passed": true
+      },
+      {
+        "name": "partial refund amount isolated",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_payment/a/refunds/1000000000004 response",
+        "passed": true
+      },
+      {
+        "name": "unconfirmed refund retains occupancy",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_payment/inside/events/refund response",
+        "passed": true
+      },
+      {
+        "name": "POST /inside/events/refund response",
+        "passed": true
+      },
+      {
+        "name": "POST /inside/events/refund response",
+        "passed": true
+      },
+      {
+        "name": "POST /inside/events/refund response",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_order/a/aftersales/501 response",
+        "passed": true
+      },
+      {
+        "name": "AFTER-003 strict schema",
+        "passed": true
+      },
+      {
+        "name": "trusted result completes aftersale",
+        "passed": true
+      },
+      {
+        "name": "same refund id retained",
+        "passed": true
+      },
+      {
+        "name": "one resellable unit restocked",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_product/a/reviews response",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_product/ua/spu/9910000000011/reviews response",
+        "passed": true
+      },
+      {
+        "name": "pending review hidden",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_product/p/reviews/401 response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_product/p/reviews/401/review response",
+        "passed": true
+      },
+      {
+        "name": "P-REVIEW-03 strict schema",
+        "passed": true
+      },
+      {
+        "name": "approval does not fabricate reward grant",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_product/m/reviews/401/reply response",
+        "passed": true
+      },
+      {
+        "name": "M-REV-03 strict schema",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_product/ua/spu/9910000000011/reviews response",
+        "passed": true
+      },
+      {
+        "name": "same public review carries merchant reply",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_product/a/reviews/401/append response",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_product/ua/spu/9910000000011/reviews response",
+        "passed": true
+      },
+      {
+        "name": "append is private pending without second append",
+        "passed": true
+      },
+      {
+        "name": "GET /mall4cloud_product/m/inventory/page response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_product/m/inventory/adjustments response",
+        "passed": true
+      },
+      {
+        "name": "original inventory amounts restored",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_auth/login_out response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_auth/login_out response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_auth/login_out response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_auth/login_out response",
+        "passed": true
+      },
+      {
+        "name": "POST /mall4cloud_auth/login_out response",
+        "passed": true
+      },
+      {
+        "name": "no outstanding undo before isolated identity cleanup",
+        "passed": true
+      },
+      {
+        "name": "fixture identity markers match",
+        "passed": true
+      }
+    ],
+    "isolatedIdentitiesCleaned": true,
+    "auditRecordsRetained": true
+  },
+  "finalReadOnlyEvidence": {
+    "result": "PASS",
+    "checks": {
+      "two stable successful TEST refunds": true,
+      "two distinct partial amounts": true,
+      "both aftersales completed": true,
+      "two completed normalized events despite duplicate delivery": true,
+      "one successful return restock intent": true,
+      "no shipped refund-only restock": true,
+      "one atomic product restock claim": true,
+      "isolated credentials removed": true,
+      "actual public channels disabled after restore": true,
+      "final verification session revoked": true
+    },
+    "refunds": [
+      {
+        "refundId": "1000000000000",
+        "status": "SUCCEEDED",
+        "amountFee": 19900,
+        "mode": "TEST"
+      },
+      {
+        "refundId": "1000000000004",
+        "status": "SUCCEEDED",
+        "amountFee": 19900,
+        "mode": "TEST"
+      }
+    ]
+  },
+  "protectedDigestsUnchanged": {
+    "addresses": true,
+    "sku": true,
+    "spu": true,
+    "paid": true
+  },
+  "runtime": {
+    "result": "PASS",
+    "serviceCount": 12,
+    "sourceFingerprint": "848B3827AF49816EBD4CE7736D52E3B04F3E9105405715D76D199D2CBBA453FA",
+    "java": "17",
+    "profile": "local",
+    "actualPaymentChannelsEnabled": false
+  },
+  "migrations": [
+    "20261202_order_merchant_aftersale.sql",
+    "20261202_payment_aftersale_refunds.sql",
+    "20261202_consumer_review_moderation.sql",
+    "20261202_aftersale_review_permissions.sql"
+  ],
+  "remaining": [
+    "production payment/refund adapters",
+    "platform arbitration write APIs",
+    "coupon/points reversal and actual review rewards",
+    "merchant/platform UI integration",
+    "runtime concurrency and fault-injection coverage"
+  ]
+}

@@ -37,6 +37,7 @@ $script:MorrowRuntimeRoot = Join-Path $script:MorrowRepoRoot 'infra\local\.runti
 function Import-MorrowEnv {
     $localDefaults = @{
         MORROW_PAYMENT_ADAPTER = 'disabled'
+        MORROW_INSIDE_EVENTS_SECRET = ''
         MORROW_PAYMENT_TEST_OUTCOME = 'PENDING'
         MORROW_TEST_PHONE = '19900000004'
         MORROW_TEST_SHOP_ID = '9910000000008'

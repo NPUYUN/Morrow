@@ -1,7 +1,9 @@
 package com.mall4j.cloud.order.vo.app;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
+@JsonInclude(JsonInclude.Include.ALWAYS)
 public class AftersalePageVO {
     private List<AftersaleVO> list;
     private Long total;

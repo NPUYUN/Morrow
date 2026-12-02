@@ -1,8 +1,10 @@
 package com.mall4j.cloud.product.vo.consumer;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 /** Public projection omits userId, orderItemId and all moderation-private fields. */
+@JsonInclude(JsonInclude.Include.ALWAYS)
 public class ReviewPublicVO {
     private String reviewId;
     private String spuId;

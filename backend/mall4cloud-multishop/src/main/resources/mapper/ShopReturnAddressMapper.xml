@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.multishop.mapper.ShopReturnAddressMapper">
+    <select id="getByShopId" resultType="com.mall4j.cloud.multishop.model.ShopReturnAddress">
+        SELECT addr_id AS addrId,shop_id AS shopId,version,consignee,mobile,
+               province_id AS provinceId,city_id AS cityId,area_id AS areaId,
+               province,city,area,addr,post_code AS postCode
+        FROM shop_return_address WHERE shop_id=#{shopId}
+    </select>
+    <insert id="insert">
+        INSERT INTO shop_return_address(addr_id,shop_id,version,consignee,mobile,province_id,city_id,area_id,
+                                        province,city,area,addr,post_code)
+        VALUES(#{address.addrId},#{address.shopId},1,#{address.consignee},#{address.mobile},#{address.provinceId},
+               #{address.cityId},#{address.areaId},#{address.province},#{address.city},#{address.area},
+               #{address.addr},#{address.postCode})
+    </insert>
+    <update id="updateAtVersion">
+        UPDATE shop_return_address SET version=version+1,consignee=#{address.consignee},mobile=#{address.mobile},
+          province_id=#{address.provinceId},city_id=#{address.cityId},area_id=#{address.areaId},
+          province=#{address.province},city=#{address.city},area=#{address.area},addr=#{address.addr},
+          post_code=#{address.postCode},update_time=UTC_TIMESTAMP(3)
+        WHERE shop_id=#{address.shopId} AND version=#{expectedVersion} AND version&lt;2147483647
+    </update>
+</mapper>

@@ -193,17 +193,23 @@ class ConsumerReviewServiceImplTest {
     void successfulAppendIncrementsVersionAndMakesOldAppendLinkUnavailable() {
         stubProcessingOperation();
         ConsumerReview row = review(9201L, 1101L, USER, null, 1, utcDate(NOW.plusSeconds(3600)));
+        row.setStatus("APPROVED");
         when(mapper.getByIdForUpdate(9201L)).thenReturn(row);
         when(mapper.append(eq(9201L), eq(USER), eq(1), eq("追评内容"), any(LocalDateTime.class))).thenAnswer(invocation -> {
-            row.setAppendContent(invocation.getArgument(3)); row.setAppendCreatedAt(invocation.getArgument(4)); row.setVersion(2); return 1;
+            row.setAppendContent(invocation.getArgument(3)); row.setAppendCreatedAt(invocation.getArgument(4));
+            row.setStatus("PENDING"); row.setVersion(2); return 1;
         });
         when(mapper.completeOperation(eq(USER), eq("APPEND"), anyString(), anyString(), eq("9201"))).thenReturn(1);
+        when(mapper.insertModerationHistory(eq(9201L), eq(USER), eq(SysTypeEnum.ORDINARY.value()),
+                eq("APPEND_SUBMITTED"), eq("APPROVED"), eq("PENDING"), isNull(), isNull(), isNull(),
+                eq(2), eq(false), eq(false), any(LocalDateTime.class))).thenReturn(1);
         when(mapper.getById(9201L)).thenReturn(row);
         when(mapper.listImages(anyList(), anyString())).thenReturn(List.of());
 
         ReviewMineVO appended = service.append("9201", "review-append-key-005", append(1));
 
         assertEquals("追评内容", appended.getAppendContent());
+        assertEquals("PENDING", appended.getStatus());
         assertEquals(2, appended.getVersion());
         assertFalse(appended.getCanAppend());
         stubProcessingOperation();
