@@ -3,7 +3,7 @@ import { onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/message-box/style/css'
-import { errorMessage, operationState } from '../api/client'
+import { ApiError, errorMessage, operationState } from '../api/client'
 import { tradeApi, type Order } from '../api/trade'
 import {
   actualPaidTotal,
@@ -17,9 +17,11 @@ import { money } from '../lib/money'
 import { siteStorageKey } from '../lib/site'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import { useSession } from '../stores/session'
 
 const route = useRoute(),
-  router = useRouter()
+  router = useRouter(),
+  session = useSession()
 const list = ref<Order[]>([]),
   pages = ref(0),
   loading = ref(true),
@@ -36,6 +38,11 @@ const tabs = [
   { value: '6', label: '已关闭' },
 ]
 let controller: AbortController | undefined
+let disposed = false
+let confirming = false
+let contextVersion = 0
+const context = () => `${session.accessToken}:${route.fullPath}:${contextVersion}`
+const isCurrent = (value: string) => !disposed && value === context()
 const page = () => Math.max(1, Math.floor(Number(route.query.page) || 1))
 const receiptKey = (id: string) => siteStorageKey(`receipt.unknown.${id}`)
 const receiptUnknown = (item: Order) => sessionStorage.getItem(receiptKey(item.orderId)) === '1'
@@ -44,8 +51,14 @@ async function load() {
   controller?.abort()
   const current = new AbortController()
   controller = current
+  const owner = context()
   loading.value = true
   error.value = ''
+  if (!session.loggedIn) {
+    list.value = []
+    loading.value = false
+    return
+  }
   try {
     const response = await tradeApi.orders(
       {
@@ -56,7 +69,7 @@ async function load() {
       },
       current.signal,
     )
-    if (!current.signal.aborted) {
+    if (!current.signal.aborted && isCurrent(owner)) {
       list.value = response.list || []
       pages.value = response.pages || 0
       for (const order of list.value)
@@ -64,9 +77,9 @@ async function load() {
           sessionStorage.removeItem(receiptKey(order.orderId))
     }
   } catch (reason) {
-    if (!current.signal.aborted) error.value = errorMessage(reason)
+    if (!current.signal.aborted && isCurrent(owner)) error.value = errorMessage(reason)
   } finally {
-    if (!current.signal.aborted) loading.value = false
+    if (!current.signal.aborted && isCurrent(owner)) loading.value = false
   }
 }
 function change(values: Record<string, string | undefined>) {
@@ -75,6 +88,9 @@ function change(values: Record<string, string | undefined>) {
 
 async function mutate(item: Order, action: 'cancel' | 'receipt') {
   if (busy.value) return
+  const owner = context()
+  busy.value = true
+  confirming = true
   try {
     await ElMessageBox.confirm(
       action === 'cancel' ? '取消此未付款订单？' : '确认已收到该订单的全部商品？',
@@ -82,9 +98,12 @@ async function mutate(item: Order, action: 'cancel' | 'receipt') {
       { confirmButtonText: '确认', cancelButtonText: '返回' },
     )
   } catch {
+    if (isCurrent(owner)) busy.value = false
     return
+  } finally {
+    if (isCurrent(owner)) confirming = false
   }
-  busy.value = true
+  if (!isCurrent(owner)) return
   actionMessage.value = ''
   const scope = `order-${action}-${item.orderId}`
   try {
@@ -93,15 +112,27 @@ async function mutate(item: Order, action: 'cancel' | 'receipt') {
       const key = idempotencyKey(scope, input)
       markIntentState(scope, 'PROCESSING')
       await tradeApi.cancel(item.orderId, input, key)
+      if (!isCurrent(owner)) return
       markIntentState(scope, 'COMPLETED')
     } else {
       const updated = await tradeApi.receipt(item.orderId, { version: item.version })
-      if (updated.orderId !== item.orderId) throw new Error('服务端返回了其他订单的状态。')
+      if (!isCurrent(owner)) return
+      if (
+        !updated ||
+        updated.orderId !== item.orderId ||
+        updated.status !== 5 ||
+        !Number.isSafeInteger(updated.version) ||
+        updated.version <= item.version ||
+        !Array.isArray(updated.orderItems) ||
+        !Array.isArray(updated.availableActions)
+      )
+        throw new ApiError('收货结果暂未确认，请查询订单状态。', 'INVALID_RESPONSE', 502)
       list.value = list.value.map((row) => (row.orderId === item.orderId ? updated : row))
       sessionStorage.removeItem(receiptKey(item.orderId))
     }
     if (action === 'cancel') await load()
   } catch (reason) {
+    if (!isCurrent(owner)) return
     markIntentState(scope, operationState(reason) || 'UNKNOWN')
     if (
       action === 'receipt' &&
@@ -115,7 +146,7 @@ async function mutate(item: Order, action: 'cancel' | 'receipt') {
         : errorMessage(reason)
     await load()
   } finally {
-    busy.value = false
+    if (isCurrent(owner)) busy.value = false
   }
 }
 
@@ -129,7 +160,6 @@ function unavailableReason(order: Order, action: string) {
 }
 const actionLabels: Record<string, string> = {
   CANCEL_PAID: '已付款取消/退款',
-  APPEND_REVIEW: '追加评价',
   CHANGE_ADDRESS: '修改收货地址',
   DELETE_RECORD: '删除订单记录',
 }
@@ -142,14 +172,26 @@ function unsupportedActions(order: Order) {
 }
 
 watch(
-  () => route.fullPath,
+  () => [route.fullPath, session.accessToken],
   () => {
+    contextVersion++
+    if (confirming) {
+      ElMessageBox.close()
+      confirming = false
+    }
+    busy.value = false
+    list.value = []
+    actionMessage.value = ''
     keyword.value = String(route.query.keyword || '')
     load()
   },
   { immediate: true },
 )
-onUnmounted(() => controller?.abort())
+onUnmounted(() => {
+  disposed = true
+  controller?.abort()
+  if (confirming) ElMessageBox.close()
+})
 </script>
 
 <template>
@@ -295,6 +337,12 @@ onUnmounted(() => controller?.abort())
         </div>
         <RouterLink :to="`/orders/${encodeURIComponent(order.orderId)}`" class="button"
           >订单详情</RouterLink
+        >
+        <RouterLink
+          v-if="hasOrderAction(order, 'APPEND_REVIEW')"
+          to="/account/reviews"
+          class="button"
+          >查看与追加评价</RouterLink
         >
         <RouterLink
           v-if="hasOrderAction(order, 'VIEW_LOGISTICS')"

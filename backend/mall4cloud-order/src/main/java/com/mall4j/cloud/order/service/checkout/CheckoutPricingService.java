@@ -129,7 +129,7 @@ public class CheckoutPricingService {
         shopOrder.setTotalCount(count);
         shopOrder.setShopCartItemVO(List.of(line));
         ShopCartOrderMergerVO merger = new ShopCartOrderMergerVO();
-        merger.setDvyType(3);
+        merger.setDvyType(com.mall4j.cloud.api.order.constant.DeliveryType.EXPRESS.value());
         merger.setTotal(itemTotal);
         merger.setTotalCount(count);
         merger.setShopCartOrders(List.of(shopOrder));
@@ -239,7 +239,7 @@ public class CheckoutPricingService {
         }
 
         ShopCartOrderMergerVO merger = new ShopCartOrderMergerVO();
-        merger.setDvyType(3);
+        merger.setDvyType(com.mall4j.cloud.api.order.constant.DeliveryType.EXPRESS.value());
         merger.setTotal(goodsFee);
         merger.setTotalCount(itemCount);
         merger.setShopCartOrders(shopOrders);

@@ -26,7 +26,7 @@ python docs/api/tools/validate_contract.py
 python docs/api/tools/probe_http_contract.py
 ```
 
-探针使用 `MORROW_API_BASE_URL`（含网关 `/api` 前缀）、原始 `MORROW_CONSUMER_TOKEN`、`MORROW_CONTRACT_ORDER_ID`，可选提供 `MORROW_CONTRACT_NO_SHIPMENT_ORDER_ID`、`MORROW_CONTRACT_UNKNOWN_ORDER_ID`、`MORROW_CONTRACT_FILE_ID`。无配置的场景逐项报告 `NOT_RUN`；连接失败或响应不符合 OpenAPI 会报告 `FAILED`。空注册请求只有设置 `MORROW_CONTRACT_REGISTER_INVALID_PROBE=1` 才发送。确认收货是写操作，只有设置 `MORROW_CONTRACT_RECEIPT_PROBE=1` 且给出专用测试订单 ID 和版本时才执行；CI 不启用该开关。报告不记录网关地址、Token、响应体或测试 ID，写入被忽略的 `docs/testing/api-http-contract-probe.json`。
+探针使用 `MORROW_API_BASE_URL`（含网关 `/api` 前缀）、原始 `MORROW_CONSUMER_TOKEN`、`MORROW_CONTRACT_ORDER_ID`，可选提供 `MORROW_CONTRACT_NO_SHIPMENT_ORDER_ID`、`MORROW_CONTRACT_UNKNOWN_ORDER_ID`、`MORROW_CONTRACT_FILE_ID`。无配置的场景逐项报告 `NOT_RUN`；连接失败或响应不符合 OpenAPI 会报告 `FAILED`。空注册请求只有设置 `MORROW_CONTRACT_REGISTER_INVALID_PROBE=1` 才发送。确认收货是写操作，只有设置 `MORROW_CONTRACT_RECEIPT_PROBE=1`，并同时提供专用测试订单 `MORROW_CONTRACT_RECEIPT_ORDER_ID`、原版本 `MORROW_CONTRACT_RECEIPT_VERSION`、显式稳定的 `MORROW_CONTRACT_RECEIPT_IDEMPOTENCY_KEY` 时才执行。结果未知时保留原订单、版本和键查询恢复，不生成随机新键重做；CI 不启用该开关。报告不记录网关地址、Token、响应体、测试 ID 或幂等键，写入被忽略的 `docs/testing/api-http-contract-probe.json`。
 
 `.github/workflows/backend.yml` 执行 Java 17 的 `mvn -B -ntp -f backend/pom.xml test`；`summarize_surefire.py` 从嵌套模块 XML 动态汇总数目，失败报告作为 artifact 保留。该 Maven CI 与契约生成/探针 CI 独立于现有前端 CI。
 

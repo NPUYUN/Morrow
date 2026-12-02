@@ -34,6 +34,19 @@ class OrderShippingServiceTest {
     @Mock private CheckoutMapper checkoutMapper;
     @Mock private MerchantOrderQueryService queryService;
     @Mock private ObjectMapper objectMapper;
+    @Mock private PaymentRefundGuard refundGuard;
+
+    @Test
+    void explicitlyNoLogisticsOrderStillCannotCreateAParcelShipment() {
+        var identity=merchantIdentity();var input=input("1001",4);String key="no-parcel-delivery-key";
+        when(queryService.requireMerchantShop(identity)).thenReturn(77L);
+        when(shippingMapper.lockIdempotency(77L,88L,key)).thenReturn(idempotency(input,"PROCESSING",null));
+        var order=new Order();order.setOrderId(1001L);order.setUserId(88L);order.setStatus(2);order.setIsPayed(1);order.setDeliveryType(3);
+        when(queryMapper.selectOrder(1001L,77L)).thenReturn(order);
+        assertEquals("ORDER_STATE_CONFLICT",assertThrows(ApiV1Exception.class,()->service().ship(identity,input,key)).getCode());
+        verify(orderMapper,never()).markShippedAtVersion(anyLong(),anyLong(),anyLong());
+        verify(shippingMapper,never()).insertShipment(any());
+    }
 
     @Test
     void sameKeyRestoresTheStoredOrderDetailWithoutCreatingAnotherShipment() throws Exception {
@@ -135,7 +148,7 @@ class OrderShippingServiceTest {
         CheckoutPaymentGroupVO payment = new CheckoutPaymentGroupVO();
         payment.setPaymentGroupId("pg-1001"); payment.setStatus("PAID");
         when(checkoutMapper.getPaymentGroupByOrder(1001L, 88L)).thenReturn(payment);
-        when(checkoutMapper.hasUnresolvedRefundIntent("pg-1001", 88L)).thenReturn(true);
+        when(refundGuard.hasUnresolved("pg-1001", 88L)).thenReturn(true);
 
         ApiV1Exception error = assertThrows(ApiV1Exception.class,
                 () -> service.ship(identity, input, key));
@@ -211,7 +224,7 @@ class OrderShippingServiceTest {
     }
 
     private OrderShippingService service() {
-        return new OrderShippingService(queryMapper, shippingMapper, orderMapper, checkoutMapper, queryService, objectMapper);
+        return new OrderShippingService(queryMapper, shippingMapper, orderMapper, checkoutMapper, queryService, objectMapper,refundGuard);
     }
 
     private UserInfoInTokenBO merchantIdentity() {

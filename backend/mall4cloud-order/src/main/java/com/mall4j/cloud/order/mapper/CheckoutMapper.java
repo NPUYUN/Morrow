@@ -44,8 +44,6 @@ public interface CheckoutMapper {
     CheckoutPaymentGroupVO lockPaymentGroup(@Param("paymentGroupId") String paymentGroupId);
     CheckoutPaymentGroupVO getPaymentGroupByOrder(@Param("orderId") Long orderId,
                                                    @Param("userId") Long userId);
-    boolean hasUnresolvedRefundIntent(@Param("paymentGroupId") String paymentGroupId,
-                                      @Param("userId") Long userId);
     CheckoutPaymentGroupVO getLatestPaymentGroupByOrder(@Param("orderId") Long orderId,
                                                          @Param("userId") Long userId);
     List<Long> getPaymentGroupOrderIds(@Param("paymentGroupId") String paymentGroupId);

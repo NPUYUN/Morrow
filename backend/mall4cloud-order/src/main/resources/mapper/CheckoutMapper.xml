@@ -132,11 +132,6 @@
         where pgo.order_id=#{orderId} and pgo.active=1 and pg.user_id=#{userId}
         order by pg.create_time desc limit 1
     </select>
-    <select id="hasUnresolvedRefundIntent" resultType="boolean">
-        SELECT EXISTS(SELECT 1 FROM checkout_refund_intent
-          WHERE payment_group_id=#{paymentGroupId} AND user_id=#{userId}
-            AND status NOT IN ('SUCCEEDED','FAILED','COMPLETED'))
-    </select>
     <select id="getLatestPaymentGroupByOrder" resultType="com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO">
         select pg.payment_group_id as paymentGroupId,pg.trade_id as tradeId,pg.version,pg.user_id as userId,
                pg.payable_fee as payableFee,pg.expires_at_epoch_ms as expiresAtEpochMs,pg.status,

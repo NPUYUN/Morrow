@@ -15,7 +15,27 @@ import java.util.List;
  *
  * @author FrozenWatermelon
  */
+@JsonInclude(JsonInclude.Include.ALWAYS)
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties({"updateTime","deliveryType"})
 public class OrderShopVO implements Serializable {
+    private java.util.Map<String,Object> fees;
+    private java.util.List<com.mall4j.cloud.order.vo.app.OrderAllocationSnapshotVO> allocations = java.util.List.of();
+    private java.util.Map<String,Object> invoice;
+    private String remarks;
+    private java.util.Map<String,String> unavailableReasons = java.util.Map.of();
+    private com.mall4j.cloud.order.vo.app.ConsumerLogisticsVO logistics;
+    public java.util.Map<String,Object> getFees() { return fees; }
+    public void setFees(java.util.Map<String,Object> value) { fees=value; }
+    public java.util.List<com.mall4j.cloud.order.vo.app.OrderAllocationSnapshotVO> getAllocations() { return allocations; }
+    public void setAllocations(java.util.List<com.mall4j.cloud.order.vo.app.OrderAllocationSnapshotVO> value) { allocations=value; }
+    public java.util.Map<String,Object> getInvoice() { return invoice; }
+    public void setInvoice(java.util.Map<String,Object> value) { invoice=value; }
+    public String getRemarks() { return remarks; }
+    public void setRemarks(String value) { remarks=value; }
+    public java.util.Map<String,String> getUnavailableReasons() { return unavailableReasons; }
+    public void setUnavailableReasons(java.util.Map<String,String> value) { unavailableReasons=value; }
+    public com.mall4j.cloud.order.vo.app.ConsumerLogisticsVO getLogistics() { return logistics; }
+    public void setLogistics(com.mall4j.cloud.order.vo.app.ConsumerLogisticsVO value) { logistics=value; }
 
     @Schema(description = "店铺id" , requiredMode = Schema.RequiredMode.REQUIRED)
     @JsonSerialize(using = ToStringSerializer.class)
@@ -173,6 +193,7 @@ public class OrderShopVO implements Serializable {
         this.cancelTime = cancelTime;
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Date getUpdateTime() {
         return updateTime;
     }
@@ -200,6 +221,7 @@ public class OrderShopVO implements Serializable {
         this.deliveryTime = deliveryTime;
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Integer getDeliveryType() {
         return deliveryType;
     }

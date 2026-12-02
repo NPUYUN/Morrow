@@ -1,6 +1,17 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+function Get-MorrowRuntimeProfile {
+    param($Record)
+    if ($Record -is [System.Collections.IDictionary]) {
+        if ($Record.Contains('runtimeProfile') -and $Record.runtimeProfile) { return [string]$Record.runtimeProfile }
+    } elseif ($Record -and $Record -isnot [ValueType] -and $Record -isnot [string]) {
+        $property = $Record.PSObject.Properties['runtimeProfile']
+        if ($property -and $property.Value) { return [string]$property.Value }
+    }
+    return 'local'
+}
+
 function Get-MorrowRecordedPid {
     param($Record)
     if ($null -eq $Record) { return 0 }

@@ -64,6 +64,7 @@ class CheckoutPricingServiceTest {
         assertEquals(List.of(11L, 12L), result.merger().getShopCartOrders().stream()
                 .flatMap(order -> order.getShopCartItemVO().stream()).map(ShopCartItemVO::getCartItemId).sorted().toList());
         assertEquals(550L, result.merger().getTotal());
+        assertEquals(1, result.merger().getDvyType());
     }
 
     @Test
@@ -82,6 +83,7 @@ class CheckoutPricingServiceTest {
         CheckoutPricingResult repeated = service.priceBuyNow(77L, request, "quote-2", "token-2");
 
         assertEquals("BUY_NOW", result.snapshot().quoteType());
+        assertEquals(1, result.merger().getDvyType());
         assertTrue(result.snapshot().cartItemIds().isEmpty());
         assertNull(result.snapshot().shops().get(0).items().get(0).cartItemId());
         assertEquals("101", result.snapshot().shops().get(0).items().get(0).spuId());

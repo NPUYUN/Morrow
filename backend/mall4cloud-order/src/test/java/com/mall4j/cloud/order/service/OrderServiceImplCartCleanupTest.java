@@ -21,6 +21,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceImplCartCleanupTest {
@@ -30,6 +31,16 @@ class OrderServiceImplCartCleanupTest {
     @Mock private ShopCartFeignClient shopCartFeignClient;
     @Mock private OrderAddrService orderAddrService;
     @InjectMocks private OrderServiceImpl service;
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"1,1", "3,3", ",3"})
+    void persistsServerSelectedDeliveryAndKeepsLegacyNoLogistics(Integer selected,int expected) {
+        setupOrderId();
+        var input=merger(line(null));input.setDvyType(selected);
+        var orders=service.saveOrder(7L,input,CartCleanupPolicy.NONE);
+        assertEquals(expected,orders.get(0).getDeliveryType());
+        verify(orderMapper).saveBatch(argThat(saved -> saved.get(0).getDeliveryType()==expected));
+    }
 
     @Test
     void buyNowDoesNotCallCartDeleteEvenThoughOrderLineHasNoCartId() {

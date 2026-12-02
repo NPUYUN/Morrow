@@ -12,6 +12,12 @@ import org.springframework.web.bind.annotation.*;
 public class CheckoutPaymentFeignController {
     @Autowired private CheckoutPaymentAttemptService paymentService;
 
+    @GetMapping("/{paymentGroupId}/unresolved-refunds")
+    public ServerResponseEntity<Boolean> unresolvedRefunds(@PathVariable String paymentGroupId,@RequestParam Long userId) {
+        try { return ServerResponseEntity.success(paymentService.hasUnresolvedRefunds(userId,paymentGroupId)); }
+        catch (CheckoutPaymentException ex) { return ServerResponseEntity.showFailMsg(ex.getMessage()); }
+    }
+
     @PostMapping("/{paymentGroupId}/freeze")
     public ServerResponseEntity<PaymentGroupFreezeVO> freeze(@PathVariable String paymentGroupId,
                                                               @RequestParam Long userId) {

@@ -35,6 +35,7 @@ public class OrderTransactionProjectionService {
     @Autowired private CheckoutMapper checkoutMapper;
     @Autowired private OrderMapper orderMapper;
     @Autowired private ProductReviewStatusFeignClient reviewStatusClient;
+    @Autowired private PaymentRefundGuard refundGuard;
 
     public void enrich(OrderShopVO target, Order order, Long userId) {
         CheckoutPaymentGroupVO group = checkoutMapper.getPaymentGroupByOrder(order.getOrderId(), userId);
@@ -112,7 +113,7 @@ public class OrderTransactionProjectionService {
         // A missing group is supported for paid legacy orders. If a group exists,
         // it must be authoritatively PAID before the merchant can ship.
         if (group != null && !"PAID".equals(group.getStatus())) return List.of();
-        if (group != null && checkoutMapper.hasUnresolvedRefundIntent(group.getPaymentGroupId(), userId)) return List.of();
+        if (group != null && refundGuard.hasUnresolved(group.getPaymentGroupId(), userId)) return List.of();
         return List.of("SHIP");
     }
 

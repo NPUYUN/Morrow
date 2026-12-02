@@ -33,16 +33,18 @@ public class OrderShippingService {
     private final CheckoutMapper checkoutMapper;
     private final MerchantOrderQueryService queryService;
     private final ObjectMapper objectMapper;
+    private final PaymentRefundGuard refundGuard;
 
     public OrderShippingService(MerchantOrderQueryMapper orderQueryMapper, OrderShippingMapper shippingMapper,
                                 OrderMapper orderMapper, CheckoutMapper checkoutMapper,
-                                MerchantOrderQueryService queryService, ObjectMapper objectMapper) {
+                                MerchantOrderQueryService queryService, ObjectMapper objectMapper,PaymentRefundGuard refundGuard) {
         this.orderQueryMapper = orderQueryMapper;
         this.shippingMapper = shippingMapper;
         this.orderMapper = orderMapper;
         this.checkoutMapper = checkoutMapper;
         this.queryService = queryService;
         this.objectMapper = objectMapper;
+        this.refundGuard = refundGuard;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -85,7 +87,7 @@ public class OrderShippingService {
         if (payment != null && !"PAID".equals(payment.getStatus())) {
             throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
         }
-        if (payment != null && checkoutMapper.hasUnresolvedRefundIntent(payment.getPaymentGroupId(), order.getUserId())) {
+        if (payment != null && refundGuard.hasUnresolved(payment.getPaymentGroupId(), order.getUserId())) {
             throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
         }
         if (shippingMapper.getShipment(orderId, shopId) != null) {

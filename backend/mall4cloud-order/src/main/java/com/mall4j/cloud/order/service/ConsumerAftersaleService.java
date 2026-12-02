@@ -237,9 +237,20 @@ public class ConsumerAftersaleService {
         Order order = orderQueryMapper.selectOwnedOrder(orderId, userId);
         if (order == null) throw ApiV1Exception.rejected("NOT_FOUND");
         List<OrderItem> orderItems = orderQueryMapper.selectOwnedOrderItems(List.of(orderId), userId);
-        FinancialState financial = financialState(order, userId, orderItems);
         Instant now = Instant.now();
         Instant deadline = order.getFinallyTime() == null ? null : order.getFinallyTime().toInstant().plus(7, ChronoUnit.DAYS);
+        if (orderItems == null || orderItems.isEmpty()) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        if (Integer.valueOf(1).equals(order.getStatus()) || Integer.valueOf(6).equals(order.getStatus())) {
+            return unavailableEligibility(order,orderItems,now,deadline,true);
+        }
+        FinancialState financial;
+        try { financial = financialState(order, userId, orderItems); }
+        catch (ApiV1Exception unavailable) {
+            if (!"AFTERSALE_INELIGIBLE".equals(unavailable.getCode())) throw unavailable;
+            // Readable eligibility remains available even when its financial facts are unknown.
+            // Submission still executes financialState and rejects unverified money.
+            return unavailableEligibility(order,orderItems,now,deadline,false);
+        }
         List<AftersaleEligibilityVO.Item> items = new ArrayList<>();
         for (OrderItem item : orderItems) {
             LineFinancial line = financial.lines().get(item.getOrderItemId());
@@ -259,6 +270,18 @@ public class ConsumerAftersaleService {
         result.setOrderId(String.valueOf(orderId)); result.setItems(items); result.setRefundableFreightFee(0L);
         result.setDeadline(deadline == null ? null : deadline.toString()); result.setServerTime(now.toString());
         result.setVersion(order.getVersion() == null ? 1 : order.getVersion().intValue());
+        return result;
+    }
+
+    private AftersaleEligibilityVO unavailableEligibility(Order order,List<OrderItem> rows,Instant now,Instant deadline,boolean denied) {
+        AftersaleEligibilityVO result=new AftersaleEligibilityVO();
+        result.setOrderId(order.getOrderId().toString());result.setDeadline(deadline==null ? null : deadline.toString());
+        result.setServerTime(now.toString());result.setVersion(order.getVersion()==null ? 1 : order.getVersion().intValue());
+        result.setRefundableFreightFee(0L);
+        result.setItems(rows.stream().map(item -> new AftersaleEligibilityVO.Item(item.getOrderItemId().toString(),item.getSpuId().toString(),
+                item.getSpuName(),item.getPic(),denied ? 0L : null,denied ? 0 : null,List.of(),false,List.of(),
+                denied ? "当前订单未付款或已关闭，不允许申请售后；额度0表示当前不可申请，不是实付金额"
+                       : "订单缺少可核验的行成交分摊或售后台账，金额和数量未知，暂不能申请售后")).toList());
         return result;
     }
 

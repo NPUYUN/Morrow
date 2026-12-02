@@ -36,6 +36,22 @@ class CheckoutPaymentAttemptServiceTest {
     @Mock private CheckoutExceptionalRefundService exceptionalRefundService;
     @InjectMocks private CheckoutPaymentAttemptService service;
 
+    @Test void refundGuardReadsOnlyTheOwnedGroupsRefundLedger() {
+        var group=new CheckoutPaymentGroupVO();group.setUserId(7L);
+        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group));
+        when(attemptMapper.hasUnresolvedRefundIntent("group",7L)).thenReturn(true,false);
+        assertTrue(service.hasUnresolvedRefunds(7L,"group"));
+        assertFalse(service.hasUnresolvedRefunds(7L,"group"));
+        verify(attemptMapper,times(2)).hasUnresolvedRefundIntent("group",7L);
+        verifyNoInteractions(paymentAdapter,settlementService);
+    }
+    @Test void anotherOwnerCannotReadRefundState() {
+        var group=new CheckoutPaymentGroupVO();group.setUserId(8L);
+        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group));
+        assertEquals("PAYMENT_GROUP_NOT_FOUND",assertThrows(CheckoutPaymentException.class,()->service.hasUnresolvedRefunds(7L,"group")).getReason());
+        verifyNoInteractions(attemptMapper);
+    }
+
     @Test
     void failedAttemptCanBeRetriedWithANewIdempotencyKey() {
         when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group()));

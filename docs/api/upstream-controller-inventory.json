@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "50d864fc4bf8b01d332cbc161e2fc299b75be8711b28a64c9343fd2273804eaa",
+  "backendFingerprint": "0cf3e9e007f2241b0b549babce0be844b90f2e7ca0310ba41d098c0463fb5952",
   "operations": [
     {
       "method": "POST",
@@ -779,10 +779,18 @@
       "signature": "public ServerResponseEntity<CheckoutPaymentAttemptVO> getAttempt(@PathVariable String attemptId) {"
     },
     {
+      "method": "GET",
+      "path": "/mall4cloud_payment/feign/checkout/payment-groups/{paymentGroupId}/unresolved-refunds",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/CheckoutPaymentFeignController.java",
+      "line": 15,
+      "handler": "unresolvedRefunds",
+      "signature": "public ServerResponseEntity<Boolean> unresolvedRefunds(@PathVariable String paymentGroupId,@RequestParam Long userId) {"
+    },
+    {
       "method": "POST",
       "path": "/mall4cloud_payment/feign/checkout/payment-groups/{paymentGroupId}/freeze",
       "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/CheckoutPaymentFeignController.java",
-      "line": 15,
+      "line": 21,
       "handler": "freeze",
       "signature": "public ServerResponseEntity<PaymentGroupFreezeVO> freeze(@PathVariable String paymentGroupId, @RequestParam Long userId) {"
     },
@@ -790,7 +798,7 @@
       "method": "POST",
       "path": "/mall4cloud_payment/feign/checkout/payment-groups/{paymentGroupId}/resume",
       "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/CheckoutPaymentFeignController.java",
-      "line": 25,
+      "line": 31,
       "handler": "resume",
       "signature": "public ServerResponseEntity<PaymentGroupFreezeVO> resume(@PathVariable String paymentGroupId, @RequestParam Long userId) {"
     },
@@ -1582,7 +1590,7 @@
       "method": "GET",
       "path": "/mall4cloud_user/area/list",
       "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/AreaController.java",
-      "line": 29,
+      "line": 31,
       "handler": "list",
       "signature": "public ServerResponseEntity<List<AreaVO>> list() {"
     },
@@ -1590,9 +1598,9 @@
       "method": "GET",
       "path": "/mall4cloud_user/area/list_by_pid",
       "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/AreaController.java",
-      "line": 36,
+      "line": 38,
       "handler": "listByPid",
-      "signature": "public ServerResponseEntity<List<AreaVO>> listByPid(Long pid) {"
+      "signature": "public ServerResponseEntity<List<java.util.Map<String,Object>>> listByPid(@org.springframework.web.bind.annotation.RequestParam String pid) {"
     },
     {
       "method": "GET",
@@ -1606,41 +1614,41 @@
       "method": "GET",
       "path": "/mall4cloud_user/user_addr/list",
       "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-      "line": 36,
+      "line": 20,
       "handler": "list",
-      "signature": "public ServerResponseEntity<List<UserAddrVO>> list() {"
+      "signature": "public ServerResponseEntity<List<Map<String,Object>>> list() {"
     },
     {
       "method": "GET",
       "path": "/mall4cloud_user/user_addr",
       "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-      "line": 44,
-      "handler": "getByAddrId",
-      "signature": "public ServerResponseEntity<UserAddrVO> getByAddrId(@RequestParam Long addrId) {"
+      "line": 21,
+      "handler": "get",
+      "signature": "public ServerResponseEntity<Map<String,Object>> get(@RequestParam String addrId) {"
     },
     {
       "method": "POST",
       "path": "/mall4cloud_user/user_addr",
       "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-      "line": 50,
-      "handler": "save",
-      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody UserAddrDTO userAddrDTO) {"
+      "line": 22,
+      "handler": "create",
+      "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body) {"
     },
     {
       "method": "PUT",
       "path": "/mall4cloud_user/user_addr",
       "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-      "line": 74,
+      "line": 23,
       "handler": "update",
-      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody UserAddrDTO userAddrDTO) {"
+      "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body) {"
     },
     {
       "method": "DELETE",
       "path": "/mall4cloud_user/user_addr",
       "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-      "line": 96,
+      "line": 24,
       "handler": "delete",
-      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long addrId) {"
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam String addrId,@RequestParam String version) {"
     },
     {
       "method": "GET",

@@ -67,6 +67,7 @@ test('cart submission creates one order per shop and consumes only checked rows'
 
 test('single removal can be undone with quantity and selection preserved', async ({ page }) => {
   await page.goto('/cart')
+  await expect(page.locator('.cart-row').first()).toBeVisible()
   const before = await page.evaluate(
     () => JSON.parse(sessionStorage.getItem('morrow.prototype.state')!).cart,
   )

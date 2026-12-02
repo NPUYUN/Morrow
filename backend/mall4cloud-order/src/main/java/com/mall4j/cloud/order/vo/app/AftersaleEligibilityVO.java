@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.List;
 
+@JsonInclude(JsonInclude.Include.ALWAYS)
 public class AftersaleEligibilityVO {
     private String orderId;
     private List<Item> items;
@@ -26,6 +27,7 @@ public class AftersaleEligibilityVO {
     public Integer getVersion() { return version; }
     public void setVersion(Integer version) { this.version = version; }
 
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Item(String orderItemId, String spuId, String name, String imgUrl,
                        Long refundableFee, Integer refundableQuantity, List<String> allowedTypes,
                        Boolean sevenDayEligible, List<ReasonOption> reasonOptions,

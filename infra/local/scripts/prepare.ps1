@@ -32,7 +32,7 @@ foreach ($name in @(
     '20261130_consumer_review_tables.sql',
     '20261130_consumer_review_leaf_segment.sql',
     '20261130_order_aftersale_leaf_segment.sql',
-    '20261201_consumer_registration_consent.sql'
+    '20261201_consumer_registration_consent.sql', '20261202_consumer_address_version.sql', '20261202_area_reference_encoding.sql'
 )) {
     Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot "database\migrations\$name") -Destination (Join-Path $mysqlMigrations $name) -Force
 }

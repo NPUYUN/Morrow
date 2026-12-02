@@ -39,8 +39,8 @@ export interface AftersaleEligibilityItem {
   spuId: Id
   name: string
   imgUrl: string
-  refundableFee: number
-  refundableQuantity: number
+  refundableFee: number | null
+  refundableQuantity: number | null
   allowedTypes: ('REFUND_ONLY' | 'RETURN_REFUND')[]
   sevenDayEligible: boolean
   reasonOptions: AftersaleReasonOption[]

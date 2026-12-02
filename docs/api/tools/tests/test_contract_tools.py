@@ -4,6 +4,7 @@ import io
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -14,6 +15,9 @@ from build_contract import build, source_fingerprint  # noqa: E402
 from probe_http_contract import probe  # noqa: E402
 from summarize_surefire import exit_code, summarize  # noqa: E402
 from validate_contract import run as validate_contract  # noqa: E402
+from build_contract import S, sample, ref  # noqa: E402
+from jsonschema import Draft202012Validator  # noqa: E402
+from copy import deepcopy
 
 ROOT = TOOLS.parents[2]
 GENERATED = [
@@ -29,6 +33,35 @@ GENERATED = [
 
 
 class ContractToolTests(unittest.TestCase):
+    def test_unknown_snapshots_require_reasons_and_disable_refund_applications(self):
+        def valid(model, value):
+            schema = {**ref(model), 'components': {'schemas': S}}
+            return Draft202012Validator(schema).is_valid(value)
+
+        for model, field in [('Address', 'provinceId'), ('OrderAddressSnapshot', 'cityId'),
+                             ('OrderAllocationSnapshot', 'rewardPoints')]:
+            value = sample(ref(model))
+            value[field] = None
+            value['unavailableReason'] = '历史记录没有保存该依据'
+            self.assertTrue(valid(model, value))
+            value['unavailableReason'] = None
+            self.assertFalse(valid(model, value))
+        eligibility = sample(ref('EligibilityItem'))
+        self.assertNotIn('refundablePoints', eligibility)
+        eligibility.update(refundableFee=None, refundableQuantity=None, allowedTypes=[],
+                           unavailableReason='没有可核验的退款台账')
+        self.assertTrue(valid('EligibilityItem', eligibility))
+        enabled = deepcopy(eligibility)
+        enabled['allowedTypes'] = ['REFUND_ONLY']
+        self.assertFalse(valid('EligibilityItem', enabled))
+        eligibility['unavailableReason'] = ''
+        self.assertFalse(valid('EligibilityItem', eligibility))
+        detail = sample(ref('OrderDetail'))
+        detail.update(fees=None, unavailableReasons={'fees': '没有结算费用快照'})
+        self.assertTrue(valid('OrderDetail', detail))
+        detail['unavailableReasons'] = {}
+        self.assertFalse(valid('OrderDetail', detail))
+
     def test_backend_fingerprint_is_path_and_line_ending_stable(self):
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
             for root, newline in [(Path(first), b'\r\n'), (Path(second), b'\n')]:
@@ -82,6 +115,19 @@ class ContractToolTests(unittest.TestCase):
         rendered = json.dumps(report, ensure_ascii=False)
         self.assertNotIn('Authorization', rendered)
         self.assertNotIn('accessToken', rendered)
+
+    def test_receipt_write_requires_an_explicit_stable_idempotency_key(self):
+        env = {'MORROW_API_BASE_URL': 'http://localhost', 'MORROW_CONSUMER_TOKEN': 'fixture-only',
+               'MORROW_CONTRACT_RECEIPT_PROBE': '1', 'MORROW_CONTRACT_RECEIPT_ORDER_ID': '9',
+               'MORROW_CONTRACT_RECEIPT_VERSION': '1'}
+        with patch('probe_http_contract.run_case') as call:
+            result = probe(env)
+            self.assertEqual(next(row for row in result['cases'] if row['id'] == 'receipt-write')['status'], 'NOT_RUN')
+            call.assert_not_called()
+        env['MORROW_CONTRACT_RECEIPT_IDEMPOTENCY_KEY'] = 'explicit-stable-receipt-key'
+        with patch('probe_http_contract.run_case', return_value={'id': 'receipt-write', 'status': 'PASS'}) as call:
+            probe(env)
+            self.assertEqual(call.call_args.kwargs['headers'], {'Idempotency-Key': 'explicit-stable-receipt-key'})
 
 
 if __name__ == '__main__':

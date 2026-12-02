@@ -1196,9 +1196,9 @@
           "method": "GET",
           "path": "/mall4cloud_user/user_addr/list",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-          "line": 36,
+          "line": 20,
           "handler": "list",
-          "signature": "public ServerResponseEntity<List<UserAddrVO>> list() {"
+          "signature": "public ServerResponseEntity<List<Map<String,Object>>> list() {"
         }
       ],
       "requestSchema": null,
@@ -1234,9 +1234,9 @@
           "method": "GET",
           "path": "/mall4cloud_user/user_addr",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-          "line": 44,
-          "handler": "getByAddrId",
-          "signature": "public ServerResponseEntity<UserAddrVO> getByAddrId(@RequestParam Long addrId) {"
+          "line": 21,
+          "handler": "get",
+          "signature": "public ServerResponseEntity<Map<String,Object>> get(@RequestParam String addrId) {"
         }
       ],
       "requestSchema": null,
@@ -1268,9 +1268,9 @@
           "method": "POST",
           "path": "/mall4cloud_user/user_addr",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-          "line": 50,
-          "handler": "save",
-          "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody UserAddrDTO userAddrDTO) {"
+          "line": 22,
+          "handler": "create",
+          "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body) {"
         }
       ],
       "requestSchema": {
@@ -1304,9 +1304,9 @@
           "method": "PUT",
           "path": "/mall4cloud_user/user_addr",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-          "line": 74,
+          "line": 23,
           "handler": "update",
-          "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody UserAddrDTO userAddrDTO) {"
+          "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body) {"
         }
       ],
       "requestSchema": {
@@ -1338,9 +1338,9 @@
           "method": "DELETE",
           "path": "/mall4cloud_user/user_addr",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-          "line": 96,
+          "line": 24,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long addrId) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam String addrId,@RequestParam String version) {"
         }
       ],
       "requestSchema": null,
@@ -1370,9 +1370,9 @@
           "method": "GET",
           "path": "/mall4cloud_user/area/list_by_pid",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/AreaController.java",
-          "line": 36,
+          "line": 38,
           "handler": "listByPid",
-          "signature": "public ServerResponseEntity<List<AreaVO>> listByPid(Long pid) {"
+          "signature": "public ServerResponseEntity<List<java.util.Map<String,Object>>> listByPid(@org.springframework.web.bind.annotation.RequestParam String pid) {"
         }
       ],
       "requestSchema": null,

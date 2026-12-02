@@ -26,6 +26,11 @@ import org.slf4j.LoggerFactory;
 
 @Service
 public class CheckoutPaymentAttemptService {
+    @Transactional(readOnly=true)
+    public boolean hasUnresolvedRefunds(Long userId,String groupId) {
+        requireOwner(loadGroup(groupId),userId);
+        return attemptMapper.hasUnresolvedRefundIntent(groupId,userId);
+    }
     private static final Logger log = LoggerFactory.getLogger(CheckoutPaymentAttemptService.class);
     @Autowired private CheckoutPaymentAttemptMapper attemptMapper;
     @Autowired private OrderFeignClient orderFeignClient;

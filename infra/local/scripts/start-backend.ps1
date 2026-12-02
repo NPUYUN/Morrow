@@ -1,6 +1,9 @@
 param(
     [switch] $SkipBuild,
-    [switch] $ResetDemoInventory
+    [switch] $ResetDemoInventory,
+    [switch] $Restart,
+    [ValidateRange(1, 3)][int] $StartupConcurrency = 1,
+    [ValidateSet('PENDING', 'SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestOutcome
 )
 
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -85,7 +88,7 @@ if (Test-Path -LiteralPath $pidPath) {
     $oldManifest = Get-Content -LiteralPath $pidPath -Raw | ConvertFrom-Json
     foreach ($entry in $oldManifest.PSObject.Properties) {
         if ($entry.Value -is [System.Management.Automation.PSCustomObject] -and $entry.Value.pid) {
-            $pids[$entry.Name] = [ordered]@{ pid = [int]$entry.Value.pid; jarSha256 = [string]$entry.Value.jarSha256; jarPath = [string]$entry.Value.jarPath; sourceFingerprint = [string]$entry.Value.sourceFingerprint; javaExecutable = [string]$entry.Value.javaExecutable; javaVersion = [string]$entry.Value.javaVersion }
+            $pids[$entry.Name] = [ordered]@{ pid = [int]$entry.Value.pid; jarSha256 = [string]$entry.Value.jarSha256; jarPath = [string]$entry.Value.jarPath; sourceFingerprint = [string]$entry.Value.sourceFingerprint; javaExecutable = [string]$entry.Value.javaExecutable; javaVersion = [string]$entry.Value.javaVersion; runtimeProfile = (Get-MorrowRuntimeProfile $entry.Value) }
         } elseif ([string]$entry.Value -match '^\d+$') { $pids[$entry.Name] = [int]$entry.Value }
     }
 }
@@ -105,8 +108,33 @@ $services = @(
     @{ name = 'mall4cloud-gateway'; port = 8000 }
 )
 
+$pendingStarts = [System.Collections.Generic.List[object]]::new()
+function Wait-MorrowStartedServices {
+    foreach ($item in $pendingStarts) {
+        $name = $item.name; $port = $item.port; $child = $item.process
+        $listener = $null
+        while ([DateTime]::UtcNow -lt $item.deadline) {
+            if ($child.HasExited) { throw "$name exited during startup. Inspect its local error log." }
+            $listener = Get-MorrowPortListener $port
+            if ($listener) { break }
+            Start-Sleep -Seconds 2
+        }
+        if (-not $listener) { throw "Timed out waiting for $name at 127.0.0.1:$port." }
+        if ($child.HasExited -or [int]$listener.OwningProcess -ne $child.Id) {
+            throw "$name did not own its expected port $port after startup."
+        }
+        Write-Output "$name ready on 127.0.0.1:$port (pid $($child.Id), jar SHA256 $($item.jarHash))."
+    }
+    $pendingStarts.Clear()
+}
+
 try {
     & (Join-Path $PSScriptRoot 'start-infra.ps1')
+    if ($PaymentTestOutcome) {
+        if ($env:MORROW_PAYMENT_ADAPTER -ne 'disabled') { throw 'Temporary payment tests require the saved baseline adapter to be disabled.' }
+        $openAttempts = Get-MorrowMysqlQueryResult -Sql "SELECT COUNT(*) FROM mall4cloud_payment.checkout_payment_attempt WHERE status IN ('PENDING','PROCESSING','UNKNOWN');"
+        if ([int]$openAttempts[0] -ne 0) { throw 'Unresolved payment attempts exist; temporary test outcomes were not enabled.' }
+    }
     $buildManifestPath = Join-Path $script:MorrowRuntimeRoot 'backend-build.json'
     $currentFingerprint = Get-MorrowBuildFingerprint
     $previousBuild = if (Test-Path -LiteralPath $buildManifestPath) { Get-Content -LiteralPath $buildManifestPath -Raw | ConvertFrom-Json } else { $null }
@@ -187,6 +215,7 @@ try {
         $knownPid = if ($knownEntry -is [System.Collections.IDictionary]) { [int]$knownEntry.pid } elseif ($knownEntry) { [int]$knownEntry } else { 0 }
         $jar = Join-Path $script:MorrowRepoRoot "backend\$name\target\$name.jar"
         $jarHash = Get-MorrowJarHash $name
+        $desiredProfile = if ($name -eq 'mall4cloud-payment' -and $PaymentTestOutcome) { "payment-test-$PaymentTestOutcome" } else { 'local' }
         $existingListener = Get-MorrowPortListener $port
 
         if ($knownPid -gt 0 -and (Test-MorrowServiceProcess $name $knownPid)) {
@@ -207,15 +236,22 @@ try {
                 $knownEntry.jarSha256 -eq $jarHash -and
                 $knownEntry.javaExecutable -eq $script:MorrowJavaExecutable -and
                 $knownEntry.javaVersion -eq $script:MorrowJavaVersion -and (Test-Path -LiteralPath $jar)
-            if ($existingListener -and [int]$existingListener.OwningProcess -eq $knownPid -and $sameArtifact) {
+            if ($existingListener -and [int]$existingListener.OwningProcess -eq $knownPid -and $sameArtifact -and -not $Restart -and (Get-MorrowRuntimeProfile $knownEntry) -eq $desiredProfile) {
                 Write-Output "$name already ready on 127.0.0.1:$port (pid $knownPid); reusing managed process."
                 continue
             }
 
             # Replace only a recorded Java process whose command line still names this service JAR.
             Stop-Process -Id $knownPid -Force -ErrorAction SilentlyContinue
+            $stopDeadline = [DateTime]::UtcNow.AddSeconds(15)
+            while ([DateTime]::UtcNow -lt $stopDeadline -and (Get-Process -Id $knownPid -ErrorAction SilentlyContinue)) { Start-Sleep -Milliseconds 250 }
+            if (Get-Process -Id $knownPid -ErrorAction SilentlyContinue) { throw "Managed service $name did not stop before replacement." }
             Remove-MorrowManagedPid $name $knownPid
             $existingListener = Get-MorrowPortListener $port
+            while ($existingListener -and [int]$existingListener.OwningProcess -eq $knownPid -and [DateTime]::UtcNow -lt $stopDeadline) {
+                Start-Sleep -Milliseconds 250
+                $existingListener = Get-MorrowPortListener $port
+            }
         } elseif ($knownPid -gt 0) {
             Remove-MorrowManagedPid $name $knownPid
         }
@@ -228,38 +264,24 @@ try {
         $out = Join-Path $script:MorrowRuntimeRoot "$name.out.log"
         $err = Join-Path $script:MorrowRuntimeRoot "$name.err.log"
         $hostsFile = Join-Path $script:MorrowRuntimeRoot 'java.hosts'
-        $process = Start-Process -FilePath $script:MorrowJavaExecutable -ArgumentList @(
+        $javaArguments = @(
             "-Djdk.net.hosts.file=$hostsFile", '-jar', $jar,
             '--spring.profiles.active=local', '--server.address=127.0.0.1',
             '--spring.cloud.nacos.discovery.ip=127.0.0.1'
-        ) -WorkingDirectory $script:MorrowRepoRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+        )
+        if ($name -eq 'mall4cloud-payment' -and $PaymentTestOutcome) {
+            $javaArguments += @('--morrow.payment.adapter=test', "--morrow.payment.test-outcome=$PaymentTestOutcome", '--morrow.payment.test-refund-outcome=UNKNOWN')
+        }
+        $process = Start-Process -FilePath $script:MorrowJavaExecutable -ArgumentList $javaArguments -WorkingDirectory $script:MorrowRepoRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
 
-        $pids[$name] = [ordered]@{ pid = $process.Id; jarSha256 = $jarHash; jarPath = $jar; sourceFingerprint = $currentFingerprint; javaExecutable = $script:MorrowJavaExecutable; javaVersion = $script:MorrowJavaVersion }
+        $pids[$name] = [ordered]@{ pid = $process.Id; jarSha256 = $jarHash; jarPath = $jar; sourceFingerprint = $currentFingerprint; javaExecutable = $script:MorrowJavaExecutable; javaVersion = $script:MorrowJavaVersion; runtimeProfile = $desiredProfile }
         $startedThisRun[$name] = $process.Id
         Save-MorrowBackendPids
 
-        if ($process.HasExited) {
-            throw "$name exited during startup. Inspect its local error log at $err."
-        }
-        $startupDeadline = [DateTime]::UtcNow.AddSeconds(240)
-        $listener = $null
-        while ([DateTime]::UtcNow -lt $startupDeadline) {
-            if ($process.HasExited) {
-                throw "$name exited during startup. Inspect its local error log at $err."
-            }
-            $listener = Get-MorrowPortListener $port
-            if ($listener) { break }
-            Start-Sleep -Seconds 2
-        }
-        if (-not $listener) { throw "Timed out waiting for $name at 127.0.0.1:$port." }
-        if ($process.HasExited) {
-            throw "$name exited during startup. Inspect its local error log at $err."
-        }
-        if (-not $listener -or [int]$listener.OwningProcess -ne $process.Id) {
-            throw "$name did not own its expected port $port after startup; inspect $err."
-        }
-        Write-Output "$name ready on 127.0.0.1:$port (pid $($process.Id), jar SHA256 $jarHash)."
+        $pendingStarts.Add(@{ name = $name; port = $port; process = $process; jarHash = $jarHash; deadline = [DateTime]::UtcNow.AddSeconds(360) })
+        if ($pendingStarts.Count -ge $StartupConcurrency) { Wait-MorrowStartedServices }
     }
+    Wait-MorrowStartedServices
 
     if ($ResetDemoInventory) {
         & (Join-Path $PSScriptRoot 'seed-demo.ps1') -ResetDemoInventory
