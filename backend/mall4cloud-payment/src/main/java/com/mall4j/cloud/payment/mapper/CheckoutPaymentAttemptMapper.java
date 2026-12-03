@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 public interface CheckoutPaymentAttemptMapper {
+    boolean hasUnresolvedRefundIntent(@Param("paymentGroupId") String paymentGroupId,@Param("userId") Long userId);
     int insertFenceIgnore(@Param("fence") CheckoutPaymentFence fence);
     CheckoutPaymentFence lockFence(@Param("paymentGroupId") String paymentGroupId);
     CheckoutPaymentFence getFence(@Param("paymentGroupId") String paymentGroupId);
@@ -38,6 +39,7 @@ public interface CheckoutPaymentAttemptMapper {
                                        @Param("idempotencyKey") String idempotencyKey);
     int completeEvent(@Param("eventId") String eventId, @Param("resultJson") String resultJson);
     CheckoutPaymentAttempt getByIdInternal(@Param("attemptId") String attemptId);
+    CheckoutPaymentAttempt lockByIdInternal(@Param("attemptId") String attemptId);
     int recordRefundEvent(@Param("refundId") String refundId, @Param("status") String status,
                           @Param("providerRefundId") String providerRefundId);
     int purgeExpiredNonces(@Param("nowEpochMs") Long nowEpochMs);

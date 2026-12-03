@@ -129,6 +129,8 @@ public interface OrderMapper {
 	/** Atomic merchant shipment transition; callers must check for exactly one changed row. */
 	int markShippedAtVersion(@Param("orderId") Long orderId, @Param("shopId") Long shopId,
 	                         @Param("version") Long version);
+	int closePaidUnshippedAtVersion(@Param("orderId") Long orderId, @Param("userId") Long userId,
+	                         @Param("version") Long version);
 
 	/**
 	 * 根据订单id列表获取订单金额信息

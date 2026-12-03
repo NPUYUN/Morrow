@@ -1,13 +1,13 @@
 {
   "operationCount": 274,
-  "schemaCount": 262,
+  "schemaCount": 264,
   "validatedExamples": 2851,
   "responseExamples": 2350,
   "boundaryProbes": 29,
   "knownValueProbes": 6,
   "mappedManagementModules": 35,
-  "sourceMatched": 153,
-  "newRoutes": 121,
+  "sourceMatched": 168,
+  "newRoutes": 106,
   "checks": [
     "local refs",
     "unique paths/operationIds",

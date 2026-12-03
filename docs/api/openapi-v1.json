@@ -13808,7 +13808,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         }
                       ],
                       "msg": "ok",
@@ -14093,9 +14094,9 @@
             "method": "GET",
             "path": "/mall4cloud_user/user_addr/list",
             "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-            "line": 36,
+            "line": 20,
             "handler": "list",
-            "signature": "public ServerResponseEntity<List<UserAddrVO>> list() {"
+            "signature": "public ServerResponseEntity<List<Map<String,Object>>> list() {"
           }
         ],
         "x-frontend-status": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION"
@@ -14199,7 +14200,8 @@
                         "isDefault": 1,
                         "postCode": "710000",
                         "addrId": "7001",
-                        "version": 1
+                        "version": 1,
+                        "unavailableReason": "商品资料完整。"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -14481,9 +14483,9 @@
             "method": "GET",
             "path": "/mall4cloud_user/user_addr",
             "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-            "line": 44,
-            "handler": "getByAddrId",
-            "signature": "public ServerResponseEntity<UserAddrVO> getByAddrId(@RequestParam Long addrId) {"
+            "line": 21,
+            "handler": "get",
+            "signature": "public ServerResponseEntity<Map<String,Object>> get(@RequestParam String addrId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -14568,7 +14570,8 @@
                         "isDefault": 1,
                         "postCode": "710000",
                         "addrId": "7001",
-                        "version": 1
+                        "version": 1,
+                        "unavailableReason": "商品资料完整。"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -14890,9 +14893,9 @@
             "method": "POST",
             "path": "/mall4cloud_user/user_addr",
             "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-            "line": 50,
-            "handler": "save",
-            "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody UserAddrDTO userAddrDTO) {"
+            "line": 22,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -14999,7 +15002,8 @@
                         "isDefault": 1,
                         "postCode": "710000",
                         "addrId": "7001",
-                        "version": 1
+                        "version": 1,
+                        "unavailableReason": "商品资料完整。"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -15117,7 +15121,7 @@
             }
           },
           "409": {
-            "description": "VERSION_CONFLICT",
+            "description": "DEFAULT_ADDRESS_REQUIRED / VERSION_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {
@@ -15129,6 +15133,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "DEFAULT_ADDRESS_REQUIRED",
                             "VERSION_CONFLICT"
                           ]
                         }
@@ -15137,8 +15142,8 @@
                   ]
                 },
                 "example": {
-                  "code": "VERSION_CONFLICT",
-                  "msg": "数据版本已变化，请刷新",
+                  "code": "DEFAULT_ADDRESS_REQUIRED",
+                  "msg": "请先设置其他默认地址再删除",
                   "data": null,
                   "requestId": "REQ_demo_error_1001",
                   "details": {
@@ -15305,6 +15310,7 @@
           "A00004",
           "A00005",
           "A00008",
+          "DEFAULT_ADDRESS_REQUIRED",
           "FORBIDDEN",
           "NOT_FOUND",
           "RATE_LIMITED",
@@ -15321,9 +15327,9 @@
             "method": "PUT",
             "path": "/mall4cloud_user/user_addr",
             "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-            "line": 74,
+            "line": 23,
             "handler": "update",
-            "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody UserAddrDTO userAddrDTO) {"
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -15771,9 +15777,9 @@
             "method": "DELETE",
             "path": "/mall4cloud_user/user_addr",
             "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserAddrController.java",
-            "line": 96,
+            "line": 24,
             "handler": "delete",
-            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long addrId) {"
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam String addrId,@RequestParam String version) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -16154,9 +16160,9 @@
             "method": "GET",
             "path": "/mall4cloud_user/area/list_by_pid",
             "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/AreaController.java",
-            "line": 36,
+            "line": 38,
             "handler": "listByPid",
-            "signature": "public ServerResponseEntity<List<AreaVO>> listByPid(Long pid) {"
+            "signature": "public ServerResponseEntity<List<java.util.Map<String,Object>>> listByPid(@org.springframework.web.bind.annotation.RequestParam String pid) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -29386,14 +29392,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -29411,7 +29415,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -29499,14 +29504,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -29524,7 +29527,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -29612,14 +29616,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -29637,7 +29639,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -30912,14 +30915,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -30937,7 +30938,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -31025,14 +31027,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -31050,7 +31050,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -31138,14 +31139,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -31163,7 +31162,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -32537,14 +32537,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -32562,7 +32560,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -32650,14 +32649,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -32675,7 +32672,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -32763,14 +32761,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -32788,7 +32784,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -34031,8 +34028,7 @@
                                 "allowRefundFreight": false
                               }
                             ],
-                            "unavailableReason": "商品资料完整。",
-                            "refundablePoints": 10
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "refundableFreightFee": 29900,
@@ -34071,8 +34067,7 @@
                                 "allowRefundFreight": false
                               }
                             ],
-                            "unavailableReason": "商品资料完整。",
-                            "refundablePoints": 10
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "refundableFreightFee": 29900,
@@ -34365,7 +34360,7 @@
             "method": "GET",
             "path": "/mall4cloud_order/a/orders/{orderId}/aftersale-eligibility",
             "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
-            "line": 60,
+            "line": 70,
             "handler": "eligibility",
             "signature": "public ServerResponseEntity<AftersaleEligibilityVO> eligibility(@PathVariable(\"orderId\") String orderId) {"
           }
@@ -34867,7 +34862,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         },
                         "returnInfo": {
                           "method": "SELF_SEND"
@@ -35220,7 +35216,7 @@
             "method": "POST",
             "path": "/mall4cloud_order/a/aftersales",
             "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
-            "line": 28,
+            "line": 29,
             "handler": "apply",
             "signature": "public ServerResponseEntity<AftersaleVO> apply( @RequestBody AftersaleApplyRequest request, @RequestHeader(value = \"Idempotency-Key\", required = false) String idempotencyKey) {"
           }
@@ -35415,7 +35411,8 @@
                               "isDefault": 1,
                               "postCode": "710000",
                               "addrId": "7001",
-                              "version": 1
+                              "version": 1,
+                              "unavailableReason": "商品资料完整。"
                             },
                             "returnInfo": {
                               "method": "SELF_SEND"
@@ -35722,7 +35719,7 @@
             "method": "GET",
             "path": "/mall4cloud_order/a/aftersales/page",
             "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
-            "line": 36,
+            "line": 37,
             "handler": "page",
             "signature": "public ServerResponseEntity<AftersalePageVO> page( @RequestParam(value = \"pageNum\", required = false) Integer pageNum, @RequestParam(value = \"pageSize\", required = false) Integer pageSize, @RequestParam(value = \"status\", required = false) String status) {"
           }
@@ -35849,7 +35846,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         },
                         "returnInfo": {
                           "method": "SELF_SEND"
@@ -36152,7 +36150,7 @@
             "method": "GET",
             "path": "/mall4cloud_order/a/aftersales/{aftersaleId}",
             "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
-            "line": 45,
+            "line": 46,
             "handler": "detail",
             "signature": "public ServerResponseEntity<AftersaleVO> detail(@PathVariable(\"aftersaleId\") String aftersaleId) {"
           }
@@ -36295,7 +36293,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         },
                         "returnInfo": {
                           "method": "SELF_SEND"
@@ -36639,7 +36638,7 @@
             "method": "POST",
             "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/cancel",
             "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
-            "line": 51,
+            "line": 52,
             "handler": "cancel",
             "signature": "public ServerResponseEntity<AftersaleVO> cancel( @PathVariable(\"aftersaleId\") String aftersaleId, @RequestHeader(value = \"Idempotency-Key\", required = false) String idempotencyKey, @RequestBody ReasonInput request) {"
           }
@@ -36796,7 +36795,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         },
                         "returnInfo": {
                           "method": "SELF_SEND"
@@ -37135,8 +37135,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/return",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
+            "line": 61,
+            "handler": "submitReturn",
+            "signature": "public ServerResponseEntity<AftersaleVO> submitReturn( @PathVariable(\"aftersaleId\") String aftersaleId, @RequestHeader(value = \"Idempotency-Key\", required = false) String idempotencyKey, @RequestBody ReturnSubmitRequest request) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -38151,7 +38160,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         },
                         "returnInfo": {
                           "method": "SELF_SEND"
@@ -38886,8 +38896,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_payment/a/refunds/{refundId}",
+            "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundController.java",
+            "line": 30,
+            "handler": "getMine",
+            "signature": "public ServerResponseEntity<AftersaleRefundVO> getMine(@PathVariable String refundId) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -60766,14 +60785,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -60791,7 +60808,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -60879,14 +60897,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -60904,7 +60920,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -60992,14 +61009,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -61017,7 +61032,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -61098,14 +61114,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -61123,7 +61137,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -61575,14 +61590,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -61600,7 +61613,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -61688,14 +61702,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -61713,7 +61725,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -61801,14 +61814,12 @@
                           "provinceId": "1001",
                           "cityId": "1001",
                           "areaId": "1001",
-                          "province": "陕西省",
-                          "city": "西安市",
-                          "area": "长安区",
-                          "addr": "校园示例收件处",
-                          "isDefault": 1,
-                          "postCode": "710000",
-                          "addrId": "7001",
-                          "version": 1
+                          "province": "商品资料完整。",
+                          "city": "商品资料完整。",
+                          "area": "商品资料完整。",
+                          "addr": "商品资料完整。",
+                          "postCode": "商品资料完整。",
+                          "unavailableReason": "商品资料完整。"
                         },
                         "fees": {
                           "goodsFee": 29900,
@@ -61826,7 +61837,8 @@
                             "platformCouponFee": 0,
                             "pointsFee": 100,
                             "payableGoodsFee": 27800,
-                            "rewardPoints": 278
+                            "rewardPoints": 3,
+                            "unavailableReason": "商品资料完整。"
                           }
                         ],
                         "invoice": {
@@ -62797,7 +62809,8 @@
                               "isDefault": 1,
                               "postCode": "710000",
                               "addrId": "7001",
-                              "version": 1
+                              "version": 1,
+                              "unavailableReason": "商品资料完整。"
                             },
                             "returnInfo": {
                               "method": "SELF_SEND"
@@ -63100,8 +63113,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/m/aftersales/page",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantAftersaleController.java",
+            "line": 18,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<AftersalePageVO> page(@RequestParam(required=false) Integer pageNum, @RequestParam(required=false) Integer pageSize, @RequestParam(required=false) String keyword, @RequestParam(required=false) String status){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -63224,7 +63246,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         },
                         "returnInfo": {
                           "method": "SELF_SEND"
@@ -63519,8 +63542,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/m/aftersales/{aftersaleId}",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantAftersaleController.java",
+            "line": 25,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<AftersaleVO> detail(@PathVariable String aftersaleId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -63659,7 +63691,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         },
                         "returnInfo": {
                           "method": "SELF_SEND"
@@ -63997,8 +64030,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/m/aftersales/{aftersaleId}/review",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantAftersaleController.java",
+            "line": 29,
+            "handler": "review",
+            "signature": "public ServerResponseEntity<AftersaleVO> review(@PathVariable String aftersaleId, @RequestHeader(value=\"Idempotency-Key\",required=false) String key,@RequestBody ReviewDecisionInput request){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -64152,7 +64194,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         },
                         "returnInfo": {
                           "method": "SELF_SEND"
@@ -64491,8 +64534,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/m/aftersales/{aftersaleId}/inspect",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantAftersaleController.java",
+            "line": 34,
+            "handler": "inspect",
+            "signature": "public ServerResponseEntity<AftersaleVO> inspect(@PathVariable String aftersaleId, @RequestHeader(value=\"Idempotency-Key\",required=false) String key,@RequestBody ReturnInspectionInput request){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -64956,8 +65008,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_payment/m/refunds/{refundId}/retry",
+            "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundController.java",
+            "line": 36,
+            "handler": "retry",
+            "signature": "public ServerResponseEntity<AftersaleRefundVO> retry( @PathVariable String refundId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody AftersaleRefundRetryRequest request) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -65414,8 +65475,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/m/reviews/page",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
+            "line": 24,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) Boolean replied) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -65807,8 +65877,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/m/reviews/{reviewId}",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
+            "line": 33,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<ReviewMineVO> detail(@PathVariable String reviewId) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -66236,8 +66315,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_product/m/reviews/{reviewId}/reply",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
+            "line": 38,
+            "handler": "reply",
+            "signature": "public ServerResponseEntity<ReviewMineVO> reply(@PathVariable String reviewId, @Valid @RequestBody ReviewReplyRequest request) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -67906,7 +67994,8 @@
                         "isDefault": 1,
                         "postCode": "710000",
                         "addrId": "7001",
-                        "version": 1
+                        "version": 1,
+                        "unavailableReason": "商品资料完整。"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -68184,8 +68273,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/m/return-address",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopReturnAddressController.java",
+            "line": 11,
+            "handler": "get",
+            "signature": "public ServerResponseEntity<ReturnAddressVO> get(){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "put": {
@@ -68268,7 +68366,8 @@
                         "isDefault": 1,
                         "postCode": "710000",
                         "addrId": "7001",
-                        "version": 1
+                        "version": 1,
+                        "unavailableReason": "商品资料完整。"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -68582,8 +68681,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_multishop/m/return-address",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopReturnAddressController.java",
+            "line": 12,
+            "handler": "save",
+            "signature": "public ServerResponseEntity<ReturnAddressVO> save(@RequestBody ReturnAddressWrite body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -103631,7 +103739,8 @@
                               "isDefault": 1,
                               "postCode": "710000",
                               "addrId": "7001",
-                              "version": 1
+                              "version": 1,
+                              "unavailableReason": "商品资料完整。"
                             },
                             "returnInfo": {
                               "method": "SELF_SEND"
@@ -104058,7 +104167,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         },
                         "returnInfo": {
                           "method": "SELF_SEND"
@@ -104493,7 +104603,8 @@
                           "isDefault": 1,
                           "postCode": "710000",
                           "addrId": "7001",
-                          "version": 1
+                          "version": 1,
+                          "unavailableReason": "商品资料完整。"
                         },
                         "returnInfo": {
                           "method": "SELF_SEND"
@@ -107283,8 +107394,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/p/reviews/page",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/ConsumerReviewManagementController.java",
+            "line": 25,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) String status) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -107674,8 +107794,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/p/reviews/{reviewId}",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/ConsumerReviewManagementController.java",
+            "line": 34,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<ReviewMineVO> detail(@PathVariable String reviewId) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -108122,8 +108251,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_product/p/reviews/{reviewId}/review",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/ConsumerReviewManagementController.java",
+            "line": 39,
+            "handler": "review",
+            "signature": "public ServerResponseEntity<ReviewMineVO> review(@PathVariable String reviewId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody ReviewDecisionDTO request) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -121686,9 +121824,9 @@
         "properties": {
           "consignee": {
             "type": "string",
-            "description": "收货人",
-            "minLength": 2,
-            "maxLength": 20,
+            "description": "历史读模型保留原文；新写仍限制2至20字",
+            "minLength": 1,
+            "maxLength": 500,
             "examples": [
               "林同学"
             ]
@@ -121704,34 +121842,55 @@
             "pattern": "^1[3-9][0-9]{9}$"
           },
           "provinceId": {
-            "type": "string",
-            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
-            "minLength": 1,
-            "maxLength": 19,
-            "examples": [
-              "1001"
-            ],
-            "pattern": "^[1-9][0-9]{0,18}$"
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "cityId": {
-            "type": "string",
-            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
-            "minLength": 1,
-            "maxLength": 19,
-            "examples": [
-              "1001"
-            ],
-            "pattern": "^[1-9][0-9]{0,18}$"
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "areaId": {
-            "type": "string",
-            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
-            "minLength": 1,
-            "maxLength": 19,
-            "examples": [
-              "1001"
-            ],
-            "pattern": "^[1-9][0-9]{0,18}$"
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "province": {
             "type": "string",
@@ -121762,9 +121921,9 @@
           },
           "addr": {
             "type": "string",
-            "description": "详细地址",
-            "minLength": 5,
-            "maxLength": 100,
+            "description": "历史地址原文；新写仍限制5至100字",
+            "minLength": 0,
+            "maxLength": 500,
             "examples": [
               "校园示例收件处"
             ]
@@ -121805,6 +121964,22 @@
             "examples": [
               1
             ]
+          },
+          "unavailableReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -121820,9 +121995,56 @@
           "isDefault",
           "postCode",
           "addrId",
-          "version"
+          "version",
+          "unavailableReason"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "anyOf": [
+                {
+                  "required": [
+                    "provinceId"
+                  ],
+                  "properties": {
+                    "provinceId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "required": [
+                    "cityId"
+                  ],
+                  "properties": {
+                    "cityId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "required": [
+                    "areaId"
+                  ],
+                  "properties": {
+                    "areaId": {
+                      "type": "null"
+                    }
+                  }
+                }
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        ]
       },
       "AddressUpdate": {
         "type": "object",
@@ -125264,6 +125486,443 @@
           }
         ]
       },
+      "OrderAllocationSnapshot": {
+        "type": "object",
+        "description": "只读行结算快照；从未记录的分项或奖励为null，不代表实际付款或已发奖励。",
+        "properties": {
+          "orderItemId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "skuId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "goodsFee": {
+            "type": "integer",
+            "description": "人民币整数分，非元/浮点",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "examples": [
+              29900
+            ]
+          },
+          "shopCouponFee": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "人民币整数分，非元/浮点",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "examples": [
+                  29900
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platformCouponFee": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "人民币整数分，非元/浮点",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "examples": [
+                  29900
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pointsFee": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "人民币整数分，非元/浮点",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "examples": [
+                  29900
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payableGoodsFee": {
+            "type": "integer",
+            "description": "人民币整数分，非元/浮点",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "examples": [
+              29900
+            ]
+          },
+          "rewardPoints": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unavailableReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "orderItemId",
+          "skuId",
+          "goodsFee",
+          "shopCouponFee",
+          "platformCouponFee",
+          "pointsFee",
+          "payableGoodsFee",
+          "rewardPoints",
+          "unavailableReason"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "anyOf": [
+                {
+                  "required": [
+                    "shopCouponFee"
+                  ],
+                  "properties": {
+                    "shopCouponFee": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "required": [
+                    "platformCouponFee"
+                  ],
+                  "properties": {
+                    "platformCouponFee": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "required": [
+                    "pointsFee"
+                  ],
+                  "properties": {
+                    "pointsFee": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "required": [
+                    "rewardPoints"
+                  ],
+                  "properties": {
+                    "rewardPoints": {
+                      "type": "null"
+                    }
+                  }
+                }
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "OrderAddressSnapshot": {
+        "type": "object",
+        "description": "不可变订单地址快照，与实时Address的addrId/default/version无关；历史未保存的地区ID为null并说明原因。",
+        "properties": {
+          "consignee": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "订单历史收件人原文；不是可编辑地址",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "林同学"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "订单快照电话原文",
+                "minLength": 0,
+                "maxLength": 100,
+                "examples": [
+                  "13800000000"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provinceId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cityId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "areaId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "province": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unavailableReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "consignee",
+          "mobile",
+          "provinceId",
+          "cityId",
+          "areaId",
+          "province",
+          "city",
+          "area",
+          "addr",
+          "postCode",
+          "unavailableReason"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "anyOf": [
+                {
+                  "required": [
+                    "provinceId"
+                  ],
+                  "properties": {
+                    "provinceId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "required": [
+                    "cityId"
+                  ],
+                  "properties": {
+                    "cityId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "required": [
+                    "areaId"
+                  ],
+                  "properties": {
+                    "areaId": {
+                      "type": "null"
+                    }
+                  }
+                }
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        ]
+      },
       "OrderDetail": {
         "type": "object",
         "description": "OrderDetail",
@@ -125617,35 +126276,63 @@
             ]
           },
           "orderAddr": {
-            "$ref": "#/components/schemas/Address"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderAddressSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "fees": {
-            "$ref": "#/components/schemas/Fees"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fees"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "allocations": {
             "type": "array",
-            "description": "成交分摊",
+            "description": "校验行归属、数量及金额合计后的只读分摊；无证据时空数组并说明原因",
             "items": {
-              "$ref": "#/components/schemas/Allocation"
+              "$ref": "#/components/schemas/OrderAllocationSnapshot"
             },
             "minItems": 0,
             "maxItems": 100
           },
           "invoice": {
-            "$ref": "#/components/schemas/Invoice"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Invoice"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "remarks": {
-            "type": "string",
-            "description": "纯文本，展示转义",
-            "minLength": 0,
-            "maxLength": 500,
-            "examples": [
-              "商品资料完整。"
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "unavailableReasons": {
             "type": "object",
-            "description": "动作枚举到禁用原因",
+            "description": "动作或快照字段名到不可用原因；禁止用商品标价、实时地址或0补未知快照",
             "additionalProperties": {
               "type": "string",
               "description": "纯文本，展示转义",
@@ -125693,7 +126380,144 @@
           "unavailableReasons",
           "logistics"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "actualTotal"
+              ],
+              "properties": {
+                "actualTotal": {
+                  "type": "null"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "actualTotalUnavailableReason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "actualTotalUnavailableReason": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "fees": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "fees"
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReasons": {
+                  "required": [
+                    "fees"
+                  ],
+                  "properties": {
+                    "fees": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "invoice": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "invoice"
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReasons": {
+                  "required": [
+                    "invoice"
+                  ],
+                  "properties": {
+                    "invoice": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "remarks": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "remarks"
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReasons": {
+                  "required": [
+                    "remarks"
+                  ],
+                  "properties": {
+                    "remarks": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "orderAddr": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "orderAddr"
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReasons": {
+                  "required": [
+                    "orderAddr"
+                  ],
+                  "properties": {
+                    "orderAddr": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
       },
       "CancelInput": {
         "type": "object",
@@ -126282,21 +127106,35 @@
             "format": "uri"
           },
           "refundableFee": {
-            "type": "integer",
-            "description": "人民币整数分，非元/浮点",
-            "minimum": 0,
-            "maximum": 1000000000000,
-            "examples": [
-              29900
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "人民币整数分，非元/浮点",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "examples": [
+                  29900
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "refundableQuantity": {
-            "type": "integer",
-            "description": "非负整数数量",
-            "minimum": 0,
-            "maximum": 2147483647,
-            "examples": [
-              10
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "allowedTypes": {
@@ -126349,13 +127187,21 @@
             ]
           },
           "refundablePoints": {
-            "type": "integer",
-            "description": "非负整数数量",
-            "minimum": 0,
-            "maximum": 2147483647,
-            "examples": [
-              10
-            ]
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "积分退还尚无可核验台账，当前后端不返回此可选字段；省略或null均不表示0积分。"
           }
         },
         "required": [
@@ -126368,10 +127214,48 @@
           "allowedTypes",
           "sevenDayEligible",
           "reasonOptions",
-          "unavailableReason",
-          "refundablePoints"
+          "unavailableReason"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "anyOf": [
+                {
+                  "required": [
+                    "refundableFee"
+                  ],
+                  "properties": {
+                    "refundableFee": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "required": [
+                    "refundableQuantity"
+                  ],
+                  "properties": {
+                    "refundableQuantity": {
+                      "type": "null"
+                    }
+                  }
+                }
+              ]
+            },
+            "then": {
+              "properties": {
+                "allowedTypes": {
+                  "maxItems": 0
+                },
+                "unavailableReason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        ]
       },
       "AftersaleEligibility": {
         "type": "object",
@@ -140270,6 +141154,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "50d864fc4bf8b01d332cbc161e2fc299b75be8711b28a64c9343fd2273804eaa",
+  "x-source-backend-fingerprint": "37f482f25ac96fd6a8e1019f37bc52ba03ab26acb2d218a3fee71af794b0f83d",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

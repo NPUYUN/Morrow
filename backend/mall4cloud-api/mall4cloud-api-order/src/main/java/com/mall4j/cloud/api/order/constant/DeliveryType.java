@@ -6,6 +6,8 @@ package com.mall4j.cloud.api.order.constant;
  */
 public enum DeliveryType {
 
+    /** Physical checkout orders require a saved parcel shipment. */
+    EXPRESS(1),
 
     /**
      * 无需快递

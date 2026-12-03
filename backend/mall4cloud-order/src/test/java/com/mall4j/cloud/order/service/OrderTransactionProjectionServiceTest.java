@@ -32,6 +32,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class OrderTransactionProjectionServiceTest {
     @Mock private CheckoutMapper checkoutMapper;
+    @Mock private PaymentRefundGuard refundGuard;
     @Mock private OrderMapper orderMapper;
     @Mock private ProductReviewStatusFeignClient reviewStatusClient;
     @InjectMocks private OrderTransactionProjectionService service;
@@ -118,7 +119,7 @@ class OrderTransactionProjectionServiceTest {
         Order order = order(606L, 2, 1, 1200L);
         CheckoutPaymentGroupVO group = group("PAID", 1100L);
         when(checkoutMapper.getPaymentGroupByOrder(606L, 7L)).thenReturn(group);
-        when(checkoutMapper.hasUnresolvedRefundIntent("paid-group", 7L)).thenReturn(false);
+        when(refundGuard.hasUnresolved("paid-group", 7L)).thenReturn(false);
 
         MerchantOrderSummaryVO summary = new MerchantOrderSummaryVO();
         service.enrichMerchant(summary, order, 7L, false);
@@ -134,7 +135,7 @@ class OrderTransactionProjectionServiceTest {
         Order order = order(607L, 2, 1, 1200L);
         CheckoutPaymentGroupVO group = group("PAID", 1100L);
         when(checkoutMapper.getPaymentGroupByOrder(607L, 7L)).thenReturn(group);
-        when(checkoutMapper.hasUnresolvedRefundIntent("paid-group", 7L)).thenReturn(true);
+        when(refundGuard.hasUnresolved("paid-group", 7L)).thenReturn(true);
 
         MerchantOrderSummaryVO summary = new MerchantOrderSummaryVO();
         service.enrichMerchant(summary, order, 7L, false);

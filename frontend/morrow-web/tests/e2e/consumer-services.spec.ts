@@ -404,3 +404,34 @@ test('FILE upload uses the signed storage PUT without mall credentials, then com
     )
   }
 })
+
+test('unknown historical refund amounts stay unavailable and cannot submit', async ({ page }) => {
+  const api = await installConsumerApi(page)
+  await page.route('**/api/mall4cloud_order/p/myOrder/order_detail?**', (route) =>
+    route.fulfill({
+      status: 200,
+      json: success({
+        ...orderDetail,
+        status: 2,
+        availableActions: [],
+        fees: null,
+        invoice: null,
+        remarks: null,
+        unavailableReasons: { fees: '历史订单缺少可核验的结算费用快照' },
+        orderItems: orderDetail.orderItems.map((item) => ({
+          ...item,
+          paidGoodsFee: null,
+          refundedFee: null,
+          refundedQuantity: null,
+          refundableFee: null,
+          refundableQuantity: null,
+          afterSaleUnavailableReason: '金额与数量未知，暂不能申请售后',
+        })),
+      }),
+    }),
+  )
+  await page.goto('/aftersales/apply/7001')
+  await expect(page.getByRole('heading', { name: '当前没有可申请售后的明细' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '提交售后申请' })).toBeDisabled()
+  expect(api.calls.some((call) => call === 'POST /api/mall4cloud_order/a/aftersales')).toBe(false)
+})

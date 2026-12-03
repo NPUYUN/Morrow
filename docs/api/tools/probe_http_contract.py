@@ -144,9 +144,11 @@ def probe(env=None):
     receipt_enabled = env.get('MORROW_CONTRACT_RECEIPT_PROBE') == '1'
     receipt_id = env.get('MORROW_CONTRACT_RECEIPT_ORDER_ID', '').strip()
     receipt_version = env.get('MORROW_CONTRACT_RECEIPT_VERSION', '').strip()
+    receipt_key = env.get('MORROW_CONTRACT_RECEIPT_IDEMPOTENCY_KEY', '').strip()
     receipt_missing = missing_common + [name for name, value in [
         ('MORROW_CONTRACT_RECEIPT_ORDER_ID', receipt_id),
         ('MORROW_CONTRACT_RECEIPT_VERSION', receipt_version),
+        ('MORROW_CONTRACT_RECEIPT_IDEMPOTENCY_KEY', receipt_key),
     ] if not value]
     if not receipt_enabled or receipt_missing:
         reason = 'receipt is a write probe and remains disabled without a dedicated disposable fixture'
@@ -162,7 +164,8 @@ def probe(env=None):
                             'reason': 'receipt version must be an integer'})
         else:
             results.append(run_case(spec, 'receipt-write', 'ORD-005', base, token,
-                                    path_values={'orderId': receipt_id}, body={'version': version}))
+                                    path_values={'orderId': receipt_id}, body={'version': version},
+                                    headers={'Idempotency-Key': receipt_key}))
 
     statuses = {result['status'] for result in results}
     overall = ('FAILED' if 'FAILED' in statuses else

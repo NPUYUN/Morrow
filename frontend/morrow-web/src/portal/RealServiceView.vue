@@ -11,6 +11,7 @@ import {
   type FileInfo,
 } from '../api/files'
 import { tradeApi, type Order, type OrderDetail, type OrderItem } from '../api/trade'
+import RefundStatusPanel from '../components/RefundStatusPanel.vue'
 import {
   serviceApi,
   type Aftersale,
@@ -1037,6 +1038,8 @@ onBeforeUnmount(() => {
         <p>售后单 {{ aftersale.aftersaleId }} · 订单 {{ aftersale.orderId }}</p>
         <p v-if="aftersale.rejectionReason">驳回原因：{{ aftersale.rejectionReason }}</p>
         <p v-if="aftersale.returnAddress">
+          收件人：{{ aftersale.returnAddress.consignee }}　{{ aftersale.returnAddress.mobile
+          }}<br />
           退货地址：{{ aftersale.returnAddress.province }} {{ aftersale.returnAddress.city }}
           {{ aftersale.returnAddress.area }} {{ aftersale.returnAddress.addr }}
         </p>
@@ -1044,6 +1047,7 @@ onBeforeUnmount(() => {
           退货地址尚未提供，提交寄回信息前请等待商家补充。
         </p>
       </section>
+      <RefundStatusPanel v-if="aftersale.refundId" :application="aftersale" />
       <section class="trade-section">
         <h2>处理进度</h2>
         <ol class="process-timeline">

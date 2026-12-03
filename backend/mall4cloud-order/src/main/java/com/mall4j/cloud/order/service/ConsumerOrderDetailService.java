@@ -21,6 +21,10 @@ public class ConsumerOrderDetailService {
     private final ConsumerOrderQueryService queryService;
     private final OrderAddrService addressService;
     private final OrderTransactionProjectionService projectionService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ConsumerOrderSnapshotService snapshotService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ConsumerLogisticsService logisticsService;
 
     public ConsumerOrderDetailService(ConsumerOrderQueryService queryService, OrderAddrService addressService,
                                       OrderTransactionProjectionService projectionService) {
@@ -42,6 +46,7 @@ public class ConsumerOrderDetailService {
         List<OrderItem> orderItems = queryService.getOwnedOrderItems(identity, order);
         OrderShopVO detail = new OrderShopVO();
         OrderAddr address = order.getOrderAddrId() == null ? null : addressService.getByOrderAddrId(order.getOrderAddrId());
+        if (address != null && !Objects.equals(address.getUserId(), userId)) address = null;
         detail.setShopId(order.getShopId()); detail.setOrderId(order.getOrderId());
         detail.setDeliveryType(order.getDeliveryType()); detail.setShopName(order.getShopName());
         detail.setCreateTime(order.getCreateTime()); detail.setStatus(order.getStatus()); detail.setIsPayed(order.getIsPayed());
@@ -51,6 +56,8 @@ public class ConsumerOrderDetailService {
         detail.setUpdateTime(order.getUpdateTime()); detail.setOrderItems(BeanUtil.mapAsList(orderItems, OrderItemVO.class));
         detail.setTotal(order.getTotal()); detail.setTotalNum(order.getAllCount());
         projectionService.enrich(detail, order, userId);
+        if (snapshotService != null) snapshotService.enrich(detail, order, userId);
+        if (logisticsService != null) detail.setLogistics(logisticsService.logistics(identity, order.getOrderId().toString()));
         return detail;
     }
 }

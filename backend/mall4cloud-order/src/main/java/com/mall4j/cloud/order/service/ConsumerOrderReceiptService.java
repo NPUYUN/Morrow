@@ -107,7 +107,19 @@ public class ConsumerOrderReceiptService {
     }
 
     private OrderShopVO restore(String json) {
-        try { return objectMapper.readValue(json, OrderShopVO.class); }
+        try {
+            OrderShopVO result=objectMapper.readValue(json, OrderShopVO.class);
+            java.util.Map<String,String> reasons=new java.util.LinkedHashMap<>(result.getUnavailableReasons());
+            if(result.getFees()==null) reasons.putIfAbsent("fees","原收货结果没有费用快照");
+            if(result.getInvoice()==null) reasons.putIfAbsent("invoice","原收货结果没有发票申请快照");
+            if(result.getRemarks()==null) reasons.putIfAbsent("remarks","原收货结果没有备注快照");
+            if(result.getOrderAddr()==null) reasons.putIfAbsent("orderAddr","原收货结果没有地址快照");
+            if(result.getLogistics()==null) {
+                var logistics=new com.mall4j.cloud.order.vo.app.ConsumerLogisticsVO();logistics.setStatus("UNAVAILABLE");logistics.setEvents(java.util.List.of());
+                logistics.setUnavailableReason("原收货结果没有物流快照");result.setLogistics(logistics);
+            }
+            result.setUnavailableReasons(reasons); return result;
+        }
         catch (IOException ex) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
     }
 

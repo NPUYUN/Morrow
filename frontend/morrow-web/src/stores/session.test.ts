@@ -86,6 +86,7 @@ it('clears only the selected standalone role and its checkout/payment recovery d
     siteStorageKeyFor('merchant', 'merchantWrite.inventory-replenish.4001'),
     siteStorageKeyFor('merchant', 'files.upload.abc'),
     siteStorageKeyFor('merchant', 'serviceWrite.aftersale.apply.5001'),
+    siteStorageKeyFor('merchant', 'address.write-unknown'),
   ]
   const other = [
     siteStorageKeyFor('consumer', 'accessToken'),
@@ -93,6 +94,7 @@ it('clears only the selected standalone role and its checkout/payment recovery d
     siteStorageKeyFor('platform', 'accessToken'),
     'morrow.accessToken',
     siteStorageKeyFor('consumer', 'files.upload.abc'),
+    siteStorageKeyFor('consumer', 'address.write-unknown'),
     siteStorageKeyFor('platform', 'serviceWrite.aftersale.apply.5001'),
     'unrelated-preference',
   ]

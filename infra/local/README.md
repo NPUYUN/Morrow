@@ -96,3 +96,9 @@ mvn -version
 启动基础设施会运行 `initialize-minio.ps1`，确保配置中的公开/私有桶及预期匿名策略，并验证实际站点的上传 CORS。它保留已有对象和其他桶；可用 `./infra/local/scripts/initialize-minio.ps1 -VerifyOnly` 只读复查。已有 PROCESSING 文件应保留原 fileId、SHA-256 和 complete key，初始化后恢复原意图。
 
 完整网关验收命令为 `./infra/local/scripts/verify-local.ps1`。它检查 API-01—11、三层分类及后代和兄弟分类隔离、登录锁定/会话失效、购物车整数增量和库存边界、两个店铺报价及用户地址隔离，并通过商家下架/上架操作检查 MySQL → binlog → Canal → RocketMQ → Search → Elasticsearch 同步。
+
+售后/评价增量验收脚本为`python infra/local/scripts/verify-aftersale-integration.py --run-fixtures`，仅允许本机合成数据及显式TEST支付。先用标准启动器临时启用`-PaymentTestOutcome SUCCEEDED`，本机`.env`配置私有`MORROW_INSIDE_EVENTS_SECRET`供规范化事件HMAC验证；空值拒绝事件，正式密钥不能提交。脚本从loopback支付服务9113投递签名事件，签名canonical保留契约服务前缀；公开网关内部事件路由仍404，未签名内部入口401。已有`.runtime/aftersale-integration-state.json`必须加`--resume`恢复原订单/请求/键，未知退款不另建原单。脚本保留业务审计，恢复净消耗库存并撤销测试会话；完成后必须再运行标准`start-backend.ps1 -SkipBuild`恢复disabled支付，核对实际渠道与运行配置，而不是只检查文件里的disabled值。中断状态和失败报告保留，不强制删除未决退款或库存记录。
+
+第18轮真实地址验证：`python infra/local/scripts/verify-address-contract.py --run-fixtures --browser-ui`。此脚本临时创建独立合成身份，验证版本、归属、地区和上限并发，再从普通消费者站实际登录、增改地址、切换/恢复默认及删除；正常完成退出并清理该身份和地址。需安装项目Playwright浏览器，或设置PLAYWRIGHT_EXECUTABLE_PATH指向已安装的Chromium；不通过.env以外的公开参数传密码。失败且写结果未知时保留journal，不硬删。
+
+`verify-fulfillment.ps1 -RunName fulfillment-v014`为新一轮使用独立状态/报告文件，原`fulfillment-state.json`仍可按默认名称Resume。RunName限小写字母数字与连字符；同一名称须Resume，不能为绕过未决付款而换名重跑。脚本仅开启合成TEST渠道，finally恢复disabled进程与测试承运商，并核验实际支付组渠道。

@@ -17,6 +17,9 @@ public class AftersaleEntity {
     private Date reviewDeadline;
     private Date createTime;
     private String fileReferenceId;
+    private String rejectionReason;
+    private String refundId;
+    private String refundAuthorizationId;
 
     public Long getAftersaleId() { return aftersaleId; }
     public void setAftersaleId(Long aftersaleId) { this.aftersaleId = aftersaleId; }
@@ -46,4 +49,10 @@ public class AftersaleEntity {
     public void setCreateTime(Date createTime) { this.createTime = createTime; }
     public String getFileReferenceId() { return fileReferenceId; }
     public void setFileReferenceId(String fileReferenceId) { this.fileReferenceId = fileReferenceId; }
+    public String getRejectionReason() { return rejectionReason; }
+    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
+    public String getRefundId() { return refundId; }
+    public void setRefundId(String refundId) { this.refundId = refundId; }
+    public String getRefundAuthorizationId() { return refundAuthorizationId; }
+    public void setRefundAuthorizationId(String refundAuthorizationId) { this.refundAuthorizationId = refundAuthorizationId; }
 }

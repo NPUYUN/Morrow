@@ -68,6 +68,12 @@ public class PermissionFeignController implements PermissionFeignClient {
 					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
 		}
 
+		RoleRouteGrant aftersaleGrant = aftersaleAndReviewGrant(uri, method, sysType);
+		if (aftersaleGrant.matched()) {
+			return aftersaleGrant.permission() != null && userPermissions.contains(aftersaleGrant.permission())
+					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
+
 		// uri,方法对应的权限 map
 		List<UriPermissionBO> uriPermissions = menuPermissionService.listUriPermissionInfo(sysType);
 
@@ -150,6 +156,37 @@ public class PermissionFeignController implements PermissionFeignClient {
 	}
 
 	private record RoleRouteGrant(boolean matched, String permission) { }
+
+	/** These new management families never fall through to legacy unmapped-route access. */
+	private RoleRouteGrant aftersaleAndReviewGrant(String uri, Integer method, Integer sysType) {
+		String path = uri.replaceFirst("^/mall4cloud_(order|payment|product|multishop)(?=/)", "");
+		boolean merchant = Integer.valueOf(1).equals(sysType), platform = Integer.valueOf(2).equals(sysType);
+		boolean get = Integer.valueOf(1).equals(method), post = Integer.valueOf(2).equals(method);
+		String id = "[1-9][0-9]{0,18}";
+		String permission = null;
+		if (path.equals("/m/aftersales") || path.startsWith("/m/aftersales/")) {
+			if (merchant && get && (path.equals("/m/aftersales/page") || path.matches("/m/aftersales/" + id))) permission = "aftersale:read";
+			if (merchant && post && path.matches("/m/aftersales/" + id + "/review")) permission = "aftersale:review";
+			if (merchant && post && path.matches("/m/aftersales/" + id + "/inspect")) permission = "aftersale:inspect";
+		} else if (path.equals("/m/refunds") || path.startsWith("/m/refunds/")) {
+			if (merchant && post && path.matches("/m/refunds/" + id + "/retry")) permission = "refund:retry";
+		} else if (path.equals("/m/return-address") || path.startsWith("/m/return-address/")) {
+			if (merchant && path.equals("/m/return-address")) {
+				if (get) permission = "shop:read";
+				if (Integer.valueOf(3).equals(method)) permission = "shop:write";
+			}
+		} else if (path.equals("/m/reviews") || path.startsWith("/m/reviews/")) {
+			if (merchant && get && (path.equals("/m/reviews/page") || path.matches("/m/reviews/" + id))) permission = "review:read";
+			if (merchant && post && path.matches("/m/reviews/" + id + "/reply")) permission = "review:reply";
+		} else if (path.equals("/p/reviews") || path.startsWith("/p/reviews/")) {
+			if (platform && (get && (path.equals("/p/reviews/page") || path.matches("/p/reviews/" + id))
+					|| post && path.matches("/p/reviews/" + id + "/review"))) permission = "review:audit";
+		} else if (path.equals("/p/aftersales") || path.startsWith("/p/aftersales/")
+				|| path.equals("/p/review-reports") || path.startsWith("/p/review-reports/")) {
+			// Future arbitration/report handlers must explicitly register their own grants.
+		} else return new RoleRouteGrant(false, null);
+		return new RoleRouteGrant(true, permission);
+	}
 
 	private ServerResponseEntity<Boolean> forbidden() {
 		ServerResponseEntity<Boolean> response = new ServerResponseEntity<>();

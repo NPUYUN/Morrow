@@ -1,7 +1,9 @@
 package com.mall4j.cloud.order.vo.app;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
+@JsonInclude(JsonInclude.Include.ALWAYS)
 public class AftersaleVO {
     private String aftersaleId;
     private String orderId;
@@ -17,8 +19,8 @@ public class AftersaleVO {
     private List<Evidence> evidence;
     private String createdAt;
     private String reviewDeadline;
-    private Object returnAddress;
-    private Object returnInfo;
+    private ReturnAddress returnAddress;
+    private ReturnInfo returnInfo;
     private List<TimelineEvent> timeline;
     private String refundId;
     private List<String> availableActions;
@@ -53,10 +55,10 @@ public class AftersaleVO {
     public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
     public String getReviewDeadline() { return reviewDeadline; }
     public void setReviewDeadline(String reviewDeadline) { this.reviewDeadline = reviewDeadline; }
-    public Object getReturnAddress() { return returnAddress; }
-    public void setReturnAddress(Object returnAddress) { this.returnAddress = returnAddress; }
-    public Object getReturnInfo() { return returnInfo; }
-    public void setReturnInfo(Object returnInfo) { this.returnInfo = returnInfo; }
+    public ReturnAddress getReturnAddress() { return returnAddress; }
+    public void setReturnAddress(ReturnAddress returnAddress) { this.returnAddress = returnAddress; }
+    public ReturnInfo getReturnInfo() { return returnInfo; }
+    public void setReturnInfo(ReturnInfo returnInfo) { this.returnInfo = returnInfo; }
     public List<TimelineEvent> getTimeline() { return timeline; }
     public void setTimeline(List<TimelineEvent> timeline) { this.timeline = timeline; }
     public String getRefundId() { return refundId; }
@@ -68,8 +70,17 @@ public class AftersaleVO {
     public Integer getVersion() { return version; }
     public void setVersion(Integer version) { this.version = version; }
 
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Line(String orderItemId, Integer quantity, Long refundGoodsFee) { }
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Evidence(String fileId, String url, String thumbnailUrl, String contentType,
                           Long size, String status, String expiresAt) { }
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     public record TimelineEvent(String time, String code, String title, String content, String actorType) { }
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record ReturnAddress(String addrId, Integer version, String consignee, String mobile, String provinceId,
+                                String cityId, String areaId, String province, String city, String area, String addr,
+                                Integer isDefault, String postCode, String unavailableReason) { }
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record ReturnInfo(String method, String carrierCode, String trackingNumber, String pickupAppointmentId) { }
 }

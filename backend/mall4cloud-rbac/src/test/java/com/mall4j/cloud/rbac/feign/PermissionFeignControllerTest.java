@@ -39,6 +39,44 @@ class PermissionFeignControllerTest {
     }
 
     @Test
+    void aftersaleReviewAndRefundRoutesRequireExactRoleAndCapability() {
+        record Action(String path,int method,int identity,String grant) { }
+        List<Action> actions=List.of(
+            new Action("/mall4cloud_order/m/aftersales/page",1,1,"aftersale:read"),
+            new Action("/m/aftersales/123",1,1,"aftersale:read"),
+            new Action("/m/aftersales/123/review",2,1,"aftersale:review"),
+            new Action("/m/aftersales/123/inspect",2,1,"aftersale:inspect"),
+            new Action("/mall4cloud_payment/m/refunds/123/retry",2,1,"refund:retry"),
+            new Action("/mall4cloud_multishop/m/return-address",1,1,"shop:read"),
+            new Action("/m/return-address",3,1,"shop:write"),
+            new Action("/mall4cloud_product/m/reviews/page",1,1,"review:read"),
+            new Action("/m/reviews/123/reply",2,1,"review:reply"),
+            new Action("/mall4cloud_product/p/reviews/page",1,2,"review:audit"),
+            new Action("/p/reviews/123",1,2,"review:audit"),
+            new Action("/p/reviews/123/review",2,2,"review:audit"));
+        for(Action action:actions) {
+            Long tenant=action.identity()==1?77L:null;
+            when(service.listUserPermissions(8L,action.identity(),tenant,false)).thenReturn(List.of());
+            assertEquals("FORBIDDEN",controller.checkPermission(8L,action.identity(),action.path(),0,tenant,action.method()).getCode());
+            when(service.listUserPermissions(8L,action.identity(),tenant,false)).thenReturn(List.of(action.grant()));
+            assertTrue(controller.checkPermission(8L,action.identity(),action.path(),0,tenant,action.method()).isSuccess());
+            int wrong=action.identity()==1?2:1;Long wrongTenant=wrong==1?77L:null;
+            when(service.listUserPermissions(8L,wrong,wrongTenant,false)).thenReturn(List.of(action.grant()));
+            assertEquals("FORBIDDEN",controller.checkPermission(8L,wrong,action.path(),0,wrongTenant,action.method()).getCode());
+        }
+    }
+
+    @Test
+    void managementFamiliesDenyUnknownMethodsAndUnimplementedActions() {
+        when(service.listUserPermissions(8L,1,77L,false)).thenReturn(List.of("aftersale:read","aftersale:review","review:read","review:reply","shop:write","refund:retry"));
+        for(String path:List.of("/m/aftersales/123/review","/m/aftersales/123/delete","/m/reviews/123/review","/m/refunds/123/retry","/m/return-address/123"))
+            assertEquals("FORBIDDEN",controller.checkPermission(8L,1,path,0,77L,4).getCode());
+        when(service.listUserPermissions(8L,2,null,false)).thenReturn(List.of("review:audit"));
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,2,"/p/reviews/123/reply",0,null,2).getCode());
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,2,"/p/aftersales/page",0,null,1).getCode());
+    }
+
+    @Test
     void explicitlyGrantedMerchantPermissionIsAccepted() {
         UriPermissionBO mapping = new UriPermissionBO();
         mapping.setUri("/m/inventory/**"); mapping.setMethod(1); mapping.setPermission("inventory:read");

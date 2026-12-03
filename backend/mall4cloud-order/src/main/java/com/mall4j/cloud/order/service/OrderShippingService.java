@@ -7,6 +7,7 @@ import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.order.dto.merchant.ShipInput;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
+import com.mall4j.cloud.order.mapper.AftersaleMapper;
 import com.mall4j.cloud.order.mapper.MerchantOrderQueryMapper;
 import com.mall4j.cloud.order.mapper.OrderMapper;
 import com.mall4j.cloud.order.mapper.OrderShippingMapper;
@@ -16,7 +17,9 @@ import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.model.OrderShipment;
 import com.mall4j.cloud.order.vo.merchant.MerchantOrderDetailVO;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -33,19 +36,31 @@ public class OrderShippingService {
     private final CheckoutMapper checkoutMapper;
     private final MerchantOrderQueryService queryService;
     private final ObjectMapper objectMapper;
+    private final PaymentRefundGuard refundGuard;
+    private final AftersaleMapper aftersaleMapper;
 
+    @Autowired
     public OrderShippingService(MerchantOrderQueryMapper orderQueryMapper, OrderShippingMapper shippingMapper,
                                 OrderMapper orderMapper, CheckoutMapper checkoutMapper,
-                                MerchantOrderQueryService queryService, ObjectMapper objectMapper) {
+                                MerchantOrderQueryService queryService, ObjectMapper objectMapper,PaymentRefundGuard refundGuard,
+                                AftersaleMapper aftersaleMapper) {
         this.orderQueryMapper = orderQueryMapper;
         this.shippingMapper = shippingMapper;
         this.orderMapper = orderMapper;
         this.checkoutMapper = checkoutMapper;
         this.queryService = queryService;
         this.objectMapper = objectMapper;
+        this.refundGuard = refundGuard;
+        this.aftersaleMapper = aftersaleMapper;
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    public OrderShippingService(MerchantOrderQueryMapper orderQueryMapper, OrderShippingMapper shippingMapper,
+                                OrderMapper orderMapper, CheckoutMapper checkoutMapper,
+                                MerchantOrderQueryService queryService, ObjectMapper objectMapper,PaymentRefundGuard refundGuard) {
+        this(orderQueryMapper,shippingMapper,orderMapper,checkoutMapper,queryService,objectMapper,refundGuard,null);
+    }
+
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public MerchantOrderDetailVO ship(UserInfoInTokenBO identity, ShipInput input, String idempotencyKey) {
         long shopId = queryService.requireMerchantShop(identity);
         if (input == null || input.getVersion() == null || input.getVersion() < 1
@@ -76,6 +91,14 @@ public class OrderShippingService {
             if (orderQueryMapper.existsOrder(orderId)) throw ApiV1Exception.rejected("FORBIDDEN");
             throw ApiV1Exception.rejected("NOT_FOUND");
         }
+        if (aftersaleMapper != null) {
+            aftersaleMapper.insertFulfillmentGuard(orderId);
+            if (!java.util.Objects.equals(aftersaleMapper.lockFulfillmentGuard(orderId), orderId))
+                throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            if (aftersaleMapper.hasBlockingAftersale(orderId)) throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
+            order = orderQueryMapper.selectOrder(orderId, shopId);
+            if (order == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        }
         if (!Integer.valueOf(OrderStatus.PADYED.value()).equals(order.getStatus())
                 || !Integer.valueOf(1).equals(order.getIsPayed())
                 || Integer.valueOf(3).equals(order.getDeliveryType())) {
@@ -85,7 +108,7 @@ public class OrderShippingService {
         if (payment != null && !"PAID".equals(payment.getStatus())) {
             throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
         }
-        if (payment != null && checkoutMapper.hasUnresolvedRefundIntent(payment.getPaymentGroupId(), order.getUserId())) {
+        if (payment != null && refundGuard.hasUnresolved(payment.getPaymentGroupId(), order.getUserId())) {
             throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
         }
         if (shippingMapper.getShipment(orderId, shopId) != null) {

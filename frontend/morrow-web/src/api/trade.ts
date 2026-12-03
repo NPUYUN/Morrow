@@ -10,6 +10,12 @@ export interface Address {
   area: string
   addr: string
   isDefault: boolean | number
+  provinceId?: Id | null
+  cityId?: Id | null
+  areaId?: Id | null
+  postCode?: string
+  version?: number
+  unavailableReason?: string | null
 }
 export interface InvoiceInput {
   type: 'NONE' | 'ORDINARY' | 'VAT'
@@ -244,23 +250,31 @@ export interface OrderDetail extends Order {
     payableFee: number
   } | null
   allocations?: {
-    shopId: Id
+    orderItemId: Id
+    skuId: Id
     goodsFee: number
-    discountFee: number
-    pointsFee: number
-    freightFee: number
-    payableFee: number
+    shopCouponFee: number | null
+    platformCouponFee: number | null
+    pointsFee: number | null
+    payableGoodsFee: number
+    rewardPoints: number | null
+    unavailableReason: string | null
   }[]
-  remarks?: string
+  remarks?: string | null
   invoice?: InvoiceInput | null
   logistics?: Logistics | null
   orderAddr?: {
-    consignee: string
-    mobile: string
-    province: string
-    city: string
-    area: string
-    addr: string
+    consignee: string | null
+    mobile: string | null
+    provinceId?: Id | null
+    cityId?: Id | null
+    areaId?: Id | null
+    province: string | null
+    city: string | null
+    area: string | null
+    addr: string | null
+    postCode?: string | null
+    unavailableReason?: string | null
   } | null
   payTime?: string | null
   deliveryTime?: string | null

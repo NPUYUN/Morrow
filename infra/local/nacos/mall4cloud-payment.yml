@@ -5,6 +5,9 @@ spring:
     username: ${MYSQL_APP_USER:morrow_app}
     password: ${MYSQL_APP_PASSWORD}
 morrow:
+  inside:
+    events:
+      secret: ${MORROW_INSIDE_EVENTS_SECRET:}
   payment:
     adapter: ${MORROW_PAYMENT_ADAPTER:disabled}
     test-outcome: ${MORROW_PAYMENT_TEST_OUTCOME:PENDING}

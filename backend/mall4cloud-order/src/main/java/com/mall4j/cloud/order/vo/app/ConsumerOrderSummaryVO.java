@@ -8,6 +8,7 @@ import java.util.Date;
 import java.util.List;
 
 /** Current database order fields plus the same transaction projection used by order detail. */
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties({"allCount","payTime","deliveryTime","finallyTime","cancelTime","updateTime","deliveryType","closeType"})
 public class ConsumerOrderSummaryVO {
     private Long orderId;
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -73,22 +74,30 @@ public class ConsumerOrderSummaryVO {
     public void setTotal(Long total) { this.total = total; }
     public Integer getTotalNum() { return totalNum; }
     public void setTotalNum(Integer totalNum) { this.totalNum = totalNum; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Integer getAllCount() { return allCount; }
     public void setAllCount(Integer allCount) { this.allCount = allCount; }
     public Date getCreateTime() { return createTime; }
     public void setCreateTime(Date createTime) { this.createTime = createTime; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Date getPayTime() { return payTime; }
     public void setPayTime(Date payTime) { this.payTime = payTime; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Date getDeliveryTime() { return deliveryTime; }
     public void setDeliveryTime(Date deliveryTime) { this.deliveryTime = deliveryTime; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Date getFinallyTime() { return finallyTime; }
     public void setFinallyTime(Date finallyTime) { this.finallyTime = finallyTime; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Date getCancelTime() { return cancelTime; }
     public void setCancelTime(Date cancelTime) { this.cancelTime = cancelTime; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Date getUpdateTime() { return updateTime; }
     public void setUpdateTime(Date updateTime) { this.updateTime = updateTime; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Integer getDeliveryType() { return deliveryType; }
     public void setDeliveryType(Integer deliveryType) { this.deliveryType = deliveryType; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Integer getCloseType() { return closeType; }
     public void setCloseType(Integer closeType) { this.closeType = closeType; }
     public List<OrderItemVO> getOrderItems() { return orderItems; }

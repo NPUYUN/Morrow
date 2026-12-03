@@ -1,8 +1,10 @@
 package com.mall4j.cloud.product.vo.consumer;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 /** Frozen ReviewMine projection. It intentionally has no orderId or appendable alias. */
+@JsonInclude(JsonInclude.Include.ALWAYS)
 public class ReviewMineVO {
     private String reviewId;
     private String spuId;

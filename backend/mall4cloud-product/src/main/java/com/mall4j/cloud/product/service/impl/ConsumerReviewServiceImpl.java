@@ -6,6 +6,8 @@ import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
 import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
 import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
 import com.mall4j.cloud.api.order.bo.ProductOrderItemReviewStatusBO;
+import com.mall4j.cloud.api.rbac.constant.HttpMethodEnum;
+import com.mall4j.cloud.api.rbac.feign.PermissionFeignClient;
 import com.mall4j.cloud.api.product.vo.OrderItemReviewEligibilityVO;
 import com.mall4j.cloud.api.user.feign.UserFeignClient;
 import com.mall4j.cloud.api.user.vo.UserApiVO;
@@ -14,6 +16,8 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.product.dto.consumer.ReviewAppendRequest;
 import com.mall4j.cloud.product.dto.consumer.ReviewCreateRequest;
+import com.mall4j.cloud.product.dto.ReviewDecisionDTO;
+import com.mall4j.cloud.product.dto.consumer.ReviewReplyRequest;
 import com.mall4j.cloud.product.mapper.ConsumerReviewMapper;
 import com.mall4j.cloud.product.model.ConsumerReview;
 import com.mall4j.cloud.product.model.ConsumerReviewImage;
@@ -31,6 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -61,6 +66,7 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private SegmentFeignClient segmentFeignClient;
     @Autowired private UserFeignClient userFeignClient;
+    @Autowired private PermissionFeignClient permissionFeignClient;
     @Autowired private ObjectProvider<OrderReviewQualificationPort> orderQualificationProvider;
     @Autowired private ObjectProvider<ReviewFileReferencePort> fileReferenceProvider;
     private Clock clock = Clock.systemUTC();
@@ -130,11 +136,18 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         }
         List<ReviewFileReferencePort.ReadyFile> files = referenceFiles(userId, imageIds,
                 "PRODUCT_REVIEW", String.valueOf(reviewId) + "-APPEND", idempotencyKey);
+        String previousStatus = review.getStatus();
         if (mapper.append(reviewId, userId, request.getVersion(), request.getContent(),
                 LocalDateTime.ofInstant(now, ZoneOffset.UTC)) != 1) {
             throw ApiV1Exception.rejected("REVIEW_ALREADY_APPENDED");
         }
         insertImages(reviewId, "APPEND", files);
+        if (mapper.insertModerationHistory(reviewId, userId, SysTypeEnum.ORDINARY.value(),
+                "APPEND_SUBMITTED", previousStatus, "PENDING", null, null, null,
+                request.getVersion() + 1, Boolean.TRUE.equals(review.getRewardEligible()),
+                Boolean.TRUE.equals(review.getRewardGranted()), LocalDateTime.ofInstant(now, ZoneOffset.UTC)) != 1) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
         completeOperation(userId, "APPEND", idempotencyKey, hash, reviewId);
         ConsumerReview updated = mapper.getById(reviewId);
         return mine(updated, mainImages(List.of(reviewId)), appendImages(List.of(reviewId)), clock.instant());
@@ -160,6 +173,125 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
     }
 
     @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ProductReviewPageVO<ReviewMineVO> pageMerchant(int pageNum, int pageSize, String keyword, Boolean replied) {
+        UserInfoInTokenBO actor = requireMerchant("/m/reviews/page", HttpMethodEnum.GET, "review:read");
+        validatePage(pageNum, pageSize);
+        String normalizedKeyword = normalizeKeyword(keyword);
+        long offset = (long) (pageNum - 1) * pageSize;
+        List<ConsumerReview> rows = mapper.listMerchant(actor.getTenantId(), normalizedKeyword, replied, pageSize, offset);
+        long total = mapper.countMerchant(actor.getTenantId(), normalizedKeyword, replied);
+        return projectMinePage(rows, total, pageNum, pageSize);
+    }
+
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ReviewMineVO getMerchant(String rawReviewId) {
+        Long reviewId = parseId(rawReviewId, "reviewId");
+        UserInfoInTokenBO actor = requireMerchant("/m/reviews/" + reviewId,
+                HttpMethodEnum.GET, "review:read");
+        ConsumerReview review = mapper.getMerchant(reviewId, actor.getTenantId());
+        if (review == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        return projectMine(review, clock.instant());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ReviewMineVO replyMerchant(String rawReviewId, ReviewReplyRequest request) {
+        Long reviewId = parseId(rawReviewId, "reviewId");
+        UserInfoInTokenBO actor = requireMerchant("/m/reviews/" + reviewId + "/reply",
+                HttpMethodEnum.POST, "review:reply");
+        validateReply(request);
+        ConsumerReview review = mapper.getMerchantForUpdate(reviewId, actor.getTenantId());
+        if (review == null || !Objects.equals(review.getShopId(), actor.getTenantId())
+                || !"APPROVED".equals(review.getStatus())) {
+            throw ApiV1Exception.rejected("NOT_FOUND");
+        }
+        assertVersion(review, request.getVersion());
+        String previousReply = review.getMerchantReply();
+        LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        if (mapper.reply(reviewId, actor.getTenantId(), request.getVersion(), request.getReply(), actor.getUserId(), now) != 1) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+        int newVersion = request.getVersion() + 1;
+        if (mapper.insertModerationHistory(reviewId, actor.getUserId(), SysTypeEnum.MULTISHOP.value(),
+                "MERCHANT_REPLY", review.getStatus(), review.getStatus(), null, previousReply,
+                request.getReply(), newVersion, Boolean.TRUE.equals(review.getRewardEligible()),
+                Boolean.TRUE.equals(review.getRewardGranted()), now) != 1) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        return projectMine(mapper.getById(reviewId), clock.instant());
+    }
+
+    @Override
+    public ProductReviewPageVO<ReviewMineVO> pagePlatform(int pageNum, int pageSize, String keyword, String status) {
+        requirePlatform("/p/reviews/page", HttpMethodEnum.GET, "review:audit");
+        validatePage(pageNum, pageSize);
+        String filter = status == null || status.isBlank() ? "PENDING" : status.trim();
+        validateReviewStatus(filter);
+        String normalizedKeyword = normalizeKeyword(keyword);
+        long offset = (long) (pageNum - 1) * pageSize;
+        List<ConsumerReview> rows = mapper.listPlatform(filter, normalizedKeyword, pageSize, offset);
+        long total = mapper.countPlatform(filter, normalizedKeyword);
+        return projectMinePage(rows, total, pageNum, pageSize);
+    }
+
+    @Override
+    public ReviewMineVO getPlatform(String rawReviewId) {
+        Long reviewId = parseId(rawReviewId, "reviewId");
+        requirePlatform("/p/reviews/" + reviewId, HttpMethodEnum.GET, "review:audit");
+        ConsumerReview review = mapper.getById(reviewId);
+        if (review == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        return projectMine(review, clock.instant());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ReviewMineVO audit(String rawReviewId, String idempotencyKey, ReviewDecisionDTO request) {
+        Long reviewId = parseId(rawReviewId, "reviewId");
+        UserInfoInTokenBO actor = requirePlatform("/p/reviews/" + reviewId + "/review",
+                HttpMethodEnum.POST, "review:audit");
+        validateKey(idempotencyKey);
+        validateDecision(request);
+        String hash = hash(reviewId + "|" + json(request));
+        ConsumerReviewOperation operation = beginModerationOperation(actor.getUserId(), idempotencyKey, hash);
+        if ("COMPLETED".equals(operation.getStatus())) return replayModeration(operation);
+
+        ConsumerReview review = mapper.getByIdForUpdate(reviewId);
+        if (review == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        assertVersion(review, request.getVersion());
+        if (!"PENDING".equals(review.getStatus())) throw ApiV1Exception.rejected("REVIEW_NOT_ALLOWED");
+        String previousStatus = review.getStatus();
+
+        List<Long> ids = List.of(reviewId);
+        Map<Long, List<String>> main = mainImages(ids);
+        Map<Long, List<String>> appended = appendImages(ids);
+        boolean wasEligible = Boolean.TRUE.equals(review.getRewardEligible());
+        boolean rewardEligible = wasEligible || ("APPROVE".equals(request.getDecision()) && qualifiesForReward(review,
+                main.getOrDefault(reviewId, List.of()), appended.getOrDefault(reviewId, List.of())));
+        boolean rewardGranted = Boolean.TRUE.equals(review.getRewardGranted());
+        String rewardStatus = rewardGranted ? "GRANTED" : rewardEligible ? "ELIGIBLE_PENDING" : "NOT_ELIGIBLE";
+        String nextStatus = "APPROVE".equals(request.getDecision()) ? "APPROVED" : "REJECTED";
+        String rejectionReason = "REJECTED".equals(nextStatus) ? request.getReason() : null;
+        LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        if (mapper.audit(reviewId, request.getVersion(), nextStatus, rejectionReason, actor.getUserId(), now,
+                rewardEligible, rewardGranted, rewardStatus) != 1) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+        int newVersion = request.getVersion() + 1;
+        if (mapper.insertModerationHistory(reviewId, actor.getUserId(), SysTypeEnum.PLATFORM.value(),
+                "PLATFORM_" + nextStatus, previousStatus, nextStatus, request.getReason(), null, null,
+                newVersion, rewardEligible, rewardGranted, now) != 1) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        completeModerationOperation(actor.getUserId(), idempotencyKey, hash, reviewId);
+        return projectMine(mapper.getById(reviewId), clock.instant());
+    }
+
+    @Override
+    // Keep approval state and both image stages in one snapshot. Otherwise a concurrently
+    // submitted append can add unreviewed images after the approved row has been selected.
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ProductReviewPageVO<ReviewPublicVO> pagePublic(String rawSpuId, int pageNum, int pageSize,
                                                            String sort, Boolean hasImages) {
         Long spuId = parseId(rawSpuId, "spuId");
@@ -249,6 +381,126 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
             result.add(state);
         }
         return result;
+    }
+
+    private ProductReviewPageVO<ReviewMineVO> projectMinePage(List<ConsumerReview> rows, long total,
+                                                               int pageNum, int pageSize) {
+        List<Long> ids = rows == null ? List.of() : rows.stream().map(ConsumerReview::getReviewId).toList();
+        Map<Long, List<String>> main = mainImages(ids);
+        Map<Long, List<String>> appended = appendImages(ids);
+        List<ReviewMineVO> result = new ArrayList<>();
+        if (rows != null) for (ConsumerReview row : rows) result.add(mine(row, main, appended, clock.instant()));
+        return new ProductReviewPageVO<>(result, total, pageNum, pageSize);
+    }
+
+    private ReviewMineVO projectMine(ConsumerReview review, Instant now) {
+        if (review == null || review.getReviewId() == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        List<Long> ids = List.of(review.getReviewId());
+        return mine(review, mainImages(ids), appendImages(ids), now);
+    }
+
+    private ConsumerReviewOperation beginModerationOperation(Long actorId, String key, String hash) {
+        try { mapper.insertModerationOperation(SysTypeEnum.PLATFORM.value(), actorId, "PLATFORM_AUDIT", key, hash); }
+        catch (DuplicateKeyException duplicate) { /* Lock and validate the committed claim below. */ }
+        ConsumerReviewOperation operation = mapper.getModerationOperationForUpdate(
+                SysTypeEnum.PLATFORM.value(), actorId, "PLATFORM_AUDIT", key);
+        if (operation == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        if (!Objects.equals(hash, operation.getRequestHash())) throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+        if ("COMPLETED".equals(operation.getStatus())) return operation;
+        if (!"PROCESSING".equals(operation.getStatus())) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        return operation;
+    }
+
+    private ReviewMineVO replayModeration(ConsumerReviewOperation operation) {
+        Long reviewId;
+        try { reviewId = Long.parseLong(operation.getResultJson()); }
+        catch (RuntimeException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+        return projectMine(mapper.getById(reviewId), clock.instant());
+    }
+
+    private void completeModerationOperation(Long actorId, String key, String hash, Long reviewId) {
+        if (mapper.completeModerationOperation(SysTypeEnum.PLATFORM.value(), actorId, "PLATFORM_AUDIT",
+                key, hash, String.valueOf(reviewId)) != 1) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+    }
+
+    private UserInfoInTokenBO requireMerchant(String path, HttpMethodEnum method, String permission) {
+        UserInfoInTokenBO actor = AuthUserContext.get();
+        if (actor == null || !Objects.equals(actor.getSysType(), SysTypeEnum.MULTISHOP.value())
+                || actor.getUserId() == null || actor.getUserId() <= 0
+                || actor.getTenantId() == null || actor.getTenantId() <= 0) {
+            throw ApiV1Exception.rejected("FORBIDDEN");
+        }
+        authorizeReview(actor, path, method, permission);
+        return actor;
+    }
+
+    private UserInfoInTokenBO requirePlatform(String path, HttpMethodEnum method, String permission) {
+        UserInfoInTokenBO actor = AuthUserContext.get();
+        if (actor == null || !Objects.equals(actor.getSysType(), SysTypeEnum.PLATFORM.value())
+                || actor.getUserId() == null || actor.getUserId() <= 0) throw ApiV1Exception.rejected("FORBIDDEN");
+        authorizeReview(actor, path, method, permission);
+        return actor;
+    }
+
+    private void authorizeReview(UserInfoInTokenBO actor, String path, HttpMethodEnum method, String permission) {
+        if (permission == null || permission.isBlank()) throw ApiV1Exception.rejected("FORBIDDEN");
+        try {
+            ServerResponseEntity<Boolean> response = permissionFeignClient.checkPermission(actor.getUserId(),
+                    actor.getSysType(), path, actor.getIsAdmin(), actor.getTenantId(), method.value());
+            if (response != null && "FORBIDDEN".equals(response.getCode())) throw ApiV1Exception.rejected("FORBIDDEN");
+            if (response == null || !response.isSuccess()) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            if (!Boolean.TRUE.equals(response.getData())) throw ApiV1Exception.rejected("FORBIDDEN");
+        } catch (ApiV1Exception exception) { throw exception; }
+        catch (RuntimeException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+    }
+
+    private String normalizeKeyword(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String value = raw.trim();
+        if (value.codePointCount(0, value.length()) > 100) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "keyword", "关键词最多100字");
+        }
+        return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
+    private void validateReviewStatus(String status) {
+        if (!List.of("PENDING", "APPROVED", "REJECTED").contains(status)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "评价状态不合法");
+        }
+    }
+
+    private void validateDecision(ReviewDecisionDTO request) {
+        if (request == null || request.getVersion() == null || request.getVersion() < 1
+                || request.getDecision() == null || !List.of("APPROVE", "REJECT").contains(request.getDecision())
+                || request.getReason() == null || request.getReason().codePointCount(0, request.getReason().length()) > 500
+                || ("REJECT".equals(request.getDecision()) && request.getReason().isBlank())) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "decision", "审核决定或原因不符合契约");
+        }
+    }
+
+    private void validateReply(ReviewReplyRequest request) {
+        if (request == null || request.getReply() == null || request.getReply().isBlank()
+                || request.getReply().codePointCount(0, request.getReply().length()) > 500
+                || request.getVersion() == null || request.getVersion() < 1) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "reply", "回复内容或版本不符合契约");
+        }
+    }
+
+    private void assertVersion(ConsumerReview review, Integer expectedVersion) {
+        if (review.getVersion() == null || !Objects.equals(review.getVersion(), expectedVersion)
+                || review.getVersion() == Integer.MAX_VALUE) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+    }
+
+    private boolean qualifiesForReward(ConsumerReview review, List<String> main, List<String> appended) {
+        return review.getContent() != null && review.getContent().codePointCount(0, review.getContent().length()) >= 20
+                || !main.isEmpty()
+                || review.getAppendContent() != null
+                    && review.getAppendContent().codePointCount(0, review.getAppendContent().length()) >= 20
+                || !appended.isEmpty();
     }
 
     private ConsumerReviewOperation beginOperation(Long userId, String kind, String key, String hash) {
@@ -369,16 +621,18 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         if (review == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         ReviewMineVO result = new ReviewMineVO();
         result.setReviewId(String.valueOf(review.getReviewId())); result.setSpuId(String.valueOf(review.getSpuId()));
-        result.setNickname(review.getNickname()); result.setAvatarUrl(review.getAvatarUrl());
+        result.setNickname(Boolean.TRUE.equals(review.getAnonymous()) ? "匿名用户" : review.getNickname());
+        result.setAvatarUrl(Boolean.TRUE.equals(review.getAnonymous()) ? null : review.getAvatarUrl());
         result.setRating(review.getRating()); result.setContent(review.getContent());
         result.setImages(main.getOrDefault(review.getReviewId(), List.of())); result.setCreatedAt(iso(review.getCreatedAt()));
-        result.setMerchantReply(null); result.setAppendContent(review.getAppendContent());
+        result.setMerchantReply(review.getMerchantReply()); result.setAppendContent(review.getAppendContent());
         result.setLikeCount(0); result.setLiked(false); result.setOrderItemId(String.valueOf(review.getOrderItemId()));
         result.setStatus(review.getStatus()); result.setRejectionReason(review.getRejectionReason());
-        result.setRewardEligible("APPROVED".equals(review.getStatus())
-                && (review.getContent().codePointCount(0, review.getContent().length()) >= 20
-                || !main.getOrDefault(review.getReviewId(), List.of()).isEmpty()));
-        result.setRewardGranted(false);
+        boolean qualifies = qualifiesForReward(review, main.getOrDefault(review.getReviewId(), List.of()),
+                appended.getOrDefault(review.getReviewId(), List.of()));
+        result.setRewardEligible(review.getRewardEligible() == null
+                ? "APPROVED".equals(review.getStatus()) && qualifies : review.getRewardEligible());
+        result.setRewardGranted(Boolean.TRUE.equals(review.getRewardGranted()));
         result.setCanAppend(canAppend(review, now)); result.setAppendDeadline(iso(review.getAppendDeadline()));
         result.setVersion(review.getVersion()); result.setAppendImages(appended.getOrDefault(review.getReviewId(), List.of()));
         result.setAppendCreatedAt(iso(review.getAppendCreatedAt())); result.setAnonymous(review.getAnonymous());
@@ -393,7 +647,7 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         result.setAvatarUrl(Boolean.TRUE.equals(review.getAnonymous()) ? null : review.getAvatarUrl());
         result.setRating(review.getRating()); result.setContent(review.getContent());
         result.setImages(main.getOrDefault(review.getReviewId(), List.of())); result.setCreatedAt(iso(review.getCreatedAt()));
-        result.setMerchantReply(null); result.setAppendContent(review.getAppendContent());
+        result.setMerchantReply(review.getMerchantReply()); result.setAppendContent(review.getAppendContent());
         result.setLikeCount(0); result.setLiked(false);
         result.setAppendImages(appended.getOrDefault(review.getReviewId(), List.of()));
         result.setAppendCreatedAt(iso(review.getAppendCreatedAt()));

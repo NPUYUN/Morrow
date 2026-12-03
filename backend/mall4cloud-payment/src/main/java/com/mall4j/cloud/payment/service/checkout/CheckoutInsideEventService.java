@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mall4j.cloud.payment.dto.NormalizedPaymentEvent;
 import com.mall4j.cloud.payment.dto.NormalizedRefundEvent;
 import com.mall4j.cloud.payment.mapper.CheckoutPaymentAttemptMapper;
+import com.mall4j.cloud.payment.mapper.AftersaleRefundMapper;
+import com.mall4j.cloud.payment.model.AftersaleRefund;
 import com.mall4j.cloud.payment.model.CheckoutPaymentAttempt;
 import com.mall4j.cloud.payment.model.CheckoutPaymentEvent;
 import com.mall4j.cloud.payment.model.CheckoutRefundIntent;
@@ -22,6 +24,8 @@ public class CheckoutInsideEventService {
     private static final String PAYMENT_PATH = "/mall4cloud_payment/inside/events/payment";
     private static final String REFUND_PATH = "/mall4cloud_payment/inside/events/refund";
     @Autowired private CheckoutPaymentAttemptMapper mapper;
+    @Autowired(required = false) private AftersaleRefundMapper aftersaleRefundMapper;
+    @Autowired(required = false) private AftersaleRefundService aftersaleRefundService;
     @Autowired private CheckoutPaymentSettlementService settlementService;
     @Autowired private ObjectMapper objectMapper;
 
@@ -51,6 +55,8 @@ public class CheckoutInsideEventService {
     public InsideEventAck refund(String key, NormalizedRefundEvent event) {
         validateKey(key);
         validateRefund(event);
+        AftersaleRefund ordinary = aftersaleRefundMapper == null ? null : aftersaleRefundMapper.getByRefundId(event.refundId());
+        if (ordinary != null) return ordinaryRefund(key, event, ordinary);
         CheckoutRefundIntent intent = mapper.getRefundById(event.refundId());
         if (intent == null) throw new CheckoutPaymentException("PAYMENT_ATTEMPT_NOT_FOUND", "退款意图不存在");
         if (!event.currency().equals(intent.getCurrency()) || !event.amountFee().equals(intent.getAmountFee())
@@ -65,6 +71,29 @@ public class CheckoutInsideEventService {
             if (latest == null || !"SUCCEEDED".equals(latest.getStatus())) {
                 throw new CheckoutPaymentException("PAYMENT_IN_PROGRESS", "退款意图已变化，请使用新 nonce 和同一幂等键重试");
             }
+        }
+        complete(ledger.getEventId(), new InsideEventAck(event.eventId(), "ACCEPTED"));
+        return new InsideEventAck(event.eventId(), "ACCEPTED");
+    }
+
+    private InsideEventAck ordinaryRefund(String key, NormalizedRefundEvent event, AftersaleRefund refund) {
+        CheckoutPaymentAttempt attempt = mapper.getByIdInternal(refund.getAttemptId());
+        if (attempt == null || !"SUCCEEDED".equals(attempt.getStatus())
+                || !refund.getAttemptId().equals(attempt.getAttemptId())
+                || !refund.getPaymentGroupId().equals(attempt.getPaymentGroupId())
+                || !refund.getUserId().equals(attempt.getUserId())
+                || !refund.getChannel().equals(attempt.getChannel()) || !refund.getMode().equals(attempt.getMode())) {
+            throw new CheckoutPaymentException("CALLBACK_AMOUNT_MISMATCH", "退款回调无法关联到可信的原支付尝试");
+        }
+        if (!event.currency().equals(refund.getCurrency()) || !event.amountFee().equals(refund.getAmountFee())
+                || (refund.getProviderRefundId() != null && !refund.getProviderRefundId().equals(event.providerRefundId()))) {
+            throw new CheckoutPaymentException("CALLBACK_AMOUNT_MISMATCH", "退款金额、币种或原退款号与退款授权不匹配");
+        }
+        String businessKey = event.refundId() + ":" + event.providerRefundId() + ":" + event.status();
+        CheckoutPaymentEvent ledger = reserve("REFUND", businessKey, REFUND_PATH, key, event.eventId(), digest(event));
+        if ("COMPLETED".equals(ledger.getStatus())) return new InsideEventAck(event.eventId(), "ACCEPTED");
+        if (aftersaleRefundService == null || !aftersaleRefundService.applyVerifiedChannelEvent(event)) {
+            throw new CheckoutPaymentException("PAYMENT_IN_PROGRESS", "售后退款结果正在恢复，请使用同一事件重试");
         }
         complete(ledger.getEventId(), new InsideEventAck(event.eventId(), "ACCEPTED"));
         return new InsideEventAck(event.eventId(), "ACCEPTED");

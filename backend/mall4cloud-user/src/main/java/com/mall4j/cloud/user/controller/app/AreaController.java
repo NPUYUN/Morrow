@@ -25,6 +25,8 @@ public class AreaController {
 
     @Autowired
     private AreaService areaService;
+    @Autowired
+    private com.mall4j.cloud.user.service.ConsumerAddressService consumerAddresses;
 
     @GetMapping("/list")
     @Operation(summary = "获取省市区地区信息列表" , description = "获取省市区地区信息列表")
@@ -35,8 +37,7 @@ public class AreaController {
 
     @GetMapping("/list_by_pid")
     @Operation(summary = "通过父级id获取区域列表" , description = "通过父级id获取区域列表")
-    public ServerResponseEntity<List<AreaVO>> listByPid(Long pid) {
-        List<AreaVO> list = areaService.listByPid(pid);
-        return ServerResponseEntity.success(list);
+    public ServerResponseEntity<List<java.util.Map<String,Object>>> listByPid(@org.springframework.web.bind.annotation.RequestParam String pid) {
+        return ServerResponseEntity.success(consumerAddresses.areas(pid));
     }
 }

@@ -39,8 +39,8 @@ export interface AftersaleEligibilityItem {
   spuId: Id
   name: string
   imgUrl: string
-  refundableFee: number
-  refundableQuantity: number
+  refundableFee: number | null
+  refundableQuantity: number | null
   allowedTypes: ('REFUND_ONLY' | 'RETURN_REFUND')[]
   sevenDayEligible: boolean
   reasonOptions: AftersaleReasonOption[]
@@ -82,7 +82,7 @@ export interface Aftersale {
   evidence: unknown[]
   createdAt: string
   reviewDeadline: string
-  returnAddress: OrderDetail['orderAddr']
+  returnAddress: (import('./trade').Address & { version: number }) | null
   returnInfo: { method: string; carrierCode?: string; trackingNumber?: string } | null
   timeline: { time: string; code: string; title: string; content: string; actorType: string }[]
   refundId: Id | null

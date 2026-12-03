@@ -21,6 +21,7 @@ const recoveryNamespaces = [
   'idempotency.',
   'requote.',
   'receipt.',
+  'address.',
   'pendingCart',
   'merchantWrite.',
   'files.',

@@ -172,7 +172,7 @@ test('late reviews cannot replace a different product and errors can retry', asy
   await expect(page.getByText('暂无买家评价', { exact: true })).toBeVisible()
 })
 
-test('addresses are authenticated and display only server data without write controls', async ({
+test('addresses require authentication and expose management without unsolicited writes', async ({
   page,
 }) => {
   await fixtures(page)
@@ -195,6 +195,12 @@ test('addresses are authenticated and display only server data without write con
           area: '长安区',
           addr: '合成地址一号',
           isDefault: 1,
+          provinceId: null,
+          cityId: null,
+          areaId: null,
+          postCode: '',
+          version: 1,
+          unavailableReason: null,
         },
       ]),
     }),
@@ -203,7 +209,8 @@ test('addresses are authenticated and display only server data without write con
   await expect(page.getByRole('heading', { name: '合成收件人' })).toBeVisible()
   await expect(page.getByText('默认地址', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: '返回结算' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /删除|修改|新增/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '新增地址', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '删除', exact: true })).toHaveCount(0)
   expect(writes).toEqual([])
 })
 
@@ -231,6 +238,12 @@ test('a pending address response cannot cross logout and a new login', async ({ 
               area: '区',
               addr: '旧地址',
               isDefault: 1,
+              provinceId: null,
+              cityId: null,
+              areaId: null,
+              postCode: '',
+              version: 1,
+              unavailableReason: null,
             },
           ]),
         })
@@ -247,6 +260,12 @@ test('a pending address response cannot cross logout and a new login', async ({ 
             area: '区',
             addr: '新地址',
             isDefault: 1,
+            provinceId: null,
+            cityId: null,
+            areaId: null,
+            postCode: '',
+            version: 1,
+            unavailableReason: null,
           },
         ]),
       })

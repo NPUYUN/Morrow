@@ -34,6 +34,20 @@ class AuthFilterTest {
     private HttpHandler httpHandler;
     private FeignInsideAuthConfig insideConfig;
 
+    @Test
+    void backgroundCheckoutFactsRequireInsideSecretButNoBrowserSession() throws Exception {
+        ReflectionTestUtils.setField(filter,"authConfigAdapter",new com.mall4j.cloud.common.security.adapter.DefaultAuthConfigAdapter());
+        for(String credential:List.of("","wrong","test-only-secret")) {
+            var request=new MockHttpServletRequest("GET","/feign/checkout/payment-groups/by-order");
+            if(!credential.isEmpty())request.addHeader("X-Internal-Auth",credential);
+            var response=new MockHttpServletResponse();var chain=mock(FilterChain.class);
+            filter.doFilter(request,response,chain);
+            if(credential.equals("test-only-secret"))verify(chain).doFilter(request,response);
+            else verifyNoInteractions(chain);
+        }
+        verifyNoInteractions(tokenClient,permissionClient);
+    }
+
     @BeforeEach
     void setUp() {
         filter = new AuthFilter();

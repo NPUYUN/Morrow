@@ -387,7 +387,10 @@ public class OrderServiceImpl implements OrderService {
         order.setIsPayed(0);
         order.setDeleteStatus(0);
         order.setAllCount(shopCartOrderDto.getTotalCount());
-        order.setDeliveryType(DeliveryType.NOT_DELIVERY.value());
+        // Checkout selects EXPRESS on the server; legacy no-logistics callers retain type 3.
+        DeliveryType delivery = dvyType == null ? DeliveryType.NOT_DELIVERY : DeliveryType.instance(dvyType);
+        if (delivery == null) throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError("VALIDATION_FAILED", "deliveryType", "不支持此配送类型");
+        order.setDeliveryType(delivery.value());
         return order;
     }
 

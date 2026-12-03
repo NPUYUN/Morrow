@@ -1,7 +1,9 @@
 package com.mall4j.cloud.product.vo;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
+@JsonInclude(JsonInclude.Include.ALWAYS)
 public class ProductReviewPageVO<T> {
     private List<T> list;
     private long total;

@@ -28,7 +28,7 @@ def main():
         if not passed:
             raise RuntimeError(name)
 
-    def call(name, path, token='', body=None):
+    def call(name, path, token='', body=None, expected_status=200, expected_code='00000'):
         headers = {'Content-Type': 'application/json', 'locale': 'zh_CN'}
         if token:
             headers['Authorization'] = token
@@ -44,8 +44,8 @@ def main():
             envelope = json.load(response)
         report['requests'].append({'name': name, 'path': path, 'status': status,
                                    'code': envelope.get('code'), 'requestId': envelope.get('requestId')})
-        check(name + ':http', status == 200)
-        check(name + ':envelope', envelope.get('code') == '00000' and bool(envelope.get('requestId')))
+        check(name + ':http', status == expected_status)
+        check(name + ':envelope', envelope.get('code') == expected_code and bool(envelope.get('requestId')))
         return envelope['data']
 
     try:
@@ -78,7 +78,7 @@ def main():
             owned.append({row['addrId'] for row in rows})
         check('address-accounts-disjoint', not owned[0].intersection(owned[1]))
         other_id = next(iter(owned[1]))
-        detail = call('foreign-address-hidden', '/mall4cloud_user/user_addr?' + urlencode({'addrId': other_id}), token=tokens[0])
+        detail = call('foreign-address-hidden', '/mall4cloud_user/user_addr?' + urlencode({'addrId': other_id}), token=tokens[0], expected_status=404, expected_code='NOT_FOUND')
         check('foreign-address-null', detail is None)
         report['result'] = 'passed'
     except Exception as error:

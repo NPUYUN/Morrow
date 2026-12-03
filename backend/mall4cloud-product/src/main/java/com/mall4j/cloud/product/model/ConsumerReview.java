@@ -18,6 +18,14 @@ public class ConsumerReview {
     private String avatarUrl;
     private String status;
     private String rejectionReason;
+    private Long reviewedBy;
+    private LocalDateTime reviewedAt;
+    private String merchantReply;
+    private Long merchantRepliedBy;
+    private LocalDateTime merchantRepliedAt;
+    private Boolean rewardEligible;
+    private Boolean rewardGranted;
+    private String rewardStatus;
     private LocalDateTime createdAt;
     private LocalDateTime appendDeadline;
     private String appendContent;
@@ -52,6 +60,22 @@ public class ConsumerReview {
     public void setStatus(String status) { this.status = status; }
     public String getRejectionReason() { return rejectionReason; }
     public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
+    public Long getReviewedBy() { return reviewedBy; }
+    public void setReviewedBy(Long reviewedBy) { this.reviewedBy = reviewedBy; }
+    public LocalDateTime getReviewedAt() { return reviewedAt; }
+    public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
+    public String getMerchantReply() { return merchantReply; }
+    public void setMerchantReply(String merchantReply) { this.merchantReply = merchantReply; }
+    public Long getMerchantRepliedBy() { return merchantRepliedBy; }
+    public void setMerchantRepliedBy(Long merchantRepliedBy) { this.merchantRepliedBy = merchantRepliedBy; }
+    public LocalDateTime getMerchantRepliedAt() { return merchantRepliedAt; }
+    public void setMerchantRepliedAt(LocalDateTime merchantRepliedAt) { this.merchantRepliedAt = merchantRepliedAt; }
+    public Boolean getRewardEligible() { return rewardEligible; }
+    public void setRewardEligible(Boolean rewardEligible) { this.rewardEligible = rewardEligible; }
+    public Boolean getRewardGranted() { return rewardGranted; }
+    public void setRewardGranted(Boolean rewardGranted) { this.rewardGranted = rewardGranted; }
+    public String getRewardStatus() { return rewardStatus; }
+    public void setRewardStatus(String rewardStatus) { this.rewardStatus = rewardStatus; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getAppendDeadline() { return appendDeadline; }

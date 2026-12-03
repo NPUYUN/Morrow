@@ -66,12 +66,29 @@ class ConsumerAftersaleServiceTest {
                 checkoutMapper, segmentFeignClient, fileReferenceFeignClient, new ObjectMapper());
         identity = new UserInfoInTokenBO(); identity.setUserId(USER_ID); identity.setSysType(0);
         when(consumerOrderQueryService.requireConsumerUserId(identity)).thenReturn(USER_ID);
+        lenient().when(aftersaleMapper.lockFulfillmentGuard(anyLong())).thenAnswer(call -> call.getArgument(0));
         order = new Order(); order.setOrderId(ORDER_ID); order.setUserId(USER_ID); order.setShopId(200L);
         order.setStatus(5); order.setIsPayed(1); order.setVersion(4L);
         order.setFinallyTime(Date.from(Instant.now())); order.setDeliveryType(1); order.setDeleteStatus(0);
         orderItems = List.of(item(701L, 4, 27_800L), item(702L, 1, 7_200L));
     }
 
+    @Test void unpaidEligibilityReturnsExplicitDisabledLinesWithoutInventingPaidMoney() {
+        order.setStatus(1);order.setIsPayed(0);order.setFinallyTime(null);
+        when(orderQueryMapper.selectOwnedOrder(ORDER_ID, USER_ID)).thenReturn(order);
+        when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID), USER_ID)).thenReturn(orderItems);
+        var result=service.eligibility(identity,"900");
+        assertNull(result.getDeadline());assertEquals(2,result.getItems().size());
+        assertTrue(result.getItems().stream().allMatch(item -> item.allowedTypes().isEmpty() && item.refundableFee()==0 && item.unavailableReason()!=null));
+        verifyNoInteractions(checkoutMapper);
+    }
+    @Test void paidEligibilityWithMissingEvidenceIsUnavailableInsteadOfAZeroBalance() {
+        when(orderQueryMapper.selectOwnedOrder(ORDER_ID, USER_ID)).thenReturn(order);
+        when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID), USER_ID)).thenReturn(orderItems);
+        var result=service.eligibility(identity,"900");
+        assertTrue(result.getItems().stream().allMatch(item -> item.refundableFee()==null && item.refundableQuantity()==null
+                && item.allowedTypes().isEmpty() && item.unavailableReason()!=null));
+    }
     @Test
     void eligibilitySubtractsSuccessfulAndUnknownHoldsPerLineAndKeepsSiblingLineIndependent() {
         stubFinancial(orderItems, List.of(refund(701L, 5_000L, 1, 3_000L, 1)));

@@ -13,6 +13,8 @@ import java.util.Date;
  * @author FrozenWatermelon
  * @date 2020-12-05 14:13:50
  */
+@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS)
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties({"addrId","orderAddrId","userId","createTime","updateTime"})
 public class OrderAddrVO extends BaseVO{
     private static final long serialVersionUID = 1L;
 
@@ -62,7 +64,13 @@ public class OrderAddrVO extends BaseVO{
 		return orderAddrId;
 	}
 
+    @JsonIgnore
 	public String getAddrId() { return orderAddrId == null ? null : orderAddrId.toString(); }
+
+    @com.fasterxml.jackson.annotation.JsonProperty(access=com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    public String getUnavailableReason() {
+        return provinceId == null || provinceId <= 0 || cityId == null || cityId <= 0 || areaId == null || areaId <= 0 ? "历史订单地址快照没有完整地区ID" : null;
+    }
 
 	public void setOrderAddrId(Long orderAddrId) {
 		this.orderAddrId = orderAddrId;
@@ -85,7 +93,7 @@ public class OrderAddrVO extends BaseVO{
 	}
 
 	public Long getProvinceId() {
-		return provinceId;
+		return provinceId == null || provinceId <= 0 ? null : provinceId;
 	}
 
 	public void setProvinceId(Long provinceId) {
@@ -101,7 +109,7 @@ public class OrderAddrVO extends BaseVO{
 	}
 
 	public Long getCityId() {
-		return cityId;
+		return cityId == null || cityId <= 0 ? null : cityId;
 	}
 
 	public void setCityId(Long cityId) {
@@ -117,7 +125,7 @@ public class OrderAddrVO extends BaseVO{
 	}
 
 	public Long getAreaId() {
-		return areaId;
+		return areaId == null || areaId <= 0 ? null : areaId;
 	}
 
 	public void setAreaId(Long areaId) {
