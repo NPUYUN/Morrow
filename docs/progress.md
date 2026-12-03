@@ -1,8 +1,14 @@
 # 鑫动商城当前进度
 
-更新：2026-12-03，第19轮商家售后与评价管理接入，前端v0.15.0，接口契约v1.0.0及待确认nullable候选。后端协作@Zxt-NWPU。
+更新：2026-12-03，第20轮消费者原生小程序工程检查；Web v0.15.0，小程序基础工程v0.1.0。后端协作@Zxt-NWPU。
 
 每轮读写 [任务清单](任务清单.md)、[完整接口交接](api/接口开发总约定-v1.md) 与本文件。前端分支 `feat/consumer-web-v0.1`，协作入口 [PR #2](https://github.com/NPUYUN/Morrow/pull/2)，后端 [Issue #1](https://github.com/NPUYUN/Morrow/issues/1)。
+
+## 第20轮消费者原生小程序基础工程
+
+用户在微信开发者工具创建Morrow Consumer，使用测试号，原生TS/Sass工程位于frontend/morrow-consumer-miniprogram。工程可直接导入；当前为起始模板，尚未迁移商城页面或业务接口。严格类型及页面/组件/JSON检查通过，已修复模板泛型约束和基础库不支持的配置，并移除自动wx.login/code输出。
+
+实际观察模拟器显示Hello World；界面操作被用户Esc停止后，没有继续控制工具；用户随后手动重新编译，确认Hello World正常且控制台无红色错误。真机与发布未验证。个人AppID/工具偏好忽略，共享配置模板、检查命令和版权类型来源保留。[检查报告](testing/消费者小程序工程检查-2026-12-03.md)记录CLI不支持engine build等实际边界。
 
 ## 第19轮商家售后与评价管理接入
 

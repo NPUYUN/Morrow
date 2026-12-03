@@ -22,6 +22,7 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - run: pnpm check:mini:consumer
       - run: pnpm build:sites
       - run: pnpm check:sites
       - run: pnpm --dir frontend/morrow-web build

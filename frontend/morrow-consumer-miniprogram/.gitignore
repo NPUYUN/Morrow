@@ -1,0 +1,7 @@
+# Developer-specific AppID and IDE preferences; the shared template is committed.
+/project.config.json
+/project.private.config.json
+/node_modules/
+/miniprogram/miniprogram_npm/
+/.runtime/
+/dist/
