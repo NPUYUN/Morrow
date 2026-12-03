@@ -1,28 +1,26 @@
 # 鑫动商城 · Morrow
 
-基于 Mall4Cloud 3.4 的互联网课程项目。消费者 PC 前端首批开发已开始；商家、平台与 uni-app 源码已导入，后续逐步改造和联调。
+基于 Mall4Cloud 3.4 的互联网课程项目。消费者、商家和平台三站已分批接入真实服务，当前集成版本0.14.0；已交付范围、真实联调证据及后续任务见下方协作入口。
 
 ## 开始开发
 
 Node 22.20+，pnpm 11.25.0。
 
 ```powershell
-cd frontend/morrow-web
 pnpm install --frozen-lockfile
-Copy-Item .env.example .env.local
-pnpm dev
+pnpm dev:consumer
 ```
 
-访问 http://127.0.0.1:5173 。开发代理默认请求本机 8000 端口网关；在 `.env.local` 设置 `MORROW_API_TARGET`。后端未运行时显示加载失败及重试。
+在仓库根目录执行。消费者、商家、平台分别通过`pnpm dev:consumer`、`pnpm dev:merchant`、`pnpm dev:platform`启动，端口为5180/5181/5182。代理默认请求本机8000网关；后端及本机私有配置按[运行说明](infra/local/README.md)初始化。共享兼容入口在`frontend/morrow-web`单独运行，端口5173。
 
-根目录提供 `pnpm dev`、`pnpm build`、`pnpm test`、`pnpm test:e2e` 快捷命令；依赖安装仍在前端目录执行。浏览器测试首次需 `pnpm exec playwright install chromium`。
+根目录提供`pnpm build`、`pnpm test`、`pnpm test:e2e`和`pnpm test:sites`。依赖使用根目录共享锁文件；浏览器首次需`pnpm --dir frontend/morrow-web exec playwright install chromium`。
 
 ## 协作入口
 
 - [任务清单](docs/任务清单.md)：每轮完成项、待办、依赖及交接。
-- [前后端接口交接](docs/api/前后端接口交接.md)：当前 11 个接口、后端缺口、下一轮交易契约。
+- [前后端接口交接](docs/api/前后端接口交接.md)：当前字段、权限、幂等与各接口的交付边界。
 - [协作开发](docs/协作开发.md)：分支、提交、运行配置及提交边界。
-- [当前进度](docs/progress.md) · [本轮验收](docs/testing/前端首轮验收.md)
+- [当前进度](docs/progress.md) · [最新验收](docs/testing/认证地址与管理页面统一收尾-2026-12-03.md)
 - [课程与项目文档](docs/README.md)
 
 本轮以消费者前端为重点，后端交接给 @Zxt-NWPU。每轮提交同步更新任务、接口及验收记录，在 PR 中 @ 协作者说明需要处理的任务编号。

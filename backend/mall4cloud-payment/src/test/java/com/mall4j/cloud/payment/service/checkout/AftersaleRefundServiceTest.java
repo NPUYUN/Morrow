@@ -292,6 +292,54 @@ class AftersaleRefundServiceTest {
         verify(paymentAdapter, never()).queryRefund(any(), anyString(), anyLong(), anyString());
     }
 
+    @Test
+    void merchantReadRequiresMerchantIdentityAndConcreteTenantBeforeLedgerLookup() {
+        for (Integer system : List.of(SysTypeEnum.ORDINARY.value(), SysTypeEnum.PLATFORM.value())) {
+            UserInfoInTokenBO identity = new UserInfoInTokenBO();
+            identity.setUserId(88L); identity.setTenantId(77L); identity.setSysType(system);
+            assertEquals("FORBIDDEN", assertThrows(CheckoutPaymentException.class,
+                    () -> service.getMerchant(identity, "9301")).getReason());
+        }
+        UserInfoInTokenBO noTenant = new UserInfoInTokenBO();
+        noTenant.setUserId(88L); noTenant.setSysType(SysTypeEnum.MULTISHOP.value());
+        assertEquals("FORBIDDEN", assertThrows(CheckoutPaymentException.class,
+                () -> service.getMerchant(noTenant, "9301")).getReason());
+        verify(ledger, never()).get(anyString());
+    }
+
+    @Test
+    void merchantForeignAndMissingRefundsAreNotFoundWithoutProviderLookup() {
+        UserInfoInTokenBO merchant = new UserInfoInTokenBO();
+        merchant.setUserId(88L); merchant.setTenantId(78L); merchant.setSysType(SysTypeEnum.MULTISHOP.value());
+        when(ledger.get("9301")).thenReturn(refund("UNKNOWN", 1L));
+        assertEquals("PAYMENT_ATTEMPT_NOT_FOUND", assertThrows(CheckoutPaymentException.class,
+                () -> service.getMerchant(merchant, "9301")).getReason());
+        assertEquals("PAYMENT_ATTEMPT_NOT_FOUND", assertThrows(CheckoutPaymentException.class,
+                () -> service.getMerchant(merchant, "9302")).getReason());
+        verify(paymentAdapter, never()).queryRefund(any(), anyString(), anyLong(), anyString());
+        verify(paymentAdapter, never()).refund(any(), anyString(), anyLong(), anyString());
+    }
+
+    @Test
+    void merchantUnknownReadQueriesOriginalRefundWithoutIssuingARefund() {
+        UserInfoInTokenBO merchant = new UserInfoInTokenBO();
+        merchant.setUserId(88L); merchant.setTenantId(77L); merchant.setSysType(SysTypeEnum.MULTISHOP.value());
+        AftersaleRefund current = refund("UNKNOWN", 1L);
+        when(ledger.get("9301")).thenReturn(current);
+        CheckoutPaymentAttempt attempt = originalAttempt();
+        when(attemptMapper.getByIdInternal("attempt-1")).thenReturn(attempt);
+        when(paymentAdapter.supports("ALIPAY", "TEST")).thenReturn(true);
+        when(paymentAdapter.queryRefund(attempt, "9301", 125L, "CNY"))
+                .thenReturn(new PaymentProviderResult("UNKNOWN", null, null, null, null, "timeout"));
+        when(ledger.transition(eq("9301"), eq("UNKNOWN"), isNull(), anyString(), eq(false))).thenReturn(current);
+        var result = service.getMerchant(merchant, "9301");
+        assertEquals("9301", result.refundId());
+        assertEquals("UNKNOWN", result.status());
+        assertEquals(125L, result.amountFee());
+        verify(paymentAdapter).queryRefund(attempt, "9301", 125L, "CNY");
+        verify(paymentAdapter, never()).refund(any(), anyString(), anyLong(), anyString());
+    }
+
     private CheckoutPaymentAttempt originalAttempt() {
         CheckoutPaymentAttempt attempt = new CheckoutPaymentAttempt();
         attempt.setAttemptId("attempt-1"); attempt.setChannel("ALIPAY"); attempt.setMode("TEST");

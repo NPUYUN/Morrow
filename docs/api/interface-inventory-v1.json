@@ -4901,7 +4901,7 @@
           "method": "POST",
           "path": "/mall4cloud_payment/m/refunds/{refundId}/retry",
           "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundController.java",
-          "line": 36,
+          "line": 42,
           "handler": "retry",
           "signature": "public ServerResponseEntity<AftersaleRefundVO> retry( @PathVariable String refundId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody AftersaleRefundRetryRequest request) {"
         }
@@ -4909,6 +4909,41 @@
       "requestSchema": {
         "$ref": "#/components/schemas/VersionInput"
       },
+      "responseSchema": {
+        "$ref": "#/components/schemas/Refund"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "M-AFTER-06",
+      "method": "GET",
+      "path": "/mall4cloud_payment/m/refunds/{refundId}",
+      "title": "读取本店原退款结果",
+      "tag": "商家售后",
+      "priority": "P2",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [
+        "R04",
+        "R09"
+      ],
+      "idempotency": false,
+      "permission": "aftersale:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/m/refunds/{refundId}",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundController.java",
+          "line": 36,
+          "handler": "getMerchant",
+          "signature": "public ServerResponseEntity<AftersaleRefundVO> getMerchant(@PathVariable String refundId) {"
+        }
+      ],
+      "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/Refund"
       },

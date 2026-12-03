@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import { onUnmounted, ref, watch } from 'vue'
+import { readRefund, type RefundResult } from '../api/refunds'
+import type { Aftersale } from '../api/services'
+import { errorMessage } from '../api/client'
+import { useSession } from '../stores/session'
+import { money } from '../lib/money'
+import { displayTime } from '../lib/trade'
+const props = defineProps<{ application: Aftersale }>()
+const session = useSession(),
+  result = ref<RefundResult>(),
+  error = ref(''),
+  loading = ref(false)
+let controller: AbortController | undefined,
+  generation = 0
+const statuses = {
+  PENDING: '等待退款处理',
+  PROCESSING: '退款处理中',
+  SUCCEEDED: '退款成功',
+  FAILED: '退款未完成',
+  UNKNOWN: '退款结果待确认',
+}
+const channels = { ALIPAY: '支付宝', WECHAT: '微信支付', PAYPAL: 'PayPal', BALANCE: '余额' }
+async function load() {
+  controller?.abort()
+  const request = new AbortController(),
+    version = ++generation
+  controller = request
+  result.value = undefined
+  error.value = ''
+  loading.value = true
+  if (!props.application.refundId || !session.loggedIn) {
+    loading.value = false
+    return
+  }
+  try {
+    const value = await readRefund(props.application, request.signal)
+    if (!request.signal.aborted && version === generation) result.value = value
+  } catch (reason) {
+    if (!request.signal.aborted && version === generation) error.value = errorMessage(reason)
+  } finally {
+    if (!request.signal.aborted && version === generation) loading.value = false
+  }
+}
+watch(
+  () => [
+    props.application.refundId,
+    props.application.aftersaleId,
+    props.application.orderId,
+    props.application.refundTotalFee,
+    session.accessToken,
+  ],
+  load,
+  { immediate: true },
+)
+onUnmounted(() => {
+  generation++
+  controller?.abort()
+})
+</script>
+<template>
+  <section class="trade-section" aria-label="退款结果">
+    <h2>退款结果</h2>
+    <p v-if="loading" role="status">正在查询退款…</p>
+    <template v-else-if="error"
+      ><p role="alert">{{ error }}</p>
+      <button class="button" @click="load">重新查询退款</button></template
+    >
+    <template v-else-if="result">
+      <p role="status">{{ statuses[result.status] }}</p>
+      <dl class="payment-meta">
+        <div>
+          <dt>退款金额</dt>
+          <dd>{{ money(result.amountFee) }}</dd>
+        </div>
+        <div>
+          <dt>原付款渠道</dt>
+          <dd>{{ channels[result.channel] }}</dd>
+        </div>
+        <div v-if="result.status === 'SUCCEEDED' && result.completedAt">
+          <dt>完成时间</dt>
+          <dd>{{ displayTime(result.completedAt) }}</dd>
+        </div>
+      </dl>
+      <p v-if="result.failureReason" class="muted">{{ result.failureReason }}</p>
+      <button v-if="result.status !== 'SUCCEEDED'" class="button" @click="load">
+        查询最新结果
+      </button>
+    </template>
+  </section>
+</template>

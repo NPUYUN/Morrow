@@ -44,6 +44,11 @@ let contextVersion = 0
 const context = () => `${session.accessToken}:${route.fullPath}:${contextVersion}`
 const isCurrent = (value: string) => !disposed && value === context()
 const page = () => Math.max(1, Math.floor(Number(route.query.page) || 1))
+const queryText = (value: unknown): string | undefined => {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value) && typeof value[0] === 'string') return value[0]
+  return undefined
+}
 const receiptKey = (id: string) => siteStorageKey(`receipt.unknown.${id}`)
 const receiptUnknown = (item: Order) => sessionStorage.getItem(receiptKey(item.orderId)) === '1'
 
@@ -64,8 +69,8 @@ async function load() {
       {
         pageNum: page(),
         pageSize: 10,
-        status: route.query.status || undefined,
-        spuName: route.query.keyword || undefined,
+        status: queryText(route.query.status),
+        spuName: queryText(route.query.keyword),
       },
       current.signal,
     )
@@ -151,12 +156,12 @@ async function mutate(item: Order, action: 'cancel' | 'receipt') {
 }
 
 function unavailableReason(order: Order, action: string) {
-  return (
-    order.unavailableReasons?.[action] ||
-    (hasOrderAction(order, action)
-      ? '服务端允许此操作，但普通前端尚未接入。'
-      : '服务端未提供此操作的可用原因。')
-  )
+  if (action === 'PAY' && order.paymentUnavailableReason) return order.paymentUnavailableReason
+  if (action === 'APPLY_AFTERSALE' && order.afterSaleUnavailableReason)
+    return order.afterSaleUnavailableReason
+  return hasOrderAction(order, action)
+    ? '服务端允许此操作，但普通前端尚未接入。'
+    : '服务端未提供此操作的可用原因。'
 }
 const actionLabels: Record<string, string> = {
   CANCEL_PAID: '已付款取消/退款',
@@ -165,10 +170,7 @@ const actionLabels: Record<string, string> = {
 }
 function unsupportedActions(order: Order) {
   const known = Object.keys(actionLabels)
-  const serverUnavailable = Object.keys(order.unavailableReasons || {})
-  return [...new Set([...order.availableActions, ...serverUnavailable])].filter((action) =>
-    known.includes(action),
-  )
+  return [...new Set(order.availableActions)].filter((action) => known.includes(action))
 }
 
 watch(
@@ -238,6 +240,9 @@ onUnmounted(() => {
         <div>
           <h2>{{ item.spuName }}</h2>
           <p>{{ item.skuName }}</p>
+          <p v-if="item.refundableFee === null || item.refundableQuantity === null" class="muted">
+            {{ item.afterSaleUnavailableReason || '该明细的可退金额或数量暂不可用。' }}
+          </p>
         </div>
         <span>{{ money(item.price) }} × {{ item.count }}</span>
         <nav class="product-extra-actions">
@@ -277,30 +282,12 @@ onUnmounted(() => {
           支付单信息暂缺
         </button>
         <button
-          v-if="!hasOrderAction(order, 'CANCEL_UNPAID') && order.unavailableReasons?.CANCEL_UNPAID"
-          class="button"
-          disabled
-          :title="order.unavailableReasons.CANCEL_UNPAID"
-        >
-          取消订单（不可用）
-        </button>
-        <button
           v-if="hasOrderAction(order, 'CANCEL_UNPAID')"
           class="button"
           :disabled="busy"
           @click="mutate(order, 'cancel')"
         >
           取消订单
-        </button>
-        <button
-          v-if="
-            !hasOrderAction(order, 'CONFIRM_RECEIPT') && order.unavailableReasons?.CONFIRM_RECEIPT
-          "
-          class="button"
-          disabled
-          :title="order.unavailableReasons.CONFIRM_RECEIPT"
-        >
-          确认收货（不可用）
         </button>
         <button
           v-if="hasOrderAction(order, 'CONFIRM_RECEIPT') && !receiptUnknown(order)"
@@ -333,8 +320,21 @@ onUnmounted(() => {
           ><span v-if="actualPaidTotal(order.actualTotal) !== null"
             >实付金额
             <strong class="price">{{ money(actualPaidTotal(order.actualTotal)!) }}</strong></span
-          ><span v-else class="muted">实付金额暂不可用</span>
+          ><span
+            v-else
+            class="muted"
+            :title="
+              order.actualTotalUnavailableReason || order.paymentUnavailableReason || undefined
+            "
+            >实付金额暂不可用</span
+          >
         </div>
+        <p
+          v-if="order.actualTotalUnavailableReason || order.paymentUnavailableReason"
+          class="muted"
+        >
+          {{ order.actualTotalUnavailableReason || order.paymentUnavailableReason }}
+        </p>
         <RouterLink :to="`/orders/${encodeURIComponent(order.orderId)}`" class="button"
           >订单详情</RouterLink
         >

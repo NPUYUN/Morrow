@@ -61,7 +61,7 @@ async function installAuth(page: Page, deferSms = false) {
 
 async function requestSms(page: Page) {
   await page.getByRole('button', { name: '获取验证码', exact: true }).click()
-  const handle = page.getByRole('button', { name: '向右拖动拼图块', exact: true })
+  const handle = page.getByRole('slider', { name: '拼图位置', exact: true })
   await expect(handle).toBeEnabled()
   await handle.scrollIntoViewIfNeeded()
   const box = await handle.boundingBox()
@@ -167,11 +167,216 @@ test('an old captcha check cannot request SMS after the phone and challenge chan
   await expect.poll(() => checkStarted).toBe(true)
   await page.getByLabel('手机号', { exact: true }).fill('19900000006')
   await page.getByRole('button', { name: '获取验证码', exact: true }).click()
-  await expect(page.getByRole('button', { name: '向右拖动拼图块', exact: true })).toBeEnabled()
+  await expect(page.getByRole('slider', { name: '拼图位置', exact: true })).toBeEnabled()
   const response = page.waitForResponse((result) => result.url().endsWith('/captcha/check'))
   releaseCheck()
   await response
-  await expect(page.getByRole('button', { name: '向右拖动拼图块', exact: true })).toBeEnabled()
+  await expect(page.getByRole('slider', { name: '拼图位置', exact: true })).toBeEnabled()
   expect(api.smsBody()).toBeNull()
   await expect(page.getByText('本机测试模式', { exact: true })).toHaveCount(0)
+})
+
+test('captcha supports keyboard positioning and links to the actual local test endpoint', async ({
+  page,
+}) => {
+  const api = await installAuth(page)
+  await page.goto('/forgot-password')
+  await page.getByLabel('手机号', { exact: true }).fill('19900000005')
+  await page.getByRole('button', { name: '获取验证码', exact: true }).click()
+  const slider = page.getByRole('slider', { name: '拼图位置', exact: true })
+  await expect(slider).toBeEnabled()
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveAttribute('aria-valuenow', '1')
+  await slider.press('Shift+ArrowRight')
+  await expect(slider).toHaveAttribute('aria-valuenow', '11')
+  await slider.press('Enter')
+  await expect(page.getByText('本机测试模式', { exact: true })).toBeVisible()
+  expect(api.smsBody()?.scene).toBe('RESET_PASSWORD')
+  await expect(page.getByRole('link', { name: '读取本机测试验证码' })).toHaveAttribute(
+    'href',
+    'http://127.0.0.1:9101/ua/local-test/sms/19900000005/browser-sms-1',
+  )
+})
+
+for (const interruption of ['pointercancel', 'lostpointercapture', 'blur'])
+  test(`captcha ${interruption} cancels without checking and permits a fresh attempt`, async ({
+    page,
+  }) => {
+    const api = await installAuth(page)
+    await page.goto('/forgot-password')
+    await page.getByLabel('手机号', { exact: true }).fill('19900000005')
+    await page.getByRole('button', { name: '获取验证码', exact: true }).click()
+    const slider = page.getByRole('slider', { name: '拼图位置', exact: true })
+    await expect(slider).toBeEnabled()
+    await slider.scrollIntoViewIfNeeded()
+    await slider.evaluate((element) => {
+      element.addEventListener(
+        'pointerdown',
+        (event) => {
+          ;(element as HTMLElement).dataset.testPointerId = String(
+            (event as PointerEvent).pointerId,
+          )
+        },
+        { once: true },
+      )
+    })
+    const box = await slider.boundingBox()
+    if (!box) throw new Error('Captcha slider missing')
+    await page.mouse.move(box.x + 20, box.y + 20)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 55, box.y + 20)
+    await expect(slider).toHaveClass(/dragging/)
+    await expect(slider).toHaveAttribute('aria-valuenow', '35')
+    const pointerId = Number(await slider.getAttribute('data-test-pointer-id'))
+    expect(Number.isSafeInteger(pointerId)).toBe(true)
+    if (interruption === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+    else if (interruption === 'lostpointercapture')
+      await slider.evaluate((element, pointer) => element.releasePointerCapture(pointer), pointerId)
+    else await slider.dispatchEvent('pointercancel', { pointerId })
+    await page.mouse.up()
+    await expect(slider).not.toHaveClass(/dragging/)
+    expect(api.smsBody()).toBeNull()
+    await slider.press('Home')
+    await slider.press('ArrowRight')
+    await slider.press('Enter')
+    await expect(page.getByText('本机测试模式', { exact: true })).toBeVisible()
+  })
+
+test('a second pointer cannot move or cancel the active captcha gesture', async ({ page }) => {
+  const api = await installAuth(page)
+  const pageErrors: string[] = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
+  await page.goto('/forgot-password')
+  await page.getByLabel('手机号', { exact: true }).fill('19900000005')
+  await page.getByRole('button', { name: '获取验证码', exact: true }).click()
+  const slider = page.getByRole('slider', { name: '拼图位置', exact: true })
+  await expect(slider).toBeEnabled()
+  await slider.scrollIntoViewIfNeeded()
+  await slider.evaluate((element) => {
+    element.addEventListener(
+      'pointerdown',
+      (event) => {
+        ;(element as HTMLElement).dataset.testPointerId = String((event as PointerEvent).pointerId)
+      },
+      { once: true },
+    )
+  })
+  const box = await slider.boundingBox()
+  if (!box) throw new Error('Captcha slider missing')
+  await page.mouse.move(box.x + 20, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 50, box.y + 20)
+  await expect(slider).toHaveClass(/dragging/)
+  await expect(slider).toHaveAttribute('aria-valuenow', '30')
+  const pointerId = Number(await slider.getAttribute('data-test-pointer-id'))
+  expect(Number.isSafeInteger(pointerId)).toBe(true)
+  const secondPointerId = pointerId + 1
+  const position = await slider.getAttribute('aria-valuenow')
+  await slider.dispatchEvent('pointerdown', {
+    pointerId: secondPointerId,
+    clientX: box.x + 50,
+    button: 0,
+  })
+  await slider.dispatchEvent('pointermove', { pointerId: secondPointerId, clientX: box.x + 200 })
+  await slider.dispatchEvent('pointercancel', { pointerId: secondPointerId })
+  await expect(slider).toHaveAttribute('aria-valuenow', position!)
+  await expect(slider).toHaveClass(/dragging/)
+  expect(api.smsBody()).toBeNull()
+  await page.mouse.up()
+  await expect(page.getByText('本机测试模式', { exact: true })).toBeVisible()
+  expect(pageErrors).toEqual([])
+})
+
+test('an unavailable agreement blocks SMS and can be retried without losing the phone', async ({
+  page,
+}) => {
+  await installAuth(page)
+  let reads = 0
+  await page.route('**/mall4cloud_platform/ua/documents/TERMS', async (route) => {
+    if (++reads === 1) {
+      await route.fulfill({
+        status: 503,
+        json: {
+          code: 'SERVICE_UNAVAILABLE',
+          msg: '协议暂不可用',
+          requestId: 'agreement-test',
+          details: { operationState: 'REJECTED', retryable: true },
+        },
+      })
+    } else
+      await route.fulfill({
+        json: success({
+          type: 'TERMS',
+          version: '2026-12',
+          title: '消费者用户协议',
+          content: '合成协议，仅用于浏览器检查。',
+          effectiveAt: '2026-12-01T00:00:00Z',
+        }),
+      })
+  })
+  await page.goto('/register')
+  await page.getByLabel('手机号', { exact: true }).fill('19900000005')
+  await expect(page.getByRole('alert')).toContainText('用户协议暂时无法加载')
+  await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: '重新加载协议', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '消费者用户协议' })).toBeVisible()
+  await expect(page.getByLabel('手机号', { exact: true })).toHaveValue('19900000005')
+  await expect(page.getByRole('checkbox')).not.toBeChecked()
+  await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeEnabled()
+})
+
+test('malformed SMS success stays unknown and cannot enable registration', async ({ page }) => {
+  await installAuth(page)
+  await page.route('**/mall4cloud_auth/ua/sms', (route) => route.fulfill({ json: success(null) }))
+  await page.goto('/register')
+  await expect(page.getByRole('heading', { name: '消费者用户协议' })).toBeVisible()
+  await page.getByLabel('手机号', { exact: true }).fill('19900000005')
+  await requestSms(page)
+  await expect(page.getByRole('status')).toContainText('短信申请结果暂未确认')
+  await expect(page.getByText('本机测试模式', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '注册并前往登录' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /s后重试/ })).toBeDisabled()
+})
+
+test('password length, phone equality and confirmation errors are explained at the fields', async ({
+  page,
+}) => {
+  await installAuth(page)
+  await page.goto('/register')
+  await page.getByLabel('手机号', { exact: true }).fill('19900000005')
+  const password = page.getByLabel('设置密码', { exact: true })
+  const confirm = page.getByLabel('确认密码', { exact: true })
+  await password.fill('Ab#1')
+  await confirm.click()
+  await expect(page.getByRole('alert')).toContainText('密码须为6–20位')
+  await password.fill('19900000005')
+  await expect(page.getByRole('alert')).toContainText('密码不能与手机号相同')
+  await password.fill('Example#123')
+  await confirm.fill('Different#123')
+  await confirm.press('Tab')
+  await expect(page.getByRole('alert')).toContainText('两次输入的密码不一致')
+  await confirm.fill('Example#123')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('registration fits mobile and desktop without smaller-than-16px inputs', async ({
+  page,
+}, testInfo) => {
+  await installAuth(page)
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/register')
+    await expect(page.getByRole('heading', { name: '消费者用户协议' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(
+      await page
+        .getByLabel('手机号', { exact: true })
+        .evaluate((element) => parseFloat(getComputedStyle(element).fontSize)),
+    ).toBeGreaterThanOrEqual(16)
+    if (width !== 390)
+      await page.screenshot({
+        path: testInfo.outputPath(`auth-register-${width}.png`),
+        fullPage: true,
+      })
+  }
 })

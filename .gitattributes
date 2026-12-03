@@ -1,5 +1,8 @@
 * text=auto
 *.sh text eol=lf
+.env.example text eol=lf
+infra/local/requirements.txt text eol=lf
+infra/local/clamav/*.conf text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 *.json text eol=lf

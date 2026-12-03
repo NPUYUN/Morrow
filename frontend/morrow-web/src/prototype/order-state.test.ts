@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { allocatePaidGoods, initialiseOrder } from './order-state'
+import { allocatePaidGoods, initialiseOrder, prototypeAddress, prototypeOrder } from './order-state'
+import { parseAddress, parseOrderDetail, parseOrderPage } from '../api/trade'
 import { syncInventory } from './inventory-state'
 import { canAppendReview } from '../lib/review'
 it('allocates paid goods in integer cents without refunding freight or losing rounding cents', () => {
@@ -71,4 +72,92 @@ it('append actions respect frozen canAppend and completed append state', () => {
     { appendCreatedAt: '2026-11-30T02:00:00Z' },
   ])
     expect(canAppendReview({ ...row, ...patch })).toBe(false)
+})
+
+it('projects prototype addresses with durable region/version fields and explicit unknown regions', () => {
+  const known = prototypeAddress({
+    addrId: '501',
+    consignee: '林同学',
+    mobile: '13800000000',
+    province: '陕西省',
+    city: '西安市',
+    area: '长安区',
+    addr: '校园收件处',
+    isDefault: 1,
+  })
+  expect(parseAddress(known)).toMatchObject({
+    provinceId: '610000',
+    cityId: '610100',
+    areaId: '610116',
+    version: 1,
+  })
+  const unknown = prototypeAddress({
+    ...known,
+    province: '历史省份',
+    city: '历史城市',
+    area: '历史区县',
+    provinceId: null,
+    cityId: null,
+    areaId: null,
+  })
+  expect(parseAddress(unknown).unavailableReason).toBeTruthy()
+})
+
+it('keeps prototype summaries and immutable detail snapshots compatible with current strict parsers', () => {
+  const address = prototypeAddress({
+    addrId: '501',
+    consignee: '林同学',
+    mobile: '13800000000',
+    province: '陕西省',
+    city: '西安市',
+    area: '长安区',
+    addr: '校园收件处',
+    isDefault: 1,
+  })
+  const order: any = {
+    orderId: '901',
+    paymentGroupId: 'G901',
+    shopId: '1',
+    shopName: '演示店铺',
+    status: 1,
+    total: 100,
+    actualTotal: 100,
+    totalNum: 1,
+    createTime: '2026-11-28T02:30:00Z',
+    orderAddr: { ...address },
+    orderItems: [
+      {
+        orderItemId: '401',
+        spuId: '100',
+        skuId: '200',
+        spuName: '演示商品',
+        skuName: '标准款',
+        pic: '',
+        count: 1,
+        price: 100,
+        spuTotalAmount: 100,
+      },
+    ],
+  }
+  const unpaid = parseOrderPage({
+    list: [prototypeOrder(order)],
+    total: 1,
+    pages: 1,
+    pageNum: 1,
+    pageSize: 20,
+  })
+  expect(unpaid.list[0].actualTotal).toBeNull()
+  expect(unpaid.list[0].availableActions).toEqual(['PAY', 'CANCEL_UNPAID'])
+  order.status = 3
+  order.payTime = '2026-11-28T02:35:00Z'
+  initialiseOrder(order, true)
+  address.addr = '修改后的地址簿地址'
+  const detail = parseOrderDetail(
+    prototypeOrder(order, true, [{ date: '2026-11-28 10:30', content: '演示轨迹' }]),
+  )
+  expect(detail.orderAddr?.addr).toBe('校园收件处')
+  expect(detail.orderAddr).not.toHaveProperty('addrId')
+  expect(detail.allocations[0]).toMatchObject({ orderItemId: '401', payableGoodsFee: 100 })
+  expect(detail.logistics.events[0].time).toBe('2026-11-28T02:30:00.000Z')
+  expect(detail.availableActions).toContain('CONFIRM_RECEIPT')
 })

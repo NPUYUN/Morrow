@@ -97,7 +97,13 @@ async function tradeFixtures(page: Page) {
             city: '西安市',
             area: '长安区',
             addr: '测试路 1 号',
+            provinceId: '610000',
+            cityId: '610100',
+            areaId: '610116',
+            postCode: '',
             isDefault: 1,
+            version: 1,
+            unavailableReason: null,
           },
         ]
       else if (url.pathname.endsWith('/checkout/quote')) {

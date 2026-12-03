@@ -6237,6 +6237,37 @@
       "response": []
     },
     {
+      "name": "M-AFTER-06 读取本店原退款结果",
+      "request": {
+        "method": "GET",
+        "description": "新增兼容读取接口；按登录商家店铺归属查原退款，跨店及不存在统一404。仅查询，不派发或重建退款；复用现有Refund模型。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/m/refunds/9301",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "m",
+            "refunds",
+            "9301"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
       "name": "M-REV-01 本店评价查询",
       "request": {
         "method": "GET",

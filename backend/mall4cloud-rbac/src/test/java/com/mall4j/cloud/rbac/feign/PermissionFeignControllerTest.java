@@ -46,6 +46,7 @@ class PermissionFeignControllerTest {
             new Action("/m/aftersales/123",1,1,"aftersale:read"),
             new Action("/m/aftersales/123/review",2,1,"aftersale:review"),
             new Action("/m/aftersales/123/inspect",2,1,"aftersale:inspect"),
+            new Action("/mall4cloud_payment/m/refunds/123",1,1,"aftersale:read"),
             new Action("/mall4cloud_payment/m/refunds/123/retry",2,1,"refund:retry"),
             new Action("/mall4cloud_multishop/m/return-address",1,1,"shop:read"),
             new Action("/m/return-address",3,1,"shop:write"),
@@ -74,6 +75,17 @@ class PermissionFeignControllerTest {
         when(service.listUserPermissions(8L,2,null,false)).thenReturn(List.of("review:audit"));
         assertEquals("FORBIDDEN",controller.checkPermission(8L,2,"/p/reviews/123/reply",0,null,2).getCode());
         assertEquals("FORBIDDEN",controller.checkPermission(8L,2,"/p/aftersales/page",0,null,1).getCode());
+    }
+
+    @Test
+    void merchantRefundReadCannotInheritRetryOrConsumerAccess() {
+        when(service.listUserPermissions(8L,1,77L,false)).thenReturn(List.of("refund:retry"));
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,1,"/m/refunds/123",0,77L,1).getCode());
+        when(service.listUserPermissions(8L,1,77L,false)).thenReturn(List.of("aftersale:read"));
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,1,"/m/refunds/123/retry",0,77L,2).getCode());
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,1,"/m/refunds/123",0,77L,2).getCode());
+        when(service.listUserPermissions(8L,0,null,false)).thenReturn(List.of("aftersale:read"));
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,0,"/m/refunds/123",0,null,1).getCode());
     }
 
     @Test

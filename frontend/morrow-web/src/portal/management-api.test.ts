@@ -1,0 +1,328 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, request } from '../api/client'
+import { managementApi } from './management-api'
+
+vi.mock('../api/client', async () => {
+  const actual = await vi.importActual<typeof import('../api/client')>('../api/client')
+  return { ...actual, request: vi.fn() }
+})
+
+const time = '2026-12-03T02:00:00Z'
+const permissions = {
+  sysType: 1,
+  tenantId: '2001',
+  employeeId: '1001',
+  roleIds: ['3001'],
+  menus: [],
+  permissions: [
+    'aftersale:read',
+    'aftersale:review',
+    'review:read',
+    'review:reply',
+    'shop:read',
+    'shop:write',
+  ],
+  permissionVersion: 4,
+}
+const aftersale = {
+  aftersaleId: '9101',
+  orderId: '9001',
+  shopId: '2001',
+  status: 'PENDING_REVIEW',
+  type: 'RETURN_REFUND',
+  items: [{ orderItemId: '9201', quantity: 2, refundGoodsFee: 29900 }],
+  refundGoodsFee: 29900,
+  refundFreightFee: 800,
+  refundTotalFee: 30700,
+  reasonCode: 'QUALITY',
+  description: '外包装破损，请核验。',
+  evidence: [
+    {
+      fileId: '9301',
+      url: 'https://private.example/expired-signature',
+      thumbnailUrl: null,
+      contentType: 'image/jpeg',
+      size: 1024,
+      status: 'PROCESSING',
+      expiresAt: null,
+    },
+  ],
+  createdAt: time,
+  reviewDeadline: time,
+  returnAddress: null,
+  returnInfo: null,
+  timeline: [
+    {
+      time,
+      code: 'APPLICATION_SUBMITTED',
+      title: '提交申请',
+      content: '说明',
+      actorType: 'CONSUMER',
+    },
+  ],
+  refundId: null,
+  availableActions: [],
+  rejectionReason: null,
+  version: 2,
+}
+const review = {
+  reviewId: '9401',
+  spuId: '9501',
+  nickname: '匿名用户',
+  avatarUrl: null,
+  rating: 5,
+  content: '课程内容完整，图片与实物一致。',
+  images: ['https://files.example/review-main.jpg'],
+  createdAt: time,
+  merchantReply: null,
+  appendContent: null,
+  likeCount: 0,
+  liked: false,
+  orderItemId: '9201',
+  status: 'APPROVED',
+  rejectionReason: null,
+  rewardEligible: true,
+  rewardGranted: false,
+  canAppend: true,
+  appendDeadline: time,
+  version: 3,
+  appendImages: [],
+  appendCreatedAt: null,
+  anonymous: true,
+}
+
+describe('merchant and platform management API adapters', () => {
+  beforeEach(() => vi.mocked(request).mockReset())
+
+  it('checks the live role session and rejects a mismatched sysType', async () => {
+    vi.mocked(request).mockResolvedValueOnce(permissions)
+    await expect(
+      managementApi.permissions('merchant', { accessToken: 'merchant-token' }),
+    ).resolves.toMatchObject({
+      sysType: 1,
+      tenantId: '2001',
+      permissions: permissions.permissions,
+    })
+    vi.mocked(request).mockResolvedValueOnce({ ...permissions, sysType: 2, tenantId: '0' })
+    await expect(
+      managementApi.permissions('merchant', { accessToken: 'platform-token' }),
+    ).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE',
+    } satisfies Partial<ApiError>)
+  })
+
+  it('maps merchant aftersale page, detail and versioned actions to exact routes', async () => {
+    vi.mocked(request)
+      .mockResolvedValueOnce({ list: [aftersale], total: 1, pages: 1, pageNum: 1, pageSize: 20 })
+      .mockResolvedValueOnce(aftersale)
+      .mockResolvedValueOnce({ ...aftersale, status: 'WAIT_RETURN', version: 3 })
+      .mockResolvedValueOnce({ ...aftersale, status: 'REFUNDING', version: 4 })
+    const context = { accessToken: 'merchant-token' }
+    const page = await managementApi.aftersalePage(
+      { pageNum: 1, pageSize: 20, keyword: '9001', status: 'PENDING_REVIEW' },
+      context,
+    )
+    expect(page.list[0].refundTotalFee).toBe(30700)
+    expect(page.list[0].evidence[0]).toMatchObject({ status: 'PROCESSING', url: null })
+    await managementApi.aftersale('9101', context)
+    await managementApi.reviewAftersale(
+      '9101',
+      { version: 2, decision: 'APPROVE', reason: '' },
+      'review-key-123456789',
+      context,
+    )
+    await managementApi.inspectAftersale(
+      '9101',
+      {
+        received: true,
+        resellable: false,
+        receivedQuantities: [{ orderItemId: '9201', quantity: 2, resellableQuantity: 1 }],
+        evidenceFileIds: [],
+        remark: '一件已拆封',
+        version: 3,
+      },
+      'inspect-key-123456',
+      context,
+    )
+    expect(vi.mocked(request).mock.calls.map(([method, path]) => [method, path])).toEqual([
+      ['GET', '/mall4cloud_order/m/aftersales/page'],
+      ['GET', '/mall4cloud_order/m/aftersales/9101'],
+      ['POST', '/mall4cloud_order/m/aftersales/9101/review'],
+      ['POST', '/mall4cloud_order/m/aftersales/9101/inspect'],
+    ])
+    expect(vi.mocked(request).mock.calls[2][2]).toMatchObject({
+      data: { version: 2, decision: 'APPROVE', reason: '' },
+      headers: { Authorization: 'merchant-token', 'Idempotency-Key': 'review-key-123456789' },
+    })
+    expect(vi.mocked(request).mock.calls[3][2]).toMatchObject({
+      data: {
+        version: 3,
+        receivedQuantities: [{ orderItemId: '9201', quantity: 2, resellableQuantity: 1 }],
+      },
+      headers: { Authorization: 'merchant-token', 'Idempotency-Key': 'inspect-key-123456' },
+    })
+  })
+
+  it('reads and writes the shop singleton return address with the service version', async () => {
+    const address = {
+      addrId: '7101',
+      version: 3,
+      consignee: '店铺收件人',
+      mobile: '13800000000',
+      provinceId: '1001',
+      cityId: '1002',
+      areaId: '1003',
+      province: '陕西省',
+      city: '西安市',
+      area: '长安区',
+      addr: '校区收货处 1 号',
+      isDefault: 1 as const,
+      postCode: '710000',
+    }
+    vi.mocked(request).mockResolvedValueOnce(address).mockResolvedValueOnce(address)
+    const context = { accessToken: 'merchant-token' }
+    await expect(managementApi.returnAddress(context)).resolves.toMatchObject({
+      addrId: '7101',
+      version: 3,
+    })
+    const { addrId: _addrId, ...write } = address
+    await managementApi.saveReturnAddress(write, context)
+    expect(vi.mocked(request).mock.calls.map(([method, path]) => [method, path])).toEqual([
+      ['GET', '/mall4cloud_multishop/m/return-address'],
+      ['PUT', '/mall4cloud_multishop/m/return-address'],
+    ])
+    expect(vi.mocked(request).mock.calls[1][2]).toMatchObject({
+      data: { version: 3, provinceId: '1001', cityId: '1002', areaId: '1003' },
+      headers: { Authorization: 'merchant-token' },
+    })
+    expect(vi.mocked(request).mock.calls[1][2]?.headers).not.toHaveProperty('Idempotency-Key')
+  })
+
+  it('adapts merchant and platform review endpoints without leaking response fields or changing reply contract', async () => {
+    vi.mocked(request)
+      .mockResolvedValueOnce({ list: [review], total: 1, pages: 1, pageNum: 1, pageSize: 20 })
+      .mockResolvedValueOnce(review)
+      .mockResolvedValueOnce({ ...review, merchantReply: '感谢反馈。', version: 4 })
+      .mockResolvedValueOnce({
+        list: [{ ...review, status: 'PENDING' }],
+        total: 1,
+        pages: 1,
+        pageNum: 1,
+        pageSize: 20,
+      })
+      .mockResolvedValueOnce({ ...review, status: 'PENDING' })
+      .mockResolvedValueOnce({ ...review, status: 'APPROVED', version: 4 })
+    const context = { accessToken: 'admin-token' }
+    await managementApi.merchantReviewPage({ pageNum: 1, pageSize: 20, replied: false }, context)
+    await managementApi.merchantReview('9401', context)
+    await managementApi.replyReview('9401', { reply: '感谢反馈。', version: 3 }, context)
+    await managementApi.platformReviewPage({ pageNum: 1, pageSize: 20, status: 'PENDING' }, context)
+    await managementApi.platformReview('9401', context)
+    await managementApi.auditReview(
+      '9401',
+      { version: 3, decision: 'APPROVE', reason: '' },
+      'audit-key-123456789',
+      context,
+    )
+    const calls = vi.mocked(request).mock.calls
+    expect(calls.map(([method, path]) => [method, path])).toEqual([
+      ['GET', '/mall4cloud_product/m/reviews/page'],
+      ['GET', '/mall4cloud_product/m/reviews/9401'],
+      ['POST', '/mall4cloud_product/m/reviews/9401/reply'],
+      ['GET', '/mall4cloud_product/p/reviews/page'],
+      ['GET', '/mall4cloud_product/p/reviews/9401'],
+      ['POST', '/mall4cloud_product/p/reviews/9401/review'],
+    ])
+    expect(calls[2][2]).toMatchObject({ data: { reply: '感谢反馈。', version: 3 } })
+    expect(calls[2][2]?.headers).not.toHaveProperty('Idempotency-Key')
+    expect(calls[5][2]).toMatchObject({
+      data: { version: 3, decision: 'APPROVE', reason: '' },
+      headers: { 'Idempotency-Key': 'audit-key-123456789' },
+    })
+    expect(calls[0][2]).toMatchObject({ params: { pageNum: 1, pageSize: 20, replied: false } })
+    expect('userId' in ((await managementApi.parseReview(review)) as unknown as object)).toBe(false)
+  })
+
+  it('keeps refund retry tied to the original refund id and version', async () => {
+    const refund = {
+      refundId: '9601',
+      aftersaleId: '9101',
+      orderId: '9001',
+      amountFee: 30700,
+      currency: 'CNY',
+      channel: 'ALIPAY',
+      status: 'PROCESSING',
+      refundedPoints: 0,
+      reversedRewardPoints: 0,
+      returnedCouponIds: [],
+      createdAt: time,
+      completedAt: null,
+      failureReason: null,
+      version: 2,
+    }
+    vi.mocked(request).mockResolvedValueOnce(refund)
+    await expect(
+      managementApi.retryRefund('9601', 2, 'refund-key-123456789', {
+        accessToken: 'merchant-token',
+      }),
+    ).resolves.toMatchObject({ refundId: '9601', status: 'PROCESSING', amountFee: 30700 })
+    expect(vi.mocked(request)).toHaveBeenCalledWith(
+      'POST',
+      '/mall4cloud_payment/m/refunds/9601/retry',
+      expect.objectContaining({
+        data: { version: 2 },
+        headers: { Authorization: 'merchant-token', 'Idempotency-Key': 'refund-key-123456789' },
+      }),
+    )
+  })
+
+  it('rejects malformed IDs, unknown states and page count mismatches', () => {
+    expect(() => managementApi.parseAftersale({ ...aftersale, aftersaleId: '9e3' })).toThrow(
+      ApiError,
+    )
+    expect(() => managementApi.parseReview({ ...review, status: 'IN_REVIEW' })).toThrow(ApiError)
+    expect(() =>
+      managementApi.parsePage(
+        { list: [], total: 1, pages: 2, pageNum: 1, pageSize: 20 },
+        managementApi.parseReview,
+        'reviews',
+      ),
+    ).toThrow(ApiError)
+  })
+
+  it('queries the merchant original refund with the captured token and rejects another refund ID', async () => {
+    const refund = {
+      refundId: '9601',
+      aftersaleId: '9101',
+      orderId: '9001',
+      amountFee: 30700,
+      currency: 'CNY',
+      channel: 'ALIPAY',
+      status: 'UNKNOWN',
+      refundedPoints: 0,
+      reversedRewardPoints: 0,
+      returnedCouponIds: [],
+      createdAt: time,
+      completedAt: null,
+      failureReason: null,
+      version: 2,
+    }
+    vi.mocked(request).mockResolvedValueOnce(refund)
+    await expect(
+      managementApi.merchantRefund('9601', { accessToken: 'merchant-one' }),
+    ).resolves.toMatchObject({ refundId: '9601', status: 'UNKNOWN' })
+    expect(vi.mocked(request)).toHaveBeenCalledWith(
+      'GET',
+      '/mall4cloud_payment/m/refunds/9601',
+      expect.objectContaining({ headers: { Authorization: 'merchant-one' } }),
+    )
+    vi.mocked(request).mockResolvedValueOnce({ ...refund, refundId: '9602' })
+    await expect(
+      managementApi.merchantRefund('9601', { accessToken: 'merchant-one' }),
+    ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+    vi.mocked(request).mockResolvedValueOnce({ ...refund, refundId: '9602' })
+    await expect(
+      managementApi.retryRefund('9601', 2, 'refund-key-123456789', { accessToken: 'merchant-one' }),
+    ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+})

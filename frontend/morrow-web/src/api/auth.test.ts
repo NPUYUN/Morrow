@@ -5,19 +5,37 @@ const mocks = vi.hoisted(() => ({
   httpRequest: vi.fn(),
 }))
 
-vi.mock('./client', () => ({
-  request: mocks.request,
-  http: { request: mocks.httpRequest },
-}))
+vi.mock('./client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./client')>()
+  return {
+    ...actual,
+    request: mocks.request,
+    http: { request: mocks.httpRequest },
+  }
+})
 vi.mock('../lib/site', () => ({ sessionType: 0, siteRole: 'consumer' }))
 
-import { authApi, encryptCaptchaPoint } from './auth'
+import { allowsLocalSmsTestLink, authApi, encryptCaptchaPoint } from './auth'
 
 describe('consumer authentication API adapter', () => {
   beforeEach(() => {
     mocks.request.mockReset()
     mocks.httpRequest.mockReset()
   })
+
+  it.each(['127.0.0.1', 'localhost', '[::1]'])(
+    'allows the local test link on loopback host %s',
+    (host) => {
+      expect(allowsLocalSmsTestLink(host)).toBe(true)
+    },
+  )
+
+  it.each(['morrow.example', '192.168.1.4', '127.0.0.2'])(
+    'hides the local test link on non-loopback host %s',
+    (host) => {
+      expect(allowsLocalSmsTestLink(host)).toBe(false)
+    },
+  )
 
   it('keeps registration on AUTH-008 and sends only the frozen fields', async () => {
     mocks.request.mockResolvedValue(null)
@@ -50,7 +68,10 @@ describe('consumer authentication API adapter', () => {
 
   it('keeps SMS code out of the response and exposes only the transport mode header', async () => {
     mocks.httpRequest.mockResolvedValue({
-      data: { data: { requestId: 'req_123', cooldownSeconds: 60, expiresIn: 600 } },
+      data: {
+        code: '00000',
+        data: { requestId: 'req_123', cooldownSeconds: 60, expiresIn: 600 },
+      },
       headers: { 'x-morrow-sms-mode': 'TEST_SINK_NO_DELIVERY' },
     })
     await expect(authApi.sendSms('19900000001', 'REGISTER', 'proof')).resolves.toEqual({
@@ -66,6 +87,41 @@ describe('consumer authentication API adapter', () => {
     })
   })
 
+  it.each([
+    null,
+    {},
+    { requestId: '   ', cooldownSeconds: 60, expiresIn: 600 },
+    { requestId: 'req_123', cooldownSeconds: '60', expiresIn: 600 },
+    { requestId: 'req_123', cooldownSeconds: 60.5, expiresIn: 600 },
+    { requestId: 'req_123', cooldownSeconds: -1, expiresIn: 600 },
+    { requestId: 'req_123', cooldownSeconds: 60, expiresIn: 0 },
+    { requestId: 'req/123', cooldownSeconds: 60, expiresIn: 600 },
+  ])('keeps malformed SMS success unknown and rejects it (%j)', async (data) => {
+    mocks.httpRequest.mockResolvedValue({
+      data: { code: '00000', data },
+      headers: { 'x-morrow-sms-mode': 'TEST_SINK_NO_DELIVERY' },
+    })
+    await expect(authApi.sendSms('19900000001', 'REGISTER', 'proof')).rejects.toMatchObject({
+      name: 'ApiError',
+      code: 'INVALID_RESPONSE',
+      status: 502,
+      details: { operationState: 'UNKNOWN', retryable: true },
+    })
+  })
+
+  it('does not treat a missing or malformed SMS mode header as confirmed delivery', async () => {
+    mocks.httpRequest.mockResolvedValue({
+      data: {
+        code: '00000',
+        data: { requestId: 'req_123', cooldownSeconds: 60, expiresIn: 600 },
+      },
+      headers: { 'x-morrow-sms-mode': 'not a mode' },
+    })
+    await expect(authApi.sendSms('19900000001', 'REGISTER', 'proof')).resolves.toMatchObject({
+      deliveryMode: 'UNKNOWN',
+    })
+  })
+
   it('refuses registration when the public agreement and document versions disagree', async () => {
     mocks.request.mockResolvedValueOnce({ agreementVersion: '2026-11' }).mockResolvedValueOnce({
       type: 'TERMS',
@@ -74,6 +130,49 @@ describe('consumer authentication API adapter', () => {
       content: 'text',
       effectiveAt: '2026-11-01T00:00:00Z',
     })
+    await expect(authApi.registrationAgreement()).rejects.toThrow('当前用户协议版本暂不可确认')
+  })
+
+  it.each([
+    {
+      type: 'TERMS',
+      version: ' 2026-11 ',
+      title: 'Terms',
+      content: 'text',
+      effectiveAt: '2026-11-01T00:00:00Z',
+    },
+    {
+      type: 'PRIVACY',
+      version: '2026-11',
+      title: 'Terms',
+      content: 'text',
+      effectiveAt: '2026-11-01T00:00:00Z',
+    },
+    {
+      type: 'TERMS',
+      version: '2026-11',
+      title: ' ',
+      content: 'text',
+      effectiveAt: '2026-11-01T00:00:00Z',
+    },
+    {
+      type: 'TERMS',
+      version: '2026-11',
+      title: 'Terms',
+      content: ' ',
+      effectiveAt: '2026-11-01T00:00:00Z',
+    },
+    {
+      type: 'TERMS',
+      version: '2026-11',
+      title: 'Terms',
+      content: 'text',
+      effectiveAt: 'not-a-date',
+    },
+  ])('refuses incomplete or wrong-type agreement content (%j)', async (terms) => {
+    mocks.request
+      .mockResolvedValueOnce({ agreementVersion: '2026-11' })
+      .mockResolvedValueOnce(terms)
     await expect(authApi.registrationAgreement()).rejects.toThrow('当前用户协议版本暂不可确认')
   })
 

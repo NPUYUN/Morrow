@@ -169,6 +169,7 @@ public class PermissionFeignController implements PermissionFeignClient {
 			if (merchant && post && path.matches("/m/aftersales/" + id + "/review")) permission = "aftersale:review";
 			if (merchant && post && path.matches("/m/aftersales/" + id + "/inspect")) permission = "aftersale:inspect";
 		} else if (path.equals("/m/refunds") || path.startsWith("/m/refunds/")) {
+			if (merchant && get && path.matches("/m/refunds/" + id)) permission = "aftersale:read";
 			if (merchant && post && path.matches("/m/refunds/" + id + "/retry")) permission = "refund:retry";
 		} else if (path.equals("/m/return-address") || path.startsWith("/m/return-address/")) {
 			if (merchant && path.equals("/m/return-address")) {

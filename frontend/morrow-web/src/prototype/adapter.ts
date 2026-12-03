@@ -1,5 +1,11 @@
 import { syncInventory } from './inventory-state'
-import { allocatePaidGoods, initialiseOrder } from './order-state'
+import {
+  allocatePaidGoods,
+  initialiseOrder,
+  prototypeAddress,
+  prototypeLogistics,
+  prototypeOrder,
+} from './order-state'
 import { platformData } from './platform-data'
 import type { AxiosAdapter } from 'axios'
 import { merchantData } from './merchant-data'
@@ -90,22 +96,41 @@ function cartData() {
       .reduce((sum: number, item: any) => sum + item.totalAmount, 0),
   }
 }
+function quoteReadModel(quote: any) {
+  const {
+    addressId: _address,
+    cartItemIds: _cart,
+    invoice: _invoice,
+    remarksByShop: _remarks,
+    ...read
+  } = quote
+  return read
+}
 export const prototypeAdapter: AxiosAdapter = async (config) => {
   const path = (config.url || '').split('?')[0],
     method = (config.method || 'get').toUpperCase(),
     params = config.params || {}
   const body = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : config.data || {}
   const snapshot = method === 'GET' ? undefined : structuredClone(state)
-  const response = (data: any, code = '00000', msg = '') => ({
+  const response = (data: any, code = '00000', msg = '', status = 200) => ({
     data: {
       code,
       data: structuredClone(data),
       msg,
       requestId: crypto.randomUUID(),
-      serverTime: new Date().toISOString(),
+      ...(status === 200
+        ? { serverTime: new Date().toISOString() }
+        : {
+            details: {
+              fieldErrors: [],
+              relatedIds: [],
+              retryable: false,
+              operationState: 'REJECTED',
+            },
+          }),
     },
-    status: 200,
-    statusText: 'OK',
+    status,
+    statusText: status === 404 ? 'Not Found' : 'OK',
     headers: { 'x-morrow-prototype': prototypeMarker },
     config,
   })
@@ -165,25 +190,8 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
   } else if (/\/a\/orders\/[^/]+\/logistics$/.test(path)) {
     const id = path.split('/').at(-2),
       order = state.orders.find((o: any) => o.orderId === id)
-    if (!order) return response(null, 'NOT_FOUND', '订单不存在或无权访问。')
-    const shipped = [3, 5].includes(order.status)
-    result = {
-      carrierCode: shipped ? 'YTO' : '',
-      carrierName: shipped ? '圆通速递' : '',
-      trackingNumber: shipped ? 'YD20261128' + id : '',
-      mode: 'TEST',
-      status: shipped ? 'IN_TRANSIT' : 'UNAVAILABLE',
-      events: shipped
-        ? state.logistics.map((event: any) => ({
-            time: event.date,
-            status: 'IN_TRANSIT',
-            description: event.content + '（订单' + id + '）',
-            location: '西安',
-          }))
-        : [],
-      updatedAt: new Date().toISOString(),
-      unavailableReason: shipped ? null : '该订单尚未发货。',
-    }
+    if (!order) return response(null, 'NOT_FOUND', '订单不存在或无权访问。', 404)
+    result = prototypeLogistics(order, state.logistics)
   } else if (path === '/mall4cloud_order/a/aftersales' && method === 'POST') {
     const order = state.orders.find((o: any) => o.orderId === body.orderId)
     const line = order?.orderItems.find((i: any) => i.orderItemId === body.items?.[0]?.orderItemId),
@@ -339,7 +347,8 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
     state.cart = state.cart.filter(
       (item: any) => !body.map(String).includes(String(item.cartItemId)),
     )
-  else if (path.endsWith('/user_addr/list')) result = scenario === 'empty' ? [] : state.addresses
+  else if (path.endsWith('/user_addr/list'))
+    result = scenario === 'empty' ? [] : state.addresses.map(prototypeAddress)
   else if (path.endsWith('/checkout/quote') || path.endsWith('/checkout/buy-now/quote')) {
     const direct = path.endsWith('/buy-now/quote')
     const product = direct
@@ -422,13 +431,46 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
       for (const key of Object.keys(totals) as (keyof typeof totals)[]) totals[key] += shop[key]
     result = {
       quoteId: 'Q' + crypto.randomUUID().replaceAll('-', ''),
+      createdAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 5 * 60000).toISOString(),
+      serverTime: new Date().toISOString(),
+      availableCoupons: [],
+      availablePoints: state.profile.points,
+      pointsUsed: totals.pointsFee,
+      allocations: shops.map(
+        ({ shopId, goodsFee, discountFee, pointsFee, freightFee, payableFee }) => ({
+          shopId,
+          goodsFee,
+          discountFee,
+          pointsFee,
+          freightFee,
+          payableFee,
+        }),
+      ),
+      replacementOf: null,
       addressId: body.addressId,
       cartItemIds: direct ? [] : [...(body.cartItemIds || [])],
+      invoice: body.invoice ?? { type: 'NONE' },
+      remarksByShop: body.remarksByShop ?? {},
       shops,
       ...totals,
     }
     state.quotes[result.quoteId] = result
+    result = quoteReadModel(result)
+  } else if (/\/checkout\/quotes\/[^/]+$/.test(path)) {
+    const quoteId = path.split('/').at(-1)!,
+      quote = state.quotes[quoteId]
+    if (!quote) return response(null, 'NOT_FOUND', '演示报价不存在。', 404)
+    const trade = state.submissions?.[quoteId] ?? null
+    result = {
+      quote: quoteReadModel(quote),
+      status: trade
+        ? 'SUBMITTED'
+        : new Date(quote.expiresAt).getTime() > Date.now()
+          ? 'VALID'
+          : 'EXPIRED',
+      trade,
+    }
   } else if (path.endsWith('/checkout/submit')) {
     const quote = state.quotes[body.quoteId]
     state.submissions ||= {}
@@ -461,6 +503,15 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
         status: 1,
         total: shop.goodsFee,
         actualTotal: shop.payableFee,
+        fees: {
+          goodsFee: shop.goodsFee,
+          discountFee: shop.discountFee,
+          pointsFee: shop.pointsFee,
+          freightFee: shop.freightFee,
+          payableFee: shop.payableFee,
+        },
+        invoice: structuredClone(quote.invoice),
+        remarks: quote.remarksByShop[shop.shopId] || '',
         totalNum: shop.items.reduce((n: number, item: any) => n + item.count, 0),
         createTime: new Date().toISOString(),
         orderAddr: {
@@ -492,8 +543,12 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
     state.cart = state.cart.filter(
       (item: any) => !quote.cartItemIds.map(String).includes(String(item.cartItemId)),
     )
+    const tradeId = String(BigInt(Date.now()) * 100000n + 99n)
     state.groups[id] = {
       paymentGroupId: id,
+      tradeId,
+      currency: 'CNY',
+      version: 1,
       orderIds: orders.map((o: any) => o.orderId),
       status: 'PENDING',
       payableFee: quote.payableFee,
@@ -506,7 +561,7 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
       })),
     }
     result = state.submissions[body.quoteId] = {
-      tradeId: 'T' + id,
+      tradeId,
       paymentGroupId: id,
       orders,
       payableFee: quote.payableFee,
@@ -544,18 +599,39 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
         (!params.spuName ||
           o.orderItems.some((item: any) => item.spuName.includes(params.spuName))),
     )
-    result = { list: scenario === 'empty' ? [] : items, total: items.length, pages: 1 }
-  } else if (path.endsWith('/order_detail'))
-    result = state.orders.find((o: any) => o.orderId === String(params.orderId))
-  else if (path.includes('/myOrder/cancel/')) {
+    const pageNum = Math.max(1, Number(params.pageNum) || 1),
+      pageSize = Math.max(1, Number(params.pageSize) || 20)
+    const total = scenario === 'empty' ? 0 : items.length
+    result = {
+      list:
+        scenario === 'empty'
+          ? []
+          : items
+              .slice((pageNum - 1) * pageSize, pageNum * pageSize)
+              .map((order: any) => prototypeOrder(order)),
+      total,
+      pages: Math.ceil(total / pageSize),
+      pageNum,
+      pageSize,
+    }
+  } else if (path.endsWith('/order_detail')) {
+    const order = state.orders.find((o: any) => o.orderId === String(params.orderId))
+    if (!order) return response(null, 'NOT_FOUND', '订单不存在或无权访问，请返回订单列表。', 404)
+    result = prototypeOrder(order, true, state.logistics)
+  } else if (path.includes('/myOrder/cancel/')) {
     const item = state.orders.find((o: any) => o.orderId === path.split('/').at(-1))
-    if (item) item.status = 6
+    if (item) {
+      item.status = 6
+      item.version++
+      item.cancelTime = new Date().toISOString()
+    }
   } else if (path.includes('/myOrder/receipt/')) {
     const item = state.orders.find((o: any) => o.orderId === path.split('/').at(-1))
     if (item && item.status === 3) {
       item.status = 5
       item.version++
       initialiseOrder(item, true)
+      result = prototypeOrder(item, true, state.logistics)
     }
   } else if (path.includes('/a/member/')) {
     const key = path.split('/').at(-1)!
@@ -582,10 +658,19 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
       if (body.remove)
         state.addresses = state.addresses.filter((a: any) => a.addrId !== body.addrId)
       else {
-        if (body.isDefault) state.addresses.forEach((a: any) => (a.isDefault = 0))
         const old = state.addresses.find((a: any) => a.addrId === body.addrId)
-        if (old) Object.assign(old, body)
-        else state.addresses.push({ ...body, addrId: String(Date.now()) })
+        if (body.isDefault)
+          state.addresses.forEach((a: any) => {
+            if (a !== old && Number(a.isDefault) === 1) {
+              a.isDefault = 0
+              a.version = Number(a.version || 1) + 1
+            }
+          })
+        if (old) Object.assign(old, body, { version: Number(old.version || 1) + 1 })
+        else
+          state.addresses.push(
+            prototypeAddress({ ...body, addrId: String(Date.now()), version: 1 }),
+          )
       }
     } else if (key === 'coupons') {
       const coupon = state.coupons.find((item: any) => item.id === body.id)

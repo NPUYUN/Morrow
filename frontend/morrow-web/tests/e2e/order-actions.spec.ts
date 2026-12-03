@@ -172,7 +172,9 @@ for (const value of [null, order('702')])
       route.fulfill({ json: success(value) }),
     )
     await page.goto('/orders/701')
-    await expect(page.getByRole('alert')).toContainText('返回的订单与当前页面不一致')
+    await expect(page.getByRole('alert')).toContainText(
+      value ? '返回的订单与当前页面不一致' : '契约不符',
+    )
     await expect(page.getByText('商品702', { exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '确认收货', exact: true })).toHaveCount(0)
   })

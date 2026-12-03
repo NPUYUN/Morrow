@@ -1,5 +1,5 @@
 import { ApiError, request } from './client'
-import type { Address } from './trade'
+import { parseAddress, type Address } from './trade'
 import type { Product, SearchResult } from './shop'
 
 export interface ShopHeader {
@@ -159,19 +159,6 @@ export const publicCommerceApi = {
   addresses: async (signal?: AbortSignal): Promise<Address[]> => {
     const value = await request<unknown>('GET', '/mall4cloud_user/user_addr/list', { signal })
     if (!Array.isArray(value)) return invalid()
-    return value.map((value) => {
-      const row = record(value)
-      if (![0, 1, false, true].includes(row.isDefault as number)) return invalid()
-      return {
-        addrId: id(row.addrId),
-        consignee: text(row.consignee),
-        mobile: text(row.mobile),
-        province: text(row.province),
-        city: text(row.city),
-        area: text(row.area),
-        addr: text(row.addr),
-        isDefault: row.isDefault === 1 || row.isDefault === true,
-      }
-    })
+    return value.map(parseAddress)
   },
 }

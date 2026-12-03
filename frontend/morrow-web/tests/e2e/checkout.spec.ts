@@ -25,7 +25,13 @@ async function checkoutFixtures(page: Page) {
           city: '西安市',
           area: '长安区',
           addr: '演示地址甲',
+          provinceId: '610000',
+          cityId: '610100',
+          areaId: '610116',
+          postCode: '',
           isDefault: 1,
+          version: 2,
+          unavailableReason: null,
         },
         {
           addrId: '502',
@@ -35,7 +41,13 @@ async function checkoutFixtures(page: Page) {
           city: '西安市',
           area: '雁塔区',
           addr: '演示地址乙',
+          provinceId: '610000',
+          cityId: '610100',
+          areaId: '610113',
+          postCode: '',
           isDefault: 0,
+          version: 4,
+          unavailableReason: null,
         },
       ]),
     }),
@@ -296,6 +308,88 @@ test('an unsubmitted quote for another address is never rebound to the reloaded 
   expect(api.submissions[0].quoteId).toBe('quote-3')
 })
 
+test('a late address response from the previous account cannot replace the new checkout selection', async ({
+  page,
+}) => {
+  await checkoutFixtures(page)
+  let releaseFirstAddress = () => {}
+  let markFirstAddressStarted = () => {}
+  const firstAddressGate = new Promise<void>((resolve) => {
+    releaseFirstAddress = resolve
+  })
+  const firstAddressStarted = new Promise<void>((resolve) => {
+    markFirstAddressStarted = resolve
+  })
+  let addressCalls = 0
+  await page.route('**/api/mall4cloud_user/user_addr/list', async (route) => {
+    addressCalls++
+    if (addressCalls === 1) {
+      markFirstAddressStarted()
+      await firstAddressGate
+      await route.fulfill({
+        json: success([
+          {
+            addrId: '501',
+            consignee: '旧账号收件人',
+            mobile: '19900000001',
+            province: '陕西省',
+            city: '西安市',
+            area: '长安区',
+            addr: '旧账号地址',
+            provinceId: '610000',
+            cityId: '610100',
+            areaId: '610116',
+            postCode: '',
+            isDefault: 1,
+            version: 2,
+            unavailableReason: null,
+          },
+        ]),
+      })
+      return
+    }
+    await route.fulfill({
+      json: success([
+        {
+          addrId: '901',
+          consignee: '新账号收件人',
+          mobile: '19900000002',
+          province: '浙江省',
+          city: '杭州市',
+          area: '西湖区',
+          addr: '新账号地址',
+          provinceId: '330000',
+          cityId: '330100',
+          areaId: '330106',
+          postCode: '',
+          isDefault: 1,
+          version: 1,
+          unavailableReason: null,
+        },
+      ]),
+    })
+  })
+  await page.route('**/api/mall4cloud_auth/ua/login', (route) =>
+    route.fulfill({ json: success({ accessToken: 'consumer-b', expiresIn: 1800, sysType: 0 }) }),
+  )
+
+  await page.goto('/checkout')
+  await firstAddressStarted
+  await page.getByRole('button', { name: '退出登录', exact: true }).click()
+  await expect(page).toHaveURL('/')
+  await page.goto('/login?redirect=/checkout')
+  await page.getByLabel('手机号', { exact: true }).fill('19900000002')
+  await page.getByLabel('密码', { exact: true }).fill('Example#123')
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page).toHaveURL(/\/checkout$/)
+  await expect(page.getByText('新账号收件人')).toBeVisible()
+  await expect(page.getByRole('radio')).toHaveValue('901')
+
+  releaseFirstAddress()
+  await expect(page.getByText('旧账号收件人')).toHaveCount(0)
+  await expect(page.getByRole('radio')).toHaveValue('901')
+})
+
 test('a fresh direct purchase cannot submit a valid quote left by another SKU', async ({
   page,
 }) => {
@@ -326,3 +420,101 @@ test('a fresh direct purchase cannot submit a valid quote left by another SKU', 
   await expect.poll(() => api.submissions.length).toBe(1)
   expect(api.submissions[0].quoteId).toBe('quote-2')
 })
+
+for (const previousResult of ['success', 'rejected'] as const) {
+  test(`a late ${previousResult} submission from the previous account preserves the new submission`, async ({
+    page,
+  }) => {
+    await checkoutFixtures(page)
+    let releasePrevious = () => {}
+    let previousStarted = () => {}
+    const previousGate = new Promise<void>((resolve) => {
+      releasePrevious = resolve
+    })
+    const started = new Promise<void>((resolve) => {
+      previousStarted = resolve
+    })
+    await page.route('**/api/mall4cloud_auth/ua/login', (route) =>
+      route.fulfill({ json: success({ accessToken: 'consumer-b', expiresIn: 1800, sysType: 0 }) }),
+    )
+    await page.route('**/api/mall4cloud_order/a/checkout/submit', async (route) => {
+      if (route.request().headers().authorization !== 'test-session') {
+        await route.abort('failed')
+        return
+      }
+      previousStarted()
+      await previousGate
+      if (previousResult === 'success') {
+        await route.fulfill({
+          json: success({
+            tradeId: '7001',
+            paymentGroupId: 'previous-account-group',
+            payableFee: 5980,
+            expiresAt: '2026-11-29T02:05:00Z',
+            status: 'PENDING',
+            orders: [{ orderId: '8001', shopId: '1', payableFee: 5980 }],
+          }),
+        })
+      } else {
+        await route.fulfill({
+          status: 409,
+          json: {
+            code: 'QUOTE_EXPIRED',
+            msg: '原账号报价已过期',
+            data: null,
+            requestId: 'old-submit',
+            details: { operationState: 'REJECTED', retryable: false },
+          },
+        })
+      }
+    })
+    await page.goto('/checkout')
+    await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
+    await page.getByRole('button', { name: '提交订单', exact: true }).click()
+    await started
+    try {
+      // Stay within the SPA so the old request can finish after its component is unmounted.
+      await page.getByRole('button', { name: '退出登录', exact: true }).click()
+      await expect(page).toHaveURL('/')
+      await page.getByRole('link', { name: '登录', exact: true }).first().click()
+      await page.getByLabel('手机号', { exact: true }).fill('19900000002')
+      await page.getByLabel('密码', { exact: true }).fill('Example#123')
+      await page.getByRole('button', { name: '登录', exact: true }).click()
+      await expect(page).toHaveURL('/')
+      await page.locator('a.cart-link').click()
+      await page.getByRole('button', { name: '去结算', exact: true }).click()
+      await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
+      await page.getByRole('button', { name: '提交订单', exact: true }).click()
+      await expect(page.getByRole('button', { name: '重试原提交', exact: true })).toBeVisible()
+      const pending = await page.evaluate(() =>
+        sessionStorage.getItem('morrow.checkout.pendingSubmission'),
+      )
+      expect(JSON.parse(pending || 'null').quoteId).toBe('quote-2')
+
+      const oldResponse = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/checkout/submit') &&
+          response.request().headers().authorization === 'test-session',
+      )
+      releasePrevious()
+      await (await oldResponse).finished()
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      )
+      await expect(page).toHaveURL(/\/checkout$/)
+      await expect(page.getByRole('button', { name: '重试原提交', exact: true })).toBeVisible()
+      expect(
+        await page.evaluate(() => sessionStorage.getItem('morrow.checkout.pendingSubmission')),
+      ).toBe(pending)
+      expect(await page.evaluate(() => sessionStorage.getItem('morrow.checkout.quoteId'))).toBe(
+        'quote-2',
+      )
+      await expect(page.getByText('原账号报价已过期', { exact: true })).toHaveCount(0)
+    } finally {
+      releasePrevious()
+    }
+  })
+}

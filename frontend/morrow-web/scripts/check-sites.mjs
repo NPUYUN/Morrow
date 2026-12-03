@@ -17,7 +17,14 @@ const consumerViews = [
   'LoginView',
 ]
 const adminViews = ['AdminHome', 'ResourceView', 'ProductEditor', 'AdminLogin']
-const merchantViews = ['MerchantProductsView', 'MerchantInventoryView', 'MerchantOrdersView']
+const merchantViews = [
+  'MerchantProductsView',
+  'MerchantInventoryView',
+  'MerchantOrdersView',
+  'MerchantAftersalesView',
+  'MerchantReviewsView',
+]
+const platformViews = ['PlatformReviewsView']
 for (const role of roles) {
   const root = new URL(`../../morrow-${role}/dist/`, import.meta.url)
   const site = JSON.parse(await readFile(new URL('site-manifest.json', root), 'utf8'))
@@ -35,10 +42,20 @@ for (const role of roles) {
       )
     }
   }
+  if (role === 'platform') {
+    for (const view of platformViews) {
+      assert(
+        modules.some((module) => new RegExp(`(^|/)${view}\\.vue$`).test(module)),
+        `platform is missing production ${view}`,
+      )
+    }
+  }
   const forbidden =
     role === 'consumer'
-      ? [...adminViews, ...merchantViews]
-      : [...consumerViews, ...(role === 'platform' ? ['ProductEditor', ...merchantViews] : [])]
+      ? [...adminViews, ...merchantViews, ...platformViews]
+      : role === 'platform'
+        ? [...consumerViews, 'ProductEditor', ...merchantViews]
+        : [...consumerViews, ...platformViews]
   for (const view of forbidden) {
     const modulePattern = new RegExp(`(^|/)${view}\\.vue$`)
     assert(

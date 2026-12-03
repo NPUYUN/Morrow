@@ -120,6 +120,19 @@ public class AftersaleRefundService {
         return toView(queryIfUnresolved(refund));
     }
 
+    /** Merchant query never dispatches a refund; foreign and missing IDs are indistinguishable. */
+    public AftersaleRefundVO getMerchant(UserInfoInTokenBO identity, String rawRefundId) {
+        String refundId = validRefundId(rawRefundId);
+        if (identity == null || !positive(identity.getUserId())
+                || !Objects.equals(identity.getSysType(), SysTypeEnum.MULTISHOP.value())
+                || !positive(identity.getTenantId())) {
+            throw new CheckoutPaymentException("FORBIDDEN", "仅所属店铺商家可查询该退款");
+        }
+        AftersaleRefund refund = ledger.get(refundId);
+        if (refund == null || !Objects.equals(identity.getTenantId(), refund.getShopId())) throw notFound();
+        return toView(queryIfUnresolved(refund));
+    }
+
     /** Internal order-side recovery lookup by stable aftersale business key. */
     public AftersaleRefundVO getByBusinessKey(String businessKey) {
         validateBusinessKey(businessKey);

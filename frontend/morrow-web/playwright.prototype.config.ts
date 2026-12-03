@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './tests/prototype',
+  outputDir: './test-results/prototype',
   fullyParallel: true,
   workers: 2,
   reporter: process.env.CI ? 'github' : 'list',

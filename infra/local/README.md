@@ -6,11 +6,13 @@
 
 第16轮合成订单验证脚本为`scripts/verify-fulfillment.ps1`。需要三个普通站点运行；临时TEST支付仅用于本机合成账号，保存配置必须disabled。已有运行状态使用`-Resume`，不会新建第二笔订单；`-Resume -PaidAftersaleOnly`只验证已付款售后，明确保留发货阻塞。脚本在finally恢复支付和TEST承运商配置，通过业务接口回补库存，审计记录保留。当前全履约被配送类型冲突阻塞，运行前阅读[接口交接](../../docs/api/测试付款与履约联调-v0.12.md)。
 
+消费者认证闭环脚本为`scripts/verify-consumer-auth.ps1`，依赖`requirements.txt`中的bcrypt和cryptography。仅对专用合成手机号运行，会临时发布标有“本机合成认证测试”的协议配置、注册并重置该账号，然后恢复平台配置并关闭测试短信；它不向运营商发送短信。先在忽略的`.env`配置`MORROW_AUTH_FLOW_PHONE`、`MORROW_AUTH_FLOW_PASSWORD`和`MORROW_AUTH_FLOW_RESET_PASSWORD`，确认手机号是独立的199合成号码且短信测试开关、支付适配器均为disabled，再启动本机服务与消费者站点。脚本会写入本机数据库并创建合成账号，开发阶段不要运行；失败后先检查忽略目录中的恢复状态，使用`-Resume`续跑，不要重复注册。
+
 `start-backend.ps1 -Restart -StartupConcurrency 3`可在中间件重启后重建受本地PID清单管理的Java进程；并发范围1—3，默认1。正常启动根据JAR、JDK、源码及运行配置复用进程，发现临时TEST配置时重启为默认配置，不沿用遗留测试支付。
 
 - Windows PowerShell、Docker Desktop Linux Engine 和 Docker Compose v2。
 - JDK 17（Maven reactor 使用 Java 17 编译目标）及 Maven 3.9+。
-- Python 3.10+，用于生成消费者密码 BCrypt hash。
+- Python 3.10+，用于生成消费者密码 BCrypt hash 和运行本机验收脚本；执行认证闭环验收前先运行`python -m pip install -r infra/local/requirements.txt`。
 - 可用端口：13306、6379、8000、8091、8848、9000–9001、9100–9108、9112–9114、9200、9876、10909、10911–10912、11111。主机 MySQL 占用 3306 时保留默认映射 13306；需要调整时修改本机 `.env` 的 `MORROW_MYSQL_PORT`。Biz 使用 9114，因为 9000/9001 留给 MinIO。
 
 ## 首次启动

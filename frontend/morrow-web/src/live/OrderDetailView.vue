@@ -181,8 +181,21 @@ onUnmounted(() => {
             >商品金额 <strong>{{ money(order.total) }}</strong></span
           ><span v-if="actualPaidTotal(order.actualTotal) !== null"
             >实付金额 <strong class="price">{{ money(order.actualTotal!) }}</strong></span
-          ><span v-else class="muted">实付金额暂不可用</span>
+          ><span
+            v-else
+            class="muted"
+            :title="
+              order.actualTotalUnavailableReason || order.paymentUnavailableReason || undefined
+            "
+            >实付金额暂不可用</span
+          >
         </div>
+        <p
+          v-if="order.actualTotalUnavailableReason || order.paymentUnavailableReason"
+          class="muted"
+        >
+          {{ order.actualTotalUnavailableReason || order.paymentUnavailableReason }}
+        </p>
       </div>
       <p class="order-number">订单号 {{ order.orderId }} · 店铺 {{ order.shopName }}</p>
       <nav class="product-extra-actions">
@@ -272,12 +285,88 @@ onUnmounted(() => {
         </div>
       </dl>
     </section>
-    <section v-if="order.orderAddr" class="trade-section">
-      <h2>收货信息</h2>
-      <p>{{ order.orderAddr.consignee }}　{{ order.orderAddr.mobile }}</p>
-      <p>
-        {{ order.orderAddr.province }} {{ order.orderAddr.city }} {{ order.orderAddr.area }}
-        {{ order.orderAddr.addr }}
+    <section v-if="order.orderAddr || order.unavailableReasons?.orderAddr" class="trade-section">
+      <h2>下单时收货信息（订单快照）</h2>
+      <template v-if="order.orderAddr">
+        <p>{{ order.orderAddr.consignee }}　{{ order.orderAddr.mobile }}</p>
+        <p>
+          {{ order.orderAddr.province }} {{ order.orderAddr.city }} {{ order.orderAddr.area }}
+          {{ order.orderAddr.addr }}
+        </p>
+        <p v-if="order.orderAddr.unavailableReason" class="muted">
+          {{ order.orderAddr.unavailableReason }}
+        </p>
+      </template>
+      <p v-else class="muted">{{ order.unavailableReasons?.orderAddr }}</p>
+    </section>
+    <section class="trade-section">
+      <h2>订单金额与明细分摊</h2>
+      <dl v-if="order.fees" class="payment-meta">
+        <div>
+          <dt>商品金额</dt>
+          <dd>{{ money(order.fees.goodsFee) }}</dd>
+        </div>
+        <div>
+          <dt>优惠金额</dt>
+          <dd>{{ money(order.fees.discountFee) }}</dd>
+        </div>
+        <div>
+          <dt>积分抵扣</dt>
+          <dd>{{ money(order.fees.pointsFee) }}</dd>
+        </div>
+        <div>
+          <dt>运费</dt>
+          <dd>{{ money(order.fees.freightFee) }}</dd>
+        </div>
+        <div>
+          <dt>应付金额</dt>
+          <dd>{{ money(order.fees.payableFee) }}</dd>
+        </div>
+      </dl>
+      <p v-else class="muted">
+        {{ order.unavailableReasons?.fees || '该历史订单没有可核验的费用快照。' }}
+      </p>
+      <article
+        v-for="allocation in order.allocations"
+        :key="allocation.orderItemId"
+        class="order-allocation"
+      >
+        <h3>订单明细 {{ allocation.orderItemId }} · SKU {{ allocation.skuId }}</h3>
+        <p>商品应付分摊 {{ money(allocation.payableGoodsFee) }}</p>
+        <dl class="payment-meta">
+          <div>
+            <dt>商品金额</dt>
+            <dd>{{ money(allocation.goodsFee) }}</dd>
+          </div>
+          <div>
+            <dt>店铺券分摊</dt>
+            <dd>
+              {{ allocation.shopCouponFee === null ? '暂不可用' : money(allocation.shopCouponFee) }}
+            </dd>
+          </div>
+          <div>
+            <dt>平台券分摊</dt>
+            <dd>
+              {{
+                allocation.platformCouponFee === null
+                  ? '暂不可用'
+                  : money(allocation.platformCouponFee)
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>积分抵扣</dt>
+            <dd>{{ allocation.pointsFee === null ? '暂不可用' : money(allocation.pointsFee) }}</dd>
+          </div>
+          <div>
+            <dt>奖励积分</dt>
+            <dd>{{ allocation.rewardPoints === null ? '暂不可用' : allocation.rewardPoints }}</dd>
+          </div>
+        </dl>
+        <p v-if="allocation.unavailableReason" class="muted">{{ allocation.unavailableReason }}</p>
+      </article>
+      <p v-if="!order.allocations.length" class="muted">
+        {{ order.unavailableReasons?.allocations || '当前没有可读取的逐明细分摊记录。' }}
       </p>
     </section>
     <section class="trade-section">
@@ -296,10 +385,16 @@ onUnmounted(() => {
           >
             本行可退 {{ money(item.refundableFee) }} · {{ item.refundableQuantity }} 件
           </p>
-          <p v-else-if="hasOrderAction(order, 'APPLY_AFTERSALE')" class="muted">
-            本行可退金额和数量待服务端确认
+          <p v-else class="muted">
+            {{ item.afterSaleUnavailableReason || '本行可退金额和数量待服务端确认' }}
           </p>
-          <p class="muted" v-if="item.paidGoodsFee == null">商品实付金额暂不可用</p>
+          <p class="muted" v-if="item.paidGoodsFee == null">
+            {{
+              item.afterSaleUnavailableReason ||
+              order.actualTotalUnavailableReason ||
+              '商品实付金额暂不可用'
+            }}
+          </p>
           <p v-else>商品实付 {{ money(item.paidGoodsFee) }}</p>
         </div>
         <span>{{ money(item.price) }} × {{ item.count }}</span>

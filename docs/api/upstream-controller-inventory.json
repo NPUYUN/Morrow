@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "37f482f25ac96fd6a8e1019f37bc52ba03ab26acb2d218a3fee71af794b0f83d",
+  "backendFingerprint": "79d5e36929ab3d74ff22546022f62c053596e609f3986be6266c57f4d285c720",
   "operations": [
     {
       "method": "POST",
@@ -819,10 +819,18 @@
       "signature": "public ServerResponseEntity<AftersaleRefundVO> getMine(@PathVariable String refundId) {"
     },
     {
+      "method": "GET",
+      "path": "/mall4cloud_payment/m/refunds/{refundId}",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundController.java",
+      "line": 36,
+      "handler": "getMerchant",
+      "signature": "public ServerResponseEntity<AftersaleRefundVO> getMerchant(@PathVariable String refundId) {"
+    },
+    {
       "method": "POST",
       "path": "/mall4cloud_payment/m/refunds/{refundId}/retry",
       "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundController.java",
-      "line": 36,
+      "line": 42,
       "handler": "retry",
       "signature": "public ServerResponseEntity<AftersaleRefundVO> retry( @PathVariable String refundId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody AftersaleRefundRetryRequest request) {"
     },

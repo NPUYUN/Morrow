@@ -2,7 +2,7 @@
 import { onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { tradeApi, type OrderDetail } from '../api/trade'
-import { errorMessage } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { displayTime, orderStatus } from '../lib/trade'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
@@ -22,7 +22,11 @@ async function load() {
     const result = await tradeApi.order(String(route.params.id))
     if (current === revision) order.value = result
   } catch (reason) {
-    if (current === revision) error.value = errorMessage(reason)
+    if (current === revision)
+      error.value =
+        reason instanceof ApiError && reason.status === 404 && reason.code === 'NOT_FOUND'
+          ? ''
+          : errorMessage(reason)
   } finally {
     if (current === revision) loading.value = false
   }

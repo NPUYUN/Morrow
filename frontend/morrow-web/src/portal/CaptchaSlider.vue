@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { DArrowRight } from '@element-plus/icons-vue'
 import { authApi, type CaptchaChallenge } from '../api/auth'
 import { errorMessage } from '../api/client'
 
@@ -15,11 +16,18 @@ const proofReady = ref(false)
 const puzzle = ref<HTMLImageElement>()
 const piece = ref<HTMLImageElement>()
 const slider = ref<HTMLElement>()
+const track = ref<HTMLElement>()
+const trackWidth = ref(330)
 const backgroundReady = ref(false)
 const pieceReady = ref(false)
 
 let mounted = true
 let challengeRevision = 0
+let activePointer: number | undefined
+let captureTarget: HTMLElement | undefined
+let resizeObserver: ResizeObserver | undefined
+const handleSize = 44
+const maxPosition = computed(() => Math.max(0, trackWidth.value - handleSize))
 
 const imagesReady = () => backgroundReady.value && pieceReady.value
 
@@ -44,6 +52,7 @@ function pieceStyle() {
 }
 
 async function load() {
+  cancelDrag()
   const revision = ++challengeRevision
   busy.value = true
   notice.value = ''
@@ -65,22 +74,67 @@ async function load() {
 }
 
 function pointerDown(event: PointerEvent) {
-  if (!challenge.value || busy.value || proofReady.value || !imagesReady() || !slider.value) return
+  if (activePointer !== undefined || event.button !== 0 || !canMove()) return
+  activePointer = event.pointerId
+  captureTarget = event.currentTarget as HTMLElement
   dragging.value = true
   dragStart.value = event.clientX
   positionStart.value = position.value
-  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  captureTarget.setPointerCapture(event.pointerId)
 }
 
 function pointerMove(event: PointerEvent) {
-  if (!dragging.value || !slider.value) return
-  const max = Math.max(0, slider.value.clientWidth - 42)
-  position.value = Math.max(0, Math.min(max, positionStart.value + event.clientX - dragStart.value))
+  if (!dragging.value || activePointer !== event.pointerId) return
+  position.value = Math.max(
+    0,
+    Math.min(maxPosition.value, positionStart.value + event.clientX - dragStart.value),
+  )
 }
 
-async function pointerUp() {
-  if (!dragging.value) return
+function cancelDrag() {
+  const pointer = activePointer
+  const target = captureTarget
+  activePointer = undefined
+  captureTarget = undefined
   dragging.value = false
+  if (pointer !== undefined && target?.hasPointerCapture(pointer))
+    target.releasePointerCapture(pointer)
+}
+
+function cancelPointer(event: PointerEvent) {
+  if (activePointer === event.pointerId) cancelDrag()
+}
+
+function canMove() {
+  return !!challenge.value && !busy.value && !proofReady.value && imagesReady() && !!slider.value
+}
+
+function pointerUp(event: PointerEvent) {
+  if (activePointer !== event.pointerId || !dragging.value) return
+  cancelDrag()
+  void verify()
+}
+
+function keyDown(event: KeyboardEvent) {
+  if (!canMove() || activePointer !== undefined) return
+  const step = event.shiftKey ? 10 : 1
+  const moves: Record<string, number> = {
+    ArrowLeft: position.value - step,
+    ArrowRight: position.value + step,
+    Home: 0,
+    End: maxPosition.value,
+  }
+  if (event.key in moves) {
+    event.preventDefault()
+    position.value = Math.max(0, Math.min(maxPosition.value, moves[event.key]!))
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    void verify()
+  }
+}
+
+async function verify() {
+  if (!canMove()) return
   if (!challenge.value || !slider.value || !puzzle.value || !imagesReady()) return
   const revision = challengeRevision
   busy.value = true
@@ -97,17 +151,37 @@ async function pointerUp() {
     emit('verified', result.captchaVerification)
   } catch (error) {
     if (!mounted || revision !== challengeRevision) return
-    notice.value = `${errorMessage(error)} 请刷新后重试。`
+    const message = errorMessage(error)
     await load()
+    if (mounted && revision + 1 === challengeRevision && challenge.value)
+      notice.value = `${message} 已更换拼图，请重试。`
   } finally {
     if (mounted && revision === challengeRevision) busy.value = false
   }
 }
 
-onMounted(load)
+watch(track, (element) => {
+  resizeObserver?.disconnect()
+  if (!element) return
+  const resize = () => {
+    cancelDrag()
+    trackWidth.value = element.clientWidth
+    position.value = Math.min(position.value, maxPosition.value)
+  }
+  resize()
+  resizeObserver = new ResizeObserver(resize)
+  resizeObserver.observe(element)
+})
+onMounted(() => {
+  window.addEventListener('blur', cancelDrag)
+  void load()
+})
 onBeforeUnmount(() => {
   mounted = false
   challengeRevision++
+  cancelDrag()
+  resizeObserver?.disconnect()
+  window.removeEventListener('blur', cancelDrag)
 })
 </script>
 
@@ -138,25 +212,34 @@ onBeforeUnmount(() => {
     </div>
     <div
       v-if="challenge"
+      ref="track"
       class="captcha-track"
       @pointermove="pointerMove"
       @pointerup="pointerUp"
-      @pointercancel="pointerUp"
+      @pointercancel="cancelPointer"
+      @lostpointercapture="cancelPointer"
     >
-      <span class="captcha-progress" :style="{ width: `${position + 42}px` }" />
+      <span class="captcha-progress" :style="{ width: `${position + handleSize}px` }" />
       <button
         type="button"
+        role="slider"
         class="captcha-handle"
         :class="{ dragging }"
         :style="{ transform: `translateX(${position}px)` }"
         :disabled="busy || proofReady || !imagesReady()"
-        aria-label="向右拖动拼图块"
+        aria-label="拼图位置"
+        :aria-valuemin="0"
+        :aria-valuemax="Math.round(maxPosition)"
+        :aria-valuenow="Math.round(position)"
+        aria-describedby="captcha-instructions"
         @pointerdown.prevent="pointerDown"
+        @keydown="keyDown"
       >
-        ↔
+        <DArrowRight aria-hidden="true" />
       </button>
       <span v-if="!proofReady" class="captcha-hint">向右拖动拼图块</span>
     </div>
+    <p v-if="challenge" id="captcha-instructions">拖动拼图，或用方向键移动、回车验证。</p>
     <p v-if="notice" role="status">{{ notice }}</p>
   </section>
 </template>
@@ -206,7 +289,7 @@ onBeforeUnmount(() => {
 .captcha-track {
   position: relative;
   width: min(100%, 330px);
-  height: 42px;
+  height: 46px;
   display: flex;
   align-items: center;
   border: 1px solid #d9e0e7;
@@ -225,8 +308,10 @@ onBeforeUnmount(() => {
   position: absolute;
   z-index: 1;
   left: 0;
-  width: 42px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
   border-radius: 6px;
   background: #fff;
   border: 1px solid #cbd3db;
@@ -237,6 +322,10 @@ onBeforeUnmount(() => {
   cursor: grabbing;
   background: #8d3e28;
   color: #fff;
+}
+.captcha-handle svg {
+  width: 18px;
+  height: 18px;
 }
 .captcha-hint {
   position: absolute;

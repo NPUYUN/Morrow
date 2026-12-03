@@ -1,0 +1,683 @@
+import { expect, test } from '@playwright/test'
+
+test.afterEach(async ({ page }, info) => {
+  if (process.env.MORROW_CAPTURE_QA !== '1' || info.status !== 'passed') return
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(page.locator('body')).toBeVisible()
+    await page.screenshot({ path: info.outputPath(`management-${width}.png`), fullPage: true })
+  }
+})
+
+const time = '2026-12-03T02:00:00Z'
+
+function envelope(data: unknown, code = '00000', msg = 'ok') {
+  return { code, data, msg, requestId: 'REQ_management_fixture', serverTime: time }
+}
+
+function session(sysType: 1 | 2, values: string[]) {
+  return envelope({
+    sysType,
+    tenantId: sysType === 1 ? '2001' : '0',
+    employeeId: sysType === 1 ? '1001' : '1002',
+    roleIds: ['3001'],
+    menus: [],
+    permissions: values,
+    permissionVersion: 8,
+  })
+}
+
+function aftersale(overrides: Record<string, unknown> = {}) {
+  return {
+    aftersaleId: '9101',
+    orderId: '9001',
+    shopId: '2001',
+    status: 'PENDING_REVIEW',
+    type: 'RETURN_REFUND',
+    items: [{ orderItemId: '9201', quantity: 2, refundGoodsFee: 29900 }],
+    refundGoodsFee: 29900,
+    refundFreightFee: 800,
+    refundTotalFee: 30700,
+    reasonCode: 'QUALITY',
+    description: '外包装破损，请核验。',
+    evidence: [
+      {
+        fileId: '9301',
+        url: 'https://files.fixture.test/aftersale-9301?signature=short-lived',
+        thumbnailUrl: null,
+        contentType: 'image/jpeg',
+        size: 1024,
+        status: 'READY',
+        expiresAt: null,
+      },
+      {
+        fileId: '9302',
+        url: 'https://files.fixture.test/processing-9302?signature=must-not-render',
+        thumbnailUrl: null,
+        contentType: 'image/jpeg',
+        size: 1024,
+        status: 'PROCESSING',
+        expiresAt: null,
+      },
+    ],
+    createdAt: time,
+    reviewDeadline: '2026-12-05T02:00:00Z',
+    returnAddress: null,
+    returnInfo: null,
+    timeline: [
+      {
+        time,
+        code: 'APPLICATION_SUBMITTED',
+        title: '申请售后',
+        content: '请核验',
+        actorType: 'CONSUMER',
+      },
+    ],
+    refundId: null,
+    availableActions: [],
+    rejectionReason: null,
+    version: 2,
+    ...overrides,
+  }
+}
+
+function review(overrides: Record<string, unknown> = {}) {
+  return {
+    reviewId: '9401',
+    spuId: '9501',
+    nickname: '匿名用户',
+    avatarUrl: null,
+    rating: 5,
+    content: '课程内容完整，图片与实物一致。',
+    images: ['https://files.fixture.test/review-main-9401.jpg'],
+    createdAt: time,
+    merchantReply: null,
+    appendContent: '追加体验稳定。',
+    likeCount: 0,
+    liked: false,
+    orderItemId: '9201',
+    status: 'APPROVED',
+    rejectionReason: null,
+    rewardEligible: true,
+    rewardGranted: false,
+    canAppend: false,
+    appendDeadline: '2026-12-20T02:00:00Z',
+    version: 3,
+    appendImages: ['https://files.fixture.test/review-append-9401.jpg'],
+    appendCreatedAt: time,
+    anonymous: true,
+    ...overrides,
+  }
+}
+
+function refund(overrides: Record<string, unknown> = {}) {
+  return {
+    refundId: '9601',
+    aftersaleId: '9101',
+    orderId: '9001',
+    amountFee: 30700,
+    currency: 'CNY',
+    channel: 'ALIPAY',
+    status: 'UNKNOWN',
+    refundedPoints: 0,
+    reversedRewardPoints: 0,
+    returnedCouponIds: [],
+    createdAt: time,
+    completedAt: null,
+    failureReason: null,
+    version: 2,
+    ...overrides,
+  }
+}
+
+async function asRole(page: import('@playwright/test').Page, key: string, value: string) {
+  await page.addInitScript(
+    ({ key, value }) => {
+      if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, value)
+    },
+    { key, value },
+  )
+}
+
+test('merchant aftersale detail displays only READY private evidence and uses versioned authorized approval', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
+  await asRole(page, 'morrow.merchant.accessToken', 'merchant-management-token')
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({ json: session(1, ['aftersale:read', 'aftersale:review', 'shop:read']) }),
+  )
+
+  let current = aftersale()
+  let detailReads = 0
+  let fileMutations = 0
+  let writeCount = 0
+  let savedHeaders: Record<string, string> = {}
+  let savedBody: unknown
+  await page.route('**/api/mall4cloud_order/m/aftersales/page**', (route) =>
+    route.fulfill({
+      json: envelope({ list: [current], total: 1, pages: 1, pageNum: 1, pageSize: 20 }),
+    }),
+  )
+  await page.route('**/api/mall4cloud_order/m/aftersales/9101', (route) => {
+    detailReads++
+    const refreshed = {
+      ...current,
+      evidence: current.evidence.map((file: ReturnType<typeof aftersale>['evidence'][number]) => ({
+        ...file,
+        url: file.url?.replace('short-lived', `detail-${detailReads}`),
+      })),
+    }
+    return route.fulfill({ json: envelope(refreshed) })
+  })
+  await page.route('**/api/mall4cloud_biz/a/files/**', async (route) => {
+    fileMutations++
+    await route.fulfill({ status: 500 })
+  })
+  await page.route('**/api/mall4cloud_multishop/m/return-address', (route) =>
+    route.fulfill({ json: envelope(null) }),
+  )
+  await page.route('**/api/mall4cloud_payment/m/refunds/9601', (route) =>
+    route.fulfill({ json: envelope(refund()) }),
+  )
+  await page.route('**/api/mall4cloud_user/area/list_by_pid**', (route) =>
+    route.fulfill({ json: envelope([]) }),
+  )
+  await page.route('**/api/mall4cloud_order/m/aftersales/9101/review', async (route) => {
+    writeCount++
+    savedHeaders = route.request().headers()
+    savedBody = route.request().postDataJSON()
+    current = aftersale({
+      status: 'WAIT_RETURN',
+      version: 3,
+      refundId: '9601',
+      returnAddress: {
+        addrId: '7101',
+        version: 1,
+        consignee: '退货联系人',
+        mobile: '13800000000',
+        provinceId: '1001',
+        cityId: '1002',
+        areaId: '1003',
+        province: '陕西省',
+        city: '西安市',
+        area: '长安区',
+        addr: '校园退货地址 1 号',
+        isDefault: 1,
+        postCode: '710000',
+        unavailableReason: null,
+      },
+    })
+    await route.fulfill({ json: envelope(current) })
+  })
+  await page.route('https://files.fixture.test/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'image/jpeg',
+      body: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+    }),
+  )
+
+  await page.goto('/aftersales')
+  await page.getByRole('link', { name: '查看详情' }).click()
+  await expect(page.getByText('查看授权附件 9301')).toBeVisible()
+  await expect(page.getByRole('link', { name: /9301/ })).toHaveAttribute(
+    'href',
+    'https://files.fixture.test/aftersale-9301?signature=detail-1',
+  )
+  await expect(page.getByText(/9302 · PROCESSING · 非 READY 文件不可读取或引用/)).toBeVisible()
+  await expect(page.getByRole('link', { name: /9302/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '提交审核' })).toBeEnabled()
+  await page.getByRole('button', { name: '提交审核' }).dblclick()
+  await expect(page.getByText('审核时固定的退货地址快照')).toBeVisible()
+  await expect(page.getByText('校园退货地址 1 号')).toBeVisible()
+  await expect(page.getByText('退款编号 9601')).toBeVisible()
+  await expect(page.getByText(/退款处理中.*不表示退款已成功/)).toBeVisible()
+  await page.getByRole('button', { name: '重新读取详情与附件链接' }).click()
+  await expect(page.getByRole('link', { name: /9301/ })).toHaveAttribute(
+    'href',
+    'https://files.fixture.test/aftersale-9301?signature=detail-2',
+  )
+  expect(fileMutations).toBe(0)
+  expect(writeCount).toBe(1)
+  expect(savedBody).toEqual({ version: 2, decision: 'APPROVE', reason: '' })
+  expect(savedHeaders['idempotency-key']).toBeTruthy()
+})
+
+test('merchant permissions missing or wrong shop response never enables aftersale writes', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
+  await asRole(page, 'morrow.merchant.accessToken', 'merchant-management-token')
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({ json: session(1, ['aftersale:read']) }),
+  )
+  await page.route('**/api/mall4cloud_order/m/aftersales/page**', (route) =>
+    route.fulfill({
+      json: envelope({
+        list: [aftersale({ shopId: '2999' })],
+        total: 1,
+        pages: 1,
+        pageNum: 1,
+        pageSize: 20,
+      }),
+    }),
+  )
+  await page.route('**/api/mall4cloud_multishop/m/return-address', (route) =>
+    route.fulfill({ json: envelope(null) }),
+  )
+  await page.route('**/api/mall4cloud_user/area/list_by_pid**', (route) =>
+    route.fulfill({ json: envelope([]) }),
+  )
+  let writes = 0
+  await page.route('**/api/mall4cloud_order/m/aftersales/9101/review', async (route) => {
+    writes++
+    await route.fulfill({ json: envelope(aftersale()) })
+  })
+  await page.goto('/aftersales')
+  await expect(page.getByText('其他店铺的售后记录')).toBeVisible()
+  await expect(page.getByText('9101', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '提交审核' })).toHaveCount(0)
+  expect(writes).toBe(0)
+})
+
+test('merchant reply uses the same review record and does not add an uncontracted idempotency header', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
+  await asRole(page, 'morrow.merchant.accessToken', 'merchant-review-token')
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({ json: session(1, ['review:read', 'review:reply']) }),
+  )
+  let current = review()
+  await page.route('**/api/mall4cloud_product/m/reviews/page**', (route) =>
+    route.fulfill({
+      json: envelope({ list: [current], total: 1, pages: 1, pageNum: 1, pageSize: 20 }),
+    }),
+  )
+  await page.route('**/api/mall4cloud_product/m/reviews/9401', (route) =>
+    route.fulfill({ json: envelope(current) }),
+  )
+  let writeHeaders: Record<string, string> = {}
+  await page.route('**/api/mall4cloud_product/m/reviews/9401/reply', async (route) => {
+    writeHeaders = route.request().headers()
+    current = review({ merchantReply: '感谢你分享真实体验。', version: 4 })
+    await route.fulfill({ json: envelope(current) })
+  })
+
+  await page.goto('/reviews')
+  await page.getByRole('link', { name: '查看 / 回复' }).click()
+  await expect(page.getByText('追加体验稳定。')).toBeVisible()
+  await page.getByLabel('回复内容').fill('感谢你分享真实体验。')
+  await page.getByRole('button', { name: '保存回复' }).click()
+  await expect(page.getByText('商家回复已写入该评价记录。')).toBeVisible()
+  await expect(page.getByText('当前回复：感谢你分享真实体验。')).toBeVisible()
+  expect(writeHeaders['idempotency-key']).toBeUndefined()
+})
+
+test('platform review audit includes pending append images and restores the same keyed decision', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'platform-production', 'platform production site only')
+  await asRole(page, 'morrow.platform.accessToken', 'platform-review-token')
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({ json: session(2, ['review:audit']) }),
+  )
+  let current = review({
+    status: 'PENDING',
+    appendContent: '补充图片尚待审核。',
+    appendImages: ['https://files.fixture.test/pending-append.jpg'],
+  })
+  await page.route('**/api/mall4cloud_product/p/reviews/page**', (route) =>
+    route.fulfill({
+      json: envelope({ list: [current], total: 1, pages: 1, pageNum: 1, pageSize: 20 }),
+    }),
+  )
+  await page.route('**/api/mall4cloud_product/p/reviews/9401', (route) =>
+    route.fulfill({ json: envelope(current) }),
+  )
+  const writes: Array<{ body: unknown; key: string | undefined }> = []
+  await page.route('**/api/mall4cloud_product/p/reviews/9401/review', async (route) => {
+    const headers = route.request().headers()
+    writes.push({ body: route.request().postDataJSON(), key: headers['idempotency-key'] })
+    if (writes.length === 1) {
+      await route.fulfill({
+        status: 503,
+        json: {
+          code: 'SERVICE_UNAVAILABLE',
+          data: null,
+          msg: '审核结果暂未确认。',
+          requestId: 'REQ_review_unknown',
+          details: { operationState: 'UNKNOWN', retryable: true },
+        },
+      })
+      return
+    }
+    current = review({ status: 'APPROVED', appendContent: '补充图片尚待审核。', version: 4 })
+    await route.fulfill({ json: envelope(current) })
+  })
+
+  await page.goto('/reviews')
+  await page.getByRole('link', { name: '审核详情' }).click()
+  await expect(page.getByText('补充图片尚待审核。')).toBeVisible()
+  await expect(page.getByRole('img', { name: '追评图片' })).toHaveAttribute(
+    'src',
+    'https://files.fixture.test/pending-append.jpg',
+  )
+  await page.getByRole('button', { name: '提交审核' }).click()
+  await expect(page.getByRole('button', { name: '恢复原审核操作' })).toBeVisible()
+  await page.getByRole('button', { name: '恢复原审核操作' }).click()
+  await expect(page.getByText('已批准并公开')).toBeVisible()
+  expect(writes).toHaveLength(2)
+  expect(writes[0].body).toEqual({ version: 3, decision: 'APPROVE', reason: '' })
+  expect(writes[1].body).toEqual(writes[0].body)
+  expect(writes[0].key).toBeTruthy()
+  expect(writes[1].key).toBe(writes[0].key)
+  await expect(page.getByText('未确认发放')).toBeVisible()
+})
+
+const managementContexts = [
+  {
+    project: 'merchant-production',
+    storageKey: 'morrow.merchant.accessToken',
+    kind: 'aftersale',
+    resource: 'aftersales',
+    api: '/mall4cloud_order/m/aftersales',
+    sysType: 1 as const,
+    permissions: ['aftersale:read', 'aftersale:review'],
+    firstId: '9101',
+    secondId: '9102',
+    detailLink: '查看详情',
+    backLink: '返回售后列表',
+    submit: '提交审核',
+    busy: '正在提交…',
+    action: 'review',
+  },
+  {
+    project: 'merchant-production',
+    storageKey: 'morrow.merchant.accessToken',
+    kind: 'reply',
+    resource: 'reviews',
+    api: '/mall4cloud_product/m/reviews',
+    sysType: 1 as const,
+    permissions: ['review:read', 'review:reply'],
+    firstId: '9401',
+    secondId: '9402',
+    detailLink: '查看 / 回复',
+    backLink: '返回评价列表',
+    submit: '保存回复',
+    busy: '正在保存…',
+    action: 'reply',
+  },
+  {
+    project: 'platform-production',
+    storageKey: 'morrow.platform.accessToken',
+    kind: 'audit',
+    resource: 'reviews',
+    api: '/mall4cloud_product/p/reviews',
+    sysType: 2 as const,
+    permissions: ['review:audit'],
+    firstId: '9401',
+    secondId: '9402',
+    detailLink: '审核详情',
+    backLink: '返回审核列表',
+    submit: '提交审核',
+    busy: '正在审核…',
+    action: 'review',
+  },
+] as const
+
+function contextRow(context: (typeof managementContexts)[number], id: string, completed = false) {
+  if (context.kind === 'aftersale')
+    return aftersale({
+      aftersaleId: id,
+      type: 'REFUND_ONLY',
+      status: completed ? 'REFUNDING' : 'PENDING_REVIEW',
+      evidence: [],
+      version: completed ? 3 : 2,
+    })
+  return review({
+    reviewId: id,
+    status: context.kind === 'reply' || completed ? 'APPROVED' : 'PENDING',
+    merchantReply: completed && context.kind === 'reply' ? '原记录的商家回复。' : null,
+    images: [],
+    appendContent: null,
+    appendImages: [],
+    version: completed ? 4 : 3,
+  })
+}
+
+function deferred() {
+  let release!: () => void
+  const ready = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  return { ready, release }
+}
+
+for (const context of managementContexts) {
+  test(`${context.kind} navigation resets busy state and ignores the previous write completion`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== context.project, `${context.project} only`)
+    await asRole(page, context.storageKey, `${context.kind}-busy-token`)
+    await page.route('**/api/mall4cloud_rbac/session', (route) =>
+      route.fulfill({ json: session(context.sysType, [...context.permissions]) }),
+    )
+    const originalWrite = deferred()
+    const nextWrite = deferred()
+    const writes: string[] = []
+    await page.route(`**/api${context.api}/**`, async (route) => {
+      const path = new URL(route.request().url()).pathname.replace(/^\/api/, '')
+      if (route.request().method() === 'POST') {
+        const id = path.split('/').at(-2)!
+        writes.push(id)
+        await (id === context.firstId ? originalWrite.ready : nextWrite.ready)
+        await route.fulfill({ json: envelope(contextRow(context, id, true)) })
+      } else if (path.endsWith('/page')) {
+        await route.fulfill({
+          json: envelope({
+            list: [contextRow(context, context.firstId), contextRow(context, context.secondId)],
+            total: 2,
+            pages: 1,
+            pageNum: 1,
+            pageSize: 20,
+          }),
+        })
+      } else {
+        await route.fulfill({ json: envelope(contextRow(context, path.split('/').at(-1)!)) })
+      }
+    })
+    try {
+      await page.goto(`/${context.resource}/${context.firstId}`)
+      await expect(page.getByRole('button', { name: context.submit, exact: true })).toBeVisible()
+      if (context.kind === 'reply') await page.getByLabel('回复内容').fill('原记录的商家回复。')
+      await page.getByRole('button', { name: context.submit, exact: true }).click()
+      await expect.poll(() => writes).toEqual([context.firstId])
+      await page.getByRole('link', { name: context.backLink, exact: true }).click()
+      await page.getByRole('link', { name: context.detailLink, exact: true }).nth(1).click()
+      if (context.kind === 'reply') await page.getByLabel('回复内容').fill('原记录的商家回复。')
+      await expect(page.getByRole('button', { name: context.submit, exact: true })).toBeEnabled()
+      await page.getByRole('button', { name: context.submit, exact: true }).click()
+      await expect.poll(() => writes).toEqual([context.firstId, context.secondId])
+      const oldResponse = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          response.url().includes(`${context.api}/${context.firstId}/${context.action}`),
+      )
+      originalWrite.release()
+      await oldResponse
+      // Let the old response's client/finally handlers run before observing the new operation.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      )
+      await expect(page.getByRole('button', { name: context.busy, exact: true })).toBeDisabled()
+      nextWrite.release()
+      await expect(page.getByRole('button', { name: context.busy, exact: true })).toHaveCount(0)
+      expect(writes).toEqual([context.firstId, context.secondId])
+    } finally {
+      originalWrite.release()
+      nextWrite.release()
+    }
+  })
+
+  test(`${context.kind} permission loss invalidates an already running detail read`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== context.project, `${context.project} only`)
+    await asRole(page, context.storageKey, `${context.kind}-permission-token`)
+    const permissionRead = deferred()
+    const detailRead = deferred()
+    let rejectPermission = false
+    let pendingPermissions = 0
+    let detailReads = 0
+    let lateDetailDelivered = false
+    let writes = 0
+    await page.route('**/api/mall4cloud_rbac/session', async (route) => {
+      if (rejectPermission) {
+        pendingPermissions++
+        await permissionRead.ready
+        await route.fulfill({
+          status: 503,
+          json: envelope(null, 'SERVICE_UNAVAILABLE', '授权读取失败'),
+        })
+      } else {
+        await route.fulfill({ json: session(context.sysType, [...context.permissions]) })
+      }
+    })
+    await page.route(`**/api${context.api}/**`, async (route) => {
+      if (route.request().method() === 'POST') {
+        writes++
+        await route.fulfill({ json: envelope(contextRow(context, context.firstId, true)) })
+        return
+      }
+      detailReads++
+      if (detailReads > 1) await detailRead.ready
+      await route.fulfill({ json: envelope(contextRow(context, context.firstId)) })
+      if (detailReads > 1) lateDetailDelivered = true
+    })
+    try {
+      await page.goto(`/${context.resource}/${context.firstId}`)
+      await expect(page.getByRole('button', { name: context.submit, exact: true })).toBeVisible()
+      if (context.kind === 'reply') await page.getByLabel('回复内容').fill('原记录的商家回复。')
+      rejectPermission = true
+      await page.getByRole('button', { name: context.submit, exact: true }).click()
+      await expect.poll(() => pendingPermissions).toBeGreaterThan(0)
+      await page.getByRole('button', { name: '刷新', exact: true }).click()
+      await expect.poll(() => detailReads).toBe(2)
+      permissionRead.release()
+      await expect(page.getByText('授权读取失败')).toBeVisible()
+      detailRead.release()
+      await expect.poll(() => lateDetailDelivered).toBe(true)
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      )
+      await expect(page.getByRole('button', { name: context.submit, exact: true })).toHaveCount(0)
+      await expect(page.locator('article.review-detail, article.management-detail')).toHaveCount(0)
+      expect(writes).toBe(0)
+    } finally {
+      permissionRead.release()
+      detailRead.release()
+    }
+  })
+}
+
+test('merchant refund UNKNOWN is query-only and FAILED recovery keeps the original refund version and key', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
+  await asRole(page, 'morrow.merchant.accessToken', 'merchant-refund-token')
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({ json: session(1, ['aftersale:read', 'refund:retry']) }),
+  )
+  await page.route('**/api/mall4cloud_order/m/aftersales/9101', (route) =>
+    route.fulfill({ json: envelope(aftersale({ status: 'REFUNDING', refundId: '9601' })) }),
+  )
+  let current = refund()
+  await page.route('**/api/mall4cloud_payment/m/refunds/9601', (route) =>
+    route.fulfill({ json: envelope(current) }),
+  )
+  const writes: Array<{ body: unknown; key: string | undefined }> = []
+  await page.route('**/api/mall4cloud_payment/m/refunds/9601/retry', async (route) => {
+    writes.push({
+      body: route.request().postDataJSON(),
+      key: route.request().headers()['idempotency-key'],
+    })
+    if (writes.length === 1) {
+      current = refund({ status: 'UNKNOWN', version: 3 })
+      await route.fulfill({
+        status: 503,
+        json: {
+          code: 'SERVICE_UNAVAILABLE',
+          msg: '渠道暂未确认',
+          data: null,
+          requestId: 'REQ_refund_unknown',
+          details: { operationState: 'UNKNOWN', retryable: true },
+        },
+      })
+    } else {
+      current = refund({ status: 'PROCESSING', version: 5 })
+      await route.fulfill({ json: envelope(current) })
+    }
+  })
+  await page.goto('/aftersales/9101')
+  await expect(page.getByText(/退款状态：UNKNOWN/)).toBeVisible()
+  await expect(page.getByRole('button', { name: '重试原退款单', exact: true })).toHaveCount(0)
+  expect(writes).toHaveLength(0)
+  current = refund({ status: 'FAILED', failureReason: '明确失败', version: 2 })
+  await page.getByRole('button', { name: '查询原退款单', exact: true }).click()
+  await page.getByRole('button', { name: '重试原退款单', exact: true }).click()
+  await expect(page.getByText('渠道暂未确认')).toBeVisible()
+  await page.getByRole('button', { name: '查询原退款单', exact: true }).click()
+  await expect(page.getByText(/退款状态：UNKNOWN/)).toBeVisible()
+  expect(writes).toHaveLength(1)
+  await expect(page.getByRole('button', { name: '恢复原退款重试', exact: true })).toHaveCount(0)
+  current = refund({ status: 'FAILED', version: 4 })
+  await page.getByRole('button', { name: '查询原退款单', exact: true }).click()
+  await page.getByRole('button', { name: '恢复原退款重试', exact: true }).click()
+  await expect(page.getByText(/退款状态：PROCESSING/)).toBeVisible()
+  expect(writes).toHaveLength(2)
+  expect(writes[0].body).toEqual({ version: 2 })
+  expect(writes[1].body).toEqual(writes[0].body)
+  expect(writes[0].key).toBeTruthy()
+  expect(writes[1].key).toBe(writes[0].key)
+})
+
+for (const mismatch of [false, true]) {
+  test(`merchant refund retry rejects ${mismatch ? 'a foreign aftersale projection' : 'missing retry permission'}`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
+    await asRole(page, 'morrow.merchant.accessToken', 'merchant-refund-negative-token')
+    await page.route('**/api/mall4cloud_rbac/session', (route) =>
+      route.fulfill({
+        json: session(1, mismatch ? ['aftersale:read', 'refund:retry'] : ['aftersale:read']),
+      }),
+    )
+    await page.route('**/api/mall4cloud_order/m/aftersales/9101', (route) =>
+      route.fulfill({ json: envelope(aftersale({ status: 'REFUNDING', refundId: '9601' })) }),
+    )
+    await page.route('**/api/mall4cloud_payment/m/refunds/9601', (route) =>
+      route.fulfill({
+        json: envelope(refund({ status: 'FAILED', ...(mismatch ? { aftersaleId: '9199' } : {}) })),
+      }),
+    )
+    let writes = 0
+    await page.route('**/api/mall4cloud_payment/m/refunds/9601/retry', (route) => {
+      writes++
+      return route.fulfill({ json: envelope(refund()) })
+    })
+    await page.goto('/aftersales/9101')
+    if (mismatch)
+      await expect(page.getByText('退款记录与当前售后或授权金额不一致，已停止操作。')).toBeVisible()
+    else await expect(page.getByText(/退款状态：FAILED/)).toBeVisible()
+    await expect(page.getByRole('button', { name: '重试原退款单', exact: true })).toHaveCount(0)
+    expect(writes).toBe(0)
+  })
+}

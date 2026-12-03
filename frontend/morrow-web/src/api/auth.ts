@@ -1,4 +1,4 @@
-import { http, request } from './client'
+import { ApiError, http, request } from './client'
 import { sessionType, siteRole } from '../lib/site'
 
 export interface TokenInfo {
@@ -38,6 +38,10 @@ export interface LegalDocument {
 
 interface SiteConfig {
   agreementVersion: string
+}
+
+export function allowsLocalSmsTestLink(hostname: string): boolean {
+  return ['127.0.0.1', 'localhost', '[::1]'].includes(hostname.toLowerCase())
 }
 
 function base64Url(bytes: Uint8Array): string {
@@ -99,9 +103,27 @@ export const authApi = {
       url: '/mall4cloud_auth/ua/sms',
       data: { phone, scene, captchaVerification },
     })
+    const body = response.data
+    const data = body?.data
+    if (
+      body?.code !== '00000' ||
+      !data ||
+      typeof data.requestId !== 'string' ||
+      !/^[A-Za-z0-9_-]{1,80}$/.test(data.requestId) ||
+      !Number.isSafeInteger(data.cooldownSeconds) ||
+      data.cooldownSeconds < 0 ||
+      !Number.isSafeInteger(data.expiresIn) ||
+      data.expiresIn <= 0
+    ) {
+      throw new ApiError('短信申请结果暂未确认，请稍后重新获取。', 'INVALID_RESPONSE', 502)
+    }
+    const headerMode = response.headers['x-morrow-sms-mode']
     return {
-      ...response.data.data,
-      deliveryMode: String(response.headers['x-morrow-sms-mode'] || 'UNKNOWN'),
+      ...data,
+      deliveryMode:
+        typeof headerMode === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(headerMode)
+          ? headerMode
+          : 'UNKNOWN',
     }
   },
   async registrationAgreement() {
@@ -109,7 +131,27 @@ export const authApi = {
       request<SiteConfig>('GET', '/mall4cloud_platform/ua/site-config'),
       request<LegalDocument>('GET', '/mall4cloud_platform/ua/documents/TERMS'),
     ])
-    if (!site.agreementVersion || site.agreementVersion !== terms.version)
+    if (
+      !site ||
+      !terms ||
+      typeof site.agreementVersion !== 'string' ||
+      !site.agreementVersion.trim() ||
+      typeof terms.version !== 'string' ||
+      !terms.version.trim() ||
+      site.agreementVersion !== site.agreementVersion.trim() ||
+      terms.version !== terms.version.trim() ||
+      site.agreementVersion !== terms.version ||
+      terms.type !== 'TERMS' ||
+      typeof terms.title !== 'string' ||
+      !terms.title.trim() ||
+      typeof terms.content !== 'string' ||
+      !terms.content.trim() ||
+      typeof terms.effectiveAt !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(
+        terms.effectiveAt,
+      ) ||
+      !Number.isFinite(Date.parse(terms.effectiveAt))
+    )
       throw new Error('当前用户协议版本暂不可确认，请稍后再试。')
     return terms
   },

@@ -75,4 +75,6 @@ if ((Get-MorrowRuntimeProfile ([ordered]@{ pid = 12345; runtimeProfile = 'local'
 $checks++
 if ((Get-MorrowRuntimeProfile ([ordered]@{ runtimeProfile = 'payment-test-PENDING' })) -eq 'payment-test-SUCCEEDED') { throw 'Different test outcomes were treated as the same runtime.' }
 $checks++
+if ((Get-MorrowRuntimeProfile ([ordered]@{ pid = 12345; runtimeProfile = 'auth-test-sink' })) -eq 'local') { throw 'A temporary auth test sink was treated as the baseline.' }
+$checks++
 Write-Output "$checks recovery schema/query/shell/PID/profile checks passed. No database was modified."

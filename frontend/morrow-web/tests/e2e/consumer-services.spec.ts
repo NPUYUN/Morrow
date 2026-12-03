@@ -225,10 +225,16 @@ test('my reviews only offers append when server eligibility and a real order-lin
           list:
             new URL(route.request().url()).searchParams.get('pageNum') === '2'
               ? [{ ...orderDetail, orderItems: orderDetail.orderItems }]
-              : [],
-          total: 1,
+              : Array.from({ length: 100 }, (_, index) => ({
+                  ...orderDetail,
+                  orderId: String(6000 + index),
+                  orderItems: [
+                    { ...orderDetail.orderItems[0], orderItemId: String(20000 + index) },
+                  ],
+                })),
+          total: 101,
           pages: 2,
-          pageNum: 1,
+          pageNum: Number(new URL(route.request().url()).searchParams.get('pageNum') || '1'),
           pageSize: 100,
         }
       await route.fulfill({ status: 200, json: success(data) })

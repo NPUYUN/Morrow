@@ -163,13 +163,22 @@ async function asMerchant(page: import('@playwright/test').Page) {
   }, tokenKey)
 }
 
-test('merchant production route allowlist opens products, stock and orders only', async ({
+test('merchant production route allowlist opens ready commerce and management pages only', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
   await asMerchant(page)
   await page.route('**/api/mall4cloud_rbac/session', (route) =>
-    route.fulfill({ json: permissions(['product:read', 'inventory:read', 'order:read']) }),
+    route.fulfill({
+      json: permissions([
+        'product:read',
+        'inventory:read',
+        'order:read',
+        'aftersale:read',
+        'shop:read',
+        'review:read',
+      ]),
+    }),
   )
   await page.route('**/api/mall4cloud_product/admin/spu/page**', (route) =>
     route.fulfill({ json: envelope(productPage()) }),
@@ -206,6 +215,18 @@ test('merchant production route allowlist opens products, stock and orders only'
       }),
     }),
   )
+  await page.route('**/api/mall4cloud_order/m/aftersales/page**', (route) =>
+    route.fulfill({ json: envelope({ list: [], total: 0, pages: 0, pageNum: 1, pageSize: 20 }) }),
+  )
+  await page.route('**/api/mall4cloud_multishop/m/return-address', (route) =>
+    route.fulfill({ json: envelope(null) }),
+  )
+  await page.route('**/api/mall4cloud_user/area/list_by_pid**', (route) =>
+    route.fulfill({ json: envelope([]) }),
+  )
+  await page.route('**/api/mall4cloud_product/m/reviews/page**', (route) =>
+    route.fulfill({ json: envelope({ list: [], total: 0, pages: 0, pageNum: 1, pageSize: 20 }) }),
+  )
 
   await page.goto('/products')
   await expect(page.getByRole('heading', { name: '商品管理' })).toBeVisible()
@@ -218,7 +239,11 @@ test('merchant production route allowlist opens products, stock and orders only'
   await expect(page.getByText('129.00', { exact: false })).toHaveCount(0)
 
   await page.goto('/aftersales')
-  await expect(page.getByText('此功能暂未开放。', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '售后管理' })).toBeVisible()
+  await expect(page.getByText('暂无售后记录。')).toBeVisible()
+  await page.goto('/reviews')
+  await expect(page.getByRole('heading', { name: '买家评价', exact: true })).toBeVisible()
+  await expect(page.getByText('暂无已公开评价。')).toBeVisible()
   await page.goto('/products/new')
   await expect(page.getByText('此功能暂未开放。', { exact: true })).toBeVisible()
 })
