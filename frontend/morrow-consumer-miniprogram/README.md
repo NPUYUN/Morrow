@@ -1,33 +1,41 @@
 # Morrow Consumer
 
-消费者原生微信小程序，基础工程v0.1.0。使用微信开发者工具的TypeScript + Sass编译插件；当前保留官方起始页，商城页面和真实接口尚未迁移。Web工程位于相邻的morrow-consumer目录。
+消费者原生微信小程序，v0.2.0离线前端。采用微信开发者工具的TypeScript + Sass编译插件。Docker和后端关闭时仍可浏览商品、搜索、选择规格、收藏和操作本机购物车。
 
-## 导入
+## 打开与检查
 
-微信开发者工具导入**本目录**，项目名称为`Morrow Consumer`，小程序源码根为`miniprogram/`。此工程直接由开发者工具编译，不需要先生成uni-app的dist目录。
+微信开发者工具打开**本目录**，项目名`Morrow Consumer`，源码根为`miniprogram/`。点击“编译”后应出现鑫动商城首页。本轮新页面尚待用户手动编译及布局检查；v0.1的Hello World记录仅证明基础工程可用。
 
-已有本机project.config.json时直接打开。新协作者先将project.config.example.json复制为project.config.json，再在开发者工具中选择自己的测试号。示例AppID为touristappid；本机实际测试号和工具偏好保存在忽略的project.config.json/project.private.config.json，不覆盖已有配置。
+已有本机`project.config.json`时直接使用。新协作者先复制`project.config.example.json`为`project.config.json`，再选择自己的测试号。共享模板使用`touristappid`，本机实际AppID和工具偏好不提交。
 
-当前使用开发者工具2.02.2608060及基础库2.32.3完成起始页环境检查。测试号先用于本地页面开发；真机、微信身份换取商城会话、支付和发布另行验收。
-
-## 检查
-
-在仓库根目录安装根workspace依赖后运行：
+仓库根目录执行：
 
 ```powershell
 pnpm install --frozen-lockfile
 pnpm check:mini:consumer
 ```
 
-检查覆盖共享配置、页面/组件资源引用、JSON和TypeScript。编译器使用根锁中现有TypeScript 5.9.3；小程序没有独立依赖安装或锁文件，也没有运行时npm依赖。微信开发者工具负责编译.ts和.scss，CI静态通过不等于真机通过。
+检查页面/组件文件、JSON、资源与导航、事件处理函数、SCSS编译、严格TypeScript和6项离线数据测试。复用根锁中的TypeScript 5.9.3、Sass；本工程无运行时npm依赖，无独立锁文件。静态检查不代替开发者工具编译或真机验收。
 
-typings由创建工程时的微信模板提供，保留腾讯MIT版权说明。GetApp泛型补上IAnyObject约束，与[官方当前类型声明](https://github.com/wechat-miniprogram/api-typings/blob/master/types/wx/lib.wx.app.d.ts)一致，支持严格类型检查；没有启用skipLibCheck。
+## 页面与数据
 
-## 当前边界
+| 页面 | 当前交互 |
+| --- | --- |
+| 首页 / 分类 | 四个原生底部标签、分类切换、本地商品浏览 |
+| 搜索 | 关键词、分类条件、价格排序、最近搜索、收藏列表 |
+| 商品详情 | 本地规格/价格/数量、缺货规格禁选、收藏、加购、直购入口 |
+| 购物车 | 分店展示、勾选/全选、数量、确认移除、商品小计 |
+| 我的 | 未登录状态、购物车/收藏数量、订单入口 |
+| 结算 | 已选商品和小计；地址、配送和报价待接；提交按钮禁用 |
+| 订单 | 状态切换与空态，暂不读取账号订单 |
+| 登录 | 表单校验与离线反馈；不发送或保存密码，不创建会话 |
 
-- index与logs是起始模板页面，头像昵称不代表商城登录。
-- 已移除启动时自动wx.login和登录code输出，待显式接入AUTH-013/014。
-- 已移除当前基础库不识别的tagNameStyleIsolation选项；保留用户选择的基础库版本。
-- 提交源代码、类型、共享配置模板及文档；忽略本机配置、miniprogram_npm、依赖、缓存和构建产物。
+6件商品、18个规格、店铺、价格和可选数量均为合成示例。[素材来源](ASSETS.md)保留图片与图标出处。代码不调用wx.request、wx.login、上传或支付，不发起真实订单。商品视图模型不是v1服务端DTO，后续由适配层转换。
 
-后续页面和接口适配按[任务清单](../../docs/任务清单.md)、[多端计划](../../docs/多端交付与打包准备.md)推进。
+本地键仅使用`morrow.consumerMini.prototype.{cart,favorites,search}.v1`。购物车仅保存规格、数量和选择，价格来自本地目录；这些数据不会直接上传为真实交易，也不与Web会话混用。
+
+接口映射和待接数据见[交接文档](../../docs/api/消费者小程序离线前端-v0.2.md)，后续页面见[任务清单](../../docs/任务清单.md)。消费者App与商家移动端另建和验收，当前原生小程序不是App安装包。
+
+## 提交边界
+
+提交源码、资源、类型、检查脚本、配置模板和文档。忽略实际/私有项目配置、依赖、缓存、构建产物与设计提示记录。类型文件保留腾讯MIT版权；GetApp泛型约束与[官方声明](https://github.com/wechat-miniprogram/api-typings/blob/master/types/wx/lib.wx.app.d.ts)一致。当前使用WebView渲染以适配Grid布局；基础库版本沿用本机2.32.3，未调整用户工具设置。

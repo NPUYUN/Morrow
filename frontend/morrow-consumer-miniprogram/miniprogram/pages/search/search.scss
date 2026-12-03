@@ -1,0 +1,24 @@
+.sort-row {
+  display: flex;
+  border-bottom: 1px solid #e1e6eb;
+  margin-bottom: 16px;
+  background: #fff;
+}
+.sort {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 5px;
+  font-size: 13px;
+  background: transparent;
+  color: #606b76;
+}
+.sort.selected {
+  color: #bd3d26;
+  font-weight: 600;
+}
+.filter-category {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}

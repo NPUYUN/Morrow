@@ -29,6 +29,6 @@
     "prototype:legacy": "pnpm --dir frontend/morrow-web prototype",
     "build:prototype:legacy": "pnpm --dir frontend/morrow-web build:prototype",
     "test:management": "pnpm --dir frontend/morrow-web test:management",
-    "check:mini:consumer": "node frontend/morrow-consumer-miniprogram/scripts/check-project.mjs && pnpm --dir frontend/morrow-web exec tsc --noEmit -p ../morrow-consumer-miniprogram/tsconfig.json"
+    "check:mini:consumer": "node frontend/morrow-consumer-miniprogram/scripts/check-project.mjs && pnpm --dir frontend/morrow-web exec tsc --noEmit -p ../morrow-consumer-miniprogram/tsconfig.json && node --test frontend/morrow-consumer-miniprogram/tests/prototype.test.mjs"
   }
 }

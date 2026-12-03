@@ -1,0 +1,39 @@
+.login-content {
+  padding: 30px 24px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.login-title {
+  font-size: 25px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.login-intro {
+  display: block;
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 24px;
+}
+.password-field {
+  display: flex;
+  align-items: center;
+  border: 1px solid #bdc6cf;
+  border-radius: 8px;
+}
+.password-field input {
+  border: 0;
+  min-width: 0;
+  width: 0;
+  flex: 1;
+}
+.password-field .text-link {
+  min-width: 60px;
+}
+.login-submit {
+  width: 100%;
+  margin-top: 24px;
+}
+.guest {
+  margin: 16px auto;
+  display: flex;
+}

@@ -1,0 +1,37 @@
+.category-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.category-menu {
+  width: 94px;
+  flex: none;
+  height: 100%;
+  background: #f4f6f8;
+}
+.category-choice {
+  width: 100%;
+  min-height: 60px;
+  padding: 14px 4px;
+  font-size: 14px;
+  color: #606b76;
+  background: transparent;
+}
+.category-choice.active {
+  color: #bd3d26;
+  background: #fff;
+  font-weight: 600;
+}
+.category-products {
+  flex: 1;
+  width: 0;
+  height: 100%;
+}
+.category-content {
+  padding: 16px 12px 32px;
+}
+.category-content .grid {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 330px;
+  margin: 0 auto;
+}

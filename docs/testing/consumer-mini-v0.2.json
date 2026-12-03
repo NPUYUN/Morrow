@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-03",
+  "round": 21,
+  "packageVersion": "0.2.0",
+  "webVersion": "0.15.0",
+  "mode": "offline-prototype",
+  "checks": {
+    "pages": 9,
+    "jsonFiles": 13,
+    "componentReferences": 12,
+    "wxmlTemplates": 11,
+    "scssCompiled": 12,
+    "strictTypeScript": "passed",
+    "modelTests": {
+      "passed": 6,
+      "failed": 0
+    },
+    "rasterProvenance": {
+      "total": 23,
+      "missing": 0
+    }
+  },
+  "runtime": {
+    "dockerStarted": false,
+    "backendCalls": false,
+    "nativeUiControlled": false,
+    "newBuildWechatCompile": "pending-user",
+    "newBuildRenderedReview": "recapture",
+    "deviceTest": "not-run",
+    "release": "not-run"
+  },
+  "boundaries": [
+    "synthetic catalog and local cart only",
+    "no login/payment/upload/order creation",
+    "Hello World v0.1 evidence does not cover new pages"
+  ],
+  "report": "消费者小程序离线前端-v0.2.md"
+}

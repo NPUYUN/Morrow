@@ -1,28 +1,15 @@
-<!--index.wxml-->
-<navigation-bar title="Weixin" back="{{false}}" color="black" background="#FFF"></navigation-bar>
-<scroll-view class="scrollarea" scroll-y type="list">
-  <view class="container">
-    <view class="userinfo">
-      <block wx:if="{{canIUseNicknameComp && !hasUserInfo}}">
-        <button class="avatar-wrapper" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
-          <image class="avatar" src="{{userInfo.avatarUrl}}"></image>
-        </button>
-        <view class="nickname-wrapper">
-          <text class="nickname-label">昵称</text>
-          <input type="nickname" class="nickname-input" placeholder="请输入昵称" bind:change="onInputChange" />
-        </view>
-      </block>
-      <block wx:elif="{{!hasUserInfo}}">
-        <button wx:if="{{canIUseGetUserProfile}}" bindtap="getUserProfile"> 获取头像昵称 </button>
-        <view wx:else> 请使用2.10.4及以上版本基础库 </view>
-      </block>
-      <block wx:else>
-        <image bindtap="bindViewTap" class="userinfo-avatar" src="{{userInfo.avatarUrl}}" mode="cover"></image>
-        <text class="userinfo-nickname">{{userInfo.nickName}}</text>
-      </block>
+<view class="screen">
+  <navigation-bar title="鑫动商城" back="{{false}}" color="#20272e" background="#fff" />
+  <scroll-view class="main-scroll" scroll-y>
+    <view class="content">
+      <navigator class="search-link" url="/pages/search/search"><icon type="search" size="17" color="#606b76" /><text>搜索你想要的商品</text></navigator>
+      <view class="shortcuts">
+        <navigator wx:for="{{categories}}" wx:key="id" class="shortcut" url="/pages/search/search?categoryId={{item.id}}"><image src="{{item.image}}" mode="aspectFit" /><text>{{item.name}}</text></navigator>
+      </view>
+      <view class="heading"><text class="h2">发现好物</text><navigator class="text-link" url="/pages/categories/categories" open-type="switchTab">全部分类<view class="chevron" /></navigator></view>
+      <view wx:if="{{loading}}" class="loading" role="status">正在整理商品…</view>
+      <view wx:elif="{{error}}" class="empty"><text class="error">{{error}}</text><button class="button" bindtap="load">重新加载</button></view>
+      <view wx:else class="grid"><product-card wx:for="{{products}}" wx:key="id" product="{{item}}" /></view>
     </view>
-    <view class="usermotto">
-      <text class="user-motto">{{motto}}</text>
-    </view>
-  </view>
-</scroll-view>
+  </scroll-view>
+</view>
