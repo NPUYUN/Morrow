@@ -96,3 +96,14 @@ mvn -version
 完整网关验收命令为 `./infra/local/scripts/verify-local.ps1`。它检查 API-01—11、三层分类及后代和兄弟分类隔离、登录锁定/会话失效、购物车整数增量和库存边界、两个店铺报价及用户地址隔离，并通过商家下架/上架操作检查 MySQL → binlog → Canal → RocketMQ → Search → Elasticsearch 同步。
 
 售后/评价增量验收脚本为`python infra/local/scripts/verify-aftersale-integration.py --run-fixtures`，仅允许本机合成数据及显式TEST支付。先用标准启动器临时启用`-PaymentTestOutcome SUCCEEDED`，本机`.env`配置私有`MORROW_INSIDE_EVENTS_SECRET`供规范化事件HMAC验证；空值拒绝事件，正式密钥不能提交。脚本从loopback支付服务9113投递签名事件，签名canonical保留契约服务前缀；公开网关内部事件路由仍404，未签名内部入口401。已有`.runtime/aftersale-integration-state.json`必须加`--resume`恢复原订单/请求/键，未知退款不另建原单。脚本保留业务审计，恢复净消耗库存并撤销测试会话；完成后必须再运行标准`start-backend.ps1 -SkipBuild`恢复disabled支付，核对实际渠道与运行配置，而不是只检查文件里的disabled值。中断状态和失败报告保留，不强制删除未决退款或库存记录。
+
+商家管理v0.15可运行以下分项验收，使用当前disabled支付配置，不创建付款尝试或真实退款：
+
+```powershell
+python infra/local/scripts/verify-inspection-evidence.py --run-fixtures --inject-rollback-failures
+python infra/local/scripts/verify-merchant-reply.py --run-fixtures --inject-rollback-failures
+```
+
+验货脚本需要已有完成的本机合成退货（默认历史售后501/订单1568693984），复制成独立订单/售后，使用不存在的付款ID及仅匹配本轮fixture的阻断触发器。它验证真实扫描、跨服务认领后回滚、私有签名和全局事务待办恢复，不把合成已付快照当成真实付款。回复脚本创建独立评价和身份，验证并发幂等及两处数据库失败回滚。两者清理仅匹配本轮记录，报告/journal保留在`.runtime`；全局事务未结束时保留记录供恢复，不强删undo或锁。
+
+回复脚本另加`--restart-backend`可显式调用现有受管启动器重建/重启服务，并验证原key/body/旧version跨进程恢复。该选项使用已验证的JDK17，会中断本机页面请求；不得与其他真实联调同时运行。普通浏览器夹具、这两个真实API脚本和此前TEST付款全链路分别记录证据。

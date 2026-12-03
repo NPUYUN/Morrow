@@ -6446,7 +6446,7 @@
       "post": {
         "operationId": "FILE-001",
         "summary": "申请上传凭证",
-        "description": "JWT绑定上传者/用途，签名有效5分钟；保留原oss接口给上游客户端，本项目新组件统一fileId流程。",
+        "description": "JWT绑定上传者/用途，签名有效5分钟；AFTERSALE_INSPECTION仅商家，contextId绑定当前店铺RETURNING售后，其他用途不得携带contextId；保留原oss接口给上游客户端，本项目新组件统一fileId流程。",
         "tags": [
           "文件"
         ],
@@ -6623,6 +6623,41 @@
                 "example": {
                   "code": "NOT_FOUND",
                   "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AFTERSALE_STATE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AFTERSALE_STATE_CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "AFTERSALE_STATE_CONFLICT",
+                  "msg": "售后状态已变化",
                   "data": null,
                   "requestId": "REQ_demo_error_1001",
                   "details": {
@@ -6858,6 +6893,7 @@
           "A00004",
           "A00005",
           "A00008",
+          "AFTERSALE_STATE_CONFLICT",
           "FILE_TOO_LARGE",
           "FILE_TYPE_INVALID",
           "FORBIDDEN",
@@ -64063,7 +64099,7 @@
       "post": {
         "operationId": "M-AFTER-04",
         "summary": "签收验货/可再售数量",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "最多9个不同的CLEAN/READY商家验货文件，场景和售后上下文必须匹配；文件引用与验货使用全局事务。写响应的inspectionEvidence可暂不含URL，提交后详情回读签名链接。未知事务不提前发送退款。",
         "tags": [
           "商家售后"
         ],
@@ -64332,7 +64368,7 @@
             }
           },
           "409": {
-            "description": "IDEMPOTENCY_CONFLICT / VERSION_CONFLICT",
+            "description": "AFTERSALE_INELIGIBLE / AFTERSALE_STATE_CONFLICT / FILE_NOT_READY / IDEMPOTENCY_CONFLICT / VERSION_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {
@@ -64344,6 +64380,9 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "AFTERSALE_INELIGIBLE",
+                            "AFTERSALE_STATE_CONFLICT",
+                            "FILE_NOT_READY",
                             "IDEMPOTENCY_CONFLICT",
                             "VERSION_CONFLICT"
                           ]
@@ -64353,8 +64392,8 @@
                   ]
                 },
                 "example": {
-                  "code": "IDEMPOTENCY_CONFLICT",
-                  "msg": "同一幂等键不能对应不同请求",
+                  "code": "AFTERSALE_INELIGIBLE",
+                  "msg": "当前订单明细不满足售后资格",
                   "data": null,
                   "requestId": "REQ_demo_error_1001",
                   "details": {
@@ -64368,7 +64407,7 @@
             }
           },
           "422": {
-            "description": "REFUND_QUANTITY_EXCEEDED / VALIDATION_FAILED",
+            "description": "REFUND_EXCEEDS_PAID / REFUND_QUANTITY_EXCEEDED / VALIDATION_FAILED",
             "content": {
               "application/json": {
                 "schema": {
@@ -64380,6 +64419,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "REFUND_EXCEEDS_PAID",
                             "REFUND_QUANTITY_EXCEEDED",
                             "VALIDATION_FAILED"
                           ]
@@ -64389,8 +64429,8 @@
                   ]
                 },
                 "example": {
-                  "code": "REFUND_QUANTITY_EXCEEDED",
-                  "msg": "累计退货数量超过可退数量",
+                  "code": "REFUND_EXCEEDS_PAID",
+                  "msg": "累计退款超过可退实付",
                   "data": null,
                   "requestId": "REQ_demo_error_1001",
                   "details": {
@@ -64523,10 +64563,14 @@
           "A00004",
           "A00005",
           "A00008",
+          "AFTERSALE_INELIGIBLE",
+          "AFTERSALE_STATE_CONFLICT",
+          "FILE_NOT_READY",
           "FORBIDDEN",
           "IDEMPOTENCY_CONFLICT",
           "NOT_FOUND",
           "RATE_LIMITED",
+          "REFUND_EXCEEDS_PAID",
           "REFUND_QUANTITY_EXCEEDED",
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED",
@@ -65875,7 +65919,7 @@
             "method": "GET",
             "path": "/mall4cloud_product/m/reviews/page",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
-            "line": 24,
+            "line": 25,
             "handler": "page",
             "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) Boolean replied) {"
           }
@@ -66277,7 +66321,7 @@
             "method": "GET",
             "path": "/mall4cloud_product/m/reviews/{reviewId}",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
-            "line": 33,
+            "line": 34,
             "handler": "detail",
             "signature": "public ServerResponseEntity<ReviewMineVO> detail(@PathVariable String reviewId) {"
           }
@@ -66289,7 +66333,7 @@
       "post": {
         "operationId": "M-REV-03",
         "summary": "回复本店公开评价",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "当前身份须有review:reply权限，按Token店铺校验APPROVED评价。请求摘要绑定reviewId、version和reply；同键同请求在版本检查前恢复，重放返回当前有权读取的评价投影，不重复回复/历史/版本。后续回复可能已覆盖旧文本，不能仅凭文本变化认定原操作失败。旧客户端省略header继续按version CAS；台账无清理任务，至少保留24小时。",
         "tags": [
           "商家评价"
         ],
@@ -66313,6 +66357,22 @@
                 "1001"
               ],
               "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "兼容旧客户端可省略；新客户端发送16—128位稳定键，同键同请求恢复成功，同键异请求返回冲突。",
+            "schema": {
+              "type": "string",
+              "description": "可选业务幂等键",
+              "minLength": 16,
+              "maxLength": 128,
+              "examples": [
+                "merchant-review-reply-0001"
+              ],
+              "pattern": "^[A-Za-z0-9_-]+$"
             }
           }
         ],
@@ -66513,7 +66573,7 @@
             }
           },
           "409": {
-            "description": "VERSION_CONFLICT",
+            "description": "IDEMPOTENCY_CONFLICT / VERSION_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {
@@ -66525,6 +66585,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "IDEMPOTENCY_CONFLICT",
                             "VERSION_CONFLICT"
                           ]
                         }
@@ -66533,8 +66594,8 @@
                   ]
                 },
                 "example": {
-                  "code": "VERSION_CONFLICT",
-                  "msg": "数据版本已变化，请刷新",
+                  "code": "IDEMPOTENCY_CONFLICT",
+                  "msg": "同一幂等键不能对应不同请求",
                   "data": null,
                   "requestId": "REQ_demo_error_1001",
                   "details": {
@@ -66701,6 +66762,7 @@
           "A00005",
           "A00008",
           "FORBIDDEN",
+          "IDEMPOTENCY_CONFLICT",
           "NOT_FOUND",
           "RATE_LIMITED",
           "SERVICE_UNAVAILABLE",
@@ -66715,9 +66777,9 @@
             "method": "POST",
             "path": "/mall4cloud_product/m/reviews/{reviewId}/reply",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
-            "line": 38,
+            "line": 39,
             "handler": "reply",
-            "signature": "public ServerResponseEntity<ReviewMineVO> reply(@PathVariable String reviewId, @Valid @RequestBody ReviewReplyRequest request) {"
+            "signature": "public ServerResponseEntity<ReviewMineVO> reply(@PathVariable String reviewId, @RequestHeader(value = \"Idempotency-Key\", required = false) String idempotencyKey, @Valid @RequestBody ReviewReplyRequest request) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -120430,7 +120492,7 @@
       },
       "FileCreate": {
         "type": "object",
-        "description": "FileCreate",
+        "description": "AFTERSALE_INSPECTION仅商家身份，contextId必须等于当前店铺RETURNING状态的售后ID；沿用售后图像/MP4大小与MIME策略。既有AFTERSALE消费者上传不变。",
         "properties": {
           "scene": {
             "type": "string",
@@ -120440,6 +120502,7 @@
               "PRODUCT",
               "REVIEW",
               "AFTERSALE",
+              "AFTERSALE_INSPECTION",
               "SHOP_QUALIFICATION",
               "SHOP_BANNER",
               "INVOICE"
@@ -120447,6 +120510,16 @@
             "examples": [
               "AVATAR"
             ]
+          },
+          "contextId": {
+            "type": "string",
+            "description": "AFTERSALE_INSPECTION时必填，等于商家退货售后ID；其他用途省略",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "9001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
           },
           "fileName": {
             "type": "string",
@@ -120498,7 +120571,33 @@
           "size",
           "sha256"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "scene"
+              ],
+              "properties": {
+                "scene": {
+                  "const": "AFTERSALE_INSPECTION"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "contextId"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "contextId"
+                ]
+              }
+            }
+          }
+        ]
       },
       "UploadHeaders": {
         "type": "object",
@@ -120608,7 +120707,7 @@
       },
       "FileInfo": {
         "type": "object",
-        "description": "未READY时url可为null；READY后必须可访问，私有文件使用短时签名URL。",
+        "description": "未READY时url可为null；私有文件使用短时签名URL。验货写操作的事务内响应可仅含READY元数据且url为null，提交后商家详情回读获得签名URL。",
         "properties": {
           "fileId": {
             "type": "string",
@@ -128239,6 +128338,15 @@
             "examples": [
               1
             ]
+          },
+          "inspectionEvidence": {
+            "type": "array",
+            "description": "仅本店商家售后详情返回的退货验货凭证；消费者响应省略此字段",
+            "items": {
+              "$ref": "#/components/schemas/FileInfo"
+            },
+            "minItems": 0,
+            "maxItems": 9
           }
         },
         "required": [
@@ -131435,7 +131543,8 @@
               "pattern": "^[1-9][0-9]{0,18}$"
             },
             "minItems": 0,
-            "maxItems": 9
+            "maxItems": 9,
+            "uniqueItems": true
           },
           "remark": {
             "type": "string",
@@ -141548,6 +141657,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "79d5e36929ab3d74ff22546022f62c053596e609f3986be6266c57f4d285c720",
+  "x-source-backend-fingerprint": "49993132c922e0aa939fd7997f700e3393bbc8492b76d6d04c099c136c5e369a",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

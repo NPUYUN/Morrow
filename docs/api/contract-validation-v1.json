@@ -1,8 +1,8 @@
 {
   "operationCount": 275,
   "schemaCount": 264,
-  "validatedExamples": 2860,
-  "responseExamples": 2358,
+  "validatedExamples": 2862,
+  "responseExamples": 2359,
   "boundaryProbes": 29,
   "knownValueProbes": 6,
   "mappedManagementModules": 35,

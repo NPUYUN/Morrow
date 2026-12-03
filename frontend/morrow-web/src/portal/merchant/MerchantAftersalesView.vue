@@ -3,6 +3,14 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../../api/client'
 import { tradeApi, type Area } from '../../api/trade'
+import {
+  forgetRecoverableUpload,
+  recoverableUploads,
+  refreshFileStatus,
+  uploadFile,
+  type FileStatus,
+} from '../../api/files'
+import { siteStorageKey } from '../../lib/site'
 import PageState from '../../components/PageState.vue'
 import { formatChinaTime, formatCnyFee } from './format'
 import { useMerchantContext } from './useMerchantContext'
@@ -16,12 +24,15 @@ import {
 import {
   clearManagementWriteIntent,
   createManagementWriteIntent,
+  managementTokenFingerprint,
   readManagementWriteIntent,
   type ManagementWriteIntent,
 } from '../management-write-intents'
 
 const route = useRoute()
 const context = useMerchantContext()
+const inspectionOwnerSnapshot = ref<ReturnType<typeof context.capture> | null>(null)
+const inspectionOwnerVersion = ref(0)
 const permissionError = context.permissionError
 const permissionLoading = context.permissionLoading
 const permissionSession = context.permissionSession
@@ -51,6 +62,12 @@ const inspectionRemark = ref('')
 const receivedQuantities = ref<
   Array<{ orderItemId: string; quantity: number; resellableQuantity: number }>
 >([])
+const inspectionUploads = ref<
+  Array<{ fileId: string; name: string; status: FileStatus | 'UNKNOWN'; reason?: string | null }>
+>([])
+const inspectionUploading = ref(false)
+const inspectionRefreshingIds = ref<string[]>([])
+const inspectionUploadError = ref('')
 const pending = ref<Record<string, ManagementWriteIntent | null>>({})
 const saving = ref(false)
 const refund = ref<RefundProjection | null>(null)
@@ -58,6 +75,8 @@ const refundError = ref('')
 const refundLoading = ref(false)
 const refundSaving = ref(false)
 const pendingRefund = ref<ManagementWriteIntent | null>(null)
+const inspectionSelectionKey = (aftersaleId: string) =>
+  siteStorageKey(`merchant.inspection-files.${aftersaleId}`)
 let refundRequestVersion = 0
 let requestVersion = 0
 let controller: AbortController | undefined
@@ -111,6 +130,12 @@ function clearData(message = '') {
   cities.value = []
   districts.value = []
   pending.value = {}
+  inspectionUploads.value = []
+  inspectionOwnerSnapshot.value = null
+  inspectionOwnerVersion.value = 0
+  inspectionUploading.value = false
+  inspectionRefreshingIds.value = []
+  inspectionUploadError.value = ''
   saving.value = false
   addressSaving.value = false
   addressLoading.value = false
@@ -123,6 +148,202 @@ function clearData(message = '') {
   pendingRefund.value = null
   refundRequestVersion++
   error.value = message
+}
+
+function persistInspectionSelection(aftersaleId: string, token: string) {
+  const fileIds = [...new Set(inspectionUploads.value.map((file) => file.fileId))]
+  const key = inspectionSelectionKey(aftersaleId)
+  if (!fileIds.length) {
+    sessionStorage.removeItem(key)
+    return
+  }
+  sessionStorage.setItem(
+    key,
+    JSON.stringify({ tokenFingerprint: managementTokenFingerprint(token), fileIds }),
+  )
+}
+
+function readInspectionSelection(aftersaleId: string, token: string): string[] {
+  const key = inspectionSelectionKey(aftersaleId)
+  try {
+    const value = JSON.parse(sessionStorage.getItem(key) || 'null') as {
+      tokenFingerprint?: unknown
+      fileIds?: unknown
+    } | null
+    if (
+      value?.tokenFingerprint !== managementTokenFingerprint(token) ||
+      !Array.isArray(value.fileIds) ||
+      !value.fileIds.every((id) => typeof id === 'string' && /^[1-9]\d{0,18}$/.test(id))
+    ) {
+      if (value) sessionStorage.removeItem(key)
+      return []
+    }
+    return [...new Set(value.fileIds as string[])]
+  } catch {
+    sessionStorage.removeItem(key)
+    return []
+  }
+}
+
+async function restoreInspectionUploads(detail: Aftersale, version: number, token: string) {
+  const snapshot = context.capture()
+  if (snapshot.token !== token) return
+  let pending: Awaited<ReturnType<typeof recoverableUploads>>
+  try {
+    pending = await recoverableUploads('AFTERSALE_INSPECTION', detail.aftersaleId)
+  } catch (caught) {
+    if (current(snapshot, version)) inspectionUploadError.value = errorMessage(caught)
+    return
+  }
+  if (!current(snapshot, version)) return
+  const boundFileIds = new Set(detail.inspectionEvidence.map((file) => file.fileId))
+  for (const fileId of boundFileIds) forgetRecoverableUpload(fileId, detail.aftersaleId)
+  const ids = [
+    ...new Set([
+      ...readInspectionSelection(detail.aftersaleId, token),
+      ...pending.map((file) => file.fileId),
+    ]),
+  ].filter((fileId) => !boundFileIds.has(fileId))
+  if (!ids.length) {
+    sessionStorage.removeItem(inspectionSelectionKey(detail.aftersaleId))
+    return
+  }
+  const rows = await Promise.all(
+    ids.map(async (fileId) => {
+      try {
+        const file = await refreshFileStatus(fileId, token)
+        return {
+          fileId,
+          name: pending.find((item) => item.fileId === fileId)?.name || `文件 ${fileId}`,
+          status: file.status,
+          reason: file.rejectionReason || file.failureReason || null,
+        }
+      } catch {
+        return {
+          fileId,
+          name: pending.find((item) => item.fileId === fileId)?.name || `文件 ${fileId}`,
+          status: 'UNKNOWN' as const,
+        }
+      }
+    }),
+  )
+  if (!current(snapshot, version) || selected.value?.aftersaleId !== detail.aftersaleId) return
+  inspectionUploads.value = rows
+  persistInspectionSelection(detail.aftersaleId, token)
+}
+
+async function uploadInspectionSelection(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files || [])
+  const detail = selected.value
+  const snapshot = context.capture()
+  const version = requestVersion
+  if (
+    !detail ||
+    !canInspect.value ||
+    saving.value ||
+    pending.value[`inspect:${detail.aftersaleId}`] ||
+    !files.length
+  ) {
+    input.value = ''
+    return
+  }
+  if (files.length + inspectionUploads.value.length + detail.inspectionEvidence.length > 9) {
+    inspectionUploadError.value = '每笔售后最多保留 9 个验货凭证。'
+    input.value = ''
+    return
+  }
+  inspectionUploading.value = true
+  inspectionUploadError.value = ''
+  try {
+    const permissions = await context.refreshPermissions(snapshot)
+    if (!current(snapshot, version) || selected.value?.aftersaleId !== detail.aftersaleId) return
+    if (!permissions?.permissions.includes('aftersale:inspect')) {
+      inspectionUploadError.value = '当前会话未确认 aftersale:inspect，未申请凭证上传。'
+      return
+    }
+    for (const file of files) {
+      const result = await uploadFile(file, 'AFTERSALE_INSPECTION', detail.aftersaleId)
+      if (!current(snapshot, version) || selected.value?.aftersaleId !== detail.aftersaleId) return
+      inspectionUploads.value = [
+        ...inspectionUploads.value.filter((row) => row.fileId !== result.fileId),
+        {
+          fileId: result.fileId,
+          name: file.name,
+          status: result.status,
+          reason: result.rejectionReason || result.failureReason || null,
+        },
+      ]
+      persistInspectionSelection(detail.aftersaleId, snapshot.token)
+      if (result.status === 'REJECTED')
+        inspectionUploadError.value = `文件 ${file.name} 未通过安全检查；请移除后重新选择。`
+      else if (result.status === 'PROCESSING')
+        notice.value = `文件 ${file.name} 正在安全检查，确认 READY 后才能提交验货。`
+    }
+  } catch (caught) {
+    if (current(snapshot, version) && selected.value?.aftersaleId === detail.aftersaleId) {
+      inspectionUploadError.value = errorMessage(caught)
+      await restoreInspectionUploads(detail, version, snapshot.token)
+    }
+  } finally {
+    if (current(snapshot, version) && selected.value?.aftersaleId === detail.aftersaleId) {
+      inspectionUploading.value = false
+      input.value = ''
+    }
+  }
+}
+
+async function refreshInspectionFile(fileId: string) {
+  const detail = selected.value
+  const snapshot = context.capture()
+  const version = requestVersion
+  if (!detail || inspectionRefreshingIds.value.includes(fileId)) return
+  inspectionRefreshingIds.value = [...inspectionRefreshingIds.value, fileId]
+  inspectionUploadError.value = ''
+  try {
+    const file = await refreshFileStatus(fileId, snapshot.token)
+    if (!current(snapshot, version) || selected.value?.aftersaleId !== detail.aftersaleId) return
+    inspectionUploads.value = inspectionUploads.value.map((row) =>
+      row.fileId === fileId
+        ? {
+            ...row,
+            status: file.status,
+            reason: file.rejectionReason || file.failureReason || null,
+          }
+        : row,
+    )
+    persistInspectionSelection(detail.aftersaleId, snapshot.token)
+    notice.value =
+      file.status === 'READY'
+        ? '验货凭证已通过检查，可以提交。'
+        : file.status === 'REJECTED'
+          ? '验货凭证未通过安全检查；请移除后重新选择。'
+          : `验货凭证状态为 ${file.status}，尚不可提交。`
+  } catch (caught) {
+    if (current(snapshot, version) && selected.value?.aftersaleId === detail.aftersaleId)
+      inspectionUploadError.value = errorMessage(caught)
+  } finally {
+    if (current(snapshot, version) && selected.value?.aftersaleId === detail.aftersaleId)
+      inspectionRefreshingIds.value = inspectionRefreshingIds.value.filter((id) => id !== fileId)
+  }
+}
+
+function removeInspectionUpload(fileId: string) {
+  const detail = selected.value
+  const owner = inspectionOwnerSnapshot.value
+  if (
+    !detail ||
+    !owner ||
+    !context.isCurrent(owner) ||
+    inspectionOwnerVersion.value !== requestVersion ||
+    saving.value ||
+    pending.value[`inspect:${detail.aftersaleId}`]
+  )
+    return
+  inspectionUploads.value = inspectionUploads.value.filter((file) => file.fileId !== fileId)
+  forgetRecoverableUpload(fileId, detail.aftersaleId)
+  inspectionUploadError.value = ''
+  persistInspectionSelection(detail.aftersaleId, owner.token)
 }
 
 function invalidateData() {
@@ -245,6 +466,8 @@ async function load() {
       if (!current(snapshot, version)) return
       if (!validateShop(detail)) return
       selected.value = detail
+      inspectionOwnerSnapshot.value = snapshot
+      inspectionOwnerVersion.value = version
       receivedQuantities.value = detail.items.map((item) => ({
         orderItemId: item.orderItemId,
         // The current order service only accepts the requested quantity here. Keep this as a
@@ -253,6 +476,7 @@ async function load() {
         resellableQuantity: item.quantity,
       }))
       updatePending(detail, snapshot.token)
+      await restoreInspectionUploads(detail, version, snapshot.token)
     } else {
       const query: AftersaleQuery = {
         pageNum: pageNum.value,
@@ -643,6 +867,7 @@ async function recoverDecision(kind: 'review' | 'inspect') {
 async function submitInspection() {
   if (!selected.value || saving.value || !canInspect.value) return
   const currentDetail = selected.value
+  const version = requestVersion
   const invalidLine = receivedQuantities.value.some(
     (line, index) =>
       line.orderItemId !== currentDetail.items[index]?.orderItemId ||
@@ -659,7 +884,11 @@ async function submitInspection() {
   }
   const snapshot = context.capture()
   const permission = await context.refreshPermissions(snapshot)
-  if (!context.isCurrent(snapshot) || !permission?.permissions.includes('aftersale:inspect')) {
+  if (
+    !current(snapshot, version) ||
+    selected.value?.aftersaleId !== currentDetail.aftersaleId ||
+    !permission?.permissions.includes('aftersale:inspect')
+  ) {
     actionError.value = '当前会话未确认验货权限，未提交操作。'
     return
   }
@@ -667,11 +896,19 @@ async function submitInspection() {
     actionError.value = '售后状态或版本已变化，请刷新详情后再操作。'
     return
   }
+  if (inspectionUploading.value) {
+    actionError.value = '验货凭证仍在上传，请等待上传与安全检查结果。'
+    return
+  }
+  if (inspectionUploads.value.some((file) => file.status !== 'READY')) {
+    actionError.value = '所有已选择的验货凭证都须达到 READY；可刷新 PROCESSING 状态或移除失败文件。'
+    return
+  }
   const body = {
     received: true,
     resellable: receivedQuantities.value.every((line) => line.quantity === line.resellableQuantity),
     receivedQuantities: receivedQuantities.value.map((line) => ({ ...line })),
-    evidenceFileIds: [] as string[],
+    evidenceFileIds: inspectionUploads.value.map((file) => file.fileId),
     remark: inspectionRemark.value.trim(),
     version: currentDetail.version,
   }
@@ -706,6 +943,12 @@ async function sendInspection(
     if (!current(snapshot, version)) return
     if (!validateShop(response)) return
     selected.value = response
+    const boundFiles = intent.body.evidenceFileIds
+    if (Array.isArray(boundFiles))
+      for (const fileId of boundFiles)
+        if (typeof fileId === 'string') forgetRecoverableUpload(fileId, response.aftersaleId)
+    inspectionUploads.value = []
+    sessionStorage.removeItem(inspectionSelectionKey(response.aftersaleId))
     pending.value = { ...pending.value, [`inspect:${response.aftersaleId}`]: null }
     clearManagementWriteIntent('aftersale-inspect', response.aftersaleId, intent.operationId)
     notice.value = '验货结果已由服务端记录；退款和回库结果请以服务端后续状态为准。'
@@ -954,6 +1197,28 @@ onBeforeUnmount(() => {
           </ul>
           <p class="muted">附件链接失效时，请使用上方“重新读取详情与附件链接”更新访问链接。</p>
         </section>
+        <section v-if="selected.inspectionEvidence.length" class="management-section">
+          <h3>本店验货凭证</h3>
+          <ul class="management-attachments">
+            <li v-for="file in selected.inspectionEvidence" :key="file.fileId">
+              <template v-if="file.status === 'READY' && file.url">
+                <img
+                  v-if="file.contentType.startsWith('image/')"
+                  :src="file.thumbnailUrl || file.url"
+                  alt="本店验货凭证"
+                />
+                <a :href="file.url" target="_blank" rel="noopener noreferrer">
+                  查看授权验货凭证 {{ file.fileId }}
+                </a>
+                <span v-if="file.expiresAt" class="muted">
+                  链接有效至 {{ formatChinaTime(file.expiresAt) }}
+                </span>
+              </template>
+              <span v-else>{{ file.fileId }} · {{ file.status }} · 当前不可读取或引用</span>
+            </li>
+          </ul>
+          <p class="muted">链接过期后重新读取售后详情以获取新的授权链接。</p>
+        </section>
         <section v-if="selected.returnAddress" class="management-section">
           <h3>审核时固定的退货地址快照</h3>
           <p>{{ selected.returnAddress.consignee }} · {{ selected.returnAddress.mobile }}</p>
@@ -1076,19 +1341,111 @@ onBeforeUnmount(() => {
           /></label>
         </div>
         <label>验货说明<textarea v-model="inspectionRemark" maxlength="500" rows="3" /></label>
+        <label>
+          上传本店验货凭证
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,video/mp4"
+            multiple
+            :disabled="
+              inspectionUploading || saving || Boolean(pending[`inspect:${selected.aftersaleId}`])
+            "
+            @change="uploadInspectionSelection"
+          />
+        </label>
         <p class="muted">
-          验货附件上传入口尚未接入商家身份 FILE scene，当前不会把预览图或文件名冒充 evidenceFileId。
+          凭证使用商家专属 AFTERSALE_INSPECTION 场景并绑定当前售后。只有服务端确认 READY
+          的文件会随验货提交；预览和文件名不会代替真实 fileId。
+        </p>
+        <ul v-if="inspectionUploads.length" class="management-attachments inspection-upload-list">
+          <li v-for="file in inspectionUploads" :key="file.fileId">
+            <span>{{ file.name }} · {{ file.fileId }} · {{ file.status }}</span>
+            <span v-if="file.reason" class="field-error">安全检查说明：{{ file.reason }}</span>
+            <button
+              v-if="
+                file.status === 'PROCESSING' ||
+                file.status === 'UNKNOWN' ||
+                file.status === 'UPLOADING'
+              "
+              type="button"
+              class="button"
+              :disabled="inspectionRefreshingIds.includes(file.fileId)"
+              @click="refreshInspectionFile(file.fileId)"
+            >
+              {{ inspectionRefreshingIds.includes(file.fileId) ? '查询中…' : '刷新状态' }}
+            </button>
+            <button
+              type="button"
+              class="button"
+              :disabled="
+                inspectionUploading || saving || Boolean(pending[`inspect:${selected.aftersaleId}`])
+              "
+              @click="removeInspectionUpload(file.fileId)"
+            >
+              从本次验货移除
+            </button>
+          </li>
+        </ul>
+        <p v-if="inspectionUploading" role="status">正在上传并提交文件安全检查…</p>
+        <p v-if="inspectionUploadError" class="field-error" role="alert">
+          {{ inspectionUploadError }}
         </p>
         <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
         <button
           class="button primary"
-          :disabled="saving || Boolean(pending[`inspect:${selected.aftersaleId}`])"
+          :disabled="
+            saving ||
+            inspectionUploading ||
+            inspectionUploads.some((file) => file.status !== 'READY') ||
+            Boolean(pending[`inspect:${selected.aftersaleId}`])
+          "
           @click="submitInspection"
         >
           {{ saving ? '正在提交…' : '提交验货结果' }}
         </button>
         <button
           v-if="pending[`inspect:${selected.aftersaleId}`]"
+          class="button"
+          :disabled="saving"
+          @click="recoverDecision('inspect')"
+        >
+          恢复本次验货
+        </button>
+      </div>
+
+      <div
+        v-if="
+          (!canReview &&
+            context.can('aftersale:review') &&
+            pending[`review:${selected.aftersaleId}`]) ||
+          (!canInspect &&
+            context.can('aftersale:inspect') &&
+            pending[`inspect:${selected.aftersaleId}`])
+        "
+        class="admin-surface management-action"
+      >
+        <h3>恢复未确认操作</h3>
+        <p class="muted">
+          当前售后状态已有变化。恢复只使用已保存的原请求，不会创建新的审核或验货。
+        </p>
+        <button
+          v-if="
+            !canReview &&
+            context.can('aftersale:review') &&
+            pending[`review:${selected.aftersaleId}`]
+          "
+          class="button"
+          :disabled="saving"
+          @click="recoverDecision('review')"
+        >
+          恢复本次审核
+        </button>
+        <button
+          v-if="
+            !canInspect &&
+            context.can('aftersale:inspect') &&
+            pending[`inspect:${selected.aftersaleId}`]
+          "
           class="button"
           :disabled="saving"
           @click="recoverDecision('inspect')"

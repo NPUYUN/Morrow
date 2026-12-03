@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** Versioned merchant reply; it deliberately has no idempotency header. */
+/** Versioned reply body; an optional Idempotency-Key header is handled by the controller. */
 public class ReviewReplyRequest extends StrictProductRequest {
     @NotBlank @Size(max = 500) @JsonDeserialize(using = StrictStringDeserializer.class)
     private String reply;

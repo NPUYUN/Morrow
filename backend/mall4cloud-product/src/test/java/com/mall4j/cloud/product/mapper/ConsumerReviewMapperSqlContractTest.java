@@ -128,6 +128,43 @@ class ConsumerReviewMapperSqlContractTest {
     }
 
     @Test
+    void merchantReplyClaimHasIndependentScopedUniqueKeyAndTransactionalRowLockQueries() throws Exception {
+        Configuration configuration = configuration();
+        Map<String, Object> parameters = Map.of("shopId", 501L, "actorId", 801L, "reviewId", 9001L,
+                "key", "merchant-review-reply-key-0001", "requestHash", "a".repeat(64));
+        String insert = configuration.getMappedStatement(ConsumerReviewMapper.class.getName()
+                + ".insertMerchantReplyOperation").getBoundSql(parameters).getSql()
+                .replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
+        assertTrue(insert.startsWith("insert into consumer_review_merchant_reply_operation"));
+        assertFalse(insert.contains("insert ignore"));
+
+        String lock = configuration.getMappedStatement(ConsumerReviewMapper.class.getName()
+                + ".getMerchantReplyOperationForUpdate").getBoundSql(parameters).getSql()
+                .replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
+        assertTrue(lock.contains("where shop_id=? and actor_id=? and review_id=?"));
+        assertTrue(lock.contains("and idempotency_key=? for update"));
+
+        String complete = configuration.getMappedStatement(ConsumerReviewMapper.class.getName()
+                + ".completeMerchantReplyOperation").getBoundSql(Map.of("shopId", 501L, "actorId", 801L,
+                "reviewId", 9001L, "key", "merchant-review-reply-key-0001", "requestHash", "a".repeat(64),
+                "resultJson", "9001")).getSql().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
+        assertTrue(complete.contains("set status='completed',result_json=?"));
+        assertTrue(complete.contains("and request_hash=? and status='processing'"));
+
+        java.nio.file.Path root = java.nio.file.Path.of("").toAbsolutePath();
+        while (root != null && !java.nio.file.Files.exists(root.resolve(
+                "database/migrations/20261203_consumer_review_merchant_reply_idempotency.sql"))) {
+            root = root.getParent();
+        }
+        assertNotNull(root, "repository root with the merchant reply idempotency migration");
+        String migration = java.nio.file.Files.readString(root.resolve(
+                "database/migrations/20261203_consumer_review_merchant_reply_idempotency.sql"));
+        assertTrue(migration.contains("PRIMARY KEY (shop_id,actor_id,review_id,idempotency_key)"));
+        assertTrue(migration.contains("ENGINE=InnoDB"));
+        assertTrue(migration.contains("at least the required 24-hour window"));
+    }
+
+    @Test
     void moderationMigrationStoresAuditAndEligibilityButNeverClaimsUnbackedPoints() throws Exception {
         java.nio.file.Path root = java.nio.file.Path.of("").toAbsolutePath();
         while (root != null && !java.nio.file.Files.exists(root.resolve("database/migrations/20261202_consumer_review_moderation.sql"))) {

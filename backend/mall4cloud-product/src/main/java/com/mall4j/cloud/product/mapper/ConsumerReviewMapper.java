@@ -54,6 +54,14 @@ public interface ConsumerReviewMapper {
     int completeModerationOperation(@Param("actorSysType") Integer actorSysType, @Param("actorId") Long actorId,
               @Param("operation") String operation, @Param("key") String key,
               @Param("requestHash") String requestHash, @Param("resultJson") String resultJson);
+    int insertMerchantReplyOperation(@Param("shopId") Long shopId, @Param("actorId") Long actorId,
+              @Param("reviewId") Long reviewId, @Param("key") String key,
+              @Param("requestHash") String requestHash);
+    ConsumerReviewOperation getMerchantReplyOperationForUpdate(@Param("shopId") Long shopId,
+              @Param("actorId") Long actorId, @Param("reviewId") Long reviewId, @Param("key") String key);
+    int completeMerchantReplyOperation(@Param("shopId") Long shopId, @Param("actorId") Long actorId,
+              @Param("reviewId") Long reviewId, @Param("key") String key,
+              @Param("requestHash") String requestHash, @Param("resultJson") String resultJson);
     List<ConsumerReviewImage> listImages(@Param("reviewIds") List<Long> reviewIds,
                                          @Param("stage") String stage);
     int insertImages(@Param("images") List<ConsumerReviewImage> images);

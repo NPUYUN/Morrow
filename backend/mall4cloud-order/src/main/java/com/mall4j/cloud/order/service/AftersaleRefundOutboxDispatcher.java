@@ -17,10 +17,17 @@ import java.util.Set;
 public class AftersaleRefundOutboxDispatcher {
     private final AftersaleMapper mapper;
     private final AftersaleRefundFeignClient payment;
-    public AftersaleRefundOutboxDispatcher(AftersaleMapper mapper,AftersaleRefundFeignClient payment){this.mapper=mapper;this.payment=payment;}
+    private final GlobalTransactionStatusResolver globalTransactions;
+    private final GlobalRefundCommitWitness commitWitness;
+    public AftersaleRefundOutboxDispatcher(AftersaleMapper mapper,AftersaleRefundFeignClient payment,
+                                           GlobalTransactionStatusResolver globalTransactions,
+                                           GlobalRefundCommitWitness commitWitness){
+        this.mapper=mapper;this.payment=payment;this.globalTransactions=globalTransactions;this.commitWitness=commitWitness;
+    }
     @Scheduled(fixedDelay=5000)
     @Transactional(rollbackFor=Exception.class)
     public void dispatch(){
+        resolveGlobalPending();
         List<AftersaleRefundOutbox> batch=mapper.lockRefundOutbox(20);if(batch==null)return;
         for(AftersaleRefundOutbox item:batch){
             try{
@@ -32,6 +39,25 @@ public class AftersaleRefundOutboxDispatcher {
                 if(accepted)mapper.updateRefundOutbox(item.getAuthorizationId(),"SENT",null);
                 else mapper.updateRefundOutbox(item.getAuthorizationId(),"UNKNOWN","SERVICE_UNAVAILABLE");
             }catch(RuntimeException error){mapper.updateRefundOutbox(item.getAuthorizationId(),"UNKNOWN","SERVICE_UNAVAILABLE");}
+        }
+    }
+
+    private void resolveGlobalPending(){
+        List<AftersaleRefundOutbox> pending=mapper.listGlobalPendingRefundOutbox(50);
+        if(pending==null)return;
+        for(AftersaleRefundOutbox item:pending){
+            try{
+                String status=globalTransactions.status(item.getGlobalXid());
+                if("Committed".equals(status))mapper.activateGlobalRefundOutbox(item.getAuthorizationId(),item.getGlobalXid());
+                else if("Finished".equals(status)&&commitWitness.committed(item))
+                    mapper.activateGlobalRefundOutbox(item.getAuthorizationId(),item.getGlobalXid());
+                else if("Rollbacked".equals(status)||"TimeoutRollbacked".equals(status))
+                    mapper.cancelGlobalRefundOutbox(item.getAuthorizationId(),item.getGlobalXid());
+                else mapper.deferGlobalRefundOutbox(item.getAuthorizationId(),item.getGlobalXid());
+            }catch(RuntimeException unknown){
+                // Keep the row gated. A timeout or unavailable coordinator is not a rollback proof.
+                mapper.deferGlobalRefundOutbox(item.getAuthorizationId(),item.getGlobalXid());
+            }
         }
     }
 }

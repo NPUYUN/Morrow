@@ -82,6 +82,7 @@ export interface Aftersale {
   reasonCode: string
   description: string
   evidence: AfterSaleEvidence[]
+  inspectionEvidence: AfterSaleEvidence[]
   createdAt: string
   reviewDeadline: string | null
   returnAddress: ReturnAddressSnapshot | null
@@ -337,6 +338,13 @@ function parseAftersale(value: unknown): Aftersale {
     reasonCode: text(row.reasonCode, '售后原因代码'),
     description: text(row.description, '售后说明'),
     evidence: row.evidence.map(parseEvidence),
+    // Older server projections may omit the field until the inspection-evidence adapter deploys.
+    inspectionEvidence:
+      row.inspectionEvidence == null
+        ? []
+        : Array.isArray(row.inspectionEvidence)
+          ? row.inspectionEvidence.map(parseEvidence)
+          : invalid('验货附件'),
     createdAt: timestamp(row.createdAt, '售后创建时间')!,
     reviewDeadline: timestamp(row.reviewDeadline, '审核截止时间', true),
     returnAddress,
@@ -597,14 +605,14 @@ export const managementApi = {
   async replyReview(
     reviewId: string,
     body: { reply: string; version: number },
+    idempotencyKey: string,
     context: ManagementContext,
   ) {
-    // The frozen merchant reply contract has no idempotency header; unknown results must be recovered by GET.
     return parseReview(
       await request<unknown>(
         'POST',
         `/mall4cloud_product/m/reviews/${encodeURIComponent(id(reviewId, '评价ID'))}/reply`,
-        { ...contextOptions(context), data: body },
+        writeOptions(context, body, idempotencyKey),
       ),
     )
   },

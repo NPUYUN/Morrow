@@ -47,6 +47,17 @@ const aftersale = {
       expiresAt: null,
     },
   ],
+  inspectionEvidence: [
+    {
+      fileId: '9310',
+      url: 'https://private.example/inspection-signature',
+      thumbnailUrl: null,
+      contentType: 'image/jpeg',
+      size: 2048,
+      status: 'READY',
+      expiresAt: time,
+    },
+  ],
   createdAt: time,
   reviewDeadline: time,
   returnAddress: null,
@@ -124,6 +135,11 @@ describe('merchant and platform management API adapters', () => {
     )
     expect(page.list[0].refundTotalFee).toBe(30700)
     expect(page.list[0].evidence[0]).toMatchObject({ status: 'PROCESSING', url: null })
+    expect(page.list[0].inspectionEvidence[0]).toMatchObject({
+      fileId: '9310',
+      status: 'READY',
+      url: 'https://private.example/inspection-signature',
+    })
     await managementApi.aftersale('9101', context)
     await managementApi.reviewAftersale(
       '9101',
@@ -198,7 +214,7 @@ describe('merchant and platform management API adapters', () => {
     expect(vi.mocked(request).mock.calls[1][2]?.headers).not.toHaveProperty('Idempotency-Key')
   })
 
-  it('adapts merchant and platform review endpoints without leaking response fields or changing reply contract', async () => {
+  it('adapts merchant and platform review endpoints and sends the merchant reply idempotency key', async () => {
     vi.mocked(request)
       .mockResolvedValueOnce({ list: [review], total: 1, pages: 1, pageNum: 1, pageSize: 20 })
       .mockResolvedValueOnce(review)
@@ -215,7 +231,12 @@ describe('merchant and platform management API adapters', () => {
     const context = { accessToken: 'admin-token' }
     await managementApi.merchantReviewPage({ pageNum: 1, pageSize: 20, replied: false }, context)
     await managementApi.merchantReview('9401', context)
-    await managementApi.replyReview('9401', { reply: '感谢反馈。', version: 3 }, context)
+    await managementApi.replyReview(
+      '9401',
+      { reply: '感谢反馈。', version: 3 },
+      'reply-key-123456789',
+      context,
+    )
     await managementApi.platformReviewPage({ pageNum: 1, pageSize: 20, status: 'PENDING' }, context)
     await managementApi.platformReview('9401', context)
     await managementApi.auditReview(
@@ -233,8 +254,10 @@ describe('merchant and platform management API adapters', () => {
       ['GET', '/mall4cloud_product/p/reviews/9401'],
       ['POST', '/mall4cloud_product/p/reviews/9401/review'],
     ])
-    expect(calls[2][2]).toMatchObject({ data: { reply: '感谢反馈。', version: 3 } })
-    expect(calls[2][2]?.headers).not.toHaveProperty('Idempotency-Key')
+    expect(calls[2][2]).toMatchObject({
+      data: { reply: '感谢反馈。', version: 3 },
+      headers: { 'Idempotency-Key': 'reply-key-123456789' },
+    })
     expect(calls[5][2]).toMatchObject({
       data: { version: 3, decision: 'APPROVE', reason: '' },
       headers: { 'Idempotency-Key': 'audit-key-123456789' },

@@ -6,6 +6,7 @@ import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
 import com.mall4j.cloud.api.multishop.feign.ShopDetailFeignClient;
 import com.mall4j.cloud.api.multishop.vo.ShopReturnAddressVO;
 import com.mall4j.cloud.api.order.constant.OrderStatus;
+import com.mall4j.cloud.api.order.dto.AftersaleFileContextRequest;
 import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
@@ -40,6 +41,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import io.seata.core.context.RootContext;
+import io.seata.spring.annotation.GlobalTransactional;
+import io.seata.tm.api.transaction.TransactionHookAdapter;
+import io.seata.tm.api.transaction.TransactionHookManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -59,6 +66,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class MerchantAftersaleService {
+    private static final Logger logger = LoggerFactory.getLogger(MerchantAftersaleService.class);
     private static final Pattern ID=Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final Pattern IDEM=Pattern.compile("^[A-Za-z0-9_-]{16,128}$");
     private static final Set<String> STATUSES=Set.of("PENDING_REVIEW","WAIT_RETURN","RETURNING","WAIT_INSPECTION","REFUNDING","COMPLETED","REJECTED","PLATFORM_PENDING","CLOSED");
@@ -104,20 +112,20 @@ public class MerchantAftersaleService {
         if(status!=null&&!STATUSES.contains(status))throw field("status","售后状态无效");
         String normalized=keyword==null||keyword.isBlank()?null:keyword.trim();
         List<AftersaleEntity> rows=aftersaleMapper.pageMerchant(shopId,status,normalized,(long)(page-1)*size,size);
-        List<AftersaleVO> list=rows==null?List.of():rows.stream().map(row->merchantView(row.getAftersaleId(),shopId)).toList();
+        List<AftersaleVO> list=rows==null?List.of():rows.stream().map(row->merchantView(row.getAftersaleId(),shopId,identity)).toList();
         long total=aftersaleMapper.countMerchant(shopId,normalized,status);AftersalePageVO result=new AftersalePageVO();
         result.setList(list);result.setTotal(total);result.setPages(total==0?0:(total+size-1)/size);result.setPageNum(page);result.setPageSize(size);return result;
     }
 
     @Transactional(readOnly=true)
-    public AftersaleVO detail(UserInfoInTokenBO identity,String rawId){long shop=merchantQuery.requireMerchantShop(identity);return merchantView(parseId(rawId,"aftersaleId"),shop);}
+    public AftersaleVO detail(UserInfoInTokenBO identity,String rawId){long shop=merchantQuery.requireMerchantShop(identity);return merchantView(parseId(rawId,"aftersaleId"),shop,identity);}
 
     @Transactional(rollbackFor=Exception.class, isolation=Isolation.READ_COMMITTED)
     public AftersaleVO review(UserInfoInTokenBO identity,String rawId,ReviewDecisionInput input,String idempotencyKey){
         long shop=merchantQuery.requireMerchantShop(identity),afterId=parseId(rawId,"aftersaleId");validateReview(input,idempotencyKey);
         String path="/mall4cloud_order/m/aftersales/"+afterId+"/review";
         CheckoutOrderOperation operation=begin(identity.getUserId(),path,idempotencyKey,digest(input.getVersion()+"\n"+input.getDecision()+"\n"+input.getReason()));
-        if("COMPLETED".equals(operation.getStatus()))return restore(operation.getResultJson(),afterId,shop);
+        if("COMPLETED".equals(operation.getStatus()))return restore(operation.getResultJson(),afterId,shop,identity);
         AftersaleEntity after=lockMerchantAfterOrder(afterId,shop);
         if(!Objects.equals(after.getVersion(),input.getVersion()))throw ApiV1Exception.rejected("VERSION_CONFLICT");
         if(!"PENDING_REVIEW".equals(after.getStatus()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
@@ -153,24 +161,30 @@ public class MerchantAftersaleService {
             if(aftersaleMapper.insertRefundOutbox(outbox)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
             addEvent(afterId,"REFUND_AUTHORIZED","商家同意退款","退款意图已持久化，等待支付服务处理","MERCHANT");
         }
-        AftersaleVO result=projectionService.merchantProjection(afterId,shop);complete(identity.getUserId(),path,idempotencyKey,result);return result;
+        AftersaleVO result=projectionService.merchantProjection(afterId,shop,identity);complete(identity.getUserId(),path,idempotencyKey,result);return result;
     }
 
+    @GlobalTransactional(name = "morrow-merchant-aftersale-inspection", rollbackFor = Exception.class)
     @Transactional(rollbackFor=Exception.class, isolation=Isolation.READ_COMMITTED)
     public AftersaleVO inspect(UserInfoInTokenBO identity,String rawId,ReturnInspectionInput input,String idempotencyKey){
         long shop=merchantQuery.requireMerchantShop(identity),afterId=parseId(rawId,"aftersaleId");validateInspection(input,idempotencyKey);
+        String globalXid=RootContext.getXID();
+        if(globalXid==null||globalXid.isBlank())throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         String path="/mall4cloud_order/m/aftersales/"+afterId+"/inspect";
         CheckoutOrderOperation operation=begin(identity.getUserId(),path,idempotencyKey,digest(objectMapper.valueToTree(input).toString()));
-        if("COMPLETED".equals(operation.getStatus()))return restore(operation.getResultJson(),afterId,shop);
+        if("COMPLETED".equals(operation.getStatus()))return restore(operation.getResultJson(),afterId,shop,identity);
         AftersaleEntity after=lockMerchantAfterOrder(afterId,shop);
         if(!Objects.equals(after.getVersion(),input.getVersion()))throw ApiV1Exception.rejected("VERSION_CONFLICT");
         if(!"RETURN_REFUND".equals(after.getType())||!"RETURNING".equals(after.getStatus()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
         if(!Boolean.TRUE.equals(input.getReceived()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
-        if(input.getEvidenceFileIds()!=null&&!input.getEvidenceFileIds().isEmpty())throw ApiV1Exception.rejected("FILE_NOT_READY");
         List<AftersaleItemEntity> requested=aftersaleMapper.listMerchantItems(List.of(afterId),shop);
         validateInspectionLines(input,requested);
+        List<com.mall4j.cloud.api.biz.vo.FileReferenceVO> evidence=projectionService.claimInspectionEvidence(identity,afterId,input.getEvidenceFileIds());
+        List<String> evidenceIds=input.getEvidenceFileIds()==null?List.of():List.copyOf(input.getEvidenceFileIds());
+        List<Map<String,Object>> evidenceMetadata=evidence.stream().map(file->Map.<String,Object>of(
+                "fileId",Long.toString(file.getFileId()),"contentType",file.getContentType(),"size",file.getSize())).toList();
         String inspectionJson;
-        try{inspectionJson=objectMapper.writeValueAsString(Map.of("received",input.getReceived(),"resellable",input.getResellable(),"receivedQuantities",input.getReceivedQuantities(),"evidenceFileIds",List.of(),"remark",input.getRemark()==null?"":input.getRemark()));}
+        try{inspectionJson=objectMapper.writeValueAsString(Map.of("received",input.getReceived(),"resellable",input.getResellable(),"receivedQuantities",input.getReceivedQuantities(),"evidenceFileIds",evidenceIds,"evidenceMetadata",evidenceMetadata,"operatorUserId",identity.getUserId(),"shopId",shop,"remark",input.getRemark()==null?"":input.getRemark()));}
         catch(Exception ex){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
         if(aftersaleMapper.inspectReturn(afterId,shop,input.getVersion(),true,Boolean.TRUE.equals(input.getResellable()),inspectionJson)!=1)
             throw ApiV1Exception.rejected("VERSION_CONFLICT");
@@ -178,9 +192,12 @@ public class MerchantAftersaleService {
         if(aftersaleMapper.changeStatus(afterId,shop,input.getVersion(),"RETURNING","REFUNDING",null,null,authorization.getAuthorizationId())!=1)
             throw ApiV1Exception.rejected("VERSION_CONFLICT");
         AftersaleRefundOutbox outbox=new AftersaleRefundOutbox();outbox.setAuthorizationId(authorization.getAuthorizationId());outbox.setBusinessKey(authorization.getBusinessKey());
+        outbox.setStatus("PENDING_GLOBAL");outbox.setGlobalXid(globalXid);
         if(aftersaleMapper.insertRefundOutbox(outbox)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         addEvent(afterId,"RETURN_INSPECTED","商家已完成退货验货","确认收到后已进入退款处理；可再售数量按明细记录","MERCHANT");
-        AftersaleVO result=projectionService.merchantProjection(afterId,shop);complete(identity.getUserId(),path,idempotencyKey,result);return result;
+        AftersaleVO result=projectionService.merchantProjection(afterId,shop,identity);complete(identity.getUserId(),path,idempotencyKey,result);
+        activateRefundOutboxAfterGlobalCommit(authorization.getAuthorizationId(),globalXid);
+        return result;
     }
 
     @Transactional(readOnly=true)
@@ -197,6 +214,44 @@ public class MerchantAftersaleService {
                     auth.getApprovalVersion().longValue(),auth.getUserId(),auth.getShopId(),auth.getOrderId(),auth.getPaymentGroupId(),auth.getPaymentAttemptId(),
                     auth.getOrderPayableFee(),lines,auth.getRefundFreightFee(),auth.getAmountFee(),auth.getCurrency(),complete,pureCash,auth.getAuthorizedAt().toInstant());
         }catch(Exception ex){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
+    }
+
+    @Transactional(readOnly=true)
+    public boolean authorizeInspectionFileContext(AftersaleFileContextRequest request) {
+        if (request == null || request.getOperatorSysType() == null || request.getOperatorSysType() != 1
+                || request.getOperatorUserId() == null || request.getOperatorUserId() <= 0
+                || request.getOperatorTenantId() == null || request.getOperatorTenantId() <= 0
+                || request.getAction() == null || !Set.of("UPLOAD", "CLAIM", "READ", "OWNED_READ").contains(request.getAction()))
+            throw ApiV1Exception.rejected("FORBIDDEN");
+        UserInfoInTokenBO operator = new UserInfoInTokenBO();
+        operator.setSysType(request.getOperatorSysType()); operator.setUserId(request.getOperatorUserId());
+        operator.setTenantId(request.getOperatorTenantId());
+        long shopId = merchantQuery.requireMerchantShop(operator);
+        long aftersaleId = parseId(request.getAftersaleId(), "aftersaleId");
+        AftersaleEntity after = aftersaleMapper.getMerchant(aftersaleId, shopId);
+        if (after == null || !"RETURN_REFUND".equals(after.getType())) throw ApiV1Exception.rejected("NOT_FOUND");
+        if ("UPLOAD".equals(request.getAction()) || "CLAIM".equals(request.getAction())) {
+            if (!"RETURNING".equals(after.getStatus())) throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+            if (request.getFileId() != null) throw field("fileId", "上传或认领上下文不接受文件ID");
+            return true;
+        }
+        long fileId = parseId(request.getFileId(), "fileId");
+        // An uploader can poll/complete an owned asset before inspection, then recover
+        // its metadata after inspection only if the committed record actually uses it.
+        // Biz separately enforces uploader identity; new uploads and claims stay gated.
+        if ("OWNED_READ".equals(request.getAction()) && "RETURNING".equals(after.getStatus())) return true;
+        AftersaleReturnEntity returnRow = aftersaleMapper.getReturnInfo(aftersaleId);
+        if (returnRow == null || returnRow.getInspectionJson() == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        try {
+            var ids = objectMapper.readTree(returnRow.getInspectionJson()).path("evidenceFileIds");
+            if (!ids.isArray()) throw ApiV1Exception.rejected("NOT_FOUND");
+            for (var id : ids) if (Long.toString(fileId).equals(id.asText())) return true;
+            throw ApiV1Exception.rejected("NOT_FOUND");
+        } catch (ApiV1Exception ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
     }
 
     @Transactional(readOnly=true)
@@ -368,8 +423,8 @@ public class MerchantAftersaleService {
         return !now.isAfter(deadline);
     }
 
-    private AftersaleVO merchantView(long aftersaleId,long shopId){
-        AftersaleVO result=projectionService.merchantProjection(aftersaleId,shopId);
+    private AftersaleVO merchantView(long aftersaleId,long shopId,UserInfoInTokenBO identity){
+        AftersaleVO result=projectionService.merchantProjection(aftersaleId,shopId,identity);
         // The shared Aftersale model's availableActions are consumer actions; merchants get action
         // permissions from their role and the status/version contract, never a consumer CANCEL action.
         result.setAvailableActions(List.of());
@@ -396,6 +451,10 @@ public class MerchantAftersaleService {
         validateKey(key);if(r==null||r.getVersion()==null||r.getVersion()<1||r.getReceived()==null||r.getResellable()==null)throw field("body","验货必须提供received、resellable和version");
         if(!r.getUnknownFields().isEmpty())throw field(r.getUnknownFields().get(0),"未知字段");
         if(r.getEvidenceFileIds()!=null&&r.getEvidenceFileIds().size()>9)throw field("evidenceFileIds","最多9个验货凭证");
+        if(r.getEvidenceFileIds()!=null){Set<String> unique=new java.util.HashSet<>();for(int i=0;i<r.getEvidenceFileIds().size();i++){
+            String value=r.getEvidenceFileIds().get(i);if(value==null)throw field("evidenceFileIds["+i+"]","文件ID必须为正十进制字符串");
+            parseId(value,"evidenceFileIds["+i+"]");if(!unique.add(value))throw field("evidenceFileIds["+i+"]","文件ID不能重复");
+        }}
     }
     private void lockOrder(long orderId){aftersaleMapper.insertFulfillmentGuard(orderId);if(!Objects.equals(aftersaleMapper.lockFulfillmentGuard(orderId),orderId))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
     private AftersaleEntity lockMerchantAfterOrder(long aftersaleId,long shopId){
@@ -412,7 +471,19 @@ public class MerchantAftersaleService {
     private CheckoutOrderOperation begin(long user,String path,String key,String hash){CheckoutOrderOperation op=new CheckoutOrderOperation();op.setUserId(user);op.setOperationPath(path);op.setIdempotencyKey(key);op.setRequestDigest(hash);try{checkoutMapper.insertOrderOperation(op);}catch(DuplicateKeyException ignored){}
         CheckoutOrderOperation saved=checkoutMapper.lockOrderOperation(user,path,key);if(saved==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");if(!MessageDigest.isEqual(saved.getRequestDigest().getBytes(StandardCharsets.US_ASCII),hash.getBytes(StandardCharsets.US_ASCII)))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");if(!Set.of("PROCESSING","COMPLETED").contains(saved.getStatus()))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");return saved;}
     private void complete(long user,String path,String key,AftersaleVO result){try{if(checkoutMapper.completeOrderOperation(user,path,key,objectMapper.writeValueAsString(result))!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}catch(ApiV1Exception e){throw e;}catch(Exception e){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}}
-    private AftersaleVO restore(String json,long afterId,long shop){try{objectMapper.readValue(json,AftersaleVO.class);return projectionService.merchantProjection(afterId,shop);}catch(Exception e){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}}
+    private AftersaleVO restore(String json,long afterId,long shop,UserInfoInTokenBO identity){try{objectMapper.readValue(json,AftersaleVO.class);return projectionService.merchantProjection(afterId,shop,identity);}catch(Exception e){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}}
+    private void activateRefundOutboxAfterGlobalCommit(String authorizationId,String xid){
+        try{
+            TransactionHookManager.registerHook(new TransactionHookAdapter(){
+                @Override public void afterCommit(){
+                    String current=RootContext.unbind();
+                    try{aftersaleMapper.activateGlobalRefundOutbox(authorizationId,xid);}
+                    catch(RuntimeException ex){logger.error("Could not activate committed aftersale refund outbox; recovery will retry. authorizationId={}",authorizationId);}
+                    finally{if(current!=null&&!current.isBlank())RootContext.bind(current);}
+                }
+            });
+        }catch(RuntimeException ex){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
+    }
     private void validateKey(String key){if(key==null||!IDEM.matcher(key).matches())throw field("Idempotency-Key","幂等键须为16至128位字母、数字、下划线或连字符");}
     private long parseId(String raw,String field){if(raw==null||!ID.matcher(raw).matches())throw field(field,"必须为正十进制Leaf ID字符串");try{return Long.parseLong(raw);}catch(NumberFormatException e){throw field(field,"超出Long范围");}}
     private boolean blank(String s,int max){return s==null||s.isBlank()||s.length()>max;}

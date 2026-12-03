@@ -76,7 +76,7 @@ describe('management write recovery', () => {
     expect(storage.getItem(key)).toBeNull()
   })
 
-  it('reply recovery retains the original versioned body without inventing an idempotency key', () => {
+  it('reply recovery retains the original versioned body and stable site-scoped idempotency key', () => {
     const intent = createReviewReplyIntent(
       '9401',
       { reply: '感谢反馈。', version: 3 },
@@ -84,10 +84,40 @@ describe('management write recovery', () => {
       storage,
     )
     expect(readReviewReplyIntent('9401', 'merchant-one-token', storage)).toEqual(intent)
-    expect('idempotencyKey' in intent).toBe(false)
+    expect(intent.idempotencyKey).toMatch(/^[A-Za-z0-9_-]{16,128}$/)
+    expect(
+      JSON.parse(storage.getItem(managementWriteStorageKey('review-reply', '9401')) || '{}'),
+    ).toMatchObject({
+      tokenFingerprint: intent.tokenFingerprint,
+      idempotencyKey: intent.idempotencyKey,
+      body: { reply: '感谢反馈。', version: 3 },
+    })
     expect(readReviewReplyIntent('9401', 'merchant-two-token', storage)).toBeNull()
     clearReviewReplyIntent('9401', intent.operationId, storage)
     expect(readReviewReplyIntent('9401', 'merchant-one-token', storage)).toBeNull()
+  })
+
+  it('recognizes a legacy reply marker without a key so the UI can keep it read-only and frozen', () => {
+    const current = createReviewReplyIntent(
+      '9401',
+      { reply: '旧版回复正文。', version: 3 },
+      'merchant-one-token',
+      storage,
+    )
+    const { idempotencyKey: _idempotencyKey, ...legacy } = current
+    storage.setItem(managementWriteStorageKey('review-reply', '9401'), JSON.stringify(legacy))
+
+    const restored = readReviewReplyIntent('9401', 'merchant-one-token', storage)
+    expect(restored).toMatchObject(legacy)
+    expect(restored).not.toHaveProperty('idempotencyKey')
+    expect(readReviewReplyIntent('9401', 'merchant-two-token', storage)).toBeNull()
+    storage.setItem(
+      managementWriteStorageKey('review-reply', '9401'),
+      JSON.stringify({ ...legacy, idempotencyKey: 'malformed' }),
+    )
+    expect(readReviewReplyIntent('9401', 'merchant-one-token', storage)).not.toHaveProperty(
+      'idempotencyKey',
+    )
   })
 
   it('retains the original refund ID, version and retry key through an uncertain response', () => {

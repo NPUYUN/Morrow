@@ -4,6 +4,10 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
 import com.mall4j.cloud.api.biz.dto.FileReferenceRequest;
+import com.mall4j.cloud.api.biz.dto.FileReferenceAccessRequest;
+import com.mall4j.cloud.api.order.feign.AftersaleFileContextFeignClient;
+import com.mall4j.cloud.api.order.dto.AftersaleFileContextRequest;
+import com.mall4j.cloud.api.biz.vo.FileReferenceVO;
 import com.mall4j.cloud.biz.config.MinioTemplate;
 import com.mall4j.cloud.biz.config.OssConfig;
 import com.mall4j.cloud.biz.dto.FileCompleteRequest;
@@ -12,6 +16,7 @@ import com.mall4j.cloud.biz.mapper.FileAssetMapper;
 import com.mall4j.cloud.biz.model.FileAsset;
 import com.mall4j.cloud.biz.vo.FileInfoVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
+import com.mall4j.cloud.common.response.ServerResponseEntity;
 import java.io.ByteArrayInputStream;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -32,6 +37,7 @@ class FileAssetServiceTest {
     private final MinioTemplate storage = mock(MinioTemplate.class);
     private final OssConfig oss = mock(OssConfig.class);
     private final ClamAvFileScanner scanner = mock(ClamAvFileScanner.class);
+    private final AftersaleFileContextFeignClient aftersaleContext = mock(AftersaleFileContextFeignClient.class);
     private final PlatformTransactionManager manager = mock(PlatformTransactionManager.class);
     private final UserInfoInTokenBO consumer = identity(0, null);
     private FileAssetService service;
@@ -47,7 +53,7 @@ class FileAssetServiceTest {
         when(scanner.isConfigured()).thenReturn(true);
         when(scanner.scan(any())).thenReturn(ClamAvFileScanner.Result.CLEAN);
         when(storage.getObject(anyString(), anyString())).thenAnswer(invocation -> new ByteArrayInputStream(new byte[0]));
-        service = new FileAssetService(mapper, storage, oss, scanner, manager);
+        service = new FileAssetService(mapper, storage, oss, scanner, manager, aftersaleContext);
     }
 
     @Test
@@ -115,7 +121,7 @@ class FileAssetServiceTest {
                     current.declaredSize(), current.size(), current.declaredSha256(), current.sha256(),
                     current.privateFile(), "REJECTED", current.bucketName(), current.stagingBucket(),
                     current.stagingObjectKey(), current.snapshotObjectKey(), null, current.expiresAt(),
-                    current.completeKey(), current.completeSha256(), "INFECTED", null, current.deletedAt()));
+                    current.completeKey(), current.completeSha256(), "INFECTED", null, current.deletedAt(), current.contextId()));
             return null;
         }).when(mapper).markRejected(eq(1L), anyString(), anyString(), eq("INFECTED"), isNull());
 
@@ -180,11 +186,116 @@ class FileAssetServiceTest {
         FileCreateRequest request = new FileCreateRequest();
         request.setScene("SHOP_QUALIFICATION"); request.setFileName("qualification.pdf");
         request.setContentType("application/pdf"); request.setSize(100L); request.setSha256(HASH);
-        when(mapper.insert(eq(0), eq(7L), isNull(), eq("SHOP_QUALIFICATION"), anyString(),
+        when(mapper.insert(eq(0), eq(7L), isNull(), eq("SHOP_QUALIFICATION"), isNull(), anyString(),
                 eq("application/pdf"), eq(100L), eq(HASH), eq(true), eq("private"), anyString(), any())).thenReturn(1L);
         when(storage.getPresignedPutUrl(eq("private"), anyString(), eq(300), eq("application/pdf")))
                 .thenReturn("http://127.0.0.1:9000/private/staging");
         assertEquals(1L, service.createTicket(consumer, request).getFileId());
+    }
+
+    @Test
+    void inspectionUploadRequiresTheAuthenticatedShopAndServerVerifiedAftersaleContext() {
+        UserInfoInTokenBO merchant = identity(1, 99L); merchant.setUserId(8L);
+        FileCreateRequest request = new FileCreateRequest(); request.setScene("AFTERSALE_INSPECTION");
+        request.setContextId("900"); request.setFileName("return-proof.jpg"); request.setContentType("image/jpeg");
+        request.setSize(100L); request.setSha256(HASH);
+        when(aftersaleContext.authorize(any(AftersaleFileContextRequest.class))).thenReturn(ServerResponseEntity.success(true));
+        when(mapper.insert(eq(1), eq(8L), eq(99L), eq("AFTERSALE_INSPECTION"), eq("900"), anyString(),
+                eq("image/jpeg"), eq(100L), eq(HASH), eq(true), eq("private"), anyString(), any())).thenReturn(9001L);
+        when(storage.getPresignedPutUrl(eq("private"), anyString(), eq(300), eq("image/jpeg")))
+                .thenReturn("http://127.0.0.1:9000/private/staging");
+
+        assertEquals(9001L, service.createTicket(merchant, request).getFileId());
+        ArgumentCaptor<AftersaleFileContextRequest> check = ArgumentCaptor.forClass(AftersaleFileContextRequest.class);
+        verify(aftersaleContext).authorize(check.capture());
+        assertEquals("900", check.getValue().getAftersaleId()); assertEquals("UPLOAD", check.getValue().getAction());
+        assertEquals(1, check.getValue().getOperatorSysType()); assertEquals(8L, check.getValue().getOperatorUserId());
+        assertEquals(99L, check.getValue().getOperatorTenantId());
+
+        UserInfoInTokenBO consumer = identity(0, null);
+        assertThrows(ApiV1Exception.class, () -> service.createTicket(consumer, request));
+    }
+
+    @Test
+    void inspectionUploadFailsClosedWhenOrderCannotConfirmTheContext() {
+        UserInfoInTokenBO merchant = identity(1, 99L); merchant.setUserId(8L);
+        FileCreateRequest request = new FileCreateRequest(); request.setScene("AFTERSALE_INSPECTION");
+        request.setContextId("900"); request.setFileName("return-proof.jpg"); request.setContentType("image/jpeg");
+        request.setSize(100L); request.setSha256(HASH);
+        when(aftersaleContext.authorize(any(AftersaleFileContextRequest.class))).thenThrow(new IllegalStateException("order unavailable"));
+
+        assertEquals("SERVICE_UNAVAILABLE", assertThrows(ApiV1Exception.class,
+                () -> service.createTicket(merchant, request)).getCode());
+        verify(mapper, never()).insert(anyInt(), anyLong(), any(), anyString(), any(), anyString(), anyString(),
+                anyLong(), anyString(), anyBoolean(), anyString(), anyString(), any());
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void inspectionClaimChecksContextAndReadyPrivateScanAndClaimBlocksOrdinaryDelete() {
+        FileAsset source = inspectionAsset("READY", "private-inspection", "900", 99L, 80L);
+        when(mapper.find(1L, true)).thenReturn(source);
+        when(mapper.findIncludingDeleted(1L, true)).thenReturn(source);
+        when(mapper.activeReferences(1L)).thenReturn(1);
+        when(aftersaleContext.authorize(any(AftersaleFileContextRequest.class))).thenReturn(ServerResponseEntity.success(true));
+        FileReferenceRequest request = reference(List.of(1L)); request.setScene("AFTERSALE_INSPECTION");
+        request.setReferenceType("ORDER_AFTERSALE_INSPECTION"); request.setReferenceId("900"); request.setContextId("900");
+        request.setOwnerSysType(1); request.setOwnerUserId(8L); request.setTenantId(99L);
+        request.setOperatorSysType(1); request.setOperatorUserId(8L); request.setOperatorTenantId(99L);
+
+        List<FileReferenceVO> result = service.claimReferences(request);
+
+        assertEquals("900", result.get(0).getContextId()); assertEquals("CLEAN", result.get(0).getScanState());
+        verify(mapper).claim(1L, "ORDER_AFTERSALE_INSPECTION", "900", 1, 80L, 99L, "AFTERSALE_INSPECTION");
+        UserInfoInTokenBO uploader = identity(1, 99L); uploader.setUserId(80L);
+        assertEquals("RESOURCE_IN_USE", assertThrows(ApiV1Exception.class, () -> service.delete(uploader, 1L)).getCode());
+        verify(mapper, never()).softDelete(1L);
+
+        request.setContextId("901");
+        assertThrows(ApiV1Exception.class, () -> service.claimReferences(request));
+
+        request.setContextId("900");
+        when(mapper.find(1L, true)).thenReturn(inspectionAsset("PROCESSING", null, "900", 99L, 80L));
+        assertEquals("FILE_NOT_READY", assertThrows(ApiV1Exception.class,
+                () -> service.claimReferences(request)).getCode());
+        verify(mapper, times(1)).claim(1L, "ORDER_AFTERSALE_INSPECTION", "900", 1, 80L, 99L, "AFTERSALE_INSPECTION");
+    }
+
+    @Test
+    void inspectionUploaderCanReadMetadataAndReplayCompletionThroughTheOwnedReadContext() {
+        FileAsset source = inspectionAsset("READY", "private-inspection", "900", 99L, 80L);
+        when(mapper.find(1L, false)).thenReturn(source);when(mapper.find(1L, true)).thenReturn(source);
+        when(aftersaleContext.authorize(any(AftersaleFileContextRequest.class))).thenReturn(ServerResponseEntity.success(true));
+        UserInfoInTokenBO uploader=identity(1,99L);uploader.setUserId(80L);
+        assertEquals("READY",service.get(uploader,1L).getStatus());
+        FileCompleteRequest complete=new FileCompleteRequest();complete.setSha256(HASH);
+        assertEquals("READY",service.complete(uploader,1L,complete,"complete_key_123456").getStatus());
+        ArgumentCaptor<AftersaleFileContextRequest> context=ArgumentCaptor.forClass(AftersaleFileContextRequest.class);
+        verify(aftersaleContext,times(2)).authorize(context.capture());
+        assertTrue(context.getAllValues().stream().allMatch(request -> "OWNED_READ".equals(request.getAction())
+                && "1".equals(request.getFileId()) && "900".equals(request.getAftersaleId())));
+
+        UserInfoInTokenBO anotherEmployee=identity(1,99L);anotherEmployee.setUserId(81L);
+        assertEquals("NOT_FOUND",assertThrows(ApiV1Exception.class,()->service.get(anotherEmployee,1L)).getCode());
+        verify(aftersaleContext,times(2)).authorize(any());
+    }
+
+    @Test
+    void merchantSignedReadRequiresTheClaimedInspectionContextAndShop() {
+        FileAsset source = inspectionAsset("READY", "private-inspection", "900", 99L, 80L);
+        when(mapper.find(1L, false)).thenReturn(source);
+        when(mapper.hasReference(1L, "ORDER_AFTERSALE_INSPECTION", "900")).thenReturn(true);
+        when(aftersaleContext.authorize(any(AftersaleFileContextRequest.class))).thenReturn(ServerResponseEntity.success(true));
+        when(storage.getPresignedGetUrl("private", "private-inspection", 300))
+                .thenReturn("http://127.0.0.1:9000/private/inspection-read");
+        FileReferenceAccessRequest access = new FileReferenceAccessRequest(); access.setFileId(1L);
+        access.setReferenceType("ORDER_AFTERSALE_INSPECTION"); access.setReferenceId("900"); access.setContextId("900");
+        access.setOperatorSysType(1); access.setOperatorUserId(8L); access.setOperatorTenantId(99L);
+
+        assertEquals("http://127.0.0.1:9000/private/inspection-read", service.privateReferenceUrl(access));
+        access.setOperatorTenantId(100L);
+        assertThrows(ApiV1Exception.class, () -> service.privateReferenceUrl(access));
+        verify(storage, times(1)).getPresignedGetUrl("private", "private-inspection", 300);
     }
 
     @Test
@@ -196,7 +307,7 @@ class FileAssetServiceTest {
                 first.scene(), first.fileName(), first.declaredContentType(), first.contentType(), first.declaredSize(), first.size(),
                 first.declaredSha256(), first.sha256(), first.privateFile(), first.status(), first.bucketName(), first.stagingBucket(),
                 first.stagingObjectKey(), first.snapshotObjectKey(), first.objectKey(), first.expiresAt(), first.completeKey(),
-                first.completeSha256(), first.scanState(), first.failureCode(), first.deletedAt()));
+                first.completeSha256(), first.scanState(), first.failureCode(), first.deletedAt(), first.contextId()));
         assertEquals(2, service.claimReferences(request).size());
         var order = inOrder(mapper);
         order.verify(mapper).find(1L, true);
@@ -257,7 +368,7 @@ class FileAssetServiceTest {
                 source.declaredContentType(), source.contentType(), source.declaredSize(), source.size(),
                 source.declaredSha256(), source.sha256(), source.privateFile(), source.status(), source.bucketName(),
                 source.stagingBucket(), source.stagingObjectKey(), source.snapshotObjectKey(), source.objectKey(),
-                source.expiresAt(), source.completeKey(), source.completeSha256(), source.scanState(), source.failureCode(), source.deletedAt());
+                source.expiresAt(), source.completeKey(), source.completeSha256(), source.scanState(), source.failureCode(), source.deletedAt(), source.contextId());
     }
 
     private static UserInfoInTokenBO identity(int sysType, Long tenantId) {
@@ -276,12 +387,18 @@ class FileAssetServiceTest {
     private static FileAsset asset(String status, String objectKey, Timestamp expiry) {
         return new FileAsset(1L, 0, 7L, null, "REVIEW", "photo.png", "image/png", "image/png", 8L, 8L,
                 HASH, HASH, false, status, "public", "private", "staging", "snapshot", objectKey, expiry,
-                "complete_key_123456", HASH, "PENDING", null, null);
+                "complete_key_123456", HASH, "PENDING", null, null, null);
     }
 
     private static FileAsset privateReadyAsset() {
         return new FileAsset(1L, 0, 7L, null, "AFTERSALE", "proof.pdf", "application/pdf", "application/pdf",
                 8L, 8L, HASH, HASH, true, "READY", "private", "private", "staging", "snapshot",
-                "private-object", EXPIRY, "complete_key_123456", HASH, "CLEAN", null, null);
+                "private-object", EXPIRY, "complete_key_123456", HASH, "CLEAN", null, null, null);
+    }
+
+    private static FileAsset inspectionAsset(String status, String objectKey, String contextId, long tenantId, long uploaderId) {
+        return new FileAsset(1L, 1, uploaderId, tenantId, "AFTERSALE_INSPECTION", "return-proof.jpg", "image/jpeg", "image/jpeg",
+                100L, 100L, HASH, HASH, true, status, "private", "private", "staging", "snapshot", objectKey,
+                EXPIRY, "complete_key_123456", HASH, "CLEAN", null, null, contextId);
     }
 }

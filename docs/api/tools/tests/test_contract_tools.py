@@ -33,6 +33,20 @@ GENERATED = [
 
 
 class ContractToolTests(unittest.TestCase):
+    def test_inspection_upload_context_is_required_only_for_merchant_inspection(self):
+        schema = {**ref('FileCreate'), 'components': {'schemas': S}}
+        validator = Draft202012Validator(schema)
+        request = sample(ref('FileCreate'))
+        self.assertTrue(validator.is_valid(request))
+        request.update(scene='AFTERSALE_INSPECTION')
+        self.assertFalse(validator.is_valid(request))
+        request['contextId'] = '9001'
+        self.assertTrue(validator.is_valid(request))
+        request['scene'] = 'AFTERSALE'
+        self.assertFalse(validator.is_valid(request))
+        del request['contextId']
+        self.assertTrue(validator.is_valid(request))
+
     def test_unknown_snapshots_require_reasons_and_disable_refund_applications(self):
         def valid(model, value):
             schema = {**ref(model), 'components': {'schemas': S}}

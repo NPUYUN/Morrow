@@ -11,6 +11,10 @@ public class FileReferenceRequest {
     private Integer ownerSysType;
     private Long ownerUserId;
     private Long tenantId;
+    private String contextId;
+    private Integer operatorSysType;
+    private Long operatorUserId;
+    private Long operatorTenantId;
     public List<Long> getFileIds() { return fileIds; }
     public void setFileIds(List<Long> fileIds) { this.fileIds = fileIds; }
     public String getScene() { return scene; }
@@ -25,4 +29,12 @@ public class FileReferenceRequest {
     public void setOwnerUserId(Long ownerUserId) { this.ownerUserId = ownerUserId; }
     public Long getTenantId() { return tenantId; }
     public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
+    public String getContextId() { return contextId; }
+    public void setContextId(String value) { contextId = value; }
+    public Integer getOperatorSysType() { return operatorSysType; }
+    public void setOperatorSysType(Integer value) { operatorSysType = value; }
+    public Long getOperatorUserId() { return operatorUserId; }
+    public void setOperatorUserId(Long value) { operatorUserId = value; }
+    public Long getOperatorTenantId() { return operatorTenantId; }
+    public void setOperatorTenantId(Long value) { operatorTenantId = value; }
 }

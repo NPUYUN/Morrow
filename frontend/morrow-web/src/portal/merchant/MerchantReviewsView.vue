@@ -66,9 +66,12 @@ function checkReplyRecovery(row: ReviewMine, token: string) {
     pendingReply.value = null
     reply.value = row.merchantReply || ''
     notice.value = '已从服务端确认上次回复保存成功。'
+  } else if (!intent.idempotencyKey) {
+    actionError.value =
+      '发现旧版无幂等键的待处理回复。这里只能读取当前服务端状态；为避免重复写入，已冻结新回复，请先完成人工核验。'
   } else if (row.version > intent.body.version) {
     actionError.value =
-      '上次回复的版本已变化且当前内容不一致。为避免重复写入，操作保持冻结，请联系管理员核验。'
+      '评价已发生后续变更；本次回复仍保留原幂等键。请明确选择“读取并恢复原回复”，不会自动创建新操作。'
   }
 }
 
@@ -205,11 +208,23 @@ async function submitReply() {
 async function sendReply(intent: ReviewReplyIntent, row: ReviewMine, snapshot = context.capture()) {
   if (saving.value || !context.isCurrent(snapshot) || selected.value?.reviewId !== row.reviewId)
     return
+  if (!intent.idempotencyKey) {
+    pendingReply.value = intent
+    actionError.value = '该旧版请求没有幂等键，系统不会重放或替换为新意图。请先核验服务端状态。'
+    return
+  }
   const version = requestVersion
   saving.value = true
   actionError.value = ''
+  let accepted = false
   try {
-    const response = await managementApi.replyReview(row.reviewId, intent.body, {
+    await managementApi.replyReview(row.reviewId, intent.body, intent.idempotencyKey, {
+      accessToken: snapshot.token,
+    })
+    accepted = true
+    if (!current(snapshot, version)) return
+    // The idempotency replay may return the latest projection, which can include a later reply.
+    const response = await managementApi.merchantReview(row.reviewId, {
       accessToken: snapshot.token,
     })
     if (!current(snapshot, version)) return
@@ -217,20 +232,31 @@ async function sendReply(intent: ReviewReplyIntent, row: ReviewMine, snapshot = 
     clearReviewReplyIntent(row.reviewId, intent.operationId)
     pendingReply.value = null
     reply.value = response.merchantReply || ''
-    notice.value = '商家回复已写入该评价记录。'
+    notice.value = '原幂等操作已确认；当前页面已读取服务端最新评价和回复。'
     saving.value = false
   } catch (caught) {
     if (!current(snapshot, version)) return
-    if (operationState(caught) === 'UNKNOWN' || operationState(caught) === 'PROCESSING') {
+    if (accepted) {
       pendingReply.value = intent
       actionError.value =
-        '回复结果暂未确认；系统正在读取原评价，不会生成新幂等头或自动创建另一条回复。'
+        '服务端已接受原幂等操作，但最新投影暂未读取；请读取并恢复同一操作，不会另建回复。'
+      await recoverReply(intent, snapshot, version)
+    } else if (operationState(caught) === 'UNKNOWN' || operationState(caught) === 'PROCESSING') {
+      pendingReply.value = intent
+      actionError.value =
+        '回复结果暂未确认；系统正在读取原评价，不会生成新幂等键或自动创建另一条回复。'
       await recoverReply(intent, snapshot, version)
     } else {
       clearReviewReplyIntent(row.reviewId, intent.operationId)
       pendingReply.value = null
-      actionError.value = errorMessage(caught)
-      if (caught instanceof ApiError && caught.status === 409) void load()
+      const message = errorMessage(caught)
+      if (caught instanceof ApiError && caught.status === 409) {
+        await load()
+        if (mounted && context.isCurrent(snapshot) && selected.value?.reviewId === row.reviewId)
+          actionError.value = `${message} 当前评价已刷新，请核对后重新提交。`
+      } else {
+        actionError.value = message
+      }
     }
   } finally {
     if (current(snapshot, version)) saving.value = false
@@ -264,17 +290,14 @@ async function recoverReply(
       notice.value = '已从原评价详情确认回复成功。'
       return
     }
-    if (latest.version !== intent.body.version) {
-      actionError.value = '服务端评价版本已变化且回复内容不匹配，保留原操作记录并停止重放。'
-      return
-    }
-    // Merchant reply has no idempotency header. Reusing its original version is a conditional
-    // write: a committed earlier reply has already advanced the version and cannot apply twice.
     if (selected.value.status !== 'APPROVED') {
       actionError.value = '评价已不处于可回复状态，原操作记录保留待核验。'
       return
     }
-    actionError.value = '当前评价版本仍与原请求相同。可用原版本安全恢复该次回复。'
+    actionError.value =
+      latest.version === intent.body.version
+        ? '当前仍是原版本。确认后将使用同一幂等键和原请求恢复。'
+        : '当前投影已变化。确认后将使用同一幂等键和原请求查询恢复，不会新增意图。'
   } catch (caught) {
     if (current(snapshot, expectedVersion))
       actionError.value = `读取原评价失败，原回复请求仍保留：${errorMessage(caught)}`
@@ -305,10 +328,17 @@ async function replayReply() {
       notice.value = '已从服务端确认上次回复保存成功。'
       return
     }
-    if (latest.version !== intent.body.version) {
-      actionError.value = '评价版本已变化，未重放旧请求。请刷新并核验服务端回复。'
+    if (latest.status !== 'APPROVED') {
+      actionError.value = '评价已不处于可回复状态，原操作未重放。'
       return
     }
+    if (!intent.idempotencyKey) {
+      actionError.value =
+        '旧版回复没有幂等键；已重新读取当前状态，但不会重放旧请求或创建新操作。请完成人工核验。'
+      return
+    }
+    // This button is an explicit recovery choice; the backend resolves the same key/body before
+    // evaluating the current version and returns its current projection.
     await sendReply(intent, latest, snapshot)
   } catch (caught) {
     if (current(snapshot, version)) actionError.value = errorMessage(caught)
@@ -491,10 +521,17 @@ onBeforeUnmount(() => {
       <form v-if="canReply" class="admin-surface review-reply-form" @submit.prevent="submitReply">
         <h3>{{ selected.merchantReply ? '修改商家回复' : '回复评价' }}</h3>
         <p class="muted">
-          提交时校验 review:reply 和当前版本。该接口没有
-          Idempotency-Key，未知结果通过原评价读取并沿用同一版本恢复。
+          提交时再次校验 review:reply
+          和当前版本。未知结果保留原请求及幂等键；恢复前读取当前评价，确认后只重放同一请求。
         </p>
-        <label>回复内容<textarea v-model="reply" maxlength="500" rows="4" /></label>
+        <label
+          >回复内容<textarea
+            v-model="reply"
+            maxlength="500"
+            rows="4"
+            :disabled="Boolean(pendingReply)"
+          />
+        </label>
         <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
         <p v-if="notice" class="inline-notice" role="status">{{ notice }}</p>
         <button class="button primary" :disabled="saving || Boolean(pendingReply) || !reply.trim()">
@@ -507,7 +544,7 @@ onBeforeUnmount(() => {
           :disabled="saving"
           @click="replayReply"
         >
-          读取并恢复原回复
+          {{ pendingReply.idempotencyKey ? '读取并恢复原回复' : '仅重新读取旧请求状态' }}
         </button>
       </form>
       <p v-else-if="selected.status !== 'APPROVED'" class="merchant-warning" role="status">

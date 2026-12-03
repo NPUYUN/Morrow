@@ -6,6 +6,8 @@ import com.mall4j.cloud.api.multishop.feign.ShopDetailFeignClient;
 import com.mall4j.cloud.api.multishop.vo.ShopReturnAddressVO;
 import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.api.order.dto.RefundResultEventDTO;
+import com.mall4j.cloud.api.order.dto.AftersaleFileContextRequest;
+import com.mall4j.cloud.api.biz.vo.FileReferenceVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.order.dto.merchant.ReturnInspectionInput;
 import com.mall4j.cloud.order.dto.merchant.ReviewDecisionInput;
@@ -34,6 +36,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
+import io.seata.core.context.RootContext;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
@@ -83,13 +86,58 @@ class MerchantAftersaleServiceTest {
         verify(aftersaleMapper,never()).lockFulfillmentGuard(anyLong());
     }
 
+    @Test void inspectionFileContextIsScopedToAuthenticatedMerchantShopAndReturnStage(){
+        when(merchantQuery.requireMerchantShop(any(UserInfoInTokenBO.class))).thenReturn(SHOP);
+        AftersaleFileContextRequest request=new AftersaleFileContextRequest();request.setAftersaleId(Long.toString(AFTER));
+        request.setAction("UPLOAD");request.setOperatorSysType(1);request.setOperatorUserId(MERCHANT);request.setOperatorTenantId(SHOP);
+        when(aftersaleMapper.getMerchant(AFTER,SHOP)).thenReturn(null);
+        assertEquals("NOT_FOUND",assertThrows(ApiV1Exception.class,()->service.authorizeInspectionFileContext(request)).getCode());
+
+        when(aftersaleMapper.getMerchant(AFTER,SHOP)).thenReturn(after("PENDING_REVIEW","RETURN_REFUND"));
+        assertEquals("AFTERSALE_STATE_CONFLICT",assertThrows(ApiV1Exception.class,()->service.authorizeInspectionFileContext(request)).getCode());
+
+        request.setOperatorSysType(0);
+        assertEquals("FORBIDDEN",assertThrows(ApiV1Exception.class,()->service.authorizeInspectionFileContext(request)).getCode());
+    }
+
+    @Test void uploaderMetadataReadSurvivesInspectionOnlyForARecordedFile(){
+        when(merchantQuery.requireMerchantShop(any(UserInfoInTokenBO.class))).thenReturn(SHOP);
+        AftersaleFileContextRequest request=new AftersaleFileContextRequest();request.setAftersaleId(Long.toString(AFTER));
+        request.setAction("OWNED_READ");request.setFileId("9401");request.setOperatorSysType(1);
+        request.setOperatorUserId(MERCHANT);request.setOperatorTenantId(SHOP);
+        when(aftersaleMapper.getMerchant(AFTER,SHOP)).thenReturn(after("RETURNING","RETURN_REFUND"));
+        assertTrue(service.authorizeInspectionFileContext(request));
+
+        when(aftersaleMapper.getMerchant(AFTER,SHOP)).thenReturn(after("REFUNDING","RETURN_REFUND"));
+        AftersaleReturnEntity inspected=new AftersaleReturnEntity();inspected.setInspectionJson("{\"evidenceFileIds\":[\"9401\"]}");
+        when(aftersaleMapper.getReturnInfo(AFTER)).thenReturn(inspected);
+        assertTrue(service.authorizeInspectionFileContext(request));
+        request.setFileId("9402");
+        assertEquals("NOT_FOUND",assertThrows(ApiV1Exception.class,()->service.authorizeInspectionFileContext(request)).getCode());
+        request.setAction("UPLOAD");request.setFileId(null);
+        assertEquals("AFTERSALE_STATE_CONFLICT",assertThrows(ApiV1Exception.class,()->service.authorizeInspectionFileContext(request)).getCode());
+    }
+
+    @Test void inspectionRejectsDuplicateAndOutOfRangeFileIdsBeforeStartingTheOperation(){
+        ReturnInspectionInput request=new ReturnInspectionInput();request.setVersion(2);request.setReceived(true);request.setResellable(true);
+        request.setEvidenceFileIds(List.of("9401","9401"));
+        assertEquals("VALIDATION_FAILED",assertThrows(ApiV1Exception.class,
+                ()->service.inspect(identity,Long.toString(AFTER),request,KEY)).getCode());
+        request.setEvidenceFileIds(List.of("9223372036854775808"));
+        assertEquals("VALIDATION_FAILED",assertThrows(ApiV1Exception.class,
+                ()->service.inspect(identity,Long.toString(AFTER),request,KEY)).getCode());
+        verify(checkoutMapper,never()).insertOrderOperation(any());
+        verify(aftersaleMapper,never()).lockMerchant(anyLong(),anyLong());
+        verify(projection,never()).claimInspectionEvidence(any(),anyLong(),any());
+    }
+
     @Test void expiredFortyEightHourReviewMovesToPlatformWithoutCreatingRefund(){
         ReviewDecisionInput request=review("APPROVE",1,null);String path=reviewPath();stubOperation(path,KEY,digest("1\nAPPROVE\nnull"));
         AftersaleEntity row=after("PENDING_REVIEW","REFUND_ONLY");row.setReviewDeadline(Date.from(NOW));
         when(aftersaleMapper.lockMerchant(AFTER,SHOP)).thenReturn(row);
         when(aftersaleMapper.moveOverdueToPlatform(AFTER)).thenReturn(1);
         when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
-        AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP)).thenReturn(view);
+        AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
 
         AftersaleVO result=service.review(identity,Long.toString(AFTER),request,KEY);
@@ -110,7 +158,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","PLATFORM_PENDING",null,null,null)).thenReturn(1);
         when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
-        AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP)).thenReturn(view);
+        AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
         AftersaleVO result=service.review(identity,Long.toString(AFTER),request,KEY);
 
@@ -130,7 +178,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","PLATFORM_PENDING",null,null,null)).thenReturn(1);
         when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
-        AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP)).thenReturn(view);
+        AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
         AftersaleVO result=service.review(identity,Long.toString(AFTER),request,KEY);
 
@@ -149,7 +197,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","PLATFORM_PENDING",null,null,null)).thenReturn(1);
         when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
-        AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP)).thenReturn(view);
+        AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
         assertEquals("PLATFORM_PENDING",service.review(identity,Long.toString(AFTER),request,KEY).getStatus());
         verify(aftersaleMapper,never()).releaseReservations(AFTER,CONSUMER);
@@ -167,7 +215,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.releaseReservations(AFTER,CONSUMER)).thenReturn(1);
         when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
-        AftersaleVO view=new AftersaleVO();view.setStatus("REJECTED");when(projection.merchantProjection(AFTER,SHOP)).thenReturn(view);
+        AftersaleVO view=new AftersaleVO();view.setStatus("REJECTED");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
         assertEquals("REJECTED",service.review(identity,Long.toString(AFTER),request,KEY).getStatus());
         verify(aftersaleMapper).releaseReservations(AFTER,CONSUMER);
@@ -202,7 +250,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.changeStatus(eq(AFTER),eq(SHOP),eq(1),eq("PENDING_REVIEW"),eq("REFUNDING"),isNull(),isNull(),anyString())).thenReturn(1);
         when(aftersaleMapper.insertRefundOutbox(any())).thenReturn(1);when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
-        AftersaleVO view=new AftersaleVO();view.setStatus("REFUNDING");when(projection.merchantProjection(AFTER,SHOP)).thenReturn(view);
+        AftersaleVO view=new AftersaleVO();view.setStatus("REFUNDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
         AftersaleVO result=service.review(identity,Long.toString(AFTER),request,KEY);
 
@@ -226,7 +274,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","WAIT_RETURN",null,null,null)).thenReturn(1);
         when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
-        AftersaleVO view=new AftersaleVO();view.setStatus("WAIT_RETURN");when(projection.merchantProjection(AFTER,SHOP)).thenReturn(view);
+        AftersaleVO view=new AftersaleVO();view.setStatus("WAIT_RETURN");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
         AftersaleVO result=service.review(identity,Long.toString(AFTER),request,KEY);
 
@@ -251,7 +299,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","WAIT_RETURN",null,null,null)).thenReturn(1);
         when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
-        AftersaleVO view=new AftersaleVO();view.setStatus("WAIT_RETURN");when(projection.merchantProjection(AFTER,SHOP)).thenReturn(view);
+        AftersaleVO view=new AftersaleVO();view.setStatus("WAIT_RETURN");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
         service.review(identity,Long.toString(AFTER),request,KEY);
         ApiV1Exception conflict=assertThrows(ApiV1Exception.class,
@@ -287,7 +335,7 @@ class MerchantAftersaleServiceTest {
         CheckoutOrderOperation completed=new CheckoutOrderOperation();completed.setRequestDigest(digest("1\nAPPROVE\nnull"));
         completed.setStatus("COMPLETED");completed.setResultJson("{\"status\":\"WAIT_RETURN\"}");
         when(checkoutMapper.lockOrderOperation(MERCHANT,path,KEY)).thenReturn(completed);
-        AftersaleVO view=new AftersaleVO();view.setStatus("WAIT_RETURN");when(projection.merchantProjection(AFTER,SHOP)).thenReturn(view);
+        AftersaleVO view=new AftersaleVO();view.setStatus("WAIT_RETURN");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
         AftersaleVO result=service.review(identity,Long.toString(AFTER),request,KEY);
 
@@ -298,6 +346,7 @@ class MerchantAftersaleServiceTest {
     }
 
     @Test void returnInspectionMustCoverTheRequestedQuantityBeforeItCanAuthorizeMoney(){
+        RootContext.bind("inspection-test-xid-1");
         ReturnInspectionInput request=new ReturnInspectionInput();request.setVersion(2);request.setReceived(true);request.setResellable(true);
         ReturnInspectionInput.Line line=new ReturnInspectionInput.Line();line.setOrderItemId("701");line.setQuantity(1);line.setResellableQuantity(1);request.setReceivedQuantities(List.of(line));request.setEvidenceFileIds(List.of());
         String path="/mall4cloud_order/m/aftersales/900/inspect";stubOperation(path,KEY,digest(new ObjectMapper().valueToTree(request).toString()));
@@ -307,6 +356,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.listMerchantItems(List.of(AFTER),SHOP)).thenReturn(List.of(requested));
 
         ApiV1Exception error=assertThrows(ApiV1Exception.class,()->service.inspect(identity,Long.toString(AFTER),request,KEY));
+        RootContext.unbind();
 
         assertEquals("REFUND_QUANTITY_EXCEEDED",error.getCode());
         verify(aftersaleMapper,never()).inspectReturn(anyLong(),anyLong(),anyInt(),anyBoolean(),anyBoolean(),anyString());
@@ -314,6 +364,7 @@ class MerchantAftersaleServiceTest {
     }
 
     @Test void inspectionComparesLargeQuantitiesByValueAndAllResellableLinesStayResellable(){
+        RootContext.bind("inspection-test-xid-2");
         ReturnInspectionInput request=new ReturnInspectionInput();request.setVersion(2);request.setReceived(true);request.setResellable(true);
         ReturnInspectionInput.Line line=new ReturnInspectionInput.Line();line.setOrderItemId("701");line.setQuantity(Integer.valueOf("1000"));line.setResellableQuantity(Integer.valueOf("1000"));
         request.setReceivedQuantities(List.of(line));request.setEvidenceFileIds(List.of());
@@ -322,16 +373,67 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.lockMerchant(AFTER,SHOP)).thenReturn(row);
         AftersaleItemEntity requested=new AftersaleItemEntity();requested.setOrderItemId(701L);requested.setQuantity(Integer.valueOf("1000"));
         when(aftersaleMapper.listMerchantItems(List.of(AFTER),SHOP)).thenReturn(List.of(requested));
+        when(projection.claimInspectionEvidence(identity,AFTER,List.of())).thenReturn(List.of());
         // Reaching the inspection write proves quantity validation accepted equal, separately boxed values.
         when(aftersaleMapper.inspectReturn(eq(AFTER),eq(SHOP),eq(2),eq(true),eq(true),anyString())).thenReturn(0);
 
         ApiV1Exception error=assertThrows(ApiV1Exception.class,()->service.inspect(identity,Long.toString(AFTER),request,KEY));
+        RootContext.unbind();
 
         assertEquals("VERSION_CONFLICT",error.getCode());
         verify(aftersaleMapper).inspectReturn(eq(AFTER),eq(SHOP),eq(2),eq(true),eq(true),anyString());
         var locks=inOrder(aftersaleMapper);
         locks.verify(aftersaleMapper).lockFulfillmentGuard(ORDER);
         locks.verify(aftersaleMapper).lockMerchant(AFTER,SHOP);
+    }
+
+    @Test void inspectionStoresClaimedFileIdsAndVerifiedMetadataBeforeAnyRefundSideEffect() throws Exception {
+        RootContext.bind("inspection-test-xid-3");
+        ReturnInspectionInput request=new ReturnInspectionInput();request.setVersion(2);request.setReceived(true);request.setResellable(true);
+        ReturnInspectionInput.Line line=new ReturnInspectionInput.Line();line.setOrderItemId("701");line.setQuantity(1);line.setResellableQuantity(1);
+        request.setReceivedQuantities(List.of(line));request.setEvidenceFileIds(List.of("9401"));
+        String path="/mall4cloud_order/m/aftersales/900/inspect";stubOperation(path,KEY,digest(new ObjectMapper().valueToTree(request).toString()));
+        AftersaleEntity row=after("RETURNING","RETURN_REFUND");row.setVersion(2);when(aftersaleMapper.lockMerchant(AFTER,SHOP)).thenReturn(row);
+        AftersaleItemEntity requested=new AftersaleItemEntity();requested.setOrderItemId(701L);requested.setQuantity(1);
+        when(aftersaleMapper.listMerchantItems(List.of(AFTER),SHOP)).thenReturn(List.of(requested));
+        FileReferenceVO claimed=new FileReferenceVO();claimed.setFileId(9401L);claimed.setScene("AFTERSALE_INSPECTION");
+        claimed.setStatus("READY");claimed.setScanState("CLEAN");claimed.setPrivateFile(true);claimed.setContextId("900");
+        claimed.setContentType("image/jpeg");claimed.setSize(1234L);
+        when(projection.claimInspectionEvidence(identity,AFTER,List.of("9401"))).thenReturn(List.of(claimed));
+        when(aftersaleMapper.inspectReturn(eq(AFTER),eq(SHOP),eq(2),eq(true),eq(true),anyString())).thenReturn(0);
+
+        ApiV1Exception error=assertThrows(ApiV1Exception.class,()->service.inspect(identity,Long.toString(AFTER),request,KEY));
+        RootContext.unbind();
+
+        assertEquals("VERSION_CONFLICT",error.getCode());
+        ArgumentCaptor<String> json=ArgumentCaptor.forClass(String.class);
+        verify(aftersaleMapper).inspectReturn(eq(AFTER),eq(SHOP),eq(2),eq(true),eq(true),json.capture());
+        var inspection=new ObjectMapper().readTree(json.getValue());
+        assertEquals("9401",inspection.path("evidenceFileIds").get(0).asText());
+        assertEquals("image/jpeg",inspection.path("evidenceMetadata").get(0).path("contentType").asText());
+        assertEquals(20L,inspection.path("operatorUserId").asLong());
+        verify(aftersaleMapper,never()).insertRefundAuthorization(any());
+        verify(aftersaleMapper,never()).insertRefundOutbox(any());
+        verify(aftersaleMapper,never()).changeStatus(anyLong(),anyLong(),anyInt(),anyString(),anyString(),any(),any(),any());
+    }
+
+    @Test void completedInspectionReplayReadsCurrentProjectionWithoutClaimingAgain(){
+        RootContext.bind("inspection-test-xid-4");
+        ReturnInspectionInput request=new ReturnInspectionInput();request.setVersion(2);request.setReceived(true);request.setResellable(true);
+        String path="/mall4cloud_order/m/aftersales/900/inspect";
+        CheckoutOrderOperation saved=new CheckoutOrderOperation();saved.setRequestDigest(digest(new ObjectMapper().valueToTree(request).toString()));
+        saved.setStatus("COMPLETED");saved.setResultJson("{}");
+        when(checkoutMapper.lockOrderOperation(MERCHANT,path,KEY)).thenReturn(saved);
+        AftersaleVO current=new AftersaleVO();current.setStatus("REFUNDING");
+        when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(current);
+
+        AftersaleVO result=service.inspect(identity,Long.toString(AFTER),request,KEY);
+        RootContext.unbind();
+
+        assertEquals("REFUNDING",result.getStatus());
+        verify(projection,never()).claimInspectionEvidence(any(),anyLong(),any());
+        verify(aftersaleMapper,never()).inspectReturn(anyLong(),anyLong(),anyInt(),anyBoolean(),anyBoolean(),anyString());
+        verify(aftersaleMapper,never()).insertRefundOutbox(any());
     }
 
     @Test void restockAuthorizationExposesOnlyTheCommittedSuccessfulRefundOutbox(){

@@ -8,4 +8,4 @@ public record FileAsset(Long fileId, Integer ownerSysType, Long ownerUserId, Lon
                         Boolean privateFile, String status, String bucketName, String stagingBucket, String stagingObjectKey,
                         String snapshotObjectKey, String objectKey, Timestamp expiresAt,
                         String completeKey, String completeSha256, String scanState, String failureCode,
-                        Timestamp deletedAt) { }
+                        Timestamp deletedAt, String contextId) { }

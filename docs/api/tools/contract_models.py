@@ -61,7 +61,7 @@ obj('ChangePasswordInput',{'oldPassword':SECRET,'newPassword':SECRET},d='按Toke
 obj('WechatLoginInput',{'code':st('wx.login一次性code，不是AppSecret','example-wx-code',hi=256),'phoneProof':st('绑定手机号需要的服务端凭证','opaque-phone-proof',hi=4096)},['code'])
 obj('SecurityInfo',{'maskedPhone':st('脱敏手机号','138****0000',hi=20),'paymentPasswordSet':flag('已设置余额支付密码'),'sessions':num('有效会话数',1,hi=100)})
 obj('PaymentPasswordInput',{'smsRequestId':KEY,'smsCode':CODE,'newPassword':PWD},d='技术默认：余额密码采用消费者6—20位/两类策略；与登录密码独立存储。')
-obj('FileCreate',{'scene':en('用途',['AVATAR','PRODUCT','REVIEW','AFTERSALE','SHOP_QUALIFICATION','SHOP_BANNER']),'fileName':st('文件名','product.jpg',hi=200),'contentType':en('允许MIME',['image/jpeg','image/png','image/webp','video/mp4','application/pdf']),'size':num('字节；图片10MiB，售后视频50MiB，资质PDF10MiB',102400,lo=1,hi=52428800),'sha256':st('小写内容摘要','0'*64,lo=64,hi=64,pattern=r'^[0-9a-f]{64}$')})
+obj('FileCreate',{'scene':en('用途',['AVATAR','PRODUCT','REVIEW','AFTERSALE','AFTERSALE_INSPECTION','SHOP_QUALIFICATION','SHOP_BANNER']),'contextId':st('AFTERSALE_INSPECTION时必填，等于商家退货售后ID；其他用途省略','9001',hi=19,pattern=r'^[1-9][0-9]{0,18}$'),'fileName':st('文件名','product.jpg',hi=200),'contentType':en('允许MIME',['image/jpeg','image/png','image/webp','video/mp4','application/pdf']),'size':num('字节；图片10MiB，售后视频50MiB，资质PDF10MiB',102400,lo=1,hi=52428800),'sha256':st('小写内容摘要','0'*64,lo=64,hi=64,pattern=r'^[0-9a-f]{64}$')},['scene','fileName','contentType','size','sha256'],d='AFTERSALE_INSPECTION仅商家身份，contextId必须等于当前店铺RETURNING状态的售后ID；沿用售后图像/MP4大小与MIME策略。既有AFTERSALE消费者上传不变。')
 obj('UploadHeaders',{'Content-Type':st('上传MIME','image/jpeg',hi=100)})
 obj('UploadTicket',{'fileId':ID,'uploadUrl':URL,'method':en('方法',['PUT']),'headers':ref('UploadHeaders'),'expiresAt':TIME,'maxSize':num('最大字节',10485760,lo=1,hi=52428800)})
 obj('FileComplete',{'sha256':st('内容摘要','0'*64,lo=64,hi=64,pattern=r'^[0-9a-f]{64}$')})
@@ -148,6 +148,7 @@ obj('AftersaleApply',{'orderId':ID,'items':arr(ref('AftersaleLine'),'部分明�
 obj('TimelineEvent',{'time':TIME,'code':st('事件代码','APPLICATION_SUBMITTED',hi=50),'title':NAME,'content':TEXT,'actorType':en('操作者',['CONSUMER','MERCHANT','PLATFORM','SYSTEM'])})
 obj('ReturnInfo',{'method':en('方式',['SELF_SEND','PICKUP']),'carrierCode':st('承运商','YTO',hi=32),'trackingNumber':st('运单','TEST202611290001',hi=80),'pickupAppointmentId':nullable(ID)},['method'])
 obj('Aftersale',{'aftersaleId':ID,'orderId':ID,'shopId':ID,'status':AFTER,'type':en('类型',['REFUND_ONLY','RETURN_REFUND']),'items':arr(ref('AftersaleLine'),'明细',lo=1),'refundGoodsFee':FEE,'refundFreightFee':FEE,'refundTotalFee':FEE,'reasonCode':S['AftersaleReason']['properties']['code'],'description':TEXT,'evidence':arr(ref('FileInfo'),'凭证',hi=9),'createdAt':TIME,'reviewDeadline':TIME,'returnAddress':nullable(ref('Address')),'returnInfo':nullable(ref('ReturnInfo')),'timeline':arr(ref('TimelineEvent'),'时间正序',hi=200),'refundId':nullable(ID),'availableActions':arr(en('动作',['CANCEL','SEND_RETURN','BOOK_PICKUP','REQUEST_PLATFORM','RETRY_REFUND']),'服务端资格',hi=5),'rejectionReason':nullable(TEXT),'version':VER})
+S['Aftersale']['properties']['inspectionEvidence']=arr(ref('FileInfo'),'仅本店商家售后详情返回的退货验货凭证；消费者响应省略此字段',hi=9)
 obj('ReturnSubmit',{'carrierCode':st('承运商','YTO',hi=32),'trackingNumber':st('运单号','TEST202611290001',lo=8,hi=80),'version':VER})
 obj('PickupInput',{'addressId':ID,'timeSlotId':KEY,'version':VER})
 obj('PickupSlot',{'timeSlotId':KEY,'startsAt':TIME,'endsAt':TIME,'available':flag('可预约')})
@@ -271,7 +272,9 @@ S['QuoteInput']['allOf']=[{'if':{'required':['couponId']},'then':{'not':{'anyOf'
 S['ReadMessages']['allOf']=[{'if':{'properties':{'all':{'const':True}}},'then':{'properties':{'ids':{'maxItems':0}}},'else':{'properties':{'ids':{'minItems':1}}}}]
 S['FileInfo']['properties']['url']=nullable(URL)
 S['FileInfo']['properties']['thumbnailUrl']=nullable(URL)
-S['FileInfo']['description']='未READY时url可为null；READY后必须可访问，私有文件使用短时签名URL。'
+S['FileInfo']['description']='未READY时url可为null；私有文件使用短时签名URL。验货写操作的事务内响应可仅含READY元数据且url为null，提交后商家详情回读获得签名URL。'
+S['FileCreate']['allOf']=[{'if':{'required':['scene'],'properties':{'scene':{'const':'AFTERSALE_INSPECTION'}}},'then':{'required':['contextId']},'else':{'not':{'required':['contextId']}}}]
+S['ReturnInspection']['properties']['evidenceFileIds']['uniqueItems']=True
 RESPONSE_SCENARIOS={
     'unknownSettlement':{'models':['OrderSummary','OrderDetail'],'summary':'支付/退款事实未知时保留 null 与不可用原因','fields':{'actualTotal':None,'actualTotalUnavailableReason':'缺少可核验的支付分摊快照'},'itemFields':{'paidGoodsFee':None,'refundedFee':None,'refundedQuantity':None,'refundableFee':None,'refundableQuantity':None,'afterSaleUnavailableReason':'缺少可核验的成交或退款台账'}},
     'noShipment':{'models':['Logistics'],'summary':'无发货记录，不虚构承运商、运单、模式或时间','fields':{'carrierCode':None,'carrierName':None,'trackingNumber':None,'mode':None,'status':'UNAVAILABLE','events':[],'updatedAt':None,'unavailableReason':'该订单尚无已保存的发货记录'}},

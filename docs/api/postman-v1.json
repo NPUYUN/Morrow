@@ -659,7 +659,7 @@
       "name": "FILE-001 申请上传凭证",
       "request": {
         "method": "POST",
-        "description": "JWT绑定上传者/用途，签名有效5分钟；保留原oss接口给上游客户端，本项目新组件统一fileId流程。",
+        "description": "JWT绑定上传者/用途，签名有效5分钟；AFTERSALE_INSPECTION仅商家，contextId绑定当前店铺RETURNING售后，其他用途不得携带contextId；保留原oss接口给上游客户端，本项目新组件统一fileId流程。",
         "header": [
           {
             "key": "locale",
@@ -6142,7 +6142,7 @@
       "name": "M-AFTER-04 签收验货/可再售数量",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "最多9个不同的CLEAN/READY商家验货文件，场景和售后上下文必须匹配；文件引用与验货使用全局事务。写响应的inspectionEvidence可暂不含URL，提交后详情回读签名链接。未知事务不提前发送退款。",
         "header": [
           {
             "key": "locale",
@@ -6358,7 +6358,7 @@
       "name": "M-REV-03 回复本店公开评价",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "当前身份须有review:reply权限，按Token店铺校验APPROVED评价。请求摘要绑定reviewId、version和reply；同键同请求在版本检查前恢复，重放返回当前有权读取的评价投影，不重复回复/历史/版本。后续回复可能已覆盖旧文本，不能仅凭文本变化认定原操作失败。旧客户端省略header继续按version CAS；台账无清理任务，至少保留24小时。",
         "header": [
           {
             "key": "locale",
@@ -6367,6 +6367,10 @@
           {
             "key": "Authorization",
             "value": "{{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "merchant-review-reply-0001"
           },
           {
             "key": "Content-Type",

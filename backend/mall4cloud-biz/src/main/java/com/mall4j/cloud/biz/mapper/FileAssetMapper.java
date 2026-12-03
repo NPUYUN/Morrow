@@ -20,23 +20,23 @@ public class FileAssetMapper {
     private final JdbcTemplate jdbc;
     public FileAssetMapper(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    public long insert(int sysType, long userId, Long tenantId, String scene, String fileName,
+    public long insert(int sysType, long userId, Long tenantId, String scene, String contextId, String fileName,
                        String declaredType, long declaredSize, String declaredHash, boolean privateFile,
                        String bucket,
                        String stagingKey, Instant expiresAt) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             PreparedStatement statement = connection.prepareStatement("""
-                    INSERT INTO morrow_file_asset(owner_sys_type,owner_user_id,tenant_id,scene,file_name,
+                    INSERT INTO morrow_file_asset(owner_sys_type,owner_user_id,tenant_id,scene,context_id,file_name,
                       declared_content_type,declared_size,declared_sha256,private_file,status,staging_bucket,
                       staging_object_key,expires_at,scan_state,created_at,updated_at)
-                    VALUES(?,?,?,?,?,?,?,?,?,'UPLOADING',?,?,?,'NOT_STARTED',UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))
+                    VALUES(?,?,?,?,?,?,?,?,?,?,'UPLOADING',?,?,?,'NOT_STARTED',UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))
                     """, Statement.RETURN_GENERATED_KEYS);
             statement.setInt(1, sysType); statement.setLong(2, userId);
             if (tenantId == null) statement.setNull(3, java.sql.Types.BIGINT); else statement.setLong(3, tenantId);
-            statement.setString(4, scene); statement.setString(5, fileName); statement.setString(6, declaredType);
-            statement.setLong(7, declaredSize); statement.setString(8, declaredHash); statement.setBoolean(9, privateFile);
-            statement.setString(10, bucket); statement.setString(11, stagingKey); statement.setTimestamp(12, Timestamp.from(expiresAt));
+            statement.setString(4, scene); statement.setString(5, contextId); statement.setString(6, fileName); statement.setString(7, declaredType);
+            statement.setLong(8, declaredSize); statement.setString(9, declaredHash); statement.setBoolean(10, privateFile);
+            statement.setString(11, bucket); statement.setString(12, stagingKey); statement.setTimestamp(13, Timestamp.from(expiresAt));
             return statement;
         }, keyHolder);
         Number id = keyHolder.getKey();
@@ -62,7 +62,7 @@ public class FileAssetMapper {
                 rs.getBoolean("private_file"), rs.getString("status"), rs.getString("bucket_name"), rs.getString("staging_bucket"),
                 rs.getString("staging_object_key"), rs.getString("snapshot_object_key"), rs.getString("object_key"),
                 rs.getTimestamp("expires_at"), rs.getString("complete_key"), rs.getString("complete_sha256"),
-                rs.getString("scan_state"), rs.getString("failure_code"), rs.getTimestamp("deleted_at")), fileId);
+                rs.getString("scan_state"), rs.getString("failure_code"), rs.getTimestamp("deleted_at"), rs.getString("context_id")), fileId);
         return rows.stream().findFirst().orElse(null);
     }
 
@@ -113,7 +113,7 @@ public class FileAssetMapper {
                         rs.getBoolean("private_file"), rs.getString("status"), rs.getString("bucket_name"), rs.getString("staging_bucket"),
                         rs.getString("staging_object_key"), rs.getString("snapshot_object_key"), rs.getString("object_key"),
                         rs.getTimestamp("expires_at"), rs.getString("complete_key"), rs.getString("complete_sha256"),
-                        rs.getString("scan_state"), rs.getString("failure_code"), rs.getTimestamp("deleted_at")), params.toArray());
+                        rs.getString("scan_state"), rs.getString("failure_code"), rs.getTimestamp("deleted_at"), rs.getString("context_id")), params.toArray());
     }
 
     public int activeReferences(long fileId) {

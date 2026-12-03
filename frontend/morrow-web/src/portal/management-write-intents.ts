@@ -15,6 +15,7 @@ export interface ReviewReplyIntent {
   tokenFingerprint: string
   method: 'POST'
   path: string
+  idempotencyKey?: string
   body: { reply: string; version: number }
   createdAt: string
 }
@@ -118,11 +119,15 @@ export function createReviewReplyIntent(
   token: string,
   storage: Storage = sessionStorage,
 ): ReviewReplyIntent {
+  // The original body is needed only to replay the same idempotent operation after reload.
+  // Keep it in this merchant-site session namespace (never localStorage) with token binding;
+  // this key is removed by the existing merchant logout/401 cleanup.
   const intent: ReviewReplyIntent = {
     operationId: randomKey(),
     tokenFingerprint: managementTokenFingerprint(token),
     method: 'POST',
     path: `/mall4cloud_product/m/reviews/${reviewId}/reply`,
+    idempotencyKey: randomKey(),
     body: { ...body },
     createdAt: new Date().toISOString(),
   }
@@ -152,7 +157,14 @@ export function readReviewReplyIntent(
       typeof value.createdAt !== 'string'
     )
       return null
-    return value as ReviewReplyIntent
+    const idempotencyKey =
+      typeof value.idempotencyKey === 'string' &&
+      /^[A-Za-z0-9_-]{16,128}$/.test(value.idempotencyKey)
+        ? value.idempotencyKey
+        : undefined
+    if (idempotencyKey) return { ...value, idempotencyKey } as ReviewReplyIntent
+    const { idempotencyKey: _invalidKey, ...legacy } = value
+    return legacy as ReviewReplyIntent
   } catch {
     storage.removeItem(intentKey)
     return null
