@@ -1,6 +1,6 @@
 {
   "name": "morrow",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "engines": {
@@ -27,6 +27,7 @@
     "test:sites": "pnpm --dir frontend/morrow-web test:sites",
     "format:check": "pnpm --dir frontend/morrow-web format:check",
     "prototype:legacy": "pnpm --dir frontend/morrow-web prototype",
-    "build:prototype:legacy": "pnpm --dir frontend/morrow-web build:prototype"
+    "build:prototype:legacy": "pnpm --dir frontend/morrow-web build:prototype",
+    "test:management": "pnpm --dir frontend/morrow-web test:management"
   }
 }

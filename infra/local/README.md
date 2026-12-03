@@ -102,3 +102,6 @@ mvn -version
 第18轮真实地址验证：`python infra/local/scripts/verify-address-contract.py --run-fixtures --browser-ui`。此脚本临时创建独立合成身份，验证版本、归属、地区和上限并发，再从普通消费者站实际登录、增改地址、切换/恢复默认及删除；正常完成退出并清理该身份和地址。需安装项目Playwright浏览器，或设置PLAYWRIGHT_EXECUTABLE_PATH指向已安装的Chromium；不通过.env以外的公开参数传密码。失败且写结果未知时保留journal，不硬删。
 
 `verify-fulfillment.ps1 -RunName fulfillment-v014`为新一轮使用独立状态/报告文件，原`fulfillment-state.json`仍可按默认名称Resume。RunName限小写字母数字与连字符；同一名称须Resume，不能为绕过未决付款而换名重跑。脚本仅开启合成TEST渠道，finally恢复disabled进程与测试承运商，并核验实际支付组渠道。
+
+
+第19轮三端管理联调：先启动普通三站，再运行`pwsh -File infra/local/scripts/verify-management.ps1`。需要JDK17、已安装的Playwright Chromium和本机内部事件签名配置；临时TEST支付只作用于受管运行进程。脚本用独立商家/平台角色从真实UI编辑退货地址、审核/验货、审核评价与回复，并由消费者UI查询成功的部分退款。已有售后journal使用`-Resume`；浏览器在转发管理请求前保存原body/key，回复与地址未知结果只读核对。finally恢复disabled支付并核对实际渠道/12服务配置、原订单与地址摘要；通过后恢复本店退货地址内容、净库存及承运商，清理隔离身份，保留业务审计。

@@ -443,7 +443,7 @@ test('unintegrated admin modules stay unavailable without speculative CRUD reque
     (key) => sessionStorage.setItem(key, 'admin-feature-token'),
     identity(role).key,
   )
-  await page.goto(role === 'merchant' ? '/aftersales' : '/applications')
+  await page.goto(role === 'merchant' ? '/coupons' : '/applications')
   await expect(page.getByText('此功能暂未开放。')).toBeVisible()
   expect(calls).toEqual([])
 })

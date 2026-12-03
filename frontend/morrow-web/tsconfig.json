@@ -24,6 +24,7 @@
     "tests/**/*.ts",
     "playwright.prototype.config.ts",
     "build/**/*.ts",
-    "playwright.sites.config.ts"
+    "playwright.sites.config.ts",
+    "playwright.management.config.ts"
   ]
 }

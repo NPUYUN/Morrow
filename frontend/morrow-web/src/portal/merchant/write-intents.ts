@@ -1,6 +1,14 @@
 import { siteStorageKey } from '../../lib/site'
 
-export type MerchantWriteKind = 'product-status' | 'inventory-replenish' | 'order-delivery'
+export type MerchantWriteKind =
+  | 'product-status'
+  | 'inventory-replenish'
+  | 'order-delivery'
+  | 'aftersale-review'
+  | 'aftersale-inspect'
+  | 'review-audit'
+  | 'review-reply'
+  | 'return-address'
 
 export interface MerchantWriteIntent {
   operationId: string

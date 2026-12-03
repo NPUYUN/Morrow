@@ -6,6 +6,9 @@ const productionComponents = {
   products: () => import('../../portal/merchant/MerchantProductsView.vue'),
   inventory: () => import('../../portal/merchant/MerchantInventoryView.vue'),
   orders: () => import('../../portal/merchant/MerchantOrdersView.vue'),
+  aftersales: () => import('../../portal/merchant/MerchantAftersalesView.vue'),
+  reviews: () => import('../../portal/merchant/MerchantReviewsView.vue'),
+  'return-address': () => import('../../portal/merchant/MerchantReturnAddressView.vue'),
 } satisfies Partial<Record<string, RouteRecordRaw['component']>>
 
 export const MERCHANT_PRODUCTION_RESOURCE_ALLOWLIST = Object.keys(productionComponents)

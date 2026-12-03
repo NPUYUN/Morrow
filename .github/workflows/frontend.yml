@@ -30,6 +30,7 @@ jobs:
       - run: pnpm test
       - run: pnpm --dir frontend/morrow-web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - run: pnpm test:management
       - run: pnpm build:prototype:legacy
       - run: pnpm test:prototype
       - run: pnpm build:sites:prototype

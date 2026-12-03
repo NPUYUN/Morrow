@@ -163,13 +163,22 @@ async function asMerchant(page: import('@playwright/test').Page) {
   }, tokenKey)
 }
 
-test('merchant production route allowlist opens products, stock and orders only', async ({
+test('merchant production allowlist opens integrated commerce and management pages', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
   await asMerchant(page)
   await page.route('**/api/mall4cloud_rbac/session', (route) =>
-    route.fulfill({ json: permissions(['product:read', 'inventory:read', 'order:read']) }),
+    route.fulfill({
+      json: permissions([
+        'product:read',
+        'inventory:read',
+        'order:read',
+        'aftersale:read',
+        'shop:read',
+        'review:read',
+      ]),
+    }),
   )
   await page.route('**/api/mall4cloud_product/admin/spu/page**', (route) =>
     route.fulfill({ json: envelope(productPage()) }),
@@ -217,8 +226,27 @@ test('merchant production route allowlist opens products, stock and orders only'
   await expect(page.getByText('实付金额暂不可用')).toBeVisible()
   await expect(page.getByText('129.00', { exact: false })).toHaveCount(0)
 
-  await page.goto('/aftersales')
-  await expect(page.getByText('此功能暂未开放。', { exact: true })).toBeVisible()
+  for (const path of [
+    '/mall4cloud_order/m/aftersales/page',
+    '/mall4cloud_product/m/reviews/page',
+  ]) {
+    await page.route('**/api' + path + '**', (route) =>
+      route.fulfill({ json: envelope({ list: [], total: 0, pages: 0, pageNum: 1, pageSize: 20 }) }),
+    )
+  }
+  await page.route('**/api/mall4cloud_multishop/m/return-address', (route) =>
+    route.fulfill({ json: envelope(null) }),
+  )
+  for (const [path, title, state] of [
+    ['/aftersales', '售后管理', '暂无匹配的售后申请'],
+    ['/reviews', '买家评价', '暂无匹配的评价'],
+    ['/return-address', '退货地址', '尚未设置退货地址'],
+  ]) {
+    await page.goto(path!)
+    await expect(page.getByRole('heading', { name: title!, exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: state!, exact: true })).toBeVisible()
+    await expect(page.getByText('此功能暂未开放。', { exact: true })).toHaveCount(0)
+  }
   await page.goto('/products/new')
   await expect(page.getByText('此功能暂未开放。', { exact: true })).toBeVisible()
 })
