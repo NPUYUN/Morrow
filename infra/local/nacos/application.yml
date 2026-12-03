@@ -25,9 +25,9 @@ biz:
   oss:
     endpoint: http://127.0.0.1:9000
     public-endpoint: http://127.0.0.1:9000
-    resources-url: http://127.0.0.1:9000/mall4cloud
-    bucket: mall4cloud
-    private-bucket: morrow-private
+    resources-url: http://127.0.0.1:9000/${MINIO_PUBLIC_BUCKET:mall4cloud}
+    bucket: ${MINIO_PUBLIC_BUCKET:mall4cloud}
+    private-bucket: ${MINIO_PRIVATE_BUCKET:morrow-private}
     access-key-id: ${MINIO_ROOT_USER}
     access-key-secret: ${MINIO_ROOT_PASSWORD}
     # OssConfig binds this value to an Integer; 1 selects MinIO in Mall4Cloud.
@@ -35,7 +35,7 @@ biz:
     maxLength: 20
   files:
     scanner:
-      host: ${CLAMAV_HOST:}
+      host: ${CLAMAV_HOST:127.0.0.1}
       port: ${CLAMAV_PORT:3310}
       timeout-ms: ${CLAMAV_TIMEOUT_MS:15000}
 

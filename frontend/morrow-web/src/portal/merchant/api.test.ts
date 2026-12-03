@@ -229,6 +229,12 @@ describe('merchant v1 API adapters', () => {
     expect(isMerchantV1.orderDetail(orderDetail)).toBe(true)
   })
 
+  it('accepts the merchant SHIP action and rejects actions outside the contract enum', () => {
+    expect(isMerchantV1.orderSummary({ ...order, availableActions: ['SHIP'] })).toBe(true)
+    expect(isMerchantV1.orderSummary({ ...order, availableActions: ['CANCEL_UNPAID'] })).toBe(true)
+    expect(isMerchantV1.orderSummary({ ...order, availableActions: ['SHIP_NOW'] })).toBe(false)
+  })
+
   it('accepts backend hash business references in real inventory ledger rows', async () => {
     const row = {
       entryId: '9001',

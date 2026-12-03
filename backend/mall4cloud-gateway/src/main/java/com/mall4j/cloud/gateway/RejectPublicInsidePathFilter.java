@@ -14,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
+import org.springframework.web.util.UriUtils;
 
 /** Denies private payment adapter callbacks before the public payment route can strip its prefix. */
 @Component
@@ -29,7 +31,7 @@ public class RejectPublicInsidePathFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getRawPath();
-        if (path == null || !path.startsWith(PRIVATE_PREFIX)) return chain.filter(exchange);
+        if (!isPrivatePath(path)) return chain.filter(exchange);
         String requestId = exchange.getRequest().getHeaders().getFirst("X-Request-Id");
         if (requestId == null || !requestId.matches("[A-Za-z0-9_-]{1,80}")) requestId = "REQ_" + UUID.randomUUID().toString().replace("-", "");
         Map<String, Object> body = new LinkedHashMap<>();
@@ -46,5 +48,16 @@ public class RejectPublicInsidePathFilter implements GlobalFilter, Ordered {
         } catch (Exception ex) {
             return Mono.error(ex);
         }
+    }
+
+    private boolean isPrivatePath(String rawPath) {
+        if (rawPath == null) return false;
+        String path;
+        try { path = UriUtils.decode(rawPath, StandardCharsets.UTF_8); }
+        catch (IllegalArgumentException invalidEncoding) { return true; }
+        // Reject ambiguous encodings before downstream MVC normalization.
+        if (path.contains("%") || path.contains(";") || path.contains("\\") || path.contains("//")) return true;
+        return path.startsWith(PRIVATE_PREFIX)
+                || path.matches("^/mall4cloud_auth/(ua/)?local-test(?:/.*)?$");
     }
 }

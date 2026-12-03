@@ -14,8 +14,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', default='infra/local/.runtime/public-read-verification.json')
     args = parser.parse_args()
-    config = dict(line.split('=', 1) for line in (ROOT / '.env').read_text(encoding='utf-8-sig').splitlines()
-                  if '=' in line and not line.startswith('#'))
+    config = {}
+    for env_file in [ROOT / '.env.example', ROOT / '.env']:
+        for line in env_file.read_text(encoding='utf-8-sig').splitlines():
+            if '=' in line and not line.lstrip().startswith('#'):
+                key, value = line.split('=', 1)
+                config[key.strip()] = value.strip().strip('"').strip("'")
     report = {'time': datetime.now(timezone.utc).isoformat(), 'result': 'running', 'checks': [], 'requests': []}
     tokens = []
 

@@ -2,7 +2,14 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../api/client'
-import { fileApi, uploadFile, type FileScene, type FileInfo } from '../api/files'
+import {
+  forgetRecoverableUpload,
+  recoverableUploads,
+  refreshFileStatus,
+  uploadFile,
+  type FileScene,
+  type FileInfo,
+} from '../api/files'
 import { tradeApi, type Order, type OrderDetail, type OrderItem } from '../api/trade'
 import {
   serviceApi,
@@ -63,7 +70,15 @@ const anonymous = ref(false)
 const content = ref('')
 const returnCarrier = ref('')
 const returnTracking = ref('')
-const uploaded = ref<{ fileId: string; name: string; status: FileInfo['status'] }[]>([])
+type UploadedFile = {
+  fileId: string
+  name: string
+  status: FileInfo['status'] | 'UNKNOWN'
+  scene: FileScene
+  context: string
+}
+const uploaded = ref<UploadedFile[]>([])
+const refreshingFileIds = ref<string[]>([])
 const uploading = ref(false)
 const uploadFailed = ref(false)
 function removeFailedUpload() {
@@ -96,6 +111,39 @@ const selectedItem = computed(
 const detailItemById = computed(
   () => new Map((order.value?.orderItems || []).map((item) => [item.orderItemId, item])),
 )
+const activeUploadContext = computed(() => {
+  if (kind.value === 'refund-apply' && order.value)
+    return aftersaleUploadContext(order.value.orderId)
+  if (kind.value === 'review' && isAppend.value && appendReview.value)
+    return appendUploadContext(appendReview.value.reviewId)
+  if (kind.value === 'review' && order.value && itemId.value)
+    return reviewUploadContext(order.value.orderId, itemId.value)
+  return ''
+})
+const activeUploads = computed(() =>
+  uploaded.value.filter((file) => file.context === activeUploadContext.value),
+)
+
+function aftersaleUploadContext(orderId: string) {
+  return `aftersale:${orderId}`
+}
+
+function appendUploadContext(reviewId: string) {
+  return `review-append:${reviewId}`
+}
+
+function reviewUploadContext(orderId: string, orderItemId: string) {
+  return `review-main:${orderId}:${orderItemId}`
+}
+
+function uploadContext(scene: FileScene) {
+  if (scene === 'AFTERSALE' && order.value) return aftersaleUploadContext(order.value.orderId)
+  if (scene === 'REVIEW' && isAppend.value && appendReview.value)
+    return appendUploadContext(appendReview.value.reviewId)
+  if (scene === 'REVIEW' && order.value && itemId.value)
+    return reviewUploadContext(order.value.orderId, itemId.value)
+  return ''
+}
 
 function idempotencyState(errorValue: unknown) {
   return operationState(errorValue) || 'UNKNOWN'
@@ -179,23 +227,103 @@ async function loadReviewOrderAssociations(list: ReviewMine[], version: number, 
     associationWarning.value = '部分历史评价没有匹配到订单行，已隐藏无法验证的订单链接。'
 }
 
-async function restoreFiles(ids: string[], version: number, token: string) {
-  if (!ids.length) return
+async function restoreFiles(
+  ids: string[],
+  version: number,
+  token: string,
+  scene: FileScene,
+  context: string,
+) {
+  if (!ids.length || !context) return
   const states = await Promise.all(
     ids.map(async (fileId) => {
       try {
-        return await fileApi.get(fileId)
+        return await refreshFileStatus(fileId, token)
       } catch {
-        return { fileId, status: 'REJECTED' as const, contentType: '', size: 0, url: null }
+        return { fileId, status: 'UNKNOWN' as const }
       }
     }),
   )
   if (!isCurrentLoad(version, token)) return
-  uploaded.value = states.map((file) => ({
+  const restored = states.map((file) => ({
     fileId: file.fileId,
     name: `文件 ${file.fileId}`,
     status: file.status,
+    scene,
+    context,
   }))
+  uploaded.value = [...uploaded.value.filter((file) => file.context !== context), ...restored]
+}
+
+async function restorePendingUploads(
+  scene: FileScene,
+  context: string,
+  version: number,
+  token: string,
+) {
+  if (!context) return
+  try {
+    const pending = await recoverableUploads(scene, context)
+    if (!isCurrentLoad(version, token)) return
+    if (!pending.length) return
+    const cached: UploadedFile[] = pending.map((file) => ({ ...file, scene, context }))
+    uploaded.value = [...uploaded.value.filter((file) => file.context !== context), ...cached]
+
+    const states = await Promise.all(
+      pending.map(async (file) => {
+        try {
+          return await refreshFileStatus(file.fileId, token)
+        } catch {
+          return { fileId: file.fileId, status: 'UNKNOWN' as const }
+        }
+      }),
+    )
+    if (!isCurrentLoad(version, token)) return
+    const refreshed: UploadedFile[] = states.map((file) => ({
+      fileId: file.fileId,
+      name: pending.find((row) => row.fileId === file.fileId)?.name || `文件 ${file.fileId}`,
+      status: file.status,
+      scene,
+      context,
+    }))
+    uploaded.value = [...uploaded.value.filter((file) => file.context !== context), ...refreshed]
+    for (const file of refreshed) {
+      if (file.status === 'READY') forgetRecoverableUpload(file.fileId, context)
+    }
+    if (refreshed.some((file) => file.status === 'UNKNOWN'))
+      notice.value = '部分文件状态暂未确认；可按文件编号刷新，确认 READY 前不能提交。'
+  } catch (caught) {
+    if (isCurrentLoad(version, token)) notice.value = errorMessage(caught)
+  }
+}
+
+async function refreshUploadedFile(fileId: string, context: string) {
+  if (refreshingFileIds.value.includes(fileId)) return
+  const version = pageVersion.value
+  const token = sessionStorage.getItem(tokenKey) || ''
+  refreshingFileIds.value = [...refreshingFileIds.value, fileId]
+  try {
+    const file = await refreshFileStatus(fileId, token)
+    if (!isCurrentLoad(version, token) || activeUploadContext.value !== context) return
+    uploaded.value = uploaded.value.map((row) =>
+      row.fileId === fileId && row.context === context ? { ...row, status: file.status } : row,
+    )
+    if (file.status === 'READY') forgetRecoverableUpload(fileId, context)
+    notice.value =
+      file.status === 'PROCESSING'
+        ? '文件仍在安全检查，当前不能提交；稍后可继续刷新。'
+        : file.status === 'READY'
+          ? '文件已通过安全检查，可以提交。'
+          : file.status === 'REJECTED'
+            ? '文件未通过验证，请移除后重新选择。'
+            : ''
+  } catch (caught) {
+    if (isCurrentLoad(version, token) && activeUploadContext.value === context)
+      notice.value = errorMessage(caught)
+  } finally {
+    if (isCurrentLoad(version, token))
+      refreshingFileIds.value = refreshingFileIds.value.filter((id) => id !== fileId)
+  }
 }
 
 async function findMyReview(id: string, version: number, token: string) {
@@ -222,6 +350,7 @@ async function load() {
   appendReview.value = null
   orderIdsByItem.value = {}
   uploaded.value = []
+  refreshingFileIds.value = []
   uploadFailed.value = false
   uploading.value = false
   content.value = ''
@@ -259,8 +388,20 @@ async function load() {
             quantity.value = String(savedLine.quantity)
             refundAmount.value = (savedLine.refundGoodsFee / 100).toFixed(2)
           }
-          await restoreFiles(saved.evidenceFileIds, version, token)
+          await restoreFiles(
+            saved.evidenceFileIds,
+            version,
+            token,
+            'AFTERSALE',
+            aftersaleUploadContext(order.value.orderId),
+          )
         }
+        await restorePendingUploads(
+          'AFTERSALE',
+          aftersaleUploadContext(order.value.orderId),
+          version,
+          token,
+        )
       } else if (isAppend.value) {
         const review = await findMyReview(String(route.query.append), version, token)
         if (!isCurrentLoad(version, token)) return
@@ -276,12 +417,28 @@ async function load() {
         content.value = pending?.body.content || appendReview.value.appendContent || ''
         if (pending) {
           pendingReviewRecovery.value = true
-          await restoreFiles(pending.body.imageFileIds, version, token)
+          await restoreFiles(
+            pending.body.imageFileIds,
+            version,
+            token,
+            'REVIEW',
+            appendUploadContext(appendReview.value.reviewId),
+          )
         }
+        await restorePendingUploads(
+          'REVIEW',
+          appendUploadContext(appendReview.value.reviewId),
+          version,
+          token,
+        )
       } else {
         const requested = String(route.query.item || '')
-        itemId.value = reviewableItems.value.some((item) => item.orderItemId === requested)
-          ? requested
+        const savedSelection =
+          sessionStorage.getItem(siteStorageKey(`files.review-selection.${order.value.orderId}`)) ||
+          ''
+        const preferred = requested || savedSelection
+        itemId.value = reviewableItems.value.some((item) => item.orderItemId === preferred)
+          ? preferred
           : reviewableItems.value[0]?.orderItemId || ''
         for (const item of order.value.orderItems) {
           const pending = readServiceIntent<ReviewCreate>(
@@ -291,13 +448,34 @@ async function load() {
           if (pending) {
             pendingReviewRecovery.value = true
             itemId.value = item.orderItemId
+            sessionStorage.setItem(
+              siteStorageKey(`files.review-selection.${order.value.orderId}`),
+              itemId.value,
+            )
             rating.value = pending.body.rating
             content.value = pending.body.content
             anonymous.value = pending.body.anonymous
-            await restoreFiles(pending.body.imageFileIds, version, token)
+            await restoreFiles(
+              pending.body.imageFileIds,
+              version,
+              token,
+              'REVIEW',
+              reviewUploadContext(order.value.orderId, itemId.value),
+            )
             break
           }
         }
+        if (itemId.value)
+          sessionStorage.setItem(
+            siteStorageKey(`files.review-selection.${order.value.orderId}`),
+            itemId.value,
+          )
+        await restorePendingUploads(
+          'REVIEW',
+          reviewUploadContext(order.value.orderId, itemId.value),
+          version,
+          token,
+        )
       }
     } else if (kind.value === 'refund-detail') {
       aftersale.value = await serviceApi.aftersale(String(route.params.id))
@@ -375,12 +553,30 @@ function setRefundItem(id: string) {
   quantity.value = item?.refundableQuantity ? String(item.refundableQuantity) : '1'
 }
 
+async function restoreSelectedReviewFiles() {
+  const currentOrder = order.value
+  if (!currentOrder || !itemId.value) return
+  const token = sessionStorage.getItem(tokenKey) || ''
+  const context = reviewUploadContext(currentOrder.orderId, itemId.value)
+  sessionStorage.setItem(
+    siteStorageKey(`files.review-selection.${currentOrder.orderId}`),
+    itemId.value,
+  )
+  await restorePendingUploads('REVIEW', context, pageVersion.value, token)
+}
+
 async function uploadSelection(event: Event, scene: FileScene) {
   const viewVersion = pageVersion.value
   const token = sessionStorage.getItem(tokenKey) || ''
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files || [])
-  if (files.length + uploaded.value.length > 9) {
+  const context = uploadContext(scene)
+  if (!context) {
+    notice.value = '当前页面没有可关联的订单或评价，请重新加载后再上传。'
+    input.value = ''
+    return
+  }
+  if (files.length + activeUploads.value.length > 9) {
     notice.value = '最多上传 9 个文件。'
     input.value = ''
     return
@@ -388,10 +584,12 @@ async function uploadSelection(event: Event, scene: FileScene) {
   uploading.value = true
   uploadFailed.value = false
   notice.value = ''
-  uploaded.value = uploaded.value.filter((file) => file.status !== 'REJECTED')
+  uploaded.value = uploaded.value.filter(
+    (file) => file.context !== context || file.status !== 'REJECTED',
+  )
   try {
     for (const file of files) {
-      const result = await uploadFile(file, scene)
+      const result = await uploadFile(file, scene, context)
       if (!isCurrentLoad(viewVersion, token)) return
       if (
         scene === 'AFTERSALE' &&
@@ -399,17 +597,19 @@ async function uploadSelection(event: Event, scene: FileScene) {
       )
         return
       uploaded.value = [
-        ...uploaded.value.filter((row) => row.fileId !== result.fileId),
+        ...uploaded.value.filter((row) => row.fileId !== result.fileId || row.context !== context),
         {
           fileId: result.fileId,
           name: file.name,
           status: result.status,
+          scene,
+          context,
         },
       ]
       if (result.status !== 'READY') {
         notice.value =
           result.status === 'PROCESSING'
-            ? '文件正在安全检查，当前不能随申请提交。检查完成后重新选择文件以查询状态。'
+            ? '文件正在安全检查，当前不能提交；可直接刷新该文件状态，无需重新上传。'
             : '文件未通过验证，请重新选择。'
       }
     }
@@ -427,7 +627,7 @@ async function uploadSelection(event: Event, scene: FileScene) {
 }
 
 function readyFileIds() {
-  return uploaded.value.filter((file) => file.status === 'READY').map((file) => file.fileId)
+  return activeUploads.value.filter((file) => file.status === 'READY').map((file) => file.fileId)
 }
 
 async function applyAftersale() {
@@ -468,7 +668,7 @@ async function applyAftersale() {
     notice.value = '退款数量或金额超出服务端提供的本行剩余范围。'
     return
   }
-  if (uploaded.value.some((file) => file.status !== 'READY')) {
+  if (activeUploads.value.some((file) => file.status !== 'READY')) {
     notice.value = '请等待所有凭证达到 READY 后再提交。'
     return
   }
@@ -537,7 +737,7 @@ async function submitReview() {
       return
     }
   }
-  if (uploaded.value.some((file) => file.status !== 'READY')) {
+  if (activeUploads.value.some((file) => file.status !== 'READY')) {
     notice.value = '请等待所有图片达到 READY 后再提交。'
     return
   }
@@ -787,11 +987,11 @@ onBeforeUnmount(() => {
           type="file"
           accept="image/jpeg,image/png,image/webp,video/mp4"
           multiple
-          :disabled="pendingAftersaleRecovery || uploading || uploaded.length >= 9"
+          :disabled="pendingAftersaleRecovery || uploading || activeUploads.length >= 9"
           @change="uploadSelection($event, 'AFTERSALE')"
       /></label>
-      <ul v-if="uploaded.length" class="uploaded-list">
-        <li v-for="file in uploaded" :key="file.fileId">
+      <ul v-if="activeUploads.length" class="uploaded-list">
+        <li v-for="file in activeUploads" :key="file.fileId">
           {{ file.name }} ·
           {{
             {
@@ -799,8 +999,18 @@ onBeforeUnmount(() => {
               PROCESSING: '安全检查中',
               UPLOADING: '上传中',
               REJECTED: '未通过检查',
+              UNKNOWN: '结果待确认',
             }[file.status]
           }}
+          <button
+            v-if="file.status === 'PROCESSING' || file.status === 'UNKNOWN'"
+            type="button"
+            class="button service-touch"
+            :disabled="refreshingFileIds.includes(file.fileId)"
+            @click="refreshUploadedFile(file.fileId, file.context)"
+          >
+            {{ refreshingFileIds.includes(file.fileId) ? '查询中…' : '刷新文件状态' }}
+          </button>
         </li>
       </ul>
       <button
@@ -811,7 +1021,7 @@ onBeforeUnmount(() => {
           (!pendingAftersaleRecovery &&
             (!refundableItems.length ||
               uploadFailed ||
-              uploaded.some((file) => file.status !== 'READY')))
+              activeUploads.some((file) => file.status !== 'READY')))
         "
       >
         提交售后申请
@@ -965,13 +1175,13 @@ onBeforeUnmount(() => {
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple
-            :disabled="uploading || uploaded.length >= 9"
+            :disabled="uploading || activeUploads.length >= 9"
             @change="uploadSelection($event, 'REVIEW')"
         /></label>
       </template>
       <template v-else>
         <label v-if="!pendingReviewRecovery"
-          >待评价明细<select v-model="itemId">
+          >待评价明细<select v-model="itemId" @change="restoreSelectedReviewFiles">
             <option
               v-for="item in reviewableItems"
               :key="item.orderItemId"
@@ -1023,7 +1233,7 @@ onBeforeUnmount(() => {
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple
-            :disabled="pendingReviewRecovery || uploading || uploaded.length >= 9"
+            :disabled="pendingReviewRecovery || uploading || activeUploads.length >= 9"
             @change="uploadSelection($event, 'REVIEW')"
         /></label>
         <label v-if="reviewableItems.length || pendingReviewRecovery" class="check-label"
@@ -1034,8 +1244,8 @@ onBeforeUnmount(() => {
           />匿名评价</label
         >
       </template>
-      <ul v-if="uploaded.length" class="uploaded-list">
-        <li v-for="file in uploaded" :key="file.fileId">
+      <ul v-if="activeUploads.length" class="uploaded-list">
+        <li v-for="file in activeUploads" :key="file.fileId">
           {{ file.name }} ·
           {{
             {
@@ -1043,8 +1253,18 @@ onBeforeUnmount(() => {
               PROCESSING: '安全检查中',
               UPLOADING: '上传中',
               REJECTED: '未通过检查',
+              UNKNOWN: '结果待确认',
             }[file.status]
           }}
+          <button
+            v-if="file.status === 'PROCESSING' || file.status === 'UNKNOWN'"
+            type="button"
+            class="button service-touch"
+            :disabled="refreshingFileIds.includes(file.fileId)"
+            @click="refreshUploadedFile(file.fileId, file.context)"
+          >
+            {{ refreshingFileIds.includes(file.fileId) ? '查询中…' : '刷新文件状态' }}
+          </button>
         </li>
       </ul>
       <button
@@ -1053,7 +1273,7 @@ onBeforeUnmount(() => {
           busy ||
           uploading ||
           (!pendingReviewRecovery &&
-            (uploadFailed || uploaded.some((file) => file.status !== 'READY'))) ||
+            (uploadFailed || activeUploads.some((file) => file.status !== 'READY'))) ||
           (!isAppend && !reviewableItems.length && !pendingReviewRecovery) ||
           (isAppend && (!appendReview || (!canAppend(appendReview) && !pendingReviewRecovery)))
         "

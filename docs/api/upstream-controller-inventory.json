@@ -1,22 +1,38 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendCommit": "60b3cbcdd9c1b948d62f7a0da1d4d93875f49e91",
+  "backendFingerprint": "50d864fc4bf8b01d332cbc161e2fc299b75be8711b28a64c9343fd2273804eaa",
   "operations": [
     {
       "method": "POST",
       "path": "/mall4cloud_auth/ua/captcha/get",
       "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/CaptchaController.java",
-      "line": 28,
+      "line": 35,
       "handler": "get",
-      "signature": "public ServerResponseEntity<ResponseModel> get(@RequestBody CaptchaVO captchaVO) {"
+      "signature": "public ServerResponseEntity<CaptchaChallenge> get(@RequestBody CaptchaChallengeRequest request) {"
     },
     {
       "method": "POST",
       "path": "/mall4cloud_auth/ua/captcha/check",
       "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/CaptchaController.java",
-      "line": 33,
+      "line": 40,
       "handler": "check",
-      "signature": "public ServerResponseEntity<ResponseModel> check(@RequestBody CaptchaVO captchaVO) {"
+      "signature": "public ServerResponseEntity<CaptchaProof> check(@RequestBody CaptchaCheckRequest request) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_auth/ua/captcha/image/{captchaToken}/{kind}",
+      "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/CaptchaController.java",
+      "line": 45,
+      "handler": "image",
+      "signature": "public ResponseEntity<byte[]> image(@PathVariable String captchaToken, @PathVariable String kind) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_auth/ua/local-test/sms/{phone}/{requestId}",
+      "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/LocalSmsSinkController.java",
+      "line": 23,
+      "handler": "read",
+      "signature": "public Map<String, String> read(@PathVariable String phone, @PathVariable String requestId, HttpServletRequest request) {"
     },
     {
       "method": "POST",
@@ -38,9 +54,25 @@
       "method": "PUT",
       "path": "/mall4cloud_auth/update_password",
       "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/PasswordController.java",
-      "line": 40,
+      "line": 48,
       "handler": "updatePassword",
       "signature": "public ServerResponseEntity<TokenInfoVO> updatePassword(@Valid @RequestBody UpdatePasswordDTO updatePasswordDTO) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_auth/ua/password/reset",
+      "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/PasswordController.java",
+      "line": 67,
+      "handler": "resetConsumerPassword",
+      "signature": "public ServerResponseEntity<Void> resetConsumerPassword(@RequestBody PasswordResetRequest request) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_auth/ua/sms",
+      "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/SmsController.java",
+      "line": 23,
+      "handler": "send",
+      "signature": "public ServerResponseEntity<SmsSendResult> send(@RequestBody SmsSendRequest request, HttpServletRequest servletRequest, HttpServletResponse response) {"
     },
     {
       "method": "POST",
@@ -884,6 +916,22 @@
     },
     {
       "method": "GET",
+      "path": "/mall4cloud_platform/ua/site-config",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/app/PublicSiteConfigController.java",
+      "line": 16,
+      "handler": "siteConfig",
+      "signature": "public ServerResponseEntity<PublicSiteConfigService.SiteConfig> siteConfig() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_platform/ua/documents/{type}",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/app/PublicSiteConfigController.java",
+      "line": 20,
+      "handler": "document",
+      "signature": "public ServerResponseEntity<PublicSiteConfigService.LegalDocument> document(@PathVariable String type) {"
+    },
+    {
+      "method": "GET",
       "path": "/mall4cloud_product/admin/attr/page",
       "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
       "line": 45,
@@ -1622,9 +1670,9 @@
       "method": "POST",
       "path": "/mall4cloud_user/ua/user/register",
       "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserRegisterController.java",
-      "line": 37,
+      "line": 30,
       "handler": "register",
-      "signature": "public ServerResponseEntity<TokenInfoVO> register(@Valid @RequestBody UserRegisterDTO param) {"
+      "signature": "public ServerResponseEntity<Void> register(@RequestBody UserRegisterDTO param) {"
     },
     {
       "method": "GET",

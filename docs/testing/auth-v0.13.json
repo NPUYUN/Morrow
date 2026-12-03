@@ -1,0 +1,637 @@
+{
+  "version": "0.13.0",
+  "backendSource": "15dc7abbac633038b1161aeccc94d259aabc13af",
+  "captchaFixture": "Expected point read only from this run local Redis challenge; actual Anji check and proof consumption; not human visual completion.",
+  "smsMode": "TEST_SINK_NO_DELIVERY",
+  "evidence": {
+    "time": "2026-12-02T00:55:21.299834+00:00",
+    "result": "passed",
+    "checks": [
+      {
+        "name": "fixed-synthetic-phone",
+        "passed": true
+      },
+      {
+        "name": "saved-sms-and-payment-disabled",
+        "passed": true
+      },
+      {
+        "name": "explicit-auth-test-profile",
+        "passed": true
+      },
+      {
+        "name": "new-synthetic-account-only",
+        "passed": true
+      },
+      {
+        "name": "legal-baseline-not-changed",
+        "passed": true
+      },
+      {
+        "name": "published-synthetic-site:http",
+        "passed": true
+      },
+      {
+        "name": "published-synthetic-site:envelope",
+        "passed": true
+      },
+      {
+        "name": "published-synthetic-terms:http",
+        "passed": true
+      },
+      {
+        "name": "published-synthetic-terms:envelope",
+        "passed": true
+      },
+      {
+        "name": "published-version-consistent",
+        "passed": true
+      },
+      {
+        "name": "captcha-create-REGISTER:http",
+        "passed": true
+      },
+      {
+        "name": "captcha-create-REGISTER:envelope",
+        "passed": true
+      },
+      {
+        "name": "captcha-image-is-local",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-image-background",
+        "passed": true
+      },
+      {
+        "name": "captcha-image-is-local",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-image-piece",
+        "passed": true
+      },
+      {
+        "name": "controlled-captcha-point",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-check-REGISTER:http",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-check-REGISTER:envelope",
+        "passed": true
+      },
+      {
+        "name": "send-synthetic-REGISTER:http",
+        "passed": true
+      },
+      {
+        "name": "send-synthetic-REGISTER:envelope",
+        "passed": true
+      },
+      {
+        "name": "sms-no-carrier-delivery",
+        "passed": true
+      },
+      {
+        "name": "loopback-only-code-REGISTER:http",
+        "passed": true
+      },
+      {
+        "name": "synthetic-code-shape",
+        "passed": true
+      },
+      {
+        "name": "gateway-never-exposes-code:http",
+        "passed": true
+      },
+      {
+        "name": "register-synthetic-consumer:http",
+        "passed": true
+      },
+      {
+        "name": "register-synthetic-consumer:envelope",
+        "passed": true
+      },
+      {
+        "name": "registration-no-implicit-session",
+        "passed": true
+      },
+      {
+        "name": "one-owned-test-user",
+        "passed": true
+      },
+      {
+        "name": "auth-user-record-consistent",
+        "passed": true
+      },
+      {
+        "name": "recorded-exact-consent-version",
+        "passed": true
+      },
+      {
+        "name": "explicit-first-login:http",
+        "passed": true
+      },
+      {
+        "name": "explicit-first-login:envelope",
+        "passed": true
+      },
+      {
+        "name": "explicit-first-login:consumer-role",
+        "passed": true
+      },
+      {
+        "name": "explicit-second-login:http",
+        "passed": true
+      },
+      {
+        "name": "explicit-second-login:envelope",
+        "passed": true
+      },
+      {
+        "name": "explicit-second-login:consumer-role",
+        "passed": true
+      },
+      {
+        "name": "owned-consumer-read:http",
+        "passed": true
+      },
+      {
+        "name": "owned-consumer-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "captcha-create-RESET_PASSWORD-cooldown:http",
+        "passed": true
+      },
+      {
+        "name": "captcha-create-RESET_PASSWORD-cooldown:envelope",
+        "passed": true
+      },
+      {
+        "name": "captcha-image-is-local",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-image-background",
+        "passed": true
+      },
+      {
+        "name": "captcha-image-is-local",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-image-piece",
+        "passed": true
+      },
+      {
+        "name": "controlled-captcha-point",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-check-RESET_PASSWORD-cooldown:http",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-check-RESET_PASSWORD-cooldown:envelope",
+        "passed": true
+      },
+      {
+        "name": "phone-wide-cooldown:http",
+        "passed": true
+      },
+      {
+        "name": "cooldown-also-covers-new-scene",
+        "passed": true
+      },
+      {
+        "name": "captcha-create-RESET_PASSWORD:http",
+        "passed": true
+      },
+      {
+        "name": "captcha-create-RESET_PASSWORD:envelope",
+        "passed": true
+      },
+      {
+        "name": "captcha-image-is-local",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-image-background",
+        "passed": true
+      },
+      {
+        "name": "captcha-image-is-local",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-image-piece",
+        "passed": true
+      },
+      {
+        "name": "controlled-captcha-point",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-check-RESET_PASSWORD:http",
+        "passed": true
+      },
+      {
+        "name": "actual-captcha-check-RESET_PASSWORD:envelope",
+        "passed": true
+      },
+      {
+        "name": "send-synthetic-RESET_PASSWORD:http",
+        "passed": true
+      },
+      {
+        "name": "send-synthetic-RESET_PASSWORD:envelope",
+        "passed": true
+      },
+      {
+        "name": "sms-no-carrier-delivery",
+        "passed": true
+      },
+      {
+        "name": "loopback-only-code-RESET_PASSWORD:http",
+        "passed": true
+      },
+      {
+        "name": "synthetic-code-shape",
+        "passed": true
+      },
+      {
+        "name": "gateway-never-exposes-code:http",
+        "passed": true
+      },
+      {
+        "name": "reset-synthetic-password:http",
+        "passed": true
+      },
+      {
+        "name": "reset-synthetic-password:envelope",
+        "passed": true
+      },
+      {
+        "name": "reset-no-implicit-session",
+        "passed": true
+      },
+      {
+        "name": "old-access-session-revoked:http",
+        "passed": true
+      },
+      {
+        "name": "old-refresh-session-revoked:http",
+        "passed": true
+      },
+      {
+        "name": "old-access-session-revoked:http",
+        "passed": true
+      },
+      {
+        "name": "old-refresh-session-revoked:http",
+        "passed": true
+      },
+      {
+        "name": "old-password-rejected:http",
+        "passed": true
+      },
+      {
+        "name": "explicit-login-after-reset:http",
+        "passed": true
+      },
+      {
+        "name": "explicit-login-after-reset:envelope",
+        "passed": true
+      },
+      {
+        "name": "explicit-login-after-reset:consumer-role",
+        "passed": true
+      },
+      {
+        "name": "new-session-can-read:http",
+        "passed": true
+      },
+      {
+        "name": "new-session-can-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "public-config-exactly-restored",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "fixed-synthetic-phone",
+        "passed": true
+      },
+      {
+        "name": "saved-sms-and-payment-disabled",
+        "passed": true
+      },
+      {
+        "name": "public-config-exactly-restored",
+        "passed": true
+      },
+      {
+        "name": "public-config-exactly-restored",
+        "passed": true
+      },
+      {
+        "name": "fixed-synthetic-phone",
+        "passed": true
+      },
+      {
+        "name": "saved-sms-and-payment-disabled",
+        "passed": true
+      },
+      {
+        "name": "baseline-auth-profile",
+        "passed": true
+      },
+      {
+        "name": "test-sink-disabled:http",
+        "passed": true
+      },
+      {
+        "name": "legal-config-baseline",
+        "passed": true
+      }
+    ],
+    "requests": [
+      {
+        "name": "published-synthetic-site",
+        "method": "GET",
+        "path": "/mall4cloud_platform/ua/site-config",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_184a480ccdf54db495749d3b9087d5bc"
+      },
+      {
+        "name": "published-synthetic-terms",
+        "method": "GET",
+        "path": "/mall4cloud_platform/ua/documents/TERMS",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_d2b11aab87af4c01ba8ec92d18058ec2"
+      },
+      {
+        "name": "captcha-create-REGISTER",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/captcha/get",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_59b5ef93cc8a4fcb9957aa3dda80ef89"
+      },
+      {
+        "name": "actual-captcha-check-REGISTER",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/captcha/check",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_15587760899b4a63975bbb42d44a6a76"
+      },
+      {
+        "name": "send-synthetic-REGISTER",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/sms",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_ff095e23744d437cb5557dbb08e9b71c"
+      },
+      {
+        "name": "loopback-only-code-REGISTER",
+        "method": "GET",
+        "path": "/ua/local-test/sms/:syntheticPhone/:requestId",
+        "status": 200,
+        "code": "LOCAL_TEST_ONLY",
+        "requestId": null
+      },
+      {
+        "name": "gateway-never-exposes-code",
+        "method": "GET",
+        "path": "/mall4cloud_auth/ua/local-test/sms/:syntheticPhone/:requestId",
+        "status": 404,
+        "code": "LOCAL_TEST_ONLY",
+        "requestId": "REQ_16ee27eee5354153ac220af86bbae425"
+      },
+      {
+        "name": "register-synthetic-consumer",
+        "method": "POST",
+        "path": "/mall4cloud_user/ua/user/register",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_df5af01c092b471ea1a04c3e7532b065"
+      },
+      {
+        "name": "explicit-first-login",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_bbf1da4cc0344950b41a146935a24f93"
+      },
+      {
+        "name": "explicit-second-login",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_f5327695752644c3a481b7fccbd0302f"
+      },
+      {
+        "name": "owned-consumer-read",
+        "method": "GET",
+        "path": "/mall4cloud_user/user_addr/list",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_acc94a73baa04c1697b63646cf2c03a9"
+      },
+      {
+        "name": "captcha-create-RESET_PASSWORD-cooldown",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/captcha/get",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_7f942ba2e57645fe932179b06fa04968"
+      },
+      {
+        "name": "actual-captcha-check-RESET_PASSWORD-cooldown",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/captcha/check",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_45bfb0d89dfc4717842861fe0b66d295"
+      },
+      {
+        "name": "phone-wide-cooldown",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/sms",
+        "status": 429,
+        "code": "SMS_RATE_LIMITED",
+        "requestId": "REQ_ad6391c788264a0da1bd150a093cca3f"
+      },
+      {
+        "name": "captcha-create-RESET_PASSWORD",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/captcha/get",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_5ab3912222f640619176029928f0b5ea"
+      },
+      {
+        "name": "actual-captcha-check-RESET_PASSWORD",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/captcha/check",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_b12785d7b21848f8ab73855b50b1394f"
+      },
+      {
+        "name": "send-synthetic-RESET_PASSWORD",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/sms",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_0f7b71e101cd4c61adf7d8b1f959faa6"
+      },
+      {
+        "name": "loopback-only-code-RESET_PASSWORD",
+        "method": "GET",
+        "path": "/ua/local-test/sms/:syntheticPhone/:requestId",
+        "status": 200,
+        "code": "LOCAL_TEST_ONLY",
+        "requestId": null
+      },
+      {
+        "name": "gateway-never-exposes-code",
+        "method": "GET",
+        "path": "/mall4cloud_auth/ua/local-test/sms/:syntheticPhone/:requestId",
+        "status": 404,
+        "code": "LOCAL_TEST_ONLY",
+        "requestId": "REQ_ef67dab39ba9433184d958c60d520401"
+      },
+      {
+        "name": "reset-synthetic-password",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/password/reset",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_833410d9eec74352b40249caa30c842e"
+      },
+      {
+        "name": "old-access-session-revoked",
+        "method": "GET",
+        "path": "/mall4cloud_user/user_addr/list",
+        "status": 401,
+        "code": "A00004",
+        "requestId": "REQ_cc0a8476465b4a3da850c7ff2e70a4bb"
+      },
+      {
+        "name": "old-refresh-session-revoked",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/token/refresh",
+        "status": 401,
+        "code": "A00009",
+        "requestId": "REQ_8fc1b78aec1649cfb74424f13d509517"
+      },
+      {
+        "name": "old-access-session-revoked",
+        "method": "GET",
+        "path": "/mall4cloud_user/user_addr/list",
+        "status": 401,
+        "code": "A00004",
+        "requestId": "REQ_737ac9c86b014d0aad7ed65a587f5d9b"
+      },
+      {
+        "name": "old-refresh-session-revoked",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/token/refresh",
+        "status": 401,
+        "code": "A00009",
+        "requestId": "REQ_0726f579cf0a40689272fafe1013637f"
+      },
+      {
+        "name": "old-password-rejected",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 401,
+        "code": "PASSWORD_INCORRECT",
+        "requestId": "REQ_7f6669b4e16b47a58992357ceffcb59d"
+      },
+      {
+        "name": "explicit-login-after-reset",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_483b33bd57694c9fa77105675a26eb23"
+      },
+      {
+        "name": "new-session-can-read",
+        "method": "GET",
+        "path": "/mall4cloud_user/user_addr/list",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_02347d51fb954976b076283710b787a0"
+      },
+      {
+        "name": "logout-created-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 401,
+        "code": "A00004",
+        "requestId": "REQ_35d64f1f3016401f8f2ea1334c1e4598"
+      },
+      {
+        "name": "logout-created-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 401,
+        "code": "A00004",
+        "requestId": "REQ_aa9b76fe4a234309a2b54c8a2dca61fc"
+      },
+      {
+        "name": "logout-created-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_61183ad0a9854655a0bf234ecfd63a8e"
+      },
+      {
+        "name": "test-sink-disabled",
+        "method": "GET",
+        "path": "/ua/local-test/sms/:syntheticPhone/:requestId",
+        "status": 404,
+        "code": "LOCAL_TEST_ONLY",
+        "requestId": "REQ_4632e5bb892a45de9df1b256a7f7962d"
+      }
+    ],
+    "cleanup": {
+      "publicConfigRestored": true,
+      "smsDisabledRestored": true
+    },
+    "syntheticUserId": "106600",
+    "configRestorationResult": "passed",
+    "restorationResult": "passed"
+  }
+}

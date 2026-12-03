@@ -617,18 +617,45 @@ test('consumer evidence upload sends file bytes without the mall session to stor
   expect(submitted.orderItemId).toBe('404')
 })
 
-test('unavailable consumer account flows make no administrator or aggregate writes', async ({
+test('consumer account forms use public legal documents and do not send implicit writes', async ({
   page,
 }, info) => {
   test.skip(!info.project.name.startsWith('consumer'))
   const writes: string[] = []
+  const reads: string[] = []
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    async (route) => {
+      const path = new URL(route.request().url()).pathname
+      reads.push(path)
+      let data: unknown = null
+      if (path.endsWith('/site-config')) data = { agreementVersion: 'browser-terms-v1' }
+      else if (path.endsWith('/documents/TERMS'))
+        data = {
+          type: 'TERMS',
+          version: 'browser-terms-v1',
+          title: '浏览器测试用户协议',
+          content: '隔离测试数据',
+          effectiveAt: '2026-12-01T00:00:00Z',
+        }
+      await route.fulfill({ json: success(data) })
+    },
+  )
   page.on('request', (request) => {
     if (request.method() === 'POST') writes.push(request.url())
   })
-  for (const path of ['/register', '/forgot-password']) {
-    await page.goto(path)
-    await expect(page.getByText('此功能暂未开放。', { exact: true })).toBeVisible()
-    await expect(page.getByLabel('短信验证码')).toHaveCount(0)
+  for (const [path, title, action] of [
+    ['/register', '创建消费者账号', '注册并前往登录'],
+    ['/forgot-password', '重设密码', '确认重设密码'],
+  ]) {
+    await page.goto(path!)
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
+    await expect(page.getByLabel('短信验证码', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: action, exact: true })).toBeDisabled()
+    if (path === '/register')
+      await expect(page.getByRole('heading', { name: '浏览器测试用户协议' })).toBeVisible()
   }
   expect(writes).toEqual([])
+  expect(reads.length).toBeGreaterThan(0)
+  expect(reads.every((path) => /\/ua\/(site-config|documents\/TERMS)$/.test(path))).toBe(true)
 })

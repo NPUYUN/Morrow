@@ -58,7 +58,7 @@ INSERT INTO mall4cloud_multishop.shop_detail
 VALUES
   (__DEMO_SHOP_ID__, 'Morrow演示课程店', '本机合成的课程演示商家', NULL, NULL, 1,
    'SYNTHETIC-LOCAL-DEMO', NULL, NULL, 2)
-ON DUPLICATE KEY UPDATE shop_name = VALUES(shop_name), type = 2, shop_status = 1;
+ON DUPLICATE KEY UPDATE shop_name = VALUES(shop_name), intro = VALUES(intro), type = 2, shop_status = 1;
 
 INSERT INTO mall4cloud_multishop.shop_detail
   (shop_id, shop_name, intro, shop_logo, mobile_background_pic, shop_status,
@@ -66,7 +66,7 @@ INSERT INTO mall4cloud_multishop.shop_detail
 VALUES
   (__TEST_SHOP_ID__, 'Morrow联调课程店', '本机合成的第二家可交易课程店', NULL, NULL, 1,
    'SYNTHETIC-LOCAL-SECOND-SHOP', NULL, NULL, 2)
-ON DUPLICATE KEY UPDATE shop_name = VALUES(shop_name), type = 2, shop_status = 1;
+ON DUPLICATE KEY UPDATE shop_name = VALUES(shop_name), intro = VALUES(intro), type = 2, shop_status = 1;
 
 INSERT INTO mall4cloud_multishop.shop_user
   (shop_user_id, shop_id, nick_name, code, phone_num, has_account)

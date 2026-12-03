@@ -16,7 +16,10 @@ function Get-MorrowRecordedPid {
     param($Record)
     if ($null -eq $Record) { return 0 }
     $value = $Record
-    if ($Record -isnot [string] -and $Record -isnot [ValueType]) {
+    if ($Record -is [System.Collections.IDictionary]) {
+        if (-not $Record.Contains('pid')) { return 0 }
+        $value = $Record['pid']
+    } elseif ($Record -isnot [string] -and $Record -isnot [ValueType]) {
         $property = $Record.PSObject.Properties['pid']
         if (-not $property) { return 0 }
         $value = $property.Value
@@ -66,6 +69,8 @@ function Import-MorrowEnv {
     if ([string]::IsNullOrWhiteSpace($env:MORROW_ELASTIC_PORT)) { $env:MORROW_ELASTIC_PORT = '9200' }
     if ($env:MORROW_ELASTIC_PORT -notmatch '^\d+$' -or [int]$env:MORROW_ELASTIC_PORT -lt 1 -or [int]$env:MORROW_ELASTIC_PORT -gt 65535) { throw 'MORROW_ELASTIC_PORT must be a valid TCP port.' }
     if ([string]::IsNullOrWhiteSpace($env:MORROW_MYSQL_PORT)) { $env:MORROW_MYSQL_PORT = '13306' }
+    if ([string]::IsNullOrWhiteSpace($env:CLAMAV_HOST)) { $env:CLAMAV_HOST = '127.0.0.1' }
+    if ([string]::IsNullOrWhiteSpace($env:CLAMAV_PORT)) { $env:CLAMAV_PORT = '3310' }
     if ($env:MORROW_PAYMENT_ADAPTER -notin @('disabled', 'test')) {
         throw 'MORROW_PAYMENT_ADAPTER must be disabled or test in the local .env.'
     }
@@ -131,4 +136,24 @@ function Get-MorrowMysqlQueryResult {
         'sh', $Sql
     )
     return ,((@($output) -join "`n").Trim() -split '\s+')
+}
+
+function Wait-MorrowComposeHealthy {
+    param([string] $ServiceName, [int] $TimeoutSeconds = 1200)
+    $containerIds = & docker compose --env-file $script:MorrowEnvFile -f $script:MorrowComposeFile ps -q $ServiceName
+    if ($LASTEXITCODE -ne 0) { throw "Could not inspect Compose service $ServiceName." }
+    $containerId = [string](@($containerIds | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) | Select-Object -First 1)
+    if ([string]::IsNullOrWhiteSpace($containerId)) { throw "Compose service $ServiceName has no container." }
+
+    $until = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while ([DateTime]::UtcNow -lt $until) {
+        $health = & docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}' $containerId
+        if ($LASTEXITCODE -eq 0 -and [string]$health -eq 'healthy') { return }
+        $state = & docker inspect --format '{{.State.Status}}' $containerId
+        if ($LASTEXITCODE -eq 0 -and [string]$state -in @('exited', 'dead')) {
+            throw "Compose service $ServiceName entered state $state before becoming healthy."
+        }
+        Start-Sleep -Seconds 5
+    }
+    throw "Timed out waiting for Compose service $ServiceName health check."
 }

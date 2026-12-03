@@ -1,12 +1,13 @@
 {
   "operationCount": 274,
   "schemaCount": 262,
-  "validatedExamples": 2832,
-  "responseExamples": 2331,
-  "boundaryProbes": 23,
+  "validatedExamples": 2851,
+  "responseExamples": 2350,
+  "boundaryProbes": 29,
+  "knownValueProbes": 6,
   "mappedManagementModules": 35,
-  "sourceMatched": 149,
-  "newRoutes": 125,
+  "sourceMatched": 153,
+  "newRoutes": 121,
   "checks": [
     "local refs",
     "unique paths/operationIds",
@@ -20,6 +21,8 @@
     "human-readable operation/schema/checklist coverage",
     "35 prototype management module mappings",
     "positive/negative schema boundary probes",
+    "unknown settlement/logistics/deadline and role-scoped SHIP samples",
+    "AUTH-008 null success data",
     "quote example fee arithmetic"
   ],
   "result": "PASS",

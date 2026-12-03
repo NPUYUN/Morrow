@@ -11,13 +11,13 @@
 **/node_modules/
 **/target/
 **/dist/
+**/dist-prototype/
 **/unpackage/
 **/.idea/
 **/.vscode/
 /logs/
 /infra/runtime/
 **/.runtime/
-.playwright-cli/
 *.log
 .DS_Store
 Thumbs.db
@@ -42,27 +42,12 @@ AGENTS.md
 
 # Reproducible verification keeps source; generated reports stay local.
 **/coverage/
+**/__pycache__/
+*.py[cod]
 **/test-results/
 **/playwright-report/
 **/.vite/
-
-**/dist-prototype/
-
-# Python contract generation caches.
-**/__pycache__/
-*.py[cod]
-
-# Mobile local configuration, signing material and generated packages.
-**/project.private.config.json
-**/local.properties
-**/key.properties
-**/.gradle/
-**/android/**/build/
-*.jks
-*.keystore
-*.apk
-*.aab
-*.ipa
-*.wgt
-*.p8
-*.mobileprovision
+.playwright-cli/
+/output/playwright/
+/docs/api/contract-generation-run.json
+/docs/testing/api-http-contract-probe.json

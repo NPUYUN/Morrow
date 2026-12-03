@@ -53,7 +53,7 @@ public interface AuthAccountMapper {
 	 * @param sysType     系统类型
 	 * @param newPassWord 新密码
 	 */
-	void updatePassword(@Param("userId") Long userId, @Param("sysType") Integer sysType, @Param("newPassWord") String newPassWord);
+	int updatePassword(@Param("userId") Long userId, @Param("sysType") Integer sysType, @Param("newPassWord") String newPassWord);
 
 	/**
 	 * 保存

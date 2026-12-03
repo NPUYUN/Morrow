@@ -57,6 +57,10 @@ if ((Get-MorrowRecordedPid '12345') -ne 12345) { throw 'Legacy PID record was no
 $checks++
 if ((Get-MorrowRecordedPid ([pscustomobject]@{ pid = 12345; jarSha256 = 'test' })) -ne 12345) { throw 'Structured PID record was not recognized.' }
 $checks++
+if ((Get-MorrowRecordedPid @{ pid = 12345; jarSha256 = 'test' }) -ne 12345) { throw 'Dictionary PID record was not recognized.' }
+$checks++
+if ((Get-MorrowRecordedPid ([ordered]@{ pid = '12345' })) -ne 12345) { throw 'Ordered dictionary PID record was not recognized.' }
+$checks++
 if ((Get-MorrowRecordedPid ([pscustomobject]@{ other = 12345 })) -ne 0) { throw 'Unrecognized record was treated as a process ID.' }
 $checks++
 foreach ($invalid in @('0', '-1', 'bad', '999999999999999999999')) {
@@ -70,5 +74,7 @@ $checks++
 if ((Get-MorrowRuntimeProfile ([ordered]@{ pid = 12345; runtimeProfile = 'local' })) -ne 'local') { throw 'Baseline profile was not recognized.' }
 $checks++
 if ((Get-MorrowRuntimeProfile ([ordered]@{ runtimeProfile = 'payment-test-PENDING' })) -eq 'payment-test-SUCCEEDED') { throw 'Different test outcomes were treated as the same runtime.' }
+$checks++
+if ((Get-MorrowRuntimeProfile ([ordered]@{ pid = 12345; runtimeProfile = 'auth-test-sink' })) -eq 'local') { throw 'A temporary auth test sink was treated as the baseline.' }
 $checks++
 Write-Output "$checks recovery schema/query/shell/PID/profile checks passed. No database was modified."

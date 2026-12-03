@@ -176,7 +176,8 @@ def main():
         if consumer and cart_item:
             try:
                 rows = cart_rows(call('cleanup-cart-read', 'GET', '/mall4cloud_product/a/shop_cart/info', token=consumer)['data'])
-                own_rows = [row['cartItemId'] for row in rows if row['skuId'] == sku_id]
+                own_rows = [row['cartItemId'] for row in rows if row['skuId'] == sku_id
+                            and row['cartItemId'] == cart_item and row['count'] == 1]
                 if own_rows and not report['cleanup'].get('submissionUnresolved') and (not created_order or report['cleanup'].get('orderClosed')):
                     call('cleanup-own-cart-row', 'DELETE', '/mall4cloud_product/a/shop_cart/delete_item', own_rows, consumer)
                 after = cart_rows(call('cleanup-cart-check', 'GET', '/mall4cloud_product/a/shop_cart/info', token=consumer)['data'])

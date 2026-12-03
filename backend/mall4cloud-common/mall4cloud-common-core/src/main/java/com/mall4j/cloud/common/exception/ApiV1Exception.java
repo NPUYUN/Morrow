@@ -25,7 +25,7 @@ public final class ApiV1Exception extends RuntimeException {
         String safeField = field == null ? "" : field.replaceAll("[^A-Za-z0-9_.\\[\\]-]", "");
         String safeMessage = message == null ? "" : message.replaceAll("[\\p{Cntrl}]", " ").trim();
         if (safeMessage.length() > 200) safeMessage = safeMessage.substring(0, 200);
-        return new ApiV1Exception(code, safeField.isBlank() ? List.of() : List.of(new ApiFieldError(safeField, safeMessage)), List.of());
+        return new ApiV1Exception(code, safeField.isBlank() ? List.of() : List.of(new ApiFieldError(safeField, code, safeMessage)), List.of());
     }
 
     public static ApiV1Exception relatedIds(String code, List<String> relatedIds) {

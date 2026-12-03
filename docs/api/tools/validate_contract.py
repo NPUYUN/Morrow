@@ -2,9 +2,12 @@
 import json,re,sys
 from pathlib import Path
 from collections import Counter
+from copy import deepcopy
 from jsonschema import Draft202012Validator,FormatChecker
 ROOT=Path(__file__).resolve().parents[3]
 OUT=ROOT/'docs/api'
+def write_stable(path,content):
+    with path.open('w',encoding='utf-8',newline='\n') as stream:stream.write(content)
 def run():
     spec=json.loads((OUT/'openapi-v1.json').read_text(encoding='utf-8'))
     inventory=json.loads((OUT/'interface-inventory-v1.json').read_text(encoding='utf-8'))['operations']
@@ -66,7 +69,9 @@ def run():
                 validate(media['schema'],media['example'],id+' request')
             for status,res in op['responses'].items():
                 media=res['content']['application/json']
-                validate(media['schema'],media['example'],id+' response '+status);response_examples+=1
+                examples=media.get('examples') or {'default':{'value':media['example']}}
+                for example_name,entry in examples.items():
+                    validate(media['schema'],entry['value'],id+' response '+status+' '+example_name);response_examples+=1
             if op['x-roles']==['PUBLIC'] and op['security']!=[]:fail(id,'public auth mismatch')
             if 'INTERNAL' in op['x-roles'] and op['security']!=[{'ServiceSignature':[]}]:fail(id,'internal auth mismatch')
     if len(set(ids))!=len(ids):fail('operationId','duplicate')
@@ -126,17 +131,58 @@ def run():
         ('VersionInput',{'version':0},False),('VersionInput',{'version':1},True)]
     for i,(name,data,expected) in enumerate(probes):
         if accepts(name,data)!=expected:fail('boundary '+str(i),name+' acceptance mismatch')
+    def operation(id):
+        for methods in spec['paths'].values():
+            for op in methods.values():
+                if op['operationId']==id:return op
+        raise KeyError(id)
+    def named_example(id,name='success'):
+        return operation(id)['responses']['200']['content']['application/json']['examples'][name]['value']
+    # Explicit positive and negative probes for the known UNKNOWN/UNAVAILABLE shapes.
+    unknown_order=named_example('ORD-002','unknownSettlement')['data']
+    if not accepts('OrderDetail',unknown_order):fail('unknown order example','null settlement with reasons must validate')
+    missing_order_reason=deepcopy(unknown_order);missing_order_reason.pop('actualTotalUnavailableReason',None)
+    if accepts('OrderDetail',missing_order_reason):fail('unknown order boundary','actualTotal null requires its unavailable reason')
+    no_shipment=named_example('ORD-009','noShipment')['data']
+    if not accepts('Logistics',no_shipment):fail('no shipment example','UNAVAILABLE null metadata must validate')
+    fake_shipment=deepcopy(no_shipment);fake_shipment['carrierCode']='YTO'
+    if accepts('Logistics',fake_shipment):fail('logistics boundary','UNAVAILABLE cannot claim carrier metadata')
+    invented_event=deepcopy(no_shipment);invented_event['events']=[{'time':'2026-11-29T02:00:00Z','status':'CREATED','description':'fake','location':''}]
+    if accepts('Logistics',invented_event):fail('logistics boundary','UNAVAILABLE cannot contain invented tracking events')
+    no_deadline=named_example('ORD-011','unknownDeadline')['data']
+    if not accepts('AftersaleEligibility',no_deadline):fail('aftersale deadline example','null deadline without receipt fact must validate')
+    if named_example('AUTH-008')['data'] is not None:fail('AUTH-008','frozen registration success data must remain null')
+    merchant_actions=named_example('M-ORD-01','merchantShipAction')['data']
+    if not any('SHIP' in item.get('availableActions',[]) for item in merchant_actions.get('list',[])):
+        fail('M-ORD-01','merchant SHIP example is missing')
+    for path,methods in spec['paths'].items():
+        for op in methods.values():
+            if 'CONSUMER' not in op.get('x-roles',[]):continue
+            for status,response in op['responses'].items():
+                media=response['content']['application/json']
+                examples=media.get('examples') or {'default':{'value':media['example']}}
+                for entry in examples.values():
+                    def check_consumer_actions(value):
+                        if isinstance(value,dict):
+                            actions=value.get('availableActions')
+                            if isinstance(actions,list) and 'SHIP' in actions:fail(op['operationId'],'consumer example exposes merchant-only SHIP')
+                            for child in value.values():check_consumer_actions(child)
+                        elif isinstance(value,list):
+                            for child in value:check_consumer_actions(child)
+                    check_consumer_actions(entry['value'])
     # Example totals must communicate actual arithmetic, not just compatible types.
     for path,methods in spec['paths'].items():
         for op in methods.values():
-            data=op['responses']['200']['content']['application/json']['example']['data']
+            success_examples=op['responses']['200']['content']['application/json'].get('examples')
+            success_entry=(success_examples or {'default':{'value':op['responses']['200']['content']['application/json']['example']}})['success' if success_examples else 'default']
+            data=success_entry['value']['data']
             if op['operationId'] in ['TRD-001','TRD-004']:
                 if data['goodsFee']-data['discountFee']-data['pointsFee']+data['freightFee']!=data['payableFee']:fail(op['operationId'],'example fee arithmetic')
                 for field in ['goodsFee','discountFee','pointsFee','freightFee','payableFee']:
                     if sum(s[field] for s in data['shops'])!=data[field]:fail(op['operationId'],'example shop total '+field)
     if issues:
         print('\n'.join(issues[:60]));print('FAIL',len(issues),'issues');return 1
-    report={'operationCount':len(ids),'schemaCount':len(spec['components']['schemas']),'validatedExamples':checks,'responseExamples':response_examples,'boundaryProbes':len(probes),'mappedManagementModules':35,'sourceMatched':sum(bool(o['sourceEvidence']) for o in inventory),'newRoutes':sum(not o['sourceEvidence'] for o in inventory),'checks':['local refs','unique paths/operationIds','path parameters','role/auth/permissions','registered errors','schema description isolation','JSON Schema 2020-12 request/response/parameter examples','Postman coverage/empty credentials','source file/line existence','human-readable operation/schema/checklist coverage','35 prototype management module mappings','positive/negative schema boundary probes','quote example fee arithmetic'],'result':'PASS','runtimeBackendTested':False}
-    (OUT/'contract-validation-v1.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    report={'operationCount':len(ids),'schemaCount':len(spec['components']['schemas']),'validatedExamples':checks,'responseExamples':response_examples,'boundaryProbes':len(probes)+6,'knownValueProbes':6,'mappedManagementModules':35,'sourceMatched':sum(bool(o['sourceEvidence']) for o in inventory),'newRoutes':sum(not o['sourceEvidence'] for o in inventory),'checks':['local refs','unique paths/operationIds','path parameters','role/auth/permissions','registered errors','schema description isolation','JSON Schema 2020-12 request/response/parameter examples','Postman coverage/empty credentials','source file/line existence','human-readable operation/schema/checklist coverage','35 prototype management module mappings','positive/negative schema boundary probes','unknown settlement/logistics/deadline and role-scoped SHIP samples','AUTH-008 null success data','quote example fee arithmetic'],'result':'PASS','runtimeBackendTested':False}
+    write_stable(OUT/'contract-validation-v1.json',json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps(report,ensure_ascii=False,indent=2));return 0
 if __name__=='__main__':sys.exit(run())

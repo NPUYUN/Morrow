@@ -128,9 +128,9 @@
           "method": "POST",
           "path": "/mall4cloud_auth/ua/captcha/get",
           "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/CaptchaController.java",
-          "line": 28,
+          "line": 35,
           "handler": "get",
-          "signature": "public ServerResponseEntity<ResponseModel> get(@RequestBody CaptchaVO captchaVO) {"
+          "signature": "public ServerResponseEntity<CaptchaChallenge> get(@RequestBody CaptchaChallengeRequest request) {"
         }
       ],
       "requestSchema": {
@@ -162,9 +162,9 @@
           "method": "POST",
           "path": "/mall4cloud_auth/ua/captcha/check",
           "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/CaptchaController.java",
-          "line": 33,
+          "line": 40,
           "handler": "check",
-          "signature": "public ServerResponseEntity<ResponseModel> check(@RequestBody CaptchaVO captchaVO) {"
+          "signature": "public ServerResponseEntity<CaptchaProof> check(@RequestBody CaptchaCheckRequest request) {"
         }
       ],
       "requestSchema": {
@@ -193,8 +193,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_auth/ua/sms",
+          "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/SmsController.java",
+          "line": 23,
+          "handler": "send",
+          "signature": "public ServerResponseEntity<SmsSendResult> send(@RequestBody SmsSendRequest request, HttpServletRequest servletRequest, HttpServletResponse response) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/SmsInput"
       },
@@ -253,9 +262,9 @@
           "method": "POST",
           "path": "/mall4cloud_user/ua/user/register",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserRegisterController.java",
-          "line": 37,
+          "line": 30,
           "handler": "register",
-          "signature": "public ServerResponseEntity<TokenInfoVO> register(@Valid @RequestBody UserRegisterDTO param) {"
+          "signature": "public ServerResponseEntity<Void> register(@RequestBody UserRegisterDTO param) {"
         }
       ],
       "requestSchema": {
@@ -283,8 +292,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_auth/ua/password/reset",
+          "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/PasswordController.java",
+          "line": 67,
+          "handler": "resetConsumerPassword",
+          "signature": "public ServerResponseEntity<Void> resetConsumerPassword(@RequestBody PasswordResetRequest request) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ResetPasswordInput"
       },
@@ -318,7 +336,7 @@
           "method": "PUT",
           "path": "/mall4cloud_auth/update_password",
           "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/PasswordController.java",
-          "line": 40,
+          "line": 48,
           "handler": "updatePassword",
           "signature": "public ServerResponseEntity<TokenInfoVO> updatePassword(@Valid @RequestBody UpdatePasswordDTO updatePasswordDTO) {"
         }
@@ -8469,8 +8487,17 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_platform/ua/site-config",
+          "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/app/PublicSiteConfigController.java",
+          "line": 16,
+          "handler": "siteConfig",
+          "signature": "public ServerResponseEntity<PublicSiteConfigService.SiteConfig> siteConfig() {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/SiteConfig"
@@ -8492,8 +8519,17 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_platform/ua/documents/{type}",
+          "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/app/PublicSiteConfigController.java",
+          "line": 20,
+          "handler": "document",
+          "signature": "public ServerResponseEntity<PublicSiteConfigService.LegalDocument> document(@PathVariable String type) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/LegalDocument"

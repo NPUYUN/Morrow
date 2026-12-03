@@ -3,6 +3,9 @@ Import-MorrowEnv
 & (Join-Path $PSScriptRoot 'prepare.ps1')
 
 Invoke-MorrowCompose -ComposeArgs @('up', '-d', '--wait', '--wait-timeout', '300', 'mysql', 'redis', 'elasticsearch', 'minio', 'rocketmq-namesrv')
+& (Join-Path $PSScriptRoot 'initialize-minio.ps1')
+Invoke-MorrowCompose -ComposeArgs @('up', '-d', 'clamav')
+Wait-MorrowComposeHealthy -ServiceName 'clamav' -TimeoutSeconds 1200
 Wait-MorrowTcpPort -Name 'MySQL' -HostName 127.0.0.1 -Port ([int]$env:MORROW_MYSQL_PORT) -TimeoutSeconds 300
 Invoke-MorrowCompose -ComposeArgs @('exec', '-T', 'mysql', 'sh', '-c', 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot < /morrow-seed/mysql-users.sql')
 & (Join-Path $PSScriptRoot 'apply-migrations.ps1')

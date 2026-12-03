@@ -1,18 +1,26 @@
 package com.mall4j.cloud.order.vo.merchant;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.Date;
 import java.util.List;
 
 public class LogisticsVO {
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String carrierCode;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String carrierName;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String trackingNumber;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String mode;
     private String status;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private List<Object> events;
     @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private Date updatedAt;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     private String unavailableReason;
 
     public String getCarrierCode() { return carrierCode; }

@@ -2892,7 +2892,7 @@
       "name": "ORD-002 本人订单详情/权威允许动作",
       "request": {
         "method": "GET",
-        "description": "必须补actualTotal/paymentGroupId/availableActions/逐明细可退金额和数量。订单地址/价格/分摊使用成交快照。",
+        "description": "actualTotal 无权威支付分摊时为null并带actualTotalUnavailableReason；订单行成交/退款/可退金额与数量没有对应快照时为null并带afterSaleUnavailableReason。不得用商品标价或0代替未知。动作仍由服务端按身份与状态生成。",
         "header": [
           {
             "key": "locale",
@@ -3187,7 +3187,7 @@
       "name": "ORD-009 本人订单物流",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "无已保存发货记录或记录不完整时status=UNAVAILABLE，承运商/运单/模式/updatedAt均null，events=[]并返回原因。当前无实时承运商轨迹；不得伪造事件或更新时间。",
         "header": [
           {
             "key": "locale",
@@ -3246,7 +3246,7 @@
       "name": "ORD-011 售后逐明细可退资格",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "deadline 在服务端无收货完成时间时为null；不能用当前时间或下单时间推导七天窗口。",
         "header": [
           {
             "key": "locale",
@@ -5807,7 +5807,7 @@
       "name": "M-ORD-01 本店订单查询",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。",
         "header": [
           {
             "key": "locale",
@@ -5881,7 +5881,7 @@
       "name": "M-ORD-02 本店订单详情与允许操作",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。",
         "header": [
           {
             "key": "locale",

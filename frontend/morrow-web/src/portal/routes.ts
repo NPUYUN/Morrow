@@ -2,6 +2,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import { prototypeMode } from '../lib/mode'
 
 const notMigrated = () => import('./UnavailableFeatureView.vue')
+const consumerAuthRoute = () => import('./ConsumerAuthView.vue')
 const productionReviewRoute: RouteRecordRaw[] = prototypeMode
   ? []
   : [
@@ -63,13 +64,13 @@ export const portalRoutes: RouteRecordRaw[] = [
   {
     path: '/register',
     name: 'register',
-    component: prototypeMode ? () => import('./AuthView.vue') : notMigrated,
+    component: prototypeMode ? () => import('./AuthView.vue') : consumerAuthRoute,
     meta: { title: '注册' },
   },
   {
     path: '/forgot-password',
     name: 'forgot-password',
-    component: prototypeMode ? () => import('./AuthView.vue') : notMigrated,
+    component: prototypeMode ? () => import('./AuthView.vue') : consumerAuthRoute,
     meta: { title: '找回密码' },
   },
   {

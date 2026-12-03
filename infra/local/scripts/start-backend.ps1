@@ -3,7 +3,8 @@ param(
     [switch] $ResetDemoInventory,
     [switch] $Restart,
     [ValidateRange(1, 3)][int] $StartupConcurrency = 1,
-    [ValidateSet('PENDING', 'SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestOutcome
+    [ValidateSet('PENDING', 'SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestOutcome,
+    [switch] $AuthTestSink
 )
 
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -130,6 +131,9 @@ function Wait-MorrowStartedServices {
 
 try {
     & (Join-Path $PSScriptRoot 'start-infra.ps1')
+    if ($AuthTestSink -and ($env:MORROW_AUTH_SMS_TEST_SINK_ENABLED -ne 'false' -or $env:MORROW_TEST_PHONE -notmatch '^199' -or $env:MORROW_PAYMENT_ADAPTER -ne 'disabled')) {
+        throw 'Temporary SMS tests require a disabled baseline sink/payment adapter and synthetic 199 consumer.'
+    }
     if ($PaymentTestOutcome) {
         if ($env:MORROW_PAYMENT_ADAPTER -ne 'disabled') { throw 'Temporary payment tests require the saved baseline adapter to be disabled.' }
         $openAttempts = Get-MorrowMysqlQueryResult -Sql "SELECT COUNT(*) FROM mall4cloud_payment.checkout_payment_attempt WHERE status IN ('PENDING','PROCESSING','UNKNOWN');"
@@ -216,6 +220,7 @@ try {
         $jar = Join-Path $script:MorrowRepoRoot "backend\$name\target\$name.jar"
         $jarHash = Get-MorrowJarHash $name
         $desiredProfile = if ($name -eq 'mall4cloud-payment' -and $PaymentTestOutcome) { "payment-test-$PaymentTestOutcome" } else { 'local' }
+        if ($name -eq 'mall4cloud-auth' -and $AuthTestSink) { $desiredProfile = 'auth-test-sink' }
         $existingListener = Get-MorrowPortListener $port
 
         if ($knownPid -gt 0 -and (Test-MorrowServiceProcess $name $knownPid)) {
@@ -271,6 +276,9 @@ try {
         )
         if ($name -eq 'mall4cloud-payment' -and $PaymentTestOutcome) {
             $javaArguments += @('--morrow.payment.adapter=test', "--morrow.payment.test-outcome=$PaymentTestOutcome", '--morrow.payment.test-refund-outcome=UNKNOWN')
+        }
+        if ($name -eq 'mall4cloud-auth' -and $AuthTestSink) {
+            $javaArguments += '--morrow.auth.sms.test-sink.enabled=true'
         }
         $process = Start-Process -FilePath $script:MorrowJavaExecutable -ArgumentList $javaArguments -WorkingDirectory $script:MorrowRepoRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
 

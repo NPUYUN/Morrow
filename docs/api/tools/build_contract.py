@@ -1,14 +1,18 @@
-"""Generate OpenAPI, field reference, operation checklist and a Postman collection."""
-import json,re,sys,subprocess
+"""Generate deterministic OpenAPI, field reference, operation checklist and Postman collection."""
+import hashlib,json,re,sys,subprocess
+from datetime import datetime,timezone
 from collections import Counter,defaultdict
 from pathlib import Path
 from copy import deepcopy
 from contract_operations import OPS,S,ref,ID,KEY,TIME,VER,arr,obj,num,st
 from contract_errors import ERRORS
+from contract_models import RESPONSE_SCENARIOS
 from source_inventory import scan
 ROOT=Path(__file__).resolve().parents[3]
 OUT=ROOT/'docs/api'
 BT=chr(96)
+def write_stable(path,content):
+    with path.open('w',encoding='utf-8',newline='\n') as stream:stream.write(content)
 def code(s):return BT+str(s)+BT
 def schema(v):
     if v is None:return {'type':'null'}
@@ -36,7 +40,7 @@ def sample(s,seen=(),field=''):
         if n=='PointsEntry':value.update(type='SIGN_IN',delta=3,balanceAfter=1283)
         if n=='SignResult':value['account'].update(signedToday=True,availablePoints=1283,ledgerBalance=1283)
         return value
-    if field in ['unavailableReason','failureReason','rejectionReason','cancelRefundStatus','cancelTime','finallyTime','deliveryTime','payTime','birthday','readAt'] and 'anyOf' in s:return None
+    if (field.endswith('UnavailableReason') or field in ['failureReason','rejectionReason','cancelRefundStatus','cancelTime','finallyTime','deliveryTime','payTime','birthday','readAt']) and 'anyOf' in s:return None
     if 'anyOf' in s:return sample(s['anyOf'][0],seen,field)
     if 'const' in s:return s['const']
     t=s.get('type')
@@ -80,10 +84,68 @@ def constraints(s):
     return '; '.join(k+'='+str(v) for k,v in pairs)
 def get_source(op,inventory):
     return [r for r in inventory if r['method']==op['method'] and r['path']==op['path']]
+
+def source_fingerprint(root):
+    """Hash normalized backend Java contents and repo-relative paths, independent of Git and OS."""
+    digest=hashlib.sha256();files=sorted((root/'backend').rglob('*.java'),key=lambda p:p.relative_to(root).as_posix())
+    for path in files:
+        relative=path.relative_to(root).as_posix().encode('utf-8')
+        content=path.read_bytes().replace(b'\r\n',b'\n').replace(b'\r',b'\n')
+        digest.update(len(relative).to_bytes(8,'big'));digest.update(relative)
+        digest.update(len(content).to_bytes(8,'big'));digest.update(content)
+    return digest.hexdigest(),len(files)
+
+def response_scenarios(op,data,all_schemas):
+    names=set()
+    def find(schema,seen=()):
+        if isinstance(schema,str):schema={'$ref':'#/components/schemas/'+schema}
+        if isinstance(schema,tuple):schema={'$ref':'#/components/schemas/Page'+schema[1]}
+        if not isinstance(schema,dict):return
+        ref0=schema.get('$ref')
+        if ref0 and ref0.startswith('#/components/schemas/'):
+            name=ref0.rsplit('/',1)[-1]
+            if name not in seen:
+                names.add(name);find(all_schemas.get(name,{}),seen+(name,))
+        for key in ['properties','items','allOf','anyOf','oneOf']:
+            node=schema.get(key)
+            if isinstance(node,dict):
+                for value in node.values():find(value,seen)
+            elif isinstance(node,list):
+                for value in node:find(value,seen)
+            else:find(node,seen)
+    find(op['response'])
+    variants={}
+    for name,scenario in RESPONSE_SCENARIOS.items():
+        if not names.intersection(scenario['models']):continue
+        if scenario.get('roles') and not set(scenario['roles']).intersection(op['roles']):continue
+        if scenario.get('operations') and op['id'] not in scenario['operations']:continue
+        value=deepcopy(data)
+        def visit(node,predicate,mutate):
+            if isinstance(node,dict):
+                if predicate(node):mutate(node)
+                for child in list(node.values()):visit(child,predicate,mutate)
+            elif isinstance(node,list):
+                for child in node:visit(child,predicate,mutate)
+        if name=='unknownSettlement':
+            def mutate_order(order):
+                order.update(deepcopy(scenario['fields']))
+                for item in order.get('orderItems',[]):item.update(deepcopy(scenario['itemFields']))
+            visit(value,lambda node:'orderItems' in node and 'actualTotal' in node,mutate_order)
+        elif name=='noShipment':
+            visit(value,lambda node:'carrierCode' in node and 'events' in node and 'updatedAt' in node,
+                  lambda logistics:logistics.update(deepcopy(scenario['fields'])))
+        elif name=='unknownDeadline':
+            visit(value,lambda node:'deadline' in node and 'refundableFreightFee' in node,
+                  lambda eligibility:eligibility.update(deepcopy(scenario['fields'])))
+        elif name=='merchantShipAction':
+            visit(value,lambda node:'orderItems' in node and 'availableActions' in node,
+                  lambda order:order.update(deepcopy(scenario['fields'])))
+        variants[name]={'summary':scenario['summary'],'value':value}
+    return variants
 CURRENT_IDS={'AUTH-001','AUTH-002','CAT-001','CAT-002','CAT-003','CAT-004','CAT-005','CART-001','CART-002','CART-003','CART-004','ADDR-001','TRD-001','TRD-002','PAY-001','PAY-002','PAY-003','ORD-001','ORD-002','ORD-004','ORD-005'}
 def build():
     inventory=scan(ROOT)
-    source_commit=subprocess.check_output(['git','log','-1','--format=%H','--','backend'],cwd=ROOT,text=True).strip()
+    backend_fingerprint,backend_java_file_count=source_fingerprint(ROOT)
     paths={};index=[];collection=[]
     for op in OPS:
         req=schema(op['request']) if op['request'] is not None else None
@@ -106,7 +168,9 @@ def build():
         if op['id']=='TRD-004':example['data']['replacementOf']='PG_9001'
         if isinstance(op['response'],tuple):
             example['data']['total']=1;example['data']['pages']=1
-        responses={'200':{'description':'成功；data字段按模型，不以空对象代替null','content':{'application/json':{'schema':success,'example':example}}}}
+        variants=response_scenarios(op,example,S)
+        success_examples={'success':{'summary':'正常成功响应','value':example},**variants}
+        responses={'200':{'description':'成功；data字段按模型，不以空对象代替null','content':{'application/json':{'schema':success,'examples':success_examples}}}}
         for status in sorted({ERRORS[c]['httpStatus'] for c in errors}):
             code0=next(c for c in errors if ERRORS[c]['httpStatus']==status)
             detail=ERRORS[code0]
@@ -135,12 +199,12 @@ def build():
             headers.append({'key':'Content-Type','value':'application/json'})
             request['body']={'mode':'raw','raw':json.dumps(sample(req),ensure_ascii=False,indent=2),'options':{'raw':{'language':'json'}}}
         collection.append({'name':op['id']+' '+op['title'],'request':request,'response':[]})
-    spec={'openapi':'3.1.1','info':{'title':'鑫动商城前后端完整开发契约','version':'1.0.0','description':'2026-11-29开发基准。每个接口均待真实后端验收；复用表示存在同方法/路径源码，不代表字段/规则已实现。当前前端原型仍需按迁移表改接。','contact':{'name':'后端 Zxt-NWPU / 前端 Morrow'}},'jsonSchemaDialect':'https://json-schema.org/draft/2020-12/schema','servers':[{'url':'/api','description':'PC同源网关；实际网关服务前缀保留。'}],'tags':[{'name':t} for t in dict.fromkeys(o['tag'] for o in OPS)],'paths':paths,'components':{'securitySchemes':{'AccessToken':{'type':'apiKey','in':'header','name':'Authorization','description':'上游原始accessToken；不加Bearer。sysType/tenantId来自Token。'},'ServiceSignature':{'type':'apiKey','in':'header','name':'X-Inside-Signature','description':'内部HMAC-SHA256；同时要求Timestamp/Nonce；公网网关必须拒绝inside路由。'}},'schemas':S},'x-source-backend-commit':source_commit,'x-rules-document':'../decisions/业务规则确认.md'}
+    spec={'openapi':'3.1.1','info':{'title':'鑫动商城前后端完整开发契约','version':'1.0.0','description':'2026-11-29冻结基准；已知响应修订与待双方确认项见响应差异修订记录。每个接口仍待真实后端验收；路由映射不代表字段/规则已实现。','contact':{'name':'后端 Zxt-NWPU / 前端 Morrow'}},'jsonSchemaDialect':'https://json-schema.org/draft/2020-12/schema','servers':[{'url':'/api','description':'PC同源网关；实际网关服务前缀保留。'}],'tags':[{'name':t} for t in dict.fromkeys(o['tag'] for o in OPS)],'paths':paths,'components':{'securitySchemes':{'AccessToken':{'type':'apiKey','in':'header','name':'Authorization','description':'上游原始accessToken；不加Bearer。sysType/tenantId来自Token。'},'ServiceSignature':{'type':'apiKey','in':'header','name':'X-Inside-Signature','description':'内部HMAC-SHA256；同时要求Timestamp/Nonce；公网网关必须拒绝inside路由。'}},'schemas':S},'x-source-backend-fingerprint':backend_fingerprint,'x-rules-document':'../decisions/业务规则确认.md'}
     S['ApiError']['properties']['code']['enum']=sorted(ERRORS)
-    for name,data in [('openapi-v1.json',spec),('interface-inventory-v1.json',{'version':'1.0.0','operations':index}),('upstream-controller-inventory.json',{'note':'静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。','backendCommit':source_commit,'operations':inventory}),('error-codes-v1.json',ERRORS)]:
-        (OUT/name).write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    for name,data in [('openapi-v1.json',spec),('interface-inventory-v1.json',{'version':'1.0.0','operations':index}),('upstream-controller-inventory.json',{'note':'静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。','backendFingerprint':backend_fingerprint,'operations':inventory}),('error-codes-v1.json',ERRORS)]:
+        write_stable(OUT/name,json.dumps(data,ensure_ascii=False,indent=2)+'\n')
     col={'info':{'name':'Morrow API contract v1.0','schema':'https://schema.getpostman.com/json/collection/v2.1.0/collection.json','description':'仅请求模板，默认Token为空；需要先准备测试种子数据。不要对生产批量运行写操作。'},'variable':[{'key':'baseUrl','value':'http://127.0.0.1:5173/api'},{'key':'accessToken','value':''},{'key':'insideSignature','value':''}],'item':collection}
-    (OUT/'postman-v1.json').write_text(json.dumps(col,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    write_stable(OUT/'postman-v1.json',json.dumps(col,ensure_ascii=False,indent=2)+'\n')
     # One concise operation section plus complete linked schema tables, all generated together.
     md=['# 全量接口清单 v1.0','','2026-11-29。负责人 @Zxt-NWPU。本清单和 OpenAPI 是本次实现基准；所有记录均为待真实后端验收。','',f'共 {len(OPS)} 个方法/路径；{sum(bool(o["x-source-evidence"]) for path in paths.values() for o in path.values())} 个复用现有Controller路径，其余新增。共享路径按身份/租户隔离，不重复创建商家/平台同义接口。','','[实施说明](接口开发总约定-v1.md) · [字段字典](数据模型字典-v1.md) · [OpenAPI](openapi-v1.json) · [Postman](postman-v1.json) · [页面迁移](前端接口迁移-v1.md) · [验收场景](接口验收场景-v1.md)','','## 总表','','| 编号 | 优先级 | 身份 | 方法与路径 | 用途 | 源码 |','| --- | --- | --- | --- | --- | --- |']
     for o in OPS:
@@ -156,7 +220,7 @@ def build():
         else:md+=['','无请求体。']
         md+=['','成功 '+code('200')+'，'+code('data')+'：'+code(desc(item['responses']['200']['content']['application/json']['schema']['properties']['data']))+'。','错误码：'+', '.join(code(c) for c in item['x-error-codes'])+'。','关联规则：'+(', '.join(o['rules']) or '通用约定')+'。']
         for src in get_source(o,inventory):md+=['源码证据：'+f'[{src["handler"]}](../../{src["source"]}#L{src["line"]})（仅路径存在，字段/规则待补齐）。']
-    (OUT/'全量接口清单-v1.md').write_text('\n'.join(md)+'\n',encoding='utf-8')
+    write_stable(OUT/'全量接口清单-v1.md','\n'.join(md)+'\n')
     md=['# 数据模型字典 v1.0','','[接口总表](全量接口清单-v1.md) · [OpenAPI及各接口完整成功示例](openapi-v1.json)','','字段表是模型定义；required=否表示可以省略，类型含null表示允许显式null。金额字段均为整数分，ID均为字符串。所有模型禁止未定义写字段；读响应按契约交付，扩字段须同步更新本文件与OpenAPI。']
     for name,s in S.items():
         if name.startswith('Page'):continue
@@ -164,17 +228,21 @@ def build():
         for k,v in s.get('properties',{}).items():
             md.append('| '+' | '.join([code(k),'是' if k in s.get('required',[]) else '否',desc(v).replace('|','/'),constraints(v).replace('|','/'),v.get('description','见 '+desc(v)).replace('|','/')])+' |')
         md+=['','示例：','',BT*3+'json',json.dumps(sample(ref(name)),ensure_ascii=False,indent=2),BT*3]
-    (OUT/'数据模型字典-v1.md').write_text('\n'.join(md)+'\n',encoding='utf-8')
+    write_stable(OUT/'数据模型字典-v1.md','\n'.join(md)+'\n')
     # Editable delivery checklist separate from generated inventory.
     checklist=['# 后端接口实施清单 v1','','2026-11-29，@Zxt-NWPU。每项依次更新：待开发 → 已实现待自测 → 自测通过 → 前端联调通过。当前没有真实接口验收证据，统一以待验收起始。不要用Controller存在或原型测试替代联调证据。','','| 编号 | 范围 | 优先级 | 状态 | 实现提交/自测/联调证据 |','| --- | --- | --- | --- | --- |']
     for o in OPS:checklist.append(f'| {o["id"]} | {o["title"]} | {o["priority"]} | 待验收 | |')
     target=OUT/'后端接口实施清单-v1.md'
-    if not target.exists():target.write_text('\n'.join(checklist)+'\n',encoding='utf-8')
+    if not target.exists():write_stable(target,'\n'.join(checklist)+'\n')
     else:
         current=target.read_text(encoding='utf-8')
         existing={line.split('|')[1].strip() for line in current.splitlines() if line.startswith('| ') and len(line.split('|'))>2}
         missing=[row for row in checklist[6:] if row.split('|')[1].strip() not in existing]
-        if missing:target.write_text(current.rstrip()+'\n'+'\n'.join(missing)+'\n',encoding='utf-8')
-    print('Generated',len(OPS),'operations,',len(S),'schemas;',len(inventory),'source mappings.')
+        if missing:write_stable(target,current.rstrip()+'\n'+'\n'.join(missing)+'\n')
+    try:current_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True,stderr=subprocess.DEVNULL).strip()
+    except (OSError,subprocess.CalledProcessError):current_head='UNAVAILABLE'
+    run_report={'generatedAtUtc':datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z'),'checkoutHead':current_head,'backendFingerprint':backend_fingerprint,'backendJavaFileCount':backend_java_file_count,'committedArtifact':False,'note':'本机运行信息；该文件由 .gitignore 排除，不属于契约生成产物。'}
+    write_stable(OUT/'contract-generation-run.json',json.dumps(run_report,ensure_ascii=False,indent=2)+'\n')
+    print('Generated',len(OPS),'operations,',len(S),'schemas;',len(inventory),'source mappings; backend SHA-256',backend_fingerprint)
     return spec
 if __name__=='__main__':build()

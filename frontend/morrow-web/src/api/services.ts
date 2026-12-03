@@ -1,6 +1,7 @@
 import { request } from './client'
 import type { Id } from './shop'
-import type { OrderDetail } from './trade'
+import type { Logistics, OrderDetail } from './trade'
+export type { Logistics, LogisticsEvent } from './trade'
 
 export interface ServicePage<T> {
   list: T[]
@@ -10,29 +11,6 @@ export interface ServicePage<T> {
   pageSize: number
 }
 
-export interface LogisticsEvent {
-  time: string
-  status: string
-  description: string
-  location: string
-}
-export interface Logistics {
-  carrierCode: string | null
-  carrierName: string | null
-  trackingNumber: string | null
-  mode: 'TEST' | 'LIVE' | null
-  status:
-    | 'CREATED'
-    | 'COLLECTED'
-    | 'IN_TRANSIT'
-    | 'OUT_FOR_DELIVERY'
-    | 'DELIVERED'
-    | 'EXCEPTION'
-    | 'UNAVAILABLE'
-  events: LogisticsEvent[]
-  updatedAt: string | null
-  unavailableReason: string | null
-}
 export type AftersaleStatus =
   | 'PENDING_REVIEW'
   | 'WAIT_RETURN'
@@ -43,6 +21,40 @@ export type AftersaleStatus =
   | 'REJECTED'
   | 'PLATFORM_PENDING'
   | 'CLOSED'
+export interface AftersaleReasonOption {
+  code:
+    | 'QUALITY'
+    | 'NOT_AS_DESCRIBED'
+    | 'WRONG_ITEM'
+    | 'NOT_RECEIVED'
+    | 'CHANGE_MIND'
+    | 'SIZE'
+    | 'OTHER'
+  label: string
+  requiresEvidence: boolean
+  allowRefundFreight: boolean
+}
+export interface AftersaleEligibilityItem {
+  orderItemId: Id
+  spuId: Id
+  name: string
+  imgUrl: string
+  refundableFee: number
+  refundableQuantity: number
+  allowedTypes: ('REFUND_ONLY' | 'RETURN_REFUND')[]
+  sevenDayEligible: boolean
+  reasonOptions: AftersaleReasonOption[]
+  unavailableReason: string | null
+}
+export interface AftersaleEligibility {
+  orderId: Id
+  items: AftersaleEligibilityItem[]
+  refundableFreightFee: number
+  /** Unknown when the order has no confirmed receipt time. */
+  deadline: string | null
+  serverTime: string
+  version: number
+}
 export interface AftersaleLine {
   orderItemId: Id
   quantity: number
@@ -146,6 +158,11 @@ export const serviceApi = {
     request<OrderDetail>('GET', `${order}/p/myOrder/order_detail`, { params: { orderId: id } }),
   logistics: (id: Id) =>
     request<Logistics>('GET', `${order}/a/orders/${encodeURIComponent(id)}/logistics`),
+  eligibility: (id: Id) =>
+    request<AftersaleEligibility>(
+      'GET',
+      `${order}/a/orders/${encodeURIComponent(id)}/aftersale-eligibility`,
+    ),
   carriers: () => request<LogisticsCarrier[]>('GET', `${order}/ua/logistics/carriers`),
   aftersales: (pageNum = 1, pageSize = 20, status?: AftersaleStatus) =>
     request<ServicePage<Aftersale>>('GET', `${order}/a/aftersales/page`, {
