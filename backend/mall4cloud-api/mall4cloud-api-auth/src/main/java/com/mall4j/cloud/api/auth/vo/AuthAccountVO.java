@@ -69,7 +69,7 @@ public class AuthAccountVO {
         return "AuthAccountVO{" +
                 "uid=" + uid +
                 ", userId=" + userId +
-                ", username='" + username + '\'' +
+                ", username='[REDACTED]'" +
                 ", status=" + status +
                 ", createIp='" + createIp + '\'' +
                 '}';

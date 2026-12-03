@@ -12,6 +12,7 @@ import java.util.List;
  * @date 2020/09/03
  */
 public interface ShopUserMapper {
+    ShopUserVO lockByUserId(@Param("userId") Long userId, @Param("shopId") Long shopId);
 
     /**
      * 根据用户id获取当前登陆的商家用户信息
@@ -20,6 +21,9 @@ public interface ShopUserMapper {
      * @return 商家用户信息
      */
     ShopUserSimpleVO getSimpleByUserId(@Param("userId") Long userId);
+
+    /** Resolve the shop attached to a merchant identity for token tenant ownership checks. */
+    Long getShopIdByUserId(@Param("userId") Long userId);
 
     /**
      * 获取店铺用户列表
@@ -36,7 +40,7 @@ public interface ShopUserMapper {
      * @param userId 用户id
      * @return 商家用户信息
      */
-    ShopUserVO getByUserId(@Param("userId") Long userId);
+    ShopUserVO getByUserId(@Param("userId") Long userId, @Param("shopId") Long shopId);
 
     /**
      * 保存商家用户信息
@@ -57,7 +61,7 @@ public interface ShopUserMapper {
      *
      * @param shopUserId
      */
-    void deleteById(@Param("shopUserId") Long shopUserId);
+    void deleteById(@Param("shopUserId") Long shopUserId, @Param("shopId") Long shopId);
 
     /**
      * 获取店主账号的用户id-第一个创建的账号（仅用于审核店铺）

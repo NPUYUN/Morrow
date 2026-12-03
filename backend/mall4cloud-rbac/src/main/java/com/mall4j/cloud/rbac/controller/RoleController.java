@@ -1,6 +1,6 @@
 package com.mall4j.cloud.rbac.controller;
 
-import com.mall4j.cloud.common.response.ResponseEnum;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.rbac.model.Role;
 import com.mall4j.cloud.rbac.service.RoleService;
 import com.mall4j.cloud.rbac.vo.RoleVO;
@@ -53,7 +53,8 @@ public class RoleController {
 	@GetMapping
     @Operation(summary = "获取角色" , description = "根据roleId获取角色")
     public ServerResponseEntity<RoleVO> getByRoleId(@RequestParam Long roleId) {
-        return ServerResponseEntity.success(roleService.getByRoleId(roleId));
+        UserInfoInTokenBO identity = AuthUserContext.get();
+        return ServerResponseEntity.success(roleService.getByRoleId(roleId, identity.getSysType(), identity.getTenantId()));
     }
 
     @PostMapping
@@ -76,15 +77,13 @@ public class RoleController {
         UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
 
 
-        RoleVO dbRole = roleService.getByRoleId(roleDTO.getRoleId());
-
-        if (!Objects.equals(dbRole.getBizType(), userInfoInTokenBO.getSysType()) || !Objects.equals(dbRole.getTenantId(), userInfoInTokenBO.getTenantId())) {
-            return ServerResponseEntity.fail(ResponseEnum.UNAUTHORIZED);
-        }
+        roleService.getByRoleId(roleDTO.getRoleId(), userInfoInTokenBO.getSysType(), userInfoInTokenBO.getTenantId());
         Role role = BeanUtil.map(roleDTO, Role.class);
         role.setBizType(userInfoInTokenBO.getSysType());
+        role.setTenantId(userInfoInTokenBO.getTenantId());
 
-        roleService.update(role, roleDTO.getMenuIds(), roleDTO.getMenuPermissionIds());
+        roleService.update(role, roleDTO.getMenuIds(), roleDTO.getMenuPermissionIds(),
+                userInfoInTokenBO.getSysType(), userInfoInTokenBO.getTenantId());
         return ServerResponseEntity.success();
     }
 
@@ -93,12 +92,7 @@ public class RoleController {
     public ServerResponseEntity<Void> delete(@RequestParam Long roleId) {
         UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
 
-        RoleVO dbRole = roleService.getByRoleId(roleId);
-
-        if (!Objects.equals(dbRole.getBizType(), userInfoInTokenBO.getSysType()) || !Objects.equals(dbRole.getTenantId(), userInfoInTokenBO.getTenantId())) {
-            return ServerResponseEntity.fail(ResponseEnum.UNAUTHORIZED);
-        }
-        roleService.deleteById(roleId,userInfoInTokenBO.getSysType());
+        roleService.deleteById(roleId, userInfoInTokenBO.getSysType(), userInfoInTokenBO.getTenantId());
         return ServerResponseEntity.success();
     }
 }

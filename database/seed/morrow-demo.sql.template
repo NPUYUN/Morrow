@@ -1,0 +1,290 @@
+-- Morrow local synthetic demo data; rendered by infra/local/scripts/seed-demo.ps1.
+USE mall4cloud_product;
+SET NAMES utf8mb4;
+
+-- Both consumers use phone-number principals and synthetic addresses.
+
+INSERT INTO mall4cloud_user.`user` (user_id, nick_name, pic, status)
+VALUES (__DEMO_USER_ID__, 'Morrow演示消费者', NULL, 1)
+ON DUPLICATE KEY UPDATE nick_name = VALUES(nick_name);
+
+INSERT INTO mall4cloud_user.`user` (user_id, nick_name, pic, status)
+VALUES (__TEST_USER_ID__, 'Morrow联调消费者', NULL, 1)
+ON DUPLICATE KEY UPDATE nick_name = VALUES(nick_name);
+
+INSERT INTO mall4cloud_auth.auth_account
+  (uid, username, password, create_ip, status, sys_type, user_id, tenant_id, is_admin)
+VALUES
+  (__DEMO_USER_ID__, '__DEMO_PHONE__', '__DEMO_CONSUMER_BCRYPT__', '127.0.0.1', 1, 0, __DEMO_USER_ID__, NULL, 0)
+ON DUPLICATE KEY UPDATE uid = VALUES(uid), username = VALUES(username), password = VALUES(password),
+                        status = 1, user_id = VALUES(user_id), tenant_id = NULL, is_admin = 0;
+
+-- Upgrade the second synthetic account in place, keeping its stable uid while
+-- applying the phone principal and its own local-only password hash.
+UPDATE mall4cloud_auth.auth_account
+SET username = '__TEST_PHONE__', password = '__TEST_CONSUMER_BCRYPT__', status = 1
+WHERE sys_type = 0 AND user_id = __TEST_USER_ID__;
+
+INSERT INTO mall4cloud_auth.auth_account
+  (uid, username, password, create_ip, status, sys_type, user_id, tenant_id, is_admin)
+SELECT __TEST_USER_ID__, '__TEST_PHONE__', '__TEST_CONSUMER_BCRYPT__', '127.0.0.1', 1, 0, __TEST_USER_ID__, NULL, 0
+WHERE NOT EXISTS (
+  SELECT 1 FROM mall4cloud_auth.auth_account WHERE sys_type = 0 AND user_id = __TEST_USER_ID__
+);
+
+INSERT INTO mall4cloud_user.user_addr
+  (user_id, mobile, is_default, consignee, province, city, area, addr, post_code)
+SELECT __DEMO_USER_ID__, '__DEMO_PHONE__',
+       NOT EXISTS (SELECT 1 FROM mall4cloud_user.user_addr WHERE user_id = __DEMO_USER_ID__ AND is_default = 1),
+       'Morrow演示消费者', '陕西省', '西安市', '长安区', '演示地址（非真实收件地址）', '710000'
+WHERE NOT EXISTS (
+  SELECT 1 FROM mall4cloud_user.user_addr
+  WHERE user_id = __DEMO_USER_ID__ AND mobile = '__DEMO_PHONE__'
+);
+
+INSERT INTO mall4cloud_user.user_addr
+  (user_id, mobile, is_default, consignee, province, city, area, addr, post_code)
+SELECT __TEST_USER_ID__, '__TEST_PHONE__',
+       NOT EXISTS (SELECT 1 FROM mall4cloud_user.user_addr WHERE user_id = __TEST_USER_ID__ AND is_default = 1),
+       'Morrow联调消费者', '陕西省', '西安市', '长安区', '联调地址（非真实收件地址）', '710000'
+WHERE NOT EXISTS (
+  SELECT 1 FROM mall4cloud_user.user_addr
+  WHERE user_id = __TEST_USER_ID__ AND mobile = '__TEST_PHONE__'
+);
+
+INSERT INTO mall4cloud_multishop.shop_detail
+  (shop_id, shop_name, intro, shop_logo, mobile_background_pic, shop_status,
+   business_license, identity_card_front, identity_card_later, type)
+VALUES
+  (__DEMO_SHOP_ID__, 'Morrow演示课程店', '本机合成的课程演示商家', NULL, NULL, 1,
+   'SYNTHETIC-LOCAL-DEMO', NULL, NULL, 2)
+ON DUPLICATE KEY UPDATE shop_name = VALUES(shop_name), intro = VALUES(intro), type = 2, shop_status = 1;
+
+INSERT INTO mall4cloud_multishop.shop_detail
+  (shop_id, shop_name, intro, shop_logo, mobile_background_pic, shop_status,
+   business_license, identity_card_front, identity_card_later, type)
+VALUES
+  (__TEST_SHOP_ID__, 'Morrow联调课程店', '本机合成的第二家可交易课程店', NULL, NULL, 1,
+   'SYNTHETIC-LOCAL-SECOND-SHOP', NULL, NULL, 2)
+ON DUPLICATE KEY UPDATE shop_name = VALUES(shop_name), intro = VALUES(intro), type = 2, shop_status = 1;
+
+INSERT INTO mall4cloud_multishop.shop_user
+  (shop_user_id, shop_id, nick_name, code, phone_num, has_account)
+VALUES
+  (__DEMO_SHOP_USER_ID__, __DEMO_SHOP_ID__, 'Morrow演示商家', 'LOCAL-DEMO', '19900000001', 1)
+ON DUPLICATE KEY UPDATE shop_id = VALUES(shop_id), nick_name = VALUES(nick_name), has_account = 1;
+
+INSERT INTO mall4cloud_multishop.shop_user
+  (shop_user_id, shop_id, nick_name, code, phone_num, has_account)
+VALUES
+  (__TEST_SHOP_USER_ID__, __TEST_SHOP_ID__, 'Morrow联调商家', 'LOCAL-DEMO-2', '__TEST_PHONE__', 1)
+ON DUPLICATE KEY UPDATE shop_id = VALUES(shop_id), nick_name = VALUES(nick_name), has_account = 1;
+
+INSERT INTO mall4cloud_multishop.hot_search
+  (hot_search_id, shop_id, content, seq, status, title)
+VALUES
+  (9910000000001, 0, 'Java数据库基础课程', 1, 1, 'Morrow课程热搜')
+ON DUPLICATE KEY UPDATE shop_id = 0, content = VALUES(content), seq = 1, status = 1,
+                        title = VALUES(title);
+
+INSERT INTO mall4cloud_multishop.index_img
+  (img_id, shop_id, img_url, status, seq, spu_id, img_type)
+VALUES
+  (9910000000001, 0, 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1200&auto=format&fit=crop&q=80',
+   1, 1, __DEMO_SPU_ID__, 0)
+ON DUPLICATE KEY UPDATE shop_id = 0, img_url = VALUES(img_url), status = 1, seq = 1,
+                        spu_id = VALUES(spu_id), img_type = 0;
+
+INSERT INTO mall4cloud_auth.auth_account
+  (uid, username, password, create_ip, status, sys_type, user_id, tenant_id, is_admin)
+VALUES
+  (__DEMO_SHOP_AUTH_UID__, '__DEMO_SHOP_USERNAME__', '__DEMO_SHOP_BCRYPT__', '127.0.0.1', 1, 1,
+   __DEMO_SHOP_USER_ID__, __DEMO_SHOP_ID__, 0)
+ON DUPLICATE KEY UPDATE uid = VALUES(uid), username = VALUES(username), password = VALUES(password), status = 1,
+                        user_id = VALUES(user_id), tenant_id = VALUES(tenant_id), is_admin = 0;
+
+INSERT INTO mall4cloud_auth.auth_account
+  (uid, username, password, create_ip, status, sys_type, user_id, tenant_id, is_admin)
+VALUES
+  (__TEST_SHOP_AUTH_UID__, '__TEST_SHOP_USERNAME__', '__TEST_SHOP_BCRYPT__', '127.0.0.1', 1, 1,
+   __TEST_SHOP_USER_ID__, __TEST_SHOP_ID__, 0)
+ON DUPLICATE KEY UPDATE uid = VALUES(uid), username = VALUES(username), password = VALUES(password), status = 1,
+                        user_id = VALUES(user_id), tenant_id = VALUES(tenant_id), is_admin = 0;
+
+-- A least-privilege synthetic platform account; only dashboard read is granted below.
+INSERT INTO mall4cloud_platform.sys_user
+  (sys_user_id, nick_name, avatar, code, phone_num, has_account)
+VALUES
+  (__MORROW_PLATFORM_USER_ID__, 'Morrow本机平台联调', '', 'LOCAL-PLATFORM', NULL, 1)
+ON DUPLICATE KEY UPDATE nick_name = VALUES(nick_name), code = VALUES(code), has_account = 1;
+
+INSERT INTO mall4cloud_auth.auth_account
+  (uid, username, password, create_ip, status, sys_type, user_id, tenant_id, is_admin)
+VALUES
+  (__MORROW_PLATFORM_AUTH_UID__, '__MORROW_PLATFORM_USERNAME__', '__PLATFORM_BCRYPT__', '127.0.0.1', 1, 2,
+   __MORROW_PLATFORM_USER_ID__, NULL, 0)
+ON DUPLICATE KEY UPDATE uid = VALUES(uid), username = VALUES(username), password = VALUES(password), status = 1,
+                        user_id = VALUES(user_id), tenant_id = NULL, is_admin = 0;
+
+-- Platform taxonomy: level 0 root, level 1 secondary, level 2 tertiary.
+INSERT INTO mall4cloud_product.category
+  (category_id, shop_id, parent_id, name, `desc`, path, status, icon, img_url, level, seq)
+VALUES
+  (9910000001101, 0, 0, '在线课程', '本机分类筛选测试', '', 1, NULL, NULL, 0, 1),
+  (9910000001102, 0, 9910000001101, '软件开发', '本机分类筛选测试', '9910000001101', 1, NULL, NULL, 1, 1),
+  (9910000001103, 0, 9910000001102, 'Java课程', '本机分类筛选测试', '9910000001101-9910000001102', 1, NULL, NULL, 2, 1),
+  (9910000001104, 0, 9910000001102, '前端课程', '本机分类筛选测试', '9910000001101-9910000001102', 1, NULL, NULL, 2, 2),
+  (9910000001105, 0, 9910000001101, '产品设计', '本机分类筛选测试', '9910000001101', 1, NULL, NULL, 1, 2),
+  (9910000001106, 0, 9910000001105, '原型设计', '本机分类筛选测试', '9910000001101-9910000001105', 1, NULL, NULL, 2, 1)
+ON DUPLICATE KEY UPDATE shop_id = VALUES(shop_id), parent_id = VALUES(parent_id), name = VALUES(name),
+                        path = VALUES(path), status = 1, level = VALUES(level), seq = VALUES(seq);
+
+-- Merchant taxonomy is stored separately from platform category IDs.
+INSERT INTO mall4cloud_product.category
+  (category_id, shop_id, parent_id, name, `desc`, path, status, icon, img_url, level, seq)
+VALUES
+  (9910000001201, __DEMO_SHOP_ID__, 0, '课程商品', '演示店铺分类', '', 1, NULL, NULL, 0, 1),
+  (9910000001202, __DEMO_SHOP_ID__, 9910000001201, '录播课程', '演示店铺分类', '9910000001201', 1, NULL, NULL, 1, 1),
+  (9910000001301, __TEST_SHOP_ID__, 0, '课程商品', '第二家演示店铺分类', '', 1, NULL, NULL, 0, 1),
+  (9910000001302, __TEST_SHOP_ID__, 9910000001301, '录播课程', '第二家演示店铺分类', '9910000001301', 1, NULL, NULL, 1, 1)
+ON DUPLICATE KEY UPDATE shop_id = VALUES(shop_id), parent_id = VALUES(parent_id), name = VALUES(name),
+                        path = VALUES(path), level = VALUES(level), seq = VALUES(seq);
+
+-- Four SPUs share a shop: three on sale across sibling tertiary categories and one off shelf.
+INSERT INTO mall4cloud_product.spu
+  (spu_id, brand_id, category_id, shop_category_id, shop_id, name, selling_point,
+   main_img_url, img_urls, price_fee, market_price_fee, status, review_status, review_reason, has_sku_img, seq)
+VALUES
+  (__DEMO_SPU_ID__, NULL, 9910000001103, 9910000001202, __DEMO_SHOP_ID__, 'Java数据库基础课程', '从关系模型到SQL查询', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 19900, 29900, 1, 'APPROVED', '本机受控合成种子白名单；不是平台人工审核记录', 0, 1),
+  (9910000000113, NULL, 9910000001104, 9910000001302, __TEST_SHOP_ID__, 'Vue组件实战课程', '组合式API与组件设计', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 29900, 39900, 1, 'APPROVED', '本机受控合成种子白名单；不是平台人工审核记录', 0, 2),
+  (9910000000115, NULL, 9910000001106, 9910000001202, __DEMO_SHOP_ID__, '产品原型设计入门', '从需求梳理到低保真原型', 'https://images.unsplash.com/photo-1553877522-43269d4ea984?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1553877522-43269d4ea984?w=800&auto=format&fit=crop&q=80', 15900, 25900, 1, 'APPROVED', '本机受控合成种子白名单；不是平台人工审核记录', 0, 3),
+  (9910000000117, NULL, 9910000001103, 9910000001202, __DEMO_SHOP_ID__, '已下架课程筛选样本', '用于确认下架商品不会进入搜索结果', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', 9900, 15900, 0, 'APPROVED', '本机受控合成种子白名单；不是平台人工审核记录', 0, 4)
+ON DUPLICATE KEY UPDATE category_id = VALUES(category_id), shop_category_id = VALUES(shop_category_id),
+                        shop_id = VALUES(shop_id), name = VALUES(name), selling_point = VALUES(selling_point),
+                        price_fee = VALUES(price_fee), market_price_fee = VALUES(market_price_fee),
+                          review_reason = IF(review_status='LEGACY_UNVERIFIED',VALUES(review_reason),review_reason),
+                          review_status = IF(review_status='LEGACY_UNVERIFIED','APPROVED',review_status),
+                          seq = VALUES(seq), update_time = CURRENT_TIMESTAMP;
+
+-- Explicit local-only audit provenance for these synthetic IDs; actor_id=0 is the
+-- seed system sentinel, not a platform employee or a real moderation decision.
+INSERT INTO mall4cloud_product.product_spu_review_history
+  (spu_id,shop_id,actor_id,actor_sys_type,action,from_status,to_status,reason,version)
+SELECT seed.spu_id,seed.shop_id,0,2,'LOCAL_SYNTHETIC_SEED_APPROVAL',NULL,'APPROVED',
+       '本机受控合成种子白名单；不是平台人工审核记录',COALESCE(spu.version,1)
+FROM (
+  SELECT __DEMO_SPU_ID__ AS spu_id,__DEMO_SHOP_ID__ AS shop_id
+  UNION ALL SELECT 9910000000113,__TEST_SHOP_ID__
+  UNION ALL SELECT 9910000000115,__DEMO_SHOP_ID__
+  UNION ALL SELECT 9910000000117,__DEMO_SHOP_ID__
+) AS seed
+JOIN mall4cloud_product.spu spu ON spu.spu_id=seed.spu_id AND spu.review_status='APPROVED'
+  AND spu.review_reason='本机受控合成种子白名单；不是平台人工审核记录'
+WHERE NOT EXISTS (
+  SELECT 1 FROM mall4cloud_product.product_spu_review_history h
+  WHERE h.spu_id=seed.spu_id AND h.action='LOCAL_SYNTHETIC_SEED_APPROVAL' AND h.actor_id=0
+);
+
+INSERT INTO mall4cloud_product.sku
+  (sku_id, spu_id, sku_name, attrs, img_url, price_fee, market_price_fee, party_code, model_id, status)
+VALUES
+  (__DEMO_SKU_ID__, __DEMO_SPU_ID__, '标准版', NULL, NULL, 19900, 29900, 'MORROW-DEMO-JAVA', 'MORROW-DEMO-JAVA-01', 1),
+  (9910000000114, 9910000000113, '标准版', NULL, NULL, 29900, 39900, 'MORROW-DEMO-VUE', 'MORROW-DEMO-VUE-01', 1),
+  (9910000000116, 9910000000115, '标准版', NULL, NULL, 15900, 25900, 'MORROW-DEMO-UX', 'MORROW-DEMO-UX-01', 1),
+  (9910000000118, 9910000000117, '标准版', NULL, NULL, 9900, 15900, 'MORROW-DEMO-OFF', 'MORROW-DEMO-OFF-01', 1)
+ON DUPLICATE KEY UPDATE spu_id = VALUES(spu_id), sku_name = VALUES(sku_name), price_fee = VALUES(price_fee),
+                        market_price_fee = VALUES(market_price_fee);
+
+INSERT INTO mall4cloud_product.sku_stock (sku_id, actual_stock, lock_stock, stock)
+SELECT demo.sku_id, demo.actual_stock, 0, demo.stock
+FROM (
+  SELECT __DEMO_SKU_ID__ AS sku_id, 4 AS actual_stock, 4 AS stock
+  UNION ALL SELECT 9910000000114, 4, 4
+  UNION ALL SELECT 9910000000116, 0, 0
+  UNION ALL SELECT 9910000000118, 4, 4
+) AS demo
+WHERE NOT EXISTS (
+  SELECT 1 FROM mall4cloud_product.sku_stock AS existing
+  WHERE existing.sku_id = demo.sku_id
+);
+
+INSERT INTO mall4cloud_product.spu_extension (spu_id, sale_num, actual_stock, lock_stock, stock)
+SELECT demo.spu_id, demo.sale_num, demo.actual_stock, 0, demo.stock
+FROM (
+  SELECT __DEMO_SPU_ID__ AS spu_id, 15 AS sale_num, 4 AS actual_stock, 4 AS stock
+  UNION ALL SELECT 9910000000113, 6, 4, 4
+  UNION ALL SELECT 9910000000115, 2, 0, 0
+  UNION ALL SELECT 9910000000117, 0, 4, 4
+) AS demo
+WHERE NOT EXISTS (
+  SELECT 1 FROM mall4cloud_product.spu_extension AS existing
+  WHERE existing.spu_id = demo.spu_id
+);
+
+INSERT INTO mall4cloud_product.spu_detail (spu_id, detail)
+VALUES
+  (__DEMO_SPU_ID__, '<p>Morrow本机合成演示课程。无需付款，数据仅用于消费者目录联调。</p>'),
+  (9910000000113, '<p>Morrow本机合成演示课程。数据仅用于消费者目录联调。</p>'),
+  (9910000000115, '<p>Morrow本机合成演示课程。数据仅用于消费者目录联调。</p>'),
+  (9910000000117, '<p>下架状态筛选样本。</p>')
+ON DUPLICATE KEY UPDATE detail = VALUES(detail);
+
+-- The two synthetic merchants have tenant-scoped inventory/product/order
+-- workflow grants for local integration; neither is a tenant administrator.
+INSERT INTO mall4cloud_rbac.role
+  (role_id,role_name,remark,create_user_id,biz_type,tenant_id)
+VALUES
+  (39001,'Morrow inventory integration test','Synthetic local integration role',__TEST_SHOP_USER_ID__,1,__TEST_SHOP_ID__)
+ON DUPLICATE KEY UPDATE role_name=VALUES(role_name),remark=VALUES(remark),
+  create_user_id=VALUES(create_user_id),biz_type=VALUES(biz_type),tenant_id=VALUES(tenant_id);
+
+INSERT INTO mall4cloud_rbac.role
+  (role_id,role_name,remark,create_user_id,biz_type,tenant_id)
+VALUES
+  (39002,'Morrow demo inventory integration','Synthetic local integration role',__DEMO_SHOP_USER_ID__,1,__DEMO_SHOP_ID__)
+ON DUPLICATE KEY UPDATE role_name=VALUES(role_name),remark=VALUES(remark),
+  create_user_id=VALUES(create_user_id),biz_type=VALUES(biz_type),tenant_id=VALUES(tenant_id);
+
+INSERT INTO mall4cloud_rbac.role_menu(role_id,menu_id,menu_permission_id)
+VALUES (39001,39001,39001),(39001,39001,39002),(39002,39001,39001),(39002,39001,39002)
+ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);
+
+-- Canonical resources are installed by migrations before seed. These explicit
+-- grants apply only to the two synthetic local roles, never arbitrary tenants
+-- or the dashboard-only platform role. Product creation/audit and staff/role
+-- management remain separate, explicitly assigned capabilities.
+INSERT INTO mall4cloud_rbac.role_menu(role_id,menu_id,menu_permission_id)
+SELECT r.role_id,mp.menu_id,mp.menu_permission_id
+FROM mall4cloud_rbac.role r
+JOIN mall4cloud_rbac.menu_permission mp ON mp.biz_type=r.biz_type
+WHERE r.role_id IN (39001,39002) AND r.biz_type=1 AND r.tenant_id IS NOT NULL
+  AND mp.permission IN ('product:read','product:publish','order:read','order:ship')
+ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);
+
+INSERT INTO mall4cloud_rbac.user_role(user_id,role_id)
+VALUES (__TEST_SHOP_USER_ID__,39001),(__DEMO_SHOP_USER_ID__,39002)
+ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);
+
+INSERT INTO mall4cloud_rbac.role
+  (role_id,role_name,remark,create_user_id,biz_type,tenant_id)
+VALUES
+  (39003,'Morrow platform dashboard test','Synthetic local platform dashboard-read-only role',__MORROW_PLATFORM_USER_ID__,2,NULL)
+ON DUPLICATE KEY UPDATE role_name=VALUES(role_name),remark=VALUES(remark),
+  create_user_id=VALUES(create_user_id),biz_type=VALUES(biz_type),tenant_id=NULL;
+
+DELETE FROM mall4cloud_rbac.role_menu WHERE role_id=39003;
+
+-- Migrations run before first-time seed creates these roles. Grant only the
+-- matching dashboard read resource here as well; platform has no write grants.
+INSERT INTO mall4cloud_rbac.role_menu(role_id,menu_id,menu_permission_id)
+SELECT r.role_id,mp.menu_id,mp.menu_permission_id
+FROM mall4cloud_rbac.role r
+JOIN mall4cloud_rbac.menu_permission mp ON mp.biz_type=r.biz_type
+WHERE mp.permission='dashboard:read'
+  AND ((r.role_id IN (39001,39002) AND r.biz_type=1 AND r.tenant_id IS NOT NULL)
+       OR (r.role_id=39003 AND r.biz_type=2 AND r.tenant_id IS NULL))
+ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);
+
+INSERT INTO mall4cloud_rbac.user_role(user_id,role_id)
+VALUES (__MORROW_PLATFORM_USER_ID__,39003)
+ON DUPLICATE KEY UPDATE role_id=VALUES(role_id);

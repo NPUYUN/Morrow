@@ -6,9 +6,13 @@ import com.mall4j.cloud.api.product.vo.SpuSkuAttrValueVO;
 import com.mall4j.cloud.common.cache.constant.CacheNames;
 import com.mall4j.cloud.common.cache.util.RedisUtil;
 import com.mall4j.cloud.common.constant.StatusEnum;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.product.dto.SkuDTO;
 import com.mall4j.cloud.product.dto.SpuDTO;
 import com.mall4j.cloud.product.mapper.SkuMapper;
+import com.mall4j.cloud.product.mapper.SkuStockLockMapper;
+import com.mall4j.cloud.product.mapper.SkuStockMapper;
+import com.mall4j.cloud.product.mapper.SpuExtensionMapper;
 import com.mall4j.cloud.product.model.Sku;
 import com.mall4j.cloud.product.model.SkuStock;
 import com.mall4j.cloud.product.model.SpuSkuAttrValue;
@@ -24,10 +28,13 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -45,6 +52,12 @@ public class SkuServiceImpl implements SkuService {
     private SpuSkuAttrValueService spuSkuAttrValueService;
     @Autowired
     private SkuStockService skuStockService;
+    @Autowired
+    private SkuStockLockMapper skuStockLockMapper;
+    @Autowired
+    private SkuStockMapper skuStockMapper;
+    @Autowired
+    private SpuExtensionMapper spuExtensionMapper;
 
 
     @Override
@@ -78,10 +91,12 @@ public class SkuServiceImpl implements SkuService {
 
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void update(Long spuId, List<SkuDTO> skuList) {
         // 获取当前商品所有的sku
         List<SkuVO> skuListDb = skuMapper.listBySpuId(spuId);
         List<Long> skuIdsDb = skuListDb.stream().map(SkuVO::getSkuId).collect(Collectors.toList());
+        validateSkuOwnership(skuList, skuIdsDb, true);
         List<Long> skuIds = new ArrayList<>();
         List<SkuDTO> updateSkus = new ArrayList<>();
         List<SkuDTO> insertSkus = new ArrayList<>();
@@ -94,6 +109,19 @@ public class SkuServiceImpl implements SkuService {
                 insertSkus.add(sku);
             }
         }
+        skuIdsDb.removeAll(skuIds);
+        long removedActualStock = lockAndAssertRemovable(skuIdsDb);
+        long addedStock = 0;
+        for (SkuDTO sku : insertSkus) {
+            if (sku.getStock() == null || sku.getStock() < 0) {
+                throw ApiV1Exception.fieldError("VALIDATION_FAILED", "skuList.initialStock", "新SKU初始库存无效");
+            }
+            addedStock += sku.getStock();
+        }
+        long extensionDelta = addedStock - removedActualStock;
+        if (extensionDelta < Integer.MIN_VALUE || extensionDelta > Integer.MAX_VALUE) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "skuList.initialStock", "SPU库存汇总变化超出范围");
+        }
         // 新增的sku--保存
         if(CollUtil.isNotEmpty(insertSkus)) {
             save(spuId,insertSkus);
@@ -101,18 +129,40 @@ public class SkuServiceImpl implements SkuService {
         // 已有的sku--更新
         if(CollUtil.isNotEmpty(updateSkus)){
             List<Sku> skus = BeanUtil.mapAsList(updateSkus, Sku.class);
-            skuMapper.updateBatch(skus);
-            skuStockService.updateBatch(updateSkus);
+            for (Sku sku : skus) {
+                if (skuMapper.update(sku) != 1) {
+                    throw ApiV1Exception.rejected("VERSION_CONFLICT");
+                }
+            }
+            // ProductUpdate supplies the complete attribute set for retained
+            // SKUs too. Replacing only the basic SKU row would keep old colors,
+            // sizes, etc. after a successful edit and subsequent review.
+            spuSkuAttrValueService.changeStatusBySkuId(skuIds, StatusEnum.DELETE.value());
+            List<SpuSkuAttrValue> replacementAttributes = new ArrayList<>();
+            for (SkuDTO sku : updateSkus) {
+                if (sku.getSpuSkuAttrValues() == null) continue;
+                for (SpuSkuAttrValue attr : BeanUtil.mapAsList(sku.getSpuSkuAttrValues(), SpuSkuAttrValue.class)) {
+                    attr.setSpuId(spuId);
+                    attr.setSkuId(sku.getSkuId());
+                    attr.setStatus(StatusEnum.ENABLE.value());
+                    replacementAttributes.add(attr);
+                }
+            }
+            spuSkuAttrValueService.saveBatch(replacementAttributes);
         }
         // 不存在的sku--删除
-        skuIdsDb.removeAll(skuIds);
         if (CollUtil.isNotEmpty(skuIdsDb)) {
             deleteSkuBatch(skuIdsDb);
+        }
+        if (extensionDelta != 0 && spuExtensionMapper.adjustInventory(spuId, (int) extensionDelta) != 1) {
+            throw ApiV1Exception.rejected("OUT_OF_STOCK");
         }
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteById(Long skuId) {
+        lockAndAssertRemovable(List.of(skuId));
         skuMapper.deleteById(skuId);
     }
 
@@ -139,7 +189,10 @@ public class SkuServiceImpl implements SkuService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteBySpuId(Long spuId) {
+        List<Long> skuIds = skuMapper.listBySpuId(spuId).stream().map(SkuVO::getSkuId).toList();
+        lockAndAssertRemovable(skuIds);
         skuMapper.updateBySpuId(spuId);
     }
 
@@ -155,26 +208,52 @@ public class SkuServiceImpl implements SkuService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateAmountOrStock(SpuDTO spuDTO) {
         List<SkuDTO> skuList = spuDTO.getSkuList();
+        List<Long> ownedSkuIds = skuMapper.listBySpuId(spuDTO.getSpuId()).stream()
+                .map(SkuVO::getSkuId).collect(Collectors.toList());
+        validateSkuOwnership(skuList, ownedSkuIds, false);
         List<Sku> skus = new ArrayList<>();
-        Boolean isUpdateStock = false;
         for (SkuDTO skuDTO : skuList) {
-            if (Objects.nonNull(skuDTO.getChangeStock())  && skuDTO.getChangeStock() > 0) {
-                isUpdateStock = true;
-                break;
-            } else if (Objects.nonNull(skuDTO.getPriceFee())) {
+            if (skuDTO.getChangeStock() != null && skuDTO.getChangeStock() != 0) {
+                throw ApiV1Exception.fieldError("VALIDATION_FAILED", "skuList.initialStock", "已有 SKU 的库存请通过库存调整接口修改");
+            }
+            if (Objects.nonNull(skuDTO.getPriceFee())) {
                 Sku sku = new Sku();
                 sku.setSkuId(skuDTO.getSkuId());
+                sku.setSpuId(spuDTO.getSpuId());
                 sku.setPriceFee(skuDTO.getPriceFee());
                 skus.add(sku);
             }
         }
-        if (isUpdateStock) {
-            skuStockService.updateBatch(skuList);
-        }
         if (CollUtil.isNotEmpty(skus)) {
-            skuMapper.updateBatch(skus);
+            for (Sku sku : skus) {
+                if (skuMapper.update(sku) != 1) {
+                    throw ApiV1Exception.rejected("VERSION_CONFLICT");
+                }
+            }
+        }
+    }
+
+    private void validateSkuOwnership(List<SkuDTO> requested, List<Long> ownedSkuIds, boolean allowNewSkus) {
+        if (requested == null || requested.isEmpty()) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "skuList", "商品规格不能为空");
+        }
+        Set<Long> owned = new HashSet<>(ownedSkuIds);
+        Set<Long> seen = new HashSet<>();
+        for (SkuDTO sku : requested) {
+            if (sku == null) {
+                throw ApiV1Exception.fieldError("VALIDATION_FAILED", "skuList", "商品规格不能为空");
+            }
+            Long skuId = sku.getSkuId();
+            if (skuId == null && allowNewSkus) continue;
+            if (skuId == null || !owned.contains(skuId)) {
+                throw ApiV1Exception.rejected("NOT_FOUND");
+            }
+            if (!seen.add(skuId)) {
+                throw ApiV1Exception.fieldError("VALIDATION_FAILED", "skuList", "商品规格不能重复");
+            }
         }
     }
 
@@ -212,7 +291,26 @@ public class SkuServiceImpl implements SkuService {
             sku.setStatus(StatusEnum.DELETE.value());
             skus.add(sku);
         }
-        skuMapper.updateBatch(skus);
+        for (Sku sku : skus) skuMapper.update(sku);
         spuSkuAttrValueService.changeStatusBySkuId(skuIds, StatusEnum.DELETE.value());
+    }
+
+    /** Keep inventory rows locked while checking both current reservations and order references. */
+    private long lockAndAssertRemovable(List<Long> skuIds) {
+        if (CollUtil.isEmpty(skuIds)) return 0L;
+        long actualStock = 0L;
+        List<Long> orderedIds = skuIds.stream().distinct().sorted().toList();
+        for (Long skuId : orderedIds) {
+            SkuStock stock = skuStockMapper.getBySkuIdForUpdate(skuId);
+            if (stock == null || stock.getActualStock() == null || stock.getLockStock() == null || stock.getStock() == null) {
+                throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            }
+            if (stock.getLockStock() != 0) throw ApiV1Exception.rejected("RESOURCE_IN_USE");
+            actualStock += stock.getActualStock();
+        }
+        if (skuStockLockMapper.countActiveBySkuIds(orderedIds) > 0) {
+            throw ApiV1Exception.rejected("RESOURCE_IN_USE");
+        }
+        return actualStock;
     }
 }

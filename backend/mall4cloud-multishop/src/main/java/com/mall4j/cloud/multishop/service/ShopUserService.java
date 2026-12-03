@@ -28,7 +28,7 @@ public interface ShopUserService {
 	 * @param userId 用户id
 	 * @return 商家用户信息
 	 */
-	ShopUserVO getByUserId(Long userId);
+	ShopUserVO getByUserId(Long userId, Long shopId);
 
 	/**
 	 * 保存店铺用户信息

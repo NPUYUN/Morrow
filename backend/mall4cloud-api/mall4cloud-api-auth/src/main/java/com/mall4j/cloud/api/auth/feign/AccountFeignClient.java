@@ -3,8 +3,10 @@ package com.mall4j.cloud.api.auth.feign;
 import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
 import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
 import com.mall4j.cloud.api.auth.dto.AuthAccountDTO;
+import com.mall4j.cloud.api.auth.dto.SmsCodeConsumeDTO;
 import com.mall4j.cloud.api.auth.vo.AuthAccountVO;
 import com.mall4j.cloud.api.auth.vo.TokenInfoVO;
+import java.util.List;
 import com.mall4j.cloud.common.feign.FeignInsideAuthConfig;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -47,7 +49,23 @@ public interface AccountFeignClient {
 	 * @return void
 	 */
 	@DeleteMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/account/deleteByUserIdAndSysType")
-	ServerResponseEntity<Void> deleteByUserIdAndSysType(@RequestParam("userId")Long userId);
+	ServerResponseEntity<Void> deleteByUserIdAndSysType(@RequestBody AuthAccountDTO authAccountDTO);
+
+	@PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/adminScope/touch")
+	ServerResponseEntity<Void> touchAdminScope(@RequestParam("sysType") Integer sysType,
+	                                           @RequestParam(value = "tenantId", required = false) Long tenantId);
+
+	@GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/account/countEnabledSystemAdmins")
+	ServerResponseEntity<Long> countEnabledSystemAdmins(@RequestParam("sysType") Integer sysType,
+	                                                    @RequestParam(value = "tenantId", required = false) Long tenantId);
+
+	@GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/account/isSystemAdmin")
+	ServerResponseEntity<Boolean> isSystemAdmin(@RequestParam("userId") Long userId,
+	                                            @RequestParam("sysType") Integer sysType,
+	                                            @RequestParam(value = "tenantId", required = false) Long tenantId);
+
+	@PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/account/listEnabledIds")
+	ServerResponseEntity<List<Long>> listEnabledAccountIds(@RequestBody AuthAccountDTO authAccountDTO);
 
 	/**
 	 * 根据用户id和系统类型获取用户信息
@@ -56,7 +74,9 @@ public interface AccountFeignClient {
 	 * @return void
 	 */
 	@GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/account/getByUserIdAndSysType")
-	ServerResponseEntity<AuthAccountVO> getByUserIdAndSysType(@RequestParam("userId") Long userId,@RequestParam("sysType") Integer sysType);
+	ServerResponseEntity<AuthAccountVO> getByUserIdAndSysType(@RequestParam("userId") Long userId,
+	                                                        @RequestParam("sysType") Integer sysType,
+	                                                        @RequestParam(value = "tenantId", required = false) Long tenantId);
 
 	/**
 	 * 保存用户信息，生成token，返回前端
@@ -100,4 +120,8 @@ public interface AccountFeignClient {
 	 */
 	@PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/account/updatePassword")
 	ServerResponseEntity<Void> updateShopPassword(@RequestBody AuthAccountDTO authAccountDTO);
+
+	/** Consume a phone/scene/request-bound SMS code from an authenticated service-to-service caller. */
+	@PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/sms/consume")
+	ServerResponseEntity<Void> consumeSmsCode(@RequestBody SmsCodeConsumeDTO request);
 }

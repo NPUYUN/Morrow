@@ -50,4 +50,10 @@
 	  select * from sys_config where param_key = #{key}
   </select>
 
+  <select id="listPublicRegistrationSettings" resultMap="sysConfigMap">
+    select param_key,param_value from sys_config where param_key in (
+      'site.publicConfig','site.agreementVersion','site.privacyVersion',
+      'site.document.TERMS','site.document.PRIVACY','site.document.SHOP_RULES'
+    )
+  </select>
 </mapper>

@@ -1,0 +1,14 @@
+<view class="screen">
+  <navigation-bar title="商品详情" back="{{true}}" color="#20272e" background="#fff" />
+  <scroll-view class="main-scroll" scroll-y>
+    <view wx:if="{{loading}}" class="loading">正在加载商品…</view>
+    <view wx:elif="{{error}}" class="empty"><image class="empty-icon" src="/assets/icons/search.png" /><text class="empty-title">{{error}}</text><navigator class="button" open-type="switchTab" url="/pages/index/index">返回首页</navigator></view>
+    <block wx:elif="{{product}}">
+      <view class="product-photo"><image src="{{product.image}}" mode="aspectFit" /></view>
+      <view class="detail-block"><view class="detail-price"><text class="currency">¥</text>{{priceText}}</view><view class="product-title">{{product.title}}</view><view class="shop-line"><image class="icon" src="/assets/icons/shop.png" /><text>{{product.shopName}}</text></view></view>
+      <view class="detail-block"><view class="heading first"><text class="h2">选择规格</text></view><view class="tag-row"><button wx:for="{{product.skus}}" wx:key="id" class="chip {{skuId === item.id ? 'selected' : ''}}" disabled="{{item.stock < 1}}" data-id="{{item.id}}" bindtap="selectSku" aria-pressed="{{skuId === item.id}}">{{item.name}}{{item.stock < 1 ? ' · 暂无货' : ''}}</button></view><view class="quantity-line"><text>数量</text><view class="stepper"><button data-delta="-1" bindtap="changeCount" disabled="{{count <= 1}}" aria-label="减少数量">−</button><text class="count">{{count}}</text><button data-delta="1" bindtap="changeCount" disabled="{{count >= stock || count >= 99}}" aria-label="增加数量">＋</button></view></view></view>
+      <view class="detail-block"><view class="heading first"><text class="h2">商品信息</text></view><view class="description">{{product.description}}</view><view class="attribute" wx:for="{{product.attributes}}" wx:key="label"><text class="muted">{{item.label}}</text><text>{{item.value}}</text></view></view>
+    </block>
+  </scroll-view>
+  <view wx:if="{{product && !error}}" class="product-actions bottom-bar safe"><button class="small-action" bindtap="favorite" aria-label="{{favorite ? '取消收藏' : '收藏商品'}}"><image src="/assets/icons/heart{{favorite ? '-active' : ''}}.png" /><text>{{favorite ? '已收藏' : '收藏'}}</text></button><button class="small-action" bindtap="toCart"><image src="/assets/icons/cart.png" /><text>购物车</text></button><button class="button" bindtap="add" disabled="{{stock < 1}}">加入购物车</button><button class="button primary" bindtap="buy" disabled="{{stock < 1}}">立即购买</button></view>
+</view>

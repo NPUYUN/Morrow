@@ -60,6 +60,7 @@ public class SysUserController {
 		SysUser sysUser = BeanUtil.map(sysUserDTO, SysUser.class);
 		sysUser.setSysUserId(null);
 		sysUser.setHasAccount(0);
+		if (sysUser.getStatus() == null) sysUser.setStatus(1);
 		sysUserService.save(sysUser,sysUserDTO.getRoleIds());
 		return ServerResponseEntity.success();
 	}

@@ -25,6 +25,11 @@
   <select id="getById" resultType="com.mall4j.cloud.api.product.vo.CategoryVO">
     select <include refid="Vo_Column_List"/> from category where category_id = #{categoryId}
   </select>
+  <select id="getByIdAndShopId" resultType="com.mall4j.cloud.api.product.vo.CategoryVO">
+    select <include refid="Vo_Column_List"/>
+    from category
+    where category_id = #{categoryId} and shop_id = #{shopId}
+  </select>
   <insert id="save">
     insert into category (`shop_id`,`parent_id`,`name`,`desc`,`path`,`status`,`icon`,`img_url`,`level`,`seq`)
     values (#{category.shopId},#{category.parentId},#{category.name},#{category.desc},#{category.path},#{category.status},#{category.icon},#{category.imgUrl},#{category.level},#{category.seq});
@@ -48,11 +53,11 @@
         `seq` = #{category.seq},
       </if>
     </set>
-    where category_id = #{category.categoryId}
+      where category_id = #{category.categoryId} and shop_id = #{category.shopId}
   </update>
-  <delete id="deleteById">
-    delete from category where category_id = #{categoryId}
-  </delete>
+    <delete id="deleteById">
+      delete from category where category_id = #{categoryId} and shop_id = #{shopId}
+    </delete>
 
   <select id="getCategoryUseNum" parameterType="java.lang.Long" resultType="int">
     SELECT SUM(c.num) FROM
@@ -86,7 +91,7 @@
   </select>
 
   <update id="updateBatchOfStatus">
-    UPDATE category SET `status` = #{status} WHERE `category_id` in
+    UPDATE category SET `status` = #{status} WHERE `shop_id` = #{shopId} AND `category_id` in
     <foreach collection="categoryIds" item="categoryId" open="(" close=")" separator=",">
       #{categoryId}
     </foreach>

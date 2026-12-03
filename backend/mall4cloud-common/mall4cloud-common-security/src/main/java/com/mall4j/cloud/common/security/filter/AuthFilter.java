@@ -14,17 +14,19 @@ import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.common.security.adapter.AuthConfigAdapter;
-import com.mall4j.cloud.common.util.IpHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
+import org.springframework.web.util.UriUtils;
 
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 import java.util.Objects;
 
@@ -59,13 +61,21 @@ public class AuthFilter implements Filter {
 			throws IOException, ServletException {
 		HttpServletRequest req = (HttpServletRequest) request;
 		HttpServletResponse resp = (HttpServletResponse) response;
+		String path = authorizationPath(req.getRequestURI());
+		if (path == null) {
+			ServerResponseEntity<Object> forbidden = new ServerResponseEntity<>();
+			forbidden.setCode("FORBIDDEN");
+			forbidden.setMsg("请求路径不受支持");
+			httpHandler.printServerResponseToWeb(forbidden);
+			return;
+		}
 
-		if (!feignRequestCheck(req)) {
+		if (!feignRequestCheck(req, path)) {
 			httpHandler.printServerResponseToWeb(ServerResponseEntity.fail(ResponseEnum.UNAUTHORIZED));
 			return;
 		}
 
-		if (Auth.CHECK_TOKEN_URI.equals(req.getRequestURI())) {
+		if (Auth.CHECK_TOKEN_URI.equals(path)) {
 			chain.doFilter(req, resp);
 			return;
 		}
@@ -77,7 +87,7 @@ public class AuthFilter implements Filter {
 		if (CollectionUtil.isNotEmpty(excludePathPatterns)) {
 			for (String excludePathPattern : excludePathPatterns) {
 				AntPathMatcher pathMatcher = new AntPathMatcher();
-				if (pathMatcher.match(excludePathPattern, req.getRequestURI())) {
+				if (pathMatcher.match(excludePathPattern, path)) {
 					chain.doFilter(req, resp);
 					return;
 				}
@@ -102,8 +112,11 @@ public class AuthFilter implements Filter {
 		UserInfoInTokenBO userInfoInToken = userInfoInTokenVoServerResponseEntity.getData();
 
 		// 需要用户角色权限，就去根据用户角色权限判断是否
-		if (!checkRbac(userInfoInToken,req.getRequestURI(), req.getMethod())) {
-			httpHandler.printServerResponseToWeb(ServerResponseEntity.fail(ResponseEnum.UNAUTHORIZED));
+		if (!checkRbac(userInfoInToken, path, req.getMethod())) {
+			ServerResponseEntity<Object> forbidden = new ServerResponseEntity<>();
+			forbidden.setCode("FORBIDDEN");
+			forbidden.setMsg("当前账号无权访问该资源");
+			httpHandler.printServerResponseToWeb(forbidden);
 			return;
 		}
 
@@ -119,25 +132,26 @@ public class AuthFilter implements Filter {
 
 	}
 
-	private boolean feignRequestCheck(HttpServletRequest req) {
-		// 不是feign请求，不用校验
-		if (!req.getRequestURI().startsWith(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX)) {
+	private boolean feignRequestCheck(HttpServletRequest req, String uri) {
+		String internalPrefix = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/";
+		// Every service-to-service route is protected before the public/ignore-path checks.
+		if (!uri.startsWith(internalPrefix)) {
 			return true;
 		}
 		String feignInsideSecret = req.getHeader(feignInsideAuthConfig.getKey());
 
-		// 校验feign 请求携带的key 和 value是否正确
-		if (StrUtil.isBlank(feignInsideSecret) || !Objects.equals(feignInsideSecret,feignInsideAuthConfig.getSecret())) {
+		String expectedSecret = feignInsideAuthConfig.getSecret();
+		if (StrUtil.isBlank(feignInsideSecret) || StrUtil.isBlank(expectedSecret)
+				|| !MessageDigest.isEqual(feignInsideSecret.getBytes(StandardCharsets.UTF_8),
+				expectedSecret.getBytes(StandardCharsets.UTF_8))) {
 			return false;
 		}
-		// ip白名单
 		List<String> ips = feignInsideAuthConfig.getIps();
-		// 移除无用的空ip
-		ips.removeIf(StrUtil::isBlank);
-		// 有ip白名单，且ip不在白名单内，校验失败
-		if (CollectionUtil.isNotEmpty(ips)
-				&& !ips.contains(IpHelper.getIpAddr())) {
-			logger.error("ip not in ip White list: {}, ip, {}", ips, IpHelper.getIpAddr());
+		// Use the socket peer address. X-Forwarded-For is user-controlled unless a trusted proxy rewrites it.
+		String remoteIp = req.getRemoteAddr();
+		boolean hasAllowList = ips != null && ips.stream().anyMatch(StrUtil::isNotBlank);
+		if (hasAllowList && ips.stream().filter(StrUtil::isNotBlank).noneMatch(ip -> ip.trim().equals(remoteIp))) {
+			logger.warn("internal request rejected by IP allowlist, remoteIp={}", remoteIp);
 			return false;
 		}
 		return true;
@@ -149,19 +163,125 @@ public class AuthFilter implements Filter {
 	 * @return 是否校验成功
 	 */
 	public boolean checkRbac(UserInfoInTokenBO userInfoInToken, String uri, String method) {
+		uri = authorizationPath(uri);
+		if (uri == null) return false;
+		// The legacy lock CRUD routes are retired. Reservations are only changed through the protected order flow.
+		if (uri != null && uri.matches("^(/[^/]+)*/(a|admin)/sku_stock_lock(/.*)?$")) {
+			return false;
+		}
+		if (userInfoInToken == null || userInfoInToken.getUserId() == null
+				|| !isSystemTypeAllowed(userInfoInToken.getSysType(), uri, method)) {
+			return false;
+		}
+		// FILE-001..004 operate on token-owned objects; the file service checks scene,
+		// owner identity and tenant. No management permission or other /a route is inherited.
+		if (isFileSelfOperation(uri, method)) {
+			return !Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())
+					|| (userInfoInToken.getTenantId() != null && userInfoInToken.getTenantId() > 0);
+		}
+		// A valid session can always revoke itself or change its own password. These
+		// controllers derive the target identity from AuthUserContext, not request IDs.
+		if (("POST".equalsIgnoreCase(method)
+				&& ("/login_out".equals(uri) || "/mall4cloud_auth/login_out".equals(uri)))
+				|| ("PUT".equalsIgnoreCase(method)
+				&& ("/update_password".equals(uri) || "/mall4cloud_auth/update_password".equals(uri)))) {
+			return true;
+		}
+		// ADM-SESSION-01 is an authenticated self-read. It intentionally does not
+		// require a management menu permission, and the controller only uses token identity.
+		if ("GET".equalsIgnoreCase(method)
+				&& ("/session".equals(uri) || "/mall4cloud_rbac/session".equals(uri))) {
+			return !Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())
+					|| (userInfoInToken.getTenantId() != null && userInfoInToken.getTenantId() > 0);
+		}
+		if (uri.matches("^(/mall4cloud_rbac)?/session(/.*)?$")) return false;
+		// RBAC self-session is the only public RBAC read. Consumers must not inherit
+		// the legacy default-allow branch for role/menu management routes.
+		if (isRbacManagementPath(uri)
+				&& !Objects.equals(SysTypeEnum.PLATFORM.value(), userInfoInToken.getSysType())
+				&& !Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())) {
+			return false;
+		}
 
-		if (!Objects.equals(SysTypeEnum.PLATFORM.value(), userInfoInToken.getSysType()) && !Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())) {
+		if (!Objects.equals(SysTypeEnum.PLATFORM.value(), userInfoInToken.getSysType())
+				&& !Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())) {
 			return true;
 		}
 
+		if (Objects.equals(SysTypeEnum.MULTISHOP.value(), userInfoInToken.getSysType())
+				&& userInfoInToken.getTenantId() == null) {
+			return false;
+		}
+		HttpMethodEnum httpMethod;
+		try {
+			httpMethod = HttpMethodEnum.valueOf(method.toUpperCase());
+		} catch (RuntimeException exception) {
+			return false;
+		}
 		ServerResponseEntity<Boolean> booleanServerResponseEntity = permissionFeignClient
-				.checkPermission(userInfoInToken.getUserId(), userInfoInToken.getSysType(),uri,userInfoInToken.getIsAdmin(),HttpMethodEnum.valueOf(method.toUpperCase()).value() );
+				.checkPermission(userInfoInToken.getUserId(), userInfoInToken.getSysType(), uri,
+						userInfoInToken.getIsAdmin(), userInfoInToken.getTenantId(),
+						httpMethod.value());
 
 		if (!booleanServerResponseEntity.isSuccess()) {
 			return false;
 		}
 
 		return booleanServerResponseEntity.getData();
+	}
+
+	private String authorizationPath(String uri) {
+		if (StrUtil.isBlank(uri) || !uri.startsWith("/")) return null;
+		String path;
+		try {
+			path = UriUtils.decode(uri, StandardCharsets.UTF_8);
+		} catch (IllegalArgumentException exception) {
+			return null;
+		}
+		// MVC decodes paths and removes matrix parameters. Authorize the decoded path,
+		// and reject ambiguous forms before public exclusions or internal authentication.
+		if (path.contains(";") || path.contains("\\") || path.contains("%") || path.contains("//")
+				|| path.matches(".*(?:^|/)\\.{1,2}(?:/|$).*")
+				|| path.chars().anyMatch(Character::isISOControl)) return null;
+		return path;
+	}
+
+	private boolean isFileSelfOperation(String uri, String method) {
+		if (uri == null || method == null) return false;
+		if ("POST".equalsIgnoreCase(method)) {
+			return uri.matches("^(/mall4cloud_biz)?/a/files/(upload-ticket|[1-9][0-9]{0,18}/complete)$");
+		}
+		return ("GET".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method))
+				&& uri.matches("^(/mall4cloud_biz)?/a/files/[1-9][0-9]{0,18}$");
+	}
+
+	private boolean isSystemTypeAllowed(Integer sysType, String uri, String method) {
+		if (sysType == null || StrUtil.isBlank(uri)) return false;
+		if (!Objects.equals(sysType, SysTypeEnum.ORDINARY.value())
+				&& !Objects.equals(sysType, SysTypeEnum.MULTISHOP.value())
+				&& !Objects.equals(sysType, SysTypeEnum.PLATFORM.value())) return false;
+		if (isFileSelfOperation(uri, method)) return true;
+		AntPathMatcher matcher = new AntPathMatcher();
+		if (matcher.match("/admin/**", uri) || matcher.match("/**/admin/**", uri)) {
+			if (!Objects.equals(sysType, SysTypeEnum.MULTISHOP.value())
+					&& !Objects.equals(sysType, SysTypeEnum.PLATFORM.value())) return false;
+			if (uri.endsWith("/admin/spu/platform_page")) {
+				return Objects.equals(sysType, SysTypeEnum.PLATFORM.value());
+			}
+		}
+		if ((matcher.match("/m/**", uri) || matcher.match("/**/m/**", uri))
+				&& !Objects.equals(sysType, SysTypeEnum.MULTISHOP.value())) return false;
+		if ((matcher.match("/platform/**", uri) || matcher.match("/**/platform/**", uri))
+				&& !Objects.equals(sysType, SysTypeEnum.PLATFORM.value())) return false;
+		if (uri.matches("^(/[^/]+)*/(sys_user|sys_config)(/.*)?$")
+				&& !Objects.equals(sysType, SysTypeEnum.PLATFORM.value())) return false;
+		if ((matcher.match("/a/**", uri) || matcher.match("/**/a/**", uri))
+				&& !Objects.equals(sysType, SysTypeEnum.ORDINARY.value())) return false;
+		return true;
+	}
+
+	private boolean isRbacManagementPath(String uri) {
+		return uri.matches("^(/mall4cloud_rbac)?/(role|menu|menu_permission)(/.*)?$");
 	}
 
 }

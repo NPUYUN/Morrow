@@ -1,0 +1,155 @@
+{
+  "version": "0.8.0",
+  "date": "2026-11-30",
+  "round": 11,
+  "baseCommit": "c22afc2df1dc938ffe85d4cf26ba6936015f4c0b",
+  "auditIssuesReviewed": 23,
+  "auditSourceSha256": "297dc97143b3d571571b1201bb0649a3e9965eaa126b22b84ab5d5e6556b19cf",
+  "checks": {
+    "unit": 57,
+    "normalBrowser": 25,
+    "legacyPrototypeBrowser": 94,
+    "independentSitesBrowser": 67,
+    "uniqueTestsTotal": 243,
+    "notApplicableSiteCasesSkipped": 14,
+    "lastSiteRun": "66 passed; short mobile assertion rerun passed after waiting for dialog enter transition",
+    "format": "PASS",
+    "typecheck": "PASS",
+    "threeSitesProductionBuild": "PASS",
+    "threeSitesPrototypeBuild": "PASS",
+    "legacyProductionPrototypeBuild": "PASS",
+    "productionIsolation": "PASS",
+    "frozenInstall": "PASS",
+    "contractExamples": 2832,
+    "contractBoundaryProbes": 23
+  },
+  "captures": [
+    {
+      "file": "screenshots/v0.8/consumer-1440.png",
+      "role": "consumer",
+      "path": "/aftersales/apply/903",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "f0c4ddfc402fc8b6bd2d20b74400cb200facb21cf7936845086aab3dd4eca695"
+    },
+    {
+      "file": "screenshots/v0.8/consumer-320.png",
+      "role": "consumer",
+      "path": "/aftersales/apply/903",
+      "width": 320,
+      "scroll": 320,
+      "sha256": "c1aa292a18f798744d237bb4f7db27ec87227ab5ef379c9a353b16fd56b86011"
+    },
+    {
+      "file": "screenshots/v0.8/consumer-390.png",
+      "role": "consumer",
+      "path": "/aftersales/apply/903",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "e393c7578cfd1073eee59761424ef971bd8f0a7394f9fe2daef93893f1305678"
+    },
+    {
+      "file": "screenshots/v0.8/consumer-430.png",
+      "role": "consumer",
+      "path": "/aftersales/apply/903",
+      "width": 430,
+      "scroll": 430,
+      "sha256": "4dbe6b7201aea4ef2750bd8511a92865bbd9a867cf8c3e1d079e6420082e3212"
+    },
+    {
+      "file": "screenshots/v0.8/merchant-1440.png",
+      "role": "merchant",
+      "path": "/inventory",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "162082c4d543b22e762b412483bdf2d3f098927ef838654cc20a95dae4197ffb"
+    },
+    {
+      "file": "screenshots/v0.8/merchant-320.png",
+      "role": "merchant",
+      "path": "/inventory",
+      "width": 320,
+      "scroll": 320,
+      "sha256": "e445b1c2be268a3c58e875affcbea233f01bf652f0d9f90ff5e6c4680e9963fd"
+    },
+    {
+      "file": "screenshots/v0.8/merchant-390.png",
+      "role": "merchant",
+      "path": "/inventory",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "b14cd1e17f78e28c36dd0175acf216a9ed94c72652d1c0ea4d9620dc252bb737"
+    },
+    {
+      "file": "screenshots/v0.8/merchant-430.png",
+      "role": "merchant",
+      "path": "/inventory",
+      "width": 430,
+      "scroll": 430,
+      "sha256": "375e0fd1c86d4e4da7c244c614d272cf04d1db448d0072b38a796fd5220e71e0"
+    },
+    {
+      "file": "screenshots/v0.8/platform-1440.png",
+      "role": "platform",
+      "path": "/products",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "f763edd8300da560a43ee4a8ce9337978e3691fc9679db5869a2426e042247a5"
+    },
+    {
+      "file": "screenshots/v0.8/platform-320.png",
+      "role": "platform",
+      "path": "/products",
+      "width": 320,
+      "scroll": 320,
+      "sha256": "447618760dac6f3d8f9c2ad07346170308a3fc37c799aa202e4229691e4672e2"
+    },
+    {
+      "file": "screenshots/v0.8/platform-390.png",
+      "role": "platform",
+      "path": "/products",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "dcd896f09d87303a67213e5776a9ab4d5f00141969f9dc5ffcb76ee2dd341e12"
+    },
+    {
+      "file": "screenshots/v0.8/platform-430.png",
+      "role": "platform",
+      "path": "/products",
+      "width": 430,
+      "scroll": 430,
+      "sha256": "82de9bdef444e53a879d9c1162417bbf4b1202984780b7636dc010080a973ef5"
+    },
+    {
+      "file": "screenshots/v0.8/consumer-dialog-320.png",
+      "role": "consumer",
+      "path": "/account/addresses",
+      "width": 320,
+      "scroll": 320,
+      "sha256": "881280344ddea1bbd51c6339bf77af9a8d3fccfdd46446d9d4a7a8fe307ce82b"
+    },
+    {
+      "file": "screenshots/v0.8/platform-dialog-320.png",
+      "role": "platform",
+      "path": "/activities",
+      "width": 320,
+      "scroll": 320,
+      "sha256": "11ced40a6226fdd117b6eec99e5d4a0009b6bc156cf865e8ae97ec24516ba417"
+    }
+  ],
+  "browser": "Local Chrome; Playwright viewport simulation",
+  "runtimeBackendTested": false,
+  "physicalMobileDeviceTested": false,
+  "backendPending": [
+    "SITE-API-01",
+    "SITE-API-02",
+    "SITE-API-03",
+    "SITE-API-04",
+    "SITE-API-05",
+    "SITE-API-06",
+    "SITE-API-07",
+    "SITE-API-08",
+    "FE-13"
+  ],
+  "remoteChecks": "See PR #2 checks for release commit."
+}

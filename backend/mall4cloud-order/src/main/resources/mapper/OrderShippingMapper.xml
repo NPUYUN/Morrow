@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.order.mapper.OrderShippingMapper">
+    <select id="listEnabledCarriers" resultType="com.mall4j.cloud.order.model.LogisticsCarrier">
+        SELECT carrier_code AS carrierCode, name, tracking_pattern AS trackingPattern,
+               enabled, mode FROM logistics_carrier WHERE enabled = 1 ORDER BY carrier_code
+    </select>
+    <select id="getCarrier" resultType="com.mall4j.cloud.order.model.LogisticsCarrier">
+        SELECT carrier_code AS carrierCode, name, tracking_pattern AS trackingPattern,
+               enabled, mode FROM logistics_carrier WHERE carrier_code = #{carrierCode} LIMIT 1
+    </select>
+    <insert id="insertIdempotency">
+        INSERT INTO order_shipping_idempotency(shop_id,actor_user_id,idempotency_key,request_hash,status)
+        VALUES(#{shopId},#{actorUserId},#{key},#{requestHash},'PROCESSING')
+        ON DUPLICATE KEY UPDATE idempotency_key=VALUES(idempotency_key)
+    </insert>
+    <select id="lockIdempotency" resultType="com.mall4j.cloud.order.mapper.ShippingIdempotency">
+        SELECT request_hash AS requestHash, status, result_json AS resultJson FROM order_shipping_idempotency
+        WHERE shop_id=#{shopId} AND actor_user_id=#{actorUserId} AND idempotency_key=#{key}
+        FOR UPDATE
+    </select>
+    <update id="completeIdempotency">
+        UPDATE order_shipping_idempotency SET status='SUCCEEDED',result_json=#{resultJson},update_time=UTC_TIMESTAMP(3)
+        WHERE shop_id=#{shopId} AND actor_user_id=#{actorUserId} AND idempotency_key=#{key}
+          AND status='PROCESSING'
+    </update>
+    <insert id="insertShipment">
+        INSERT INTO order_shipment(order_id,shop_id,carrier_code,carrier_name,tracking_number,mode)
+        VALUES(#{shipment.orderId},#{shipment.shopId},#{shipment.carrierCode},#{shipment.carrierName},
+               #{shipment.trackingNumber},#{shipment.mode})
+    </insert>
+    <select id="getShipment" resultType="com.mall4j.cloud.order.model.OrderShipment">
+        SELECT order_id AS orderId,shop_id AS shopId,carrier_code AS carrierCode,carrier_name AS carrierName,
+               tracking_number AS trackingNumber,mode,created_at AS createdAt
+        FROM order_shipment WHERE order_id=#{orderId} AND shop_id=#{shopId} LIMIT 1
+    </select>
+    <select id="listShipmentOrderIds" resultType="java.lang.Long">
+        SELECT order_id FROM order_shipment WHERE shop_id=#{shopId} AND order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" close=")" separator=",">#{orderId}</foreach>
+        ORDER BY order_id
+    </select>
+</mapper>

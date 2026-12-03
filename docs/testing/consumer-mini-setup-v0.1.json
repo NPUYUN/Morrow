@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-03",
+  "project": "Morrow Consumer",
+  "miniVersion": "0.1.0",
+  "webVersion": "0.15.0",
+  "ideVersion": "2.02.2608060",
+  "baseLibrary": "2.32.3",
+  "compiler": "TypeScript 5.9.3",
+  "static": {
+    "result": "PASS",
+    "pages": 2,
+    "sourceJsonFiles": 5,
+    "componentReferences": 2,
+    "strictTypecheck": "PASS"
+  },
+  "simulator": {
+    "initialObservation": "Hello World rendered",
+    "afterFix": "USER_CONFIRMED",
+    "redConsoleErrorsAfterUserCompile": false,
+    "computerUseStoppedByUserEscape": true
+  },
+  "cliEngineBuild": {
+    "result": "UNSUPPORTED",
+    "message": "Cannot GET /engine/build",
+    "processExitCode": 0,
+    "countedAsSuccessfulBuild": false
+  },
+  "localConfigurationCommitted": false,
+  "notRun": [
+    "physical-device",
+    "backend-commerce",
+    "wechat-login-binding",
+    "wechat-payment",
+    "publishing"
+  ]
+}

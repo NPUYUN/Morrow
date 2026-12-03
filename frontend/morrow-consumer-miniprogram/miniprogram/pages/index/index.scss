@@ -1,0 +1,21 @@
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 8px;
+  padding: 22px 0 4px;
+}
+.shortcut {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 68px;
+  font-size: 13px;
+}
+.shortcut image {
+  width: 45px;
+  height: 45px;
+  border-radius: 12px;
+  background: #fff;
+}

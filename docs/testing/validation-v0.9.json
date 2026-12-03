@@ -1,0 +1,182 @@
+{
+  "version": "0.9.0",
+  "date": "2026-11-30",
+  "round": 12,
+  "baseCommit": "1dfbc7f901e9284e788732609e698c02dc50a5b7",
+  "auditIssuesReviewed": [
+    "R-01",
+    "R-02",
+    "R-03",
+    "R-04",
+    "R-05",
+    "R-06"
+  ],
+  "auditSourceSha256": "a5010db6e57ea70b145541a1087edd38e4bfb53f05d4893ec6a407c8f7650fac",
+  "checks": {
+    "unit": 61,
+    "normalBrowser": 25,
+    "legacyPrototypeBrowser": 94,
+    "independentSitesBrowser": 74,
+    "uniqueTestsTotal": 254,
+    "notApplicableSiteCasesSkipped": 22,
+    "format": "PASS",
+    "typecheck": "PASS",
+    "threeSitesProductionPrototypeBuilds": "PASS",
+    "legacyProductionPrototypeBuilds": "PASS",
+    "productionIsolation": "PASS",
+    "frozenInstall": "PASS",
+    "contractExamples": 2832,
+    "contractBoundaryProbes": 23,
+    "allMerchantSkusCovered": 24,
+    "sameDocumentPaidOrderAftersale": "PASS"
+  },
+  "captures": [
+    {
+      "file": "screenshots/v0.9/consumer-1440.png",
+      "role": "consumer",
+      "path": "/aftersales/apply/903",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "58975a94e9b96b3d3a66a4ba81fbe42177e1d8f2ebbc7a6008870a9be06e2984"
+    },
+    {
+      "file": "screenshots/v0.9/consumer-320.png",
+      "role": "consumer",
+      "path": "/aftersales/apply/903",
+      "width": 320,
+      "scroll": 320,
+      "sha256": "c1aa292a18f798744d237bb4f7db27ec87227ab5ef379c9a353b16fd56b86011"
+    },
+    {
+      "file": "screenshots/v0.9/consumer-390.png",
+      "role": "consumer",
+      "path": "/aftersales/apply/903",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "e393c7578cfd1073eee59761424ef971bd8f0a7394f9fe2daef93893f1305678"
+    },
+    {
+      "file": "screenshots/v0.9/consumer-430.png",
+      "role": "consumer",
+      "path": "/aftersales/apply/903",
+      "width": 430,
+      "scroll": 430,
+      "sha256": "4dbe6b7201aea4ef2750bd8511a92865bbd9a867cf8c3e1d079e6420082e3212"
+    },
+    {
+      "file": "screenshots/v0.9/merchant-1440.png",
+      "role": "merchant",
+      "path": "/inventory",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "9e3d25c7395c6de4fe1030b16d9c3072f9bd729c9ca9e2b2917014bd48eb102b"
+    },
+    {
+      "file": "screenshots/v0.9/merchant-320.png",
+      "role": "merchant",
+      "path": "/inventory",
+      "width": 320,
+      "scroll": 320,
+      "sha256": "b3590b568cc0395aef435d5aaffa5d3ffdee9809f8bebc94112e94770f1cd7c2"
+    },
+    {
+      "file": "screenshots/v0.9/merchant-390.png",
+      "role": "merchant",
+      "path": "/inventory",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "e9994d80e7fc6488316787c5cbcf0763aa04fe5ae556df489a2445b3b6f4dbaf"
+    },
+    {
+      "file": "screenshots/v0.9/merchant-430.png",
+      "role": "merchant",
+      "path": "/inventory",
+      "width": 430,
+      "scroll": 430,
+      "sha256": "e44df5f2f2edcfa25fe6e167bbf47ecc574840ed690996c07aae8205dc0335a9"
+    },
+    {
+      "file": "screenshots/v0.9/platform-1440.png",
+      "role": "platform",
+      "path": "/products",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "f763edd8300da560a43ee4a8ce9337978e3691fc9679db5869a2426e042247a5"
+    },
+    {
+      "file": "screenshots/v0.9/platform-320.png",
+      "role": "platform",
+      "path": "/products",
+      "width": 320,
+      "scroll": 320,
+      "sha256": "b38190c7ab5edaff5bdadc8f27956c64c99594dc4bd9918050bba22d7731508e"
+    },
+    {
+      "file": "screenshots/v0.9/platform-390.png",
+      "role": "platform",
+      "path": "/products",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "5269720e4051b61c54f902e40cd616efea56e9197ec2705712d3e0bc173a5403"
+    },
+    {
+      "file": "screenshots/v0.9/platform-430.png",
+      "role": "platform",
+      "path": "/products",
+      "width": 430,
+      "scroll": 430,
+      "sha256": "3b181f1af9c4f501143660c7280d6d98576b2ed7633b10bab6f7b92a3774f9c3"
+    },
+    {
+      "file": "screenshots/v0.9/consumer-dialog-320.png",
+      "role": "consumer",
+      "path": "/account/addresses",
+      "width": 320,
+      "scroll": 320,
+      "sha256": "3266a2e7f0fdcc855109e0ab46fa4e376fb614fd4574af0990e37e61c9e78579"
+    },
+    {
+      "file": "screenshots/v0.9/platform-dialog-320.png",
+      "role": "platform",
+      "path": "/activities",
+      "width": 320,
+      "scroll": 320,
+      "sha256": "11ced40a6226fdd117b6eec99e5d4a0009b6bc156cf865e8ae97ec24516ba417"
+    },
+    {
+      "file": "screenshots/v0.9/consumer-append-390.png",
+      "role": "consumer",
+      "path": "/orders/904/review?append=rv1&item=404",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "20786c018ed8c23521a42827fad43b150943af2ab3005f1f08e9b5bf3ab42d8f"
+    },
+    {
+      "file": "screenshots/v0.9/merchant-inventory-all-1440.png",
+      "role": "merchant",
+      "path": "/inventory?size=50",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "7e45c5d4ac7f06e07288f35ac4a6c114c9f170a49745fbf6f891cfbf43556dec"
+    }
+  ],
+  "runtimeBackendTested": false,
+  "physicalMobileDeviceTested": false,
+  "mobilePackagesBuilt": false,
+  "deliveryScope": {
+    "consumer": [
+      "web",
+      "weixin-mini-program",
+      "app"
+    ],
+    "merchant": [
+      "web",
+      "weixin-mini-program",
+      "app"
+    ],
+    "platform": [
+      "web"
+    ]
+  },
+  "remoteChecks": "See PR #2 checks for release commit."
+}

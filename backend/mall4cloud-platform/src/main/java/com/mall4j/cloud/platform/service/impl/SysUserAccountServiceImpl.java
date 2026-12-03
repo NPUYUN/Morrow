@@ -11,6 +11,9 @@ import com.mall4j.cloud.platform.dto.ChangeAccountDTO;
 import com.mall4j.cloud.platform.mapper.SysUserMapper;
 import com.mall4j.cloud.platform.model.SysUser;
 import com.mall4j.cloud.platform.service.SysUserAccountService;
+import com.mall4j.cloud.platform.vo.SysUserVO;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
+import java.util.Objects;
 import io.seata.spring.annotation.GlobalTransactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -34,6 +37,8 @@ public class SysUserAccountServiceImpl implements SysUserAccountService {
 	@GlobalTransactional(rollbackFor = Exception.class)
 	@Transactional(rollbackFor = Exception.class)
     public ServerResponseEntity<Void> save(ChangeAccountDTO changeAccountDTO) {
+		SysUserVO employee = lockEmployee(changeAccountDTO);
+		if (!Objects.equals(employee.getStatus(), 1)) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "已停用员工不能创建账号，请先启用员工");
 		AuthAccountDTO authAccountDTO = getAuthAccountDTO(changeAccountDTO);
 		authAccountDTO.setCreateIp(IpHelper.getIpAddr());
 		authAccountDTO.setIsAdmin(0);
@@ -45,26 +50,43 @@ public class SysUserAccountServiceImpl implements SysUserAccountService {
 		SysUser sysUser = new SysUser();
 		sysUser.setSysUserId(changeAccountDTO.getUserId());
 		sysUser.setHasAccount(1);
+		sysUser.setStatus(changeAccountDTO.getStatus());
 		sysUserMapper.update(sysUser);
 		return ServerResponseEntity.success();
     }
 
 	@Override
+	@GlobalTransactional(rollbackFor = Exception.class)
+	@Transactional(rollbackFor = Exception.class)
 	public ServerResponseEntity<Void> update(ChangeAccountDTO changeAccountDTO) {
-
+		SysUserVO employee = lockEmployee(changeAccountDTO);
+		if (!Objects.equals(employee.getStatus(), 1) && Objects.equals(changeAccountDTO.getStatus(), 1)) {
+			throw ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "已停用员工不能通过账号编辑重新启用，请先启用员工");
+		}
 		AuthAccountDTO authAccountDTO = getAuthAccountDTO(changeAccountDTO);
-		// 更新，不涉及分布式事务
+		// Account and employee enabled state change in the same global transaction.
 		ServerResponseEntity<Void> serverResponseEntity = accountFeignClient.update(authAccountDTO);
 		if (!serverResponseEntity.isSuccess()) {
 			return serverResponseEntity;
 		}
+		SysUser employeeUpdate = new SysUser(); employeeUpdate.setSysUserId(employee.getSysUserId());
+		employeeUpdate.setStatus(changeAccountDTO.getStatus()); sysUserMapper.update(employeeUpdate);
 
 		return ServerResponseEntity.success();
 	}
 
+	private SysUserVO lockEmployee(ChangeAccountDTO request) {
+		if (!Objects.equals(request.getStatus(), 0) && !Objects.equals(request.getStatus(), 1)) {
+			throw ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "账号状态只能为0或1");
+		}
+		SysUserVO employee = sysUserMapper.lockByUserId(request.getUserId());
+		if (employee == null) throw ApiV1Exception.rejected("NOT_FOUND");
+		return employee;
+	}
+
 	@Override
 	public ServerResponseEntity<AuthAccountVO> getByUserIdAndSysType(Long userId, Integer sysType) {
-		return accountFeignClient.getByUserIdAndSysType(userId,sysType);
+		return accountFeignClient.getByUserIdAndSysType(userId,sysType,null);
 	}
 
 	private AuthAccountDTO getAuthAccountDTO(ChangeAccountDTO changeAccountDTO) {

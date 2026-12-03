@@ -1,0 +1,94 @@
+{
+  "version": "0.4.0",
+  "date": "2026-11-29",
+  "typecheck": "PASS",
+  "normalBuild": "PASS",
+  "prototypeBuild": "PASS",
+  "productionIsolation": "PASS",
+  "format": "PASS",
+  "unitTests": 53,
+  "normalBrowserTests": 23,
+  "prototypeBrowserTests": 94,
+  "prototypeAddresses": 76,
+  "newResponsiveWidths": [
+    320,
+    390,
+    768,
+    1024,
+    1440
+  ],
+  "detector": {
+    "findings": [],
+    "scope": "frontend/morrow-web/src",
+    "qualityProof": false
+  },
+  "screenshots": [
+    {
+      "path": "docs/testing/screenshots/v0.4/account.png",
+      "sha256": "713dbd9fe8e08cfa827350b3cced004f9a82d3fddb1f4f2254517f6b455749a2"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/audit-dialog.png",
+      "sha256": "466819314120902df101f92c766dd3f964162df78f7528c9c9c8cdc395dc53d9"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/cart.png",
+      "sha256": "b3d63db9fd2399af19db2d7d242be48ec523be90a6ee16163668604283874f37"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/checkout.png",
+      "sha256": "53941b49452ca81344cb82e860af725e69a30fea6e6fa115d40834cf20090990"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/desktop.png",
+      "sha256": "8ed3d2f1edd86db5419589d9d31be5b3239420311b7059ccb2018670a0e0fa63"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/login.png",
+      "sha256": "863c9d0c524f7de714d67b5c8c73928af3f70dea4b45978a1dccc8860f688588"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/merchant-dashboard.png",
+      "sha256": "856feaedd030f423555d46a63f63c10cfb75c877492b2c3516a4b29b60ac86e5"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/merchant.png",
+      "sha256": "b206fa4b3cebc35c64bf25b15246e3595d48c55201acc80aa29e1f427df7900e"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/mobile-address-dialog.png",
+      "sha256": "e849d7db0cd9171a56806ec056b39a6aaac320e5c69325833ad1e137cbdb1af4"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/mobile-checkout.png",
+      "sha256": "398056df0f02840348286641457657998c244afb8af9e30ccf8a6a80362334c1"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/mobile-menu.png",
+      "sha256": "ad76ff57d564e426d2a4e82fe755fc031de98df85e9f44e179c4ef46a4f73409"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/mobile-product.png",
+      "sha256": "c425b9e156a15cb109b4cf181950439bdaaef10bcdefbe5e8c0f697fb1b7f3b2"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/mobile.png",
+      "sha256": "3fe854f7a0f0c7a06a46a80c4e00eeded74d46767c45868fad9b1cb820a2a345"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/platform-dashboard.png",
+      "sha256": "bff4c496a9ecab5236e14ededeff11d22659889a5e40031dbf5d932b9b7b4709"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/platform.png",
+      "sha256": "4418baacd0c7a955fd4202fed5e9aeae655b78f034ac3751e1226acc959289a3"
+    },
+    {
+      "path": "docs/testing/screenshots/v0.4/product.png",
+      "sha256": "648ab7073fad36c08940bbe8ef915ef9ecceccfe749103e972eed2fc7e68a9d8"
+    }
+  ],
+  "backendRuntimeTested": false,
+  "formalMigrationPerformed": false,
+  "userDesignReview": "PENDING"
+}

@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.order.mapper.AftersaleMapper">
+    <sql id="applicationColumns">
+        aftersale_id AS aftersaleId,order_id AS orderId,user_id AS userId,shop_id AS shopId,status,type,
+        reason_code AS reasonCode,description,refund_goods_fee AS refundGoodsFee,
+        refund_freight_fee AS refundFreightFee,version,review_deadline AS reviewDeadline,create_time AS createTime,
+        file_reference_id AS fileReferenceId,rejection_reason AS rejectionReason,refund_id AS refundId,
+        refund_authorization_id AS refundAuthorizationId
+    </sql>
+    <insert id="insertApplication">
+        INSERT INTO order_aftersale(aftersale_id,order_id,user_id,shop_id,status,type,reason_code,description,
+                                    refund_goods_fee,refund_freight_fee,version,review_deadline,file_reference_id)
+        VALUES(#{application.aftersaleId},#{application.orderId},#{application.userId},#{application.shopId},
+               #{application.status},#{application.type},#{application.reasonCode},#{application.description},
+               #{application.refundGoodsFee},#{application.refundFreightFee},#{application.version},#{application.reviewDeadline},
+               #{application.fileReferenceId})
+    </insert>
+    <insert id="insertFiles">
+        INSERT INTO order_aftersale_file(aftersale_id,file_id,user_id,reference_id,content_type,size)
+        VALUES
+        <foreach collection="files" item="file" separator=",">
+            (#{file.aftersaleId},#{file.fileId},#{file.userId},#{file.referenceId},#{file.contentType},#{file.size})
+        </foreach>
+    </insert>
+    <insert id="insertItems">
+        INSERT INTO order_aftersale_item(aftersale_id,order_id,order_item_id,user_id,quantity,refund_goods_fee)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (#{item.aftersaleId},#{item.orderId},#{item.orderItemId},#{item.userId},#{item.quantity},#{item.refundGoodsFee})
+        </foreach>
+    </insert>
+    <insert id="insertReservations" useGeneratedKeys="true" keyProperty="items.ledgerId" keyColumn="ledger_id">
+        INSERT INTO order_item_refund_ledger(aftersale_id,order_id,order_item_id,user_id,quantity,refund_goods_fee,status)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (#{item.aftersaleId},#{item.orderId},#{item.orderItemId},#{item.userId},#{item.quantity},#{item.refundGoodsFee},'RESERVED')
+        </foreach>
+    </insert>
+    <insert id="insertEvent" useGeneratedKeys="true" keyProperty="event.eventId" keyColumn="event_id">
+        INSERT INTO order_aftersale_event(aftersale_id,code,title,content,actor_type)
+        VALUES(#{event.aftersaleId},#{event.code},#{event.title},#{event.content},#{event.actorType})
+    </insert>
+    <select id="getOwned" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="applicationColumns"/> FROM order_aftersale
+        WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId}
+    </select>
+    <select id="lockOwned" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="applicationColumns"/> FROM order_aftersale
+        WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId} FOR UPDATE
+    </select>
+    <select id="listItems" resultType="com.mall4j.cloud.order.model.AftersaleItemEntity">
+        SELECT aftersale_id AS aftersaleId,order_id AS orderId,order_item_id AS orderItemId,user_id AS userId,
+               quantity,refund_goods_fee AS refundGoodsFee
+        FROM order_aftersale_item WHERE user_id=#{userId} AND aftersale_id IN
+        <foreach collection="aftersaleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY aftersale_id,order_item_id
+    </select>
+    <select id="listFiles" resultType="com.mall4j.cloud.order.model.AftersaleFileEntity">
+        SELECT aftersale_id AS aftersaleId,file_id AS fileId,user_id AS userId,reference_id AS referenceId,
+               content_type AS contentType,size
+        FROM order_aftersale_file WHERE user_id=#{userId} AND aftersale_id IN
+        <foreach collection="aftersaleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY aftersale_id,file_id
+    </select>
+    <select id="listEvents" resultType="com.mall4j.cloud.order.model.AftersaleEventEntity">
+        SELECT aftersale_id AS aftersaleId,code,title,content,actor_type AS actorType,create_time AS createTime
+        FROM order_aftersale_event WHERE aftersale_id IN
+        <foreach collection="aftersaleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY create_time,event_id
+    </select>
+    <select id="countOwned" resultType="long">
+        SELECT COUNT(*) FROM order_aftersale WHERE user_id=#{userId}
+        <if test="status != null and status != ''">AND status=#{status}</if>
+    </select>
+    <select id="pageOwned" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="applicationColumns"/> FROM order_aftersale WHERE user_id=#{userId}
+        <if test="status != null and status != ''">AND status=#{status}</if>
+        ORDER BY create_time DESC,aftersale_id DESC LIMIT #{offset},#{pageSize}
+    </select>
+    <select id="hasUnresolvedRefund" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM order_item_refund_ledger
+          WHERE aftersale_id=#{aftersaleId} AND status IN ('UNKNOWN','SUCCEEDED'))
+    </select>
+    <select id="countReserved" resultType="int">
+        SELECT COUNT(*) FROM order_item_refund_ledger
+        WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId} AND status='RESERVED'
+    </select>
+    <update id="closePending">
+        UPDATE order_aftersale SET status='CLOSED',version=version+1,update_time=UTC_TIMESTAMP(3)
+        WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId} AND version=#{version} AND status='PENDING_REVIEW'
+    </update>
+    <update id="releaseReservations">
+        UPDATE order_item_refund_ledger SET status='RELEASED',update_time=UTC_TIMESTAMP(3)
+        WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId} AND status='RESERVED'
+    </update>
+    <select id="countMerchant" resultType="long">
+        SELECT COUNT(*) FROM order_aftersale WHERE shop_id=#{shopId}
+        <if test="keyword != null and keyword != ''">
+          AND (CAST(aftersale_id AS CHAR)=#{keyword} OR CAST(order_id AS CHAR)=#{keyword}
+               OR reason_code=#{keyword} OR description LIKE CONCAT('%',#{keyword},'%'))
+        </if>
+        <if test="status != null and status != ''">AND status=#{status}</if>
+    </select>
+    <select id="pageMerchant" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="applicationColumns"/> FROM order_aftersale WHERE shop_id=#{shopId}
+        <if test="keyword != null and keyword != ''">
+          AND (CAST(aftersale_id AS CHAR)=#{keyword} OR CAST(order_id AS CHAR)=#{keyword}
+               OR reason_code=#{keyword} OR description LIKE CONCAT('%',#{keyword},'%'))
+        </if>
+        <if test="status != null and status != ''">AND status=#{status}</if>
+        ORDER BY create_time DESC,aftersale_id DESC LIMIT #{offset},#{pageSize}
+    </select>
+    <select id="getMerchant" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="applicationColumns"/> FROM order_aftersale
+        WHERE aftersale_id=#{aftersaleId} AND shop_id=#{shopId}
+    </select>
+    <select id="lockMerchant" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="applicationColumns"/> FROM order_aftersale
+        WHERE aftersale_id=#{aftersaleId} AND shop_id=#{shopId} FOR UPDATE
+    </select>
+    <select id="listMerchantItems" resultType="com.mall4j.cloud.order.model.AftersaleItemEntity">
+        SELECT i.aftersale_id AS aftersaleId,i.order_id AS orderId,i.order_item_id AS orderItemId,
+               i.user_id AS userId,i.quantity,i.refund_goods_fee AS refundGoodsFee
+        FROM order_aftersale_item i JOIN order_aftersale a ON a.aftersale_id=i.aftersale_id
+        WHERE a.shop_id=#{shopId} AND i.aftersale_id IN
+        <foreach collection="aftersaleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY i.aftersale_id,i.order_item_id
+    </select>
+    <select id="getReturnInfo" resultType="com.mall4j.cloud.order.model.AftersaleReturnEntity">
+        SELECT aftersale_id AS aftersaleId,CAST(return_address_json AS CHAR) AS returnAddressJson,
+               carrier_code AS carrierCode,tracking_number AS trackingNumber,shipment_mode AS shipmentMode,
+               submitted_at AS submittedAt,inspection_received AS inspectionReceived,
+               inspection_resellable AS inspectionResellable,CAST(inspection_json AS CHAR) AS inspectionJson,
+               inspected_at AS inspectedAt FROM order_aftersale_return WHERE aftersale_id=#{aftersaleId}
+    </select>
+    <insert id="insertReturnSnapshot">
+        INSERT INTO order_aftersale_return(aftersale_id,return_address_json)
+        VALUES(#{aftersaleId},CAST(#{addressJson} AS JSON))
+    </insert>
+    <update id="submitReturn">
+        UPDATE order_aftersale_return SET carrier_code=#{carrierCode},tracking_number=#{trackingNumber},
+          shipment_mode=#{mode},submitted_at=UTC_TIMESTAMP(3),update_time=UTC_TIMESTAMP(3)
+        WHERE aftersale_id=#{aftersaleId} AND EXISTS(
+          SELECT 1 FROM order_aftersale a WHERE a.aftersale_id=#{aftersaleId} AND a.shop_id=#{shopId}
+            AND a.version=#{version} AND a.status='WAIT_RETURN') AND submitted_at IS NULL
+    </update>
+    <update id="inspectReturn">
+        UPDATE order_aftersale_return SET inspection_received=#{received},inspection_resellable=#{resellable},
+          inspection_json=CAST(#{inspectionJson} AS JSON),inspected_at=UTC_TIMESTAMP(3),update_time=UTC_TIMESTAMP(3)
+        WHERE aftersale_id=#{aftersaleId} AND inspection_received IS NULL AND EXISTS(
+          SELECT 1 FROM order_aftersale a WHERE a.aftersale_id=#{aftersaleId} AND a.shop_id=#{shopId}
+            AND a.version=#{version} AND a.status='RETURNING')
+    </update>
+    <update id="changeStatus">
+        UPDATE order_aftersale SET status=#{status},version=version+1,rejection_reason=#{rejectionReason},
+          refund_id=COALESCE(#{refundId},refund_id),refund_authorization_id=COALESCE(#{authorizationId},refund_authorization_id),
+          update_time=UTC_TIMESTAMP(3)
+        WHERE aftersale_id=#{aftersaleId} AND shop_id=#{shopId} AND version=#{version} AND status=#{expectedStatus}
+          AND version&lt;2147483647
+    </update>
+    <insert id="insertFulfillmentGuard">
+        INSERT IGNORE INTO order_aftersale_fulfillment_guard(order_id) VALUES(#{orderId})
+    </insert>
+    <select id="lockFulfillmentGuard" resultType="long">
+        SELECT order_id FROM order_aftersale_fulfillment_guard WHERE order_id=#{orderId} FOR UPDATE
+    </select>
+    <select id="hasBlockingAftersale" resultType="boolean">
+        SELECT EXISTS(SELECT aftersale_id FROM order_aftersale WHERE order_id=#{orderId}
+          AND status IN ('PENDING_REVIEW','WAIT_RETURN','RETURNING','WAIT_INSPECTION','REFUNDING','PLATFORM_PENDING')
+          LIMIT 1 FOR UPDATE)
+    </select>
+    <select id="overdueMerchantReviews" resultType="long">
+        SELECT aftersale_id FROM order_aftersale WHERE status='PENDING_REVIEW' AND review_deadline&lt;=UTC_TIMESTAMP(3)
+        ORDER BY review_deadline,aftersale_id LIMIT #{limit}
+    </select>
+    <update id="moveOverdueToPlatform">
+        UPDATE order_aftersale SET status='PLATFORM_PENDING',version=version+1,update_time=UTC_TIMESTAMP(3)
+        WHERE aftersale_id=#{aftersaleId} AND status='PENDING_REVIEW' AND review_deadline&lt;=UTC_TIMESTAMP(3)
+          AND version&lt;2147483647
+    </update>
+    <insert id="insertRefundAuthorization">
+        INSERT INTO order_aftersale_refund_authorization(authorization_id,business_key,aftersale_id,approval_version,
+          order_id,user_id,shop_id,payment_group_id,payment_attempt_id,order_payable_fee,refund_goods_fee,
+          refund_freight_fee,amount_fee,currency,items_json,source_snapshot_json)
+        VALUES(#{authorization.authorizationId},#{authorization.businessKey},#{authorization.aftersaleId},
+          #{authorization.approvalVersion},#{authorization.orderId},#{authorization.userId},#{authorization.shopId},
+          #{authorization.paymentGroupId},#{authorization.paymentAttemptId},#{authorization.orderPayableFee},
+          #{authorization.refundGoodsFee},#{authorization.refundFreightFee},#{authorization.amountFee},
+          #{authorization.currency},CAST(#{authorization.itemsJson} AS JSON),CAST(#{authorization.sourceSnapshotJson} AS JSON))
+    </insert>
+    <select id="getRefundAuthorization" resultType="com.mall4j.cloud.order.model.AftersaleRefundAuthorization">
+        SELECT authorization_id AS authorizationId,business_key AS businessKey,aftersale_id AS aftersaleId,
+          approval_version AS approvalVersion,order_id AS orderId,user_id AS userId,shop_id AS shopId,
+          payment_group_id AS paymentGroupId,payment_attempt_id AS paymentAttemptId,order_payable_fee AS orderPayableFee,
+          refund_goods_fee AS refundGoodsFee,refund_freight_fee AS refundFreightFee,amount_fee AS amountFee,currency,
+          CAST(items_json AS CHAR) AS itemsJson,CAST(source_snapshot_json AS CHAR) AS sourceSnapshotJson,authorized_at AS authorizedAt
+        FROM order_aftersale_refund_authorization
+        WHERE business_key=#{businessKey} OR authorization_id=#{authorizationId} LIMIT 1
+    </select>
+    <insert id="insertRefundOutbox">
+        INSERT INTO order_aftersale_refund_outbox(authorization_id,business_key,status)
+        VALUES(#{outbox.authorizationId},#{outbox.businessKey},'PENDING')
+    </insert>
+    <select id="lockRefundOutbox" resultType="com.mall4j.cloud.order.model.AftersaleRefundOutbox">
+        SELECT outbox_id AS outboxId,authorization_id AS authorizationId,business_key AS businessKey,status,last_error_code AS lastErrorCode
+        FROM order_aftersale_refund_outbox WHERE status IN ('PENDING','UNKNOWN') AND next_attempt_at&lt;=UTC_TIMESTAMP(3)
+        ORDER BY outbox_id LIMIT #{limit} FOR UPDATE SKIP LOCKED
+    </select>
+    <update id="updateRefundOutbox">
+        UPDATE order_aftersale_refund_outbox SET status=#{status},last_error_code=#{errorCode},
+          attempt_count=attempt_count+1,next_attempt_at=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 1 MINUTE),update_time=UTC_TIMESTAMP(3)
+        WHERE authorization_id=#{authorizationId} AND status IN ('PENDING','UNKNOWN','PROCESSING')
+    </update>
+    <insert id="insertRefundResultEvent">
+        INSERT IGNORE INTO order_aftersale_refund_result_event(event_id,authorization_id,refund_id,status,event_version,amount_fee,currency,occurred_at)
+        VALUES(#{event.eventId},#{event.authorizationId},#{event.refundId},#{event.status},#{event.eventVersion},#{event.amountFee},#{event.currency},#{event.occurredAt})
+    </insert>
+    <select id="getRefundResultEvent" resultType="com.mall4j.cloud.order.model.AftersaleRefundResultEvent">
+        SELECT event_id AS eventId,authorization_id AS authorizationId,refund_id AS refundId,status,event_version AS eventVersion,
+          amount_fee AS amountFee,currency,occurred_at AS occurredAt
+        FROM order_aftersale_refund_result_event WHERE event_id=#{eventId}
+    </select>
+    <select id="getLatestRefundResultEvent" resultType="com.mall4j.cloud.order.model.AftersaleRefundResultEvent">
+        SELECT event_id AS eventId,authorization_id AS authorizationId,refund_id AS refundId,status,event_version AS eventVersion,
+          amount_fee AS amountFee,currency,occurred_at AS occurredAt
+        FROM order_aftersale_refund_result_event WHERE authorization_id=#{authorizationId}
+        ORDER BY event_version DESC,occurred_at DESC,event_id DESC LIMIT 1
+    </select>
+    <update id="updateRefundOutcome">
+        UPDATE order_aftersale SET status=#{status},refund_id=#{refundId},update_time=UTC_TIMESTAMP(3),version=version+1
+        WHERE aftersale_id=#{aftersaleId} AND refund_authorization_id=#{authorizationId}
+          AND status='REFUNDING' AND version&lt;2147483647
+    </update>
+    <update id="setRefundLedgerOutcome">
+        UPDATE order_item_refund_ledger SET status=#{status},update_time=UTC_TIMESTAMP(3)
+        WHERE aftersale_id=#{aftersaleId} AND status IN ('RESERVED','UNKNOWN')
+    </update>
+    <select id="countHeldRefundLedger" resultType="int">
+        SELECT COUNT(*) FROM order_item_refund_ledger
+        WHERE aftersale_id=#{aftersaleId} AND status IN ('RESERVED','UNKNOWN')
+    </select>
+    <insert id="insertRestockOutbox">
+        INSERT IGNORE INTO order_aftersale_restock_outbox(business_id,aftersale_id,order_item_id,shop_id,sku_id,quantity,reason)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+          (#{item.businessId},#{item.aftersaleId},#{item.orderItemId},#{item.shopId},#{item.skuId},#{item.quantity},#{item.reason})
+        </foreach>
+    </insert>
+    <select id="isFullUnshippedRefund" resultType="boolean">
+        SELECT NOT EXISTS(
+          SELECT 1 FROM order_aftersale a JOIN order_item oi ON oi.order_id=a.order_id
+          LEFT JOIN order_aftersale_item ai ON ai.aftersale_id=a.aftersale_id AND ai.order_item_id=oi.order_item_id
+          LEFT JOIN order_item_settlement_snapshot ss ON ss.order_item_id=oi.order_item_id
+          WHERE a.aftersale_id=#{aftersaleId}
+            AND (ai.order_item_id IS NULL OR ai.quantity&lt;&gt;oi.count OR ss.paid_goods_fee IS NULL OR ai.refund_goods_fee&lt;&gt;ss.paid_goods_fee)
+        ) AND (SELECT COUNT(*) FROM order_aftersale_item ai WHERE ai.aftersale_id=#{aftersaleId})=
+          (SELECT COUNT(*) FROM order_item oi JOIN order_aftersale a ON a.order_id=oi.order_id WHERE a.aftersale_id=#{aftersaleId})
+    </select>
+    <select id="lockRestockOutbox" resultType="com.mall4j.cloud.order.model.AftersaleRestockOutbox">
+        SELECT outbox_id AS outboxId,business_id AS businessId,aftersale_id AS aftersaleId,
+          order_item_id AS orderItemId,shop_id AS shopId,sku_id AS skuId,quantity,reason,status
+        FROM order_aftersale_restock_outbox WHERE status IN ('PENDING','UNKNOWN') AND next_attempt_at&lt;=UTC_TIMESTAMP(3)
+        ORDER BY outbox_id LIMIT #{limit} FOR UPDATE SKIP LOCKED
+    </select>
+    <select id="getApprovedRestock" resultType="com.mall4j.cloud.order.model.AftersaleRestockOutbox">
+        SELECT r.business_id AS businessId,r.aftersale_id AS aftersaleId,r.order_item_id AS orderItemId,
+               r.shop_id AS shopId,r.sku_id AS skuId,r.quantity
+        FROM order_aftersale_restock_outbox r
+        JOIN order_aftersale a ON a.aftersale_id=r.aftersale_id AND a.shop_id=r.shop_id AND a.status='COMPLETED'
+        JOIN order_item_refund_ledger l ON l.aftersale_id=r.aftersale_id AND l.order_item_id=r.order_item_id
+                                      AND l.status='SUCCEEDED' AND l.quantity&gt;=r.quantity
+        JOIN order_item oi ON oi.order_item_id=r.order_item_id AND oi.order_id=a.order_id AND oi.sku_id=r.sku_id
+        WHERE r.business_id=#{businessId} AND r.quantity&gt;0
+          AND EXISTS(SELECT 1 FROM order_aftersale_refund_result_event e
+                     WHERE e.authorization_id=a.refund_authorization_id AND e.refund_id=a.refund_id AND e.status='SUCCEEDED')
+    </select>
+    <update id="updateRestockOutbox">
+        UPDATE order_aftersale_restock_outbox SET status=#{status},attempt_count=attempt_count+1,
+          next_attempt_at=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 1 MINUTE),update_time=UTC_TIMESTAMP(3)
+        WHERE business_id=#{businessId} AND status IN ('PENDING','UNKNOWN')
+    </update>
+</mapper>

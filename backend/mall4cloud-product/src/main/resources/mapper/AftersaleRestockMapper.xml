@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.product.mapper.AftersaleRestockMapper">
+    <select id="getSkuOwner" resultType="com.mall4j.cloud.product.model.SkuOwner">
+        SELECT s.sku_id AS skuId,s.spu_id AS spuId,p.shop_id AS shopId
+        FROM sku s JOIN spu p ON p.spu_id=s.spu_id WHERE s.sku_id=#{skuId}
+    </select>
+    <insert id="insertClaim">
+        INSERT INTO inventory_aftersale_restock_claim(business_id,shop_id,sku_id,quantity,status)
+        VALUES(#{claim.businessId},#{claim.shopId},#{claim.skuId},#{claim.quantity},'PROCESSING')
+    </insert>
+    <select id="lockClaim" resultType="com.mall4j.cloud.product.model.AftersaleRestockClaim">
+        SELECT business_id AS businessId,shop_id AS shopId,sku_id AS skuId,quantity,status
+        FROM inventory_aftersale_restock_claim WHERE business_id=#{businessId} FOR UPDATE
+    </select>
+    <update id="completeClaim">
+        UPDATE inventory_aftersale_restock_claim SET status='COMPLETED',update_time=UTC_TIMESTAMP(3)
+        WHERE business_id=#{businessId} AND status='PROCESSING'
+    </update>
+</mapper>

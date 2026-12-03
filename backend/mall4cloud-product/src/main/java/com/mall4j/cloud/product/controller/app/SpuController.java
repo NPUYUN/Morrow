@@ -2,9 +2,12 @@ package com.mall4j.cloud.product.controller.app;
 
 import com.mall4j.cloud.product.vo.app.*;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
+import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.product.model.SpuExtension;
 import com.mall4j.cloud.product.service.SkuService;
 import com.mall4j.cloud.product.service.SpuService;
+import com.mall4j.cloud.product.service.ProductAvailabilityService;
+import com.mall4j.cloud.product.service.ConsumerReviewService;
 import com.mall4j.cloud.api.product.vo.SpuVO;
 import com.mall4j.cloud.product.vo.app.SkuAppVO;
 import com.mall4j.cloud.product.vo.app.SpuAppVO;
@@ -37,6 +40,12 @@ public class SpuController {
     @Autowired
     private SkuService skuService;
 
+    @Autowired
+    private ProductAvailabilityService productAvailabilityService;
+
+    @Autowired
+    private ConsumerReviewService consumerReviewService;
+
 
 
     @GetMapping("/prod_info")
@@ -45,12 +54,21 @@ public class SpuController {
     public ServerResponseEntity<SpuAppVO> prodInfo(@RequestParam("spuId") Long spuId) {
 
         SpuVO spu = spuService.getBySpuId(spuId);
+        if (spu == null) {
+            return ServerResponseEntity.fail(ResponseEnum.SPU_NOT_EXIST);
+        }
         SpuAppVO spuAppVO = BeanUtil.map(spu, SpuAppVO.class);
         SpuExtension spuExtension = spuService.getSpuExtension(spuId);
-        spuAppVO.setTotalStock(spuExtension.getActualStock());
-        spuAppVO.setSaleNum(spuExtension.getSaleNum());
+        spuAppVO.setTotalStock(spuExtension == null || spuExtension.getActualStock() == null
+                ? 0 : spuExtension.getActualStock());
+        spuAppVO.setSaleNum(spuExtension == null || spuExtension.getSaleNum() == null
+                ? 0 : spuExtension.getSaleNum());
         List<SkuAppVO> skuAppVO = skuService.getSkuBySpuId(spu.getSpuId());
         spuAppVO.setSkus(skuAppVO);
+        com.mall4j.cloud.api.product.vo.ProductAvailabilityVO saleability = productAvailabilityService.getSpuSaleability(spuId);
+        spuAppVO.setSaleStatus(saleability.getSaleStatus());
+        spuAppVO.setUnavailableReason(saleability.getUnavailableReason());
+        spuAppVO.setReviewSummary(consumerReviewService.summary(spuId));
         return ServerResponseEntity.success(spuAppVO);
     }
 }

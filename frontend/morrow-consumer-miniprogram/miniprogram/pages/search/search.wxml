@@ -1,0 +1,15 @@
+<view class="screen">
+  <navigation-bar title="{{favoriteMode ? '我的收藏' : '商品搜索'}}" back="{{true}}" color="#20272e" background="#fff" />
+  <view wx:if="{{!favoriteMode}}" class="search-area"><view class="search-box"><icon type="search" size="17" color="#606b76" /><input value="{{keyword}}" placeholder="搜索商品" maxlength="40" confirm-type="search" bindinput="input" bindconfirm="search" /><button class="search-submit" bindtap="search">搜索</button></view></view>
+  <scroll-view class="main-scroll" scroll-y><view class="content">
+    <block wx:if="{{!searched}}"><view class="heading first"><text class="h2">热门搜索</text></view><view class="tag-row"><button wx:for="{{['耳机','腕表','咖啡','运动鞋']}}" wx:key="*this" class="chip" data-word="{{item}}" bindtap="chooseWord">{{item}}</button></view><block wx:if="{{history.length}}"><view class="heading"><text class="h2">搜索记录</text></view><view class="tag-row"><button wx:for="{{history}}" wx:key="*this" class="chip" data-word="{{item}}" bindtap="chooseWord">{{item}}</button></view></block></block>
+    <block wx:else>
+      <view wx:if="{{categoryName}}" class="filter-category"><text>{{categoryName}}</text><button class="text-link" bindtap="clearCategory">取消分类筛选</button></view>
+      <view class="sort-row"><button class="sort {{sort === 'default' ? 'selected' : ''}}" data-sort="default" bindtap="changeSort">综合</button><button class="sort {{sort === 'price-asc' ? 'selected' : ''}}" data-sort="price-asc" bindtap="changeSort">价格从低到高</button><button class="sort {{sort === 'price-desc' ? 'selected' : ''}}" data-sort="price-desc" bindtap="changeSort">价格从高到低</button></view>
+      <view wx:if="{{loading}}" class="loading">正在查找商品…</view>
+      <view wx:elif="{{error}}" class="empty"><text class="error">{{error}}</text><button class="button" bindtap="search">重试</button></view>
+      <view wx:elif="{{products.length}}" class="grid"><product-card wx:for="{{products}}" wx:key="id" product="{{item}}" /></view>
+      <view wx:else class="empty"><image class="empty-icon" src="/assets/icons/{{favoriteMode ? 'heart' : 'search'}}.png" /><text class="empty-title">{{favoriteMode ? '还没有收藏商品' : '没有找到相关商品'}}</text><text class="muted">{{favoriteMode ? '喜欢的商品，可以先收藏再慢慢挑。' : '试试其他关键词，或放宽分类筛选。'}}</text><navigator class="button" open-type="switchTab" url="/pages/index/index">去逛逛</navigator></view>
+    </block>
+  </view></scroll-view>
+</view>

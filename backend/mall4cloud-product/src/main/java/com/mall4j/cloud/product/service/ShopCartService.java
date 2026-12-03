@@ -4,6 +4,7 @@ import com.mall4j.cloud.product.dto.shopcart.ChangeShopCartItemDTO;
 import com.mall4j.cloud.product.dto.shopcart.CheckShopCartItemDTO;
 import com.mall4j.cloud.product.model.ShopCartItem;
 import com.mall4j.cloud.common.order.vo.ShopCartItemVO;
+import com.mall4j.cloud.common.response.ServerResponseEntity;
 
 import java.util.List;
 
@@ -20,7 +21,7 @@ public interface ShopCartService {
 	 * @param shopCartItemIds 购物车项id
 	 * @param userId 用户id
 	 */
-	void deleteShopCartItemsByShopCartItemIds(Long userId,List<Long> shopCartItemIds);
+	ServerResponseEntity<Void> deleteShopCartItemsByShopCartItemIds(Long userId,List<Long> shopCartItemIds);
 
 	/**
 	 * 添加购物项
@@ -29,6 +30,9 @@ public interface ShopCartService {
      * @param priceFee 加入购物车时候的价格
      */
 	void addShopCartItem(Long userId, ChangeShopCartItemDTO param, Long priceFee);
+
+	/** Atomically validate and apply an API-09 signed quantity delta or legacy SKU switch. */
+	ServerResponseEntity<Void> changeShopCartItem(Long userId, ChangeShopCartItemDTO param);
 
 	/**
 	 * 更新购物项
@@ -66,7 +70,10 @@ public interface ShopCartService {
 	 * 获取被选中的购物车项
 	 * @return 被选中的购物车项
 	 */
-	List<ShopCartItemVO> getCheckedShopCartItems();
+	List<ShopCartItemVO> getCheckedShopCartItems(Long userId);
+
+	/** Read only the requested cart rows belonging to this authenticated user. */
+	List<ShopCartItemVO> getShopCartItemsByUserIdAndIds(Long userId, List<Long> cartItemIds);
 
 
 	/**
@@ -80,5 +87,5 @@ public interface ShopCartService {
 	 * @param userId 用户id
 	 * @param params 参数
 	 */
-    void checkShopCartItems(Long userId, List<CheckShopCartItemDTO> params);
+    ServerResponseEntity<Void> checkShopCartItems(Long userId, List<CheckShopCartItemDTO> params);
 }

@@ -1,0 +1,135 @@
+<script setup lang="ts">
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { publicCommerceApi, validPublicId, type ShopHeader } from '../api/public-commerce'
+import { errorMessage } from '../api/client'
+import type { Product } from '../api/shop'
+import { money } from '../lib/money'
+import ProductImage from '../components/ProductImage.vue'
+import PageState from '../components/PageState.vue'
+const route = useRoute(),
+  router = useRouter()
+const shop = ref<ShopHeader>(),
+  products = ref<Product[]>([]),
+  loading = ref(true),
+  error = ref('')
+const total = ref(0),
+  pages = ref(0),
+  keyword = ref('')
+const page = computed(() => Number(route.query.page || 1))
+let controller: AbortController | undefined
+async function load() {
+  controller?.abort()
+  const current = new AbortController()
+  controller = current
+  shop.value = undefined
+  products.value = []
+  error.value = ''
+  loading.value = true
+  keyword.value = typeof route.query.keyword === 'string' ? route.query.keyword : ''
+  try {
+    const shopId = String(route.params.id)
+    if (
+      !validPublicId(shopId) ||
+      !Number.isSafeInteger(page.value) ||
+      page.value < 1 ||
+      page.value > 100000
+    )
+      throw new Error('店铺地址或页码不正确。')
+    const header = await publicCommerceApi.shop(shopId, current.signal)
+    if (current.signal.aborted) return
+    shop.value = header
+    if (header.shopStatus !== 1) return
+    const result = await publicCommerceApi.products(
+      shopId,
+      page.value,
+      keyword.value,
+      current.signal,
+    )
+    if (current.signal.aborted) return
+    products.value = result.products
+    total.value = result.total
+    pages.value = result.pages
+  } catch (reason) {
+    if (!current.signal.aborted) error.value = errorMessage(reason)
+  } finally {
+    if (!current.signal.aborted) loading.value = false
+  }
+}
+function search() {
+  void router.push({
+    path: route.path,
+    query: keyword.value.trim() ? { keyword: keyword.value.trim() } : {},
+  })
+}
+function pageLink(value: number) {
+  return {
+    path: route.path,
+    query: {
+      ...(typeof route.query.keyword === 'string' && route.query.keyword
+        ? { keyword: route.query.keyword }
+        : {}),
+      page: value,
+    },
+  }
+}
+watch(() => [route.params.id, route.query.page, route.query.keyword], load, { immediate: true })
+onUnmounted(() => controller?.abort())
+</script>
+<template>
+  <nav class="breadcrumb" aria-label="当前位置">
+    <RouterLink to="/">全部商品</RouterLink><span>/</span><span>店铺首页</span>
+  </nav>
+  <p v-if="loading" role="status">正在加载店铺…</p>
+  <PageState v-else-if="error" title="店铺暂时无法查看" :message="error" error @retry="load" />
+  <PageState v-else-if="shop && shop.shopStatus !== 1" title="店铺暂未营业"
+    ><RouterLink to="/" class="button">继续选购</RouterLink></PageState
+  >
+  <template v-else-if="shop">
+    <header class="trade-section public-shop-header">
+      <ProductImage v-if="shop.shopLogo" :src="shop.shopLogo" :alt="shop.shopName" />
+      <div>
+        <h1>{{ shop.shopName }}</h1>
+        <p v-if="shop.intro" class="public-content">{{ shop.intro }}</p>
+      </div>
+    </header>
+    <form class="public-shop-search" role="search" aria-label="店内搜索" @submit.prevent="search">
+      <label for="shop-keyword">搜索本店商品</label
+      ><input id="shop-keyword" v-model="keyword" type="search" maxlength="100" /><button
+        class="button primary"
+        type="submit"
+      >
+        搜索本店
+      </button>
+    </form>
+    <div class="surface-heading">
+      <h2>店铺商品</h2>
+      <span class="muted">{{ total }} 件商品</span>
+    </div>
+    <div class="product-grid">
+      <RouterLink
+        v-for="product in products"
+        :key="product.spuId"
+        :to="`/products/${product.spuId}`"
+        class="product-card"
+        ><ProductImage :src="product.mainImgUrl" :alt="product.spuName" />
+        <div class="product-card-body">
+          <h2>{{ product.spuName }}</h2>
+          <div class="product-card-bottom">
+            <strong class="price">{{ money(product.priceFee) }}</strong><span
+              v-if="!product.hasStock"
+              class="muted"
+              >暂时缺货</span
+            >
+          </div>
+        </div></RouterLink
+      >
+    </div>
+    <PageState v-if="!products.length" title="暂无符合条件的商品" />
+    <nav v-if="pages > 1 || page > 1" class="public-pagination" aria-label="店铺商品翻页">
+      <RouterLink v-if="page > 1" :to="pageLink(page - 1)" class="button">上一页</RouterLink
+      ><span>{{ page }} / {{ Math.max(pages, 1) }}</span
+      ><RouterLink v-if="page < pages" :to="pageLink(page + 1)" class="button">下一页</RouterLink>
+    </nav>
+  </template>
+</template>

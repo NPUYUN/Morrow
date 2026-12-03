@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mall4j.cloud.order.mapper.ConsumerOrderQueryMapper">
+    <sql id="ownedOrderFilters">
+        o.user_id = #{criteria.userId}
+        AND o.delete_status = 0
+        <if test="criteria.status != null">
+            AND o.status = #{criteria.status}
+        </if>
+        <if test="criteria.orderId != null">
+            AND o.order_id = #{criteria.orderId}
+        </if>
+        <if test="criteria.spuName != null and criteria.spuName != ''">
+            AND EXISTS (
+                SELECT 1
+                FROM order_item oi
+                WHERE oi.order_id = o.order_id
+                  AND oi.user_id = #{criteria.userId}
+                  AND oi.spu_name LIKE CONCAT('%', #{criteria.spuName}, '%')
+            )
+        </if>
+    </sql>
+
+    <select id="countOwnedOrders" resultType="long">
+        SELECT COUNT(*)
+        FROM `order` o
+        WHERE <include refid="ownedOrderFilters"/>
+    </select>
+
+    <select id="selectOwnedOrderPage" resultMap="com.mall4j.cloud.order.mapper.OrderMapper.orderMap">
+        SELECT o.*
+        FROM `order` o
+        WHERE <include refid="ownedOrderFilters"/>
+        ORDER BY o.create_time DESC, o.order_id DESC
+        LIMIT #{criteria.offset}, #{criteria.pageSize}
+    </select>
+
+    <select id="selectOwnedOrder" resultMap="com.mall4j.cloud.order.mapper.OrderMapper.orderMap">
+        SELECT o.*
+        FROM `order` o
+        WHERE o.order_id = #{orderId}
+          AND o.user_id = #{userId}
+          AND o.delete_status = 0
+        LIMIT 1
+    </select>
+
+    <select id="selectOwnedOrderForUpdate" resultMap="com.mall4j.cloud.order.mapper.OrderMapper.orderMap">
+        SELECT o.*
+        FROM `order` o
+        WHERE o.order_id = #{orderId}
+          AND o.user_id = #{userId}
+          AND o.delete_status = 0
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="selectOwnedOrderItems" resultMap="com.mall4j.cloud.order.mapper.OrderItemMapper.orderItemMap">
+        SELECT oi.*
+        FROM order_item oi
+        WHERE oi.user_id = #{userId}
+          AND oi.order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" close=")" separator=",">
+            #{orderId}
+        </foreach>
+        ORDER BY oi.order_id, oi.order_item_id
+    </select>
+</mapper>

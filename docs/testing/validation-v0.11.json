@@ -1,0 +1,72 @@
+{
+  "version": "0.11.0",
+  "round": 15,
+  "date": "2026-12-01",
+  "baseCommit": "e9ddde848a126cf50224ab5d9a6bdb48652e5ace",
+  "backendSource": "60b3cbcdd9c1b948d62f7a0da1d4d93875f49e91",
+  "checks": {
+    "unit": 91,
+    "normalBrowser": 56,
+    "legacyPrototypeBrowser": 94,
+    "independentSitesBrowser": 101,
+    "notApplicableSiteCasesSkipped": 25,
+    "publicSubsetRecheck": {
+      "passed": 8,
+      "countedAgain": false
+    },
+    "typecheck": "PASS",
+    "format": "PASS",
+    "frozenInstall": "PASS",
+    "threeSitesProductionPrototypeBuilds": "PASS",
+    "sharedProductionBuild": "PASS",
+    "roleAndPrototypeIsolation": "PASS",
+    "contractOperations": 274,
+    "contractSchemas": 262,
+    "contractExamples": 2832,
+    "contractBoundaryProbes": 23,
+    "semanticContractChanges": false,
+    "uniqueUnitAndBrowserTotal": 342,
+    "firstConcurrentSitesRun": {
+      "passed": 100,
+      "failed": 1,
+      "skipped": 25,
+      "case": "merchant prototype mobile menu initial dialog visibility",
+      "subsequentFullRun": {
+        "passed": 101,
+        "failed": 0,
+        "skipped": 25
+      },
+      "assertionsChanged": false
+    }
+  },
+  "realReads": {
+    "evidence": "public-read-v0.11.json",
+    "assertions": 55,
+    "result": "passed",
+    "businessWrites": false,
+    "sessionsCreatedAndLoggedOut": true,
+    "realPublicReviewsHaveRows": false,
+    "crossOwnerAddressResponse": "200/data=null; frozen 404 not yet implemented"
+  },
+  "captures": [
+    {
+      "file": "screenshots/v0.11/shop-320.png",
+      "source": "HTTP fixture, long-name and empty-result boundary",
+      "sha256": "da7d3b9370d2d1a79679eaa28c1b793462f066aeba10191a57bc0a5221f57b66"
+    },
+    {
+      "file": "screenshots/v0.11/shop-1440.png",
+      "source": "HTTP fixture, long-name and empty-result boundary",
+      "sha256": "f834d249cbd5de0ba9381ec36f119a34200c3c4fce2330e1b65a1745fd933f60"
+    }
+  ],
+  "pending": [
+    "address-write-version-and-return-model",
+    "default-address-concurrency",
+    "area-full-flow",
+    "live-payments-refunds",
+    "scanner-READY",
+    "member-marketing",
+    "missing-dashboard-domains"
+  ]
+}

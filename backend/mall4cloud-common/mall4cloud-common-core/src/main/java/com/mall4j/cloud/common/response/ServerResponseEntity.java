@@ -61,7 +61,7 @@ public class ServerResponseEntity<T> implements Serializable {
 
 	@Override
 	public String toString() {
-		return "ServerResponseEntity{" + "code=" + code + ", msg='" + msg + '\'' + ", data=" + data + '}';
+		return "ServerResponseEntity{" + "code=" + code + '}';
 	}
 
 	public static <T> ServerResponseEntity<T> success(T data) {
@@ -84,7 +84,6 @@ public class ServerResponseEntity<T> implements Serializable {
 	 * @return
 	 */
 	public static <T> ServerResponseEntity<T> showFailMsg(String msg) {
-		log.error(msg);
 		ServerResponseEntity<T> serverResponseEntity = new ServerResponseEntity<>();
 		serverResponseEntity.setMsg(msg);
 		serverResponseEntity.setCode(ResponseEnum.SHOW_FAIL.value());
@@ -92,7 +91,6 @@ public class ServerResponseEntity<T> implements Serializable {
 	}
 
 	public static <T> ServerResponseEntity<T> fail(ResponseEnum responseEnum) {
-		log.error(responseEnum.toString());
 		ServerResponseEntity<T> serverResponseEntity = new ServerResponseEntity<>();
 		serverResponseEntity.setMsg(responseEnum.getMsg());
 		serverResponseEntity.setCode(responseEnum.value());
@@ -100,7 +98,6 @@ public class ServerResponseEntity<T> implements Serializable {
 	}
 
 	public static <T> ServerResponseEntity<T> fail(ResponseEnum responseEnum, T data) {
-		log.error(responseEnum.toString());
 		ServerResponseEntity<T> serverResponseEntity = new ServerResponseEntity<>();
 		serverResponseEntity.setMsg(responseEnum.getMsg());
 		serverResponseEntity.setCode(responseEnum.value());
@@ -108,11 +105,18 @@ public class ServerResponseEntity<T> implements Serializable {
 		return serverResponseEntity;
 	}
 
+	/** Creates a non-success internal response for a named error without changing Feign's Java type. */
+	public static <T> ServerResponseEntity<T> fail(String code, String msg) {
+		ServerResponseEntity<T> serverResponseEntity = new ServerResponseEntity<>();
+		serverResponseEntity.setCode(code);
+		serverResponseEntity.setMsg(msg);
+		return serverResponseEntity;
+	}
+
 	public static <T> ServerResponseEntity<T> transform(ServerResponseEntity<?> oldServerResponseEntity) {
 		ServerResponseEntity<T> serverResponseEntity = new ServerResponseEntity<>();
 		serverResponseEntity.setMsg(oldServerResponseEntity.getMsg());
 		serverResponseEntity.setCode(oldServerResponseEntity.getCode());
-		log.error(serverResponseEntity.toString());
 		return serverResponseEntity;
 	}
 

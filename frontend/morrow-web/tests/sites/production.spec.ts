@@ -1,0 +1,661 @@
+import { test, expect, type Page } from '@playwright/test'
+import { fixtures, success } from '../e2e/fixtures'
+function envelope(value: Record<string, unknown>) {
+  return {
+    data: null,
+    msg: value.code === 'FORBIDDEN' ? '没有权限执行此操作。' : 'ok',
+    requestId: 'REQ_sites_fixture',
+    serverTime: new Date().toISOString(),
+    ...value,
+  }
+}
+const roles = ['consumer', 'merchant', 'platform'] as const
+type Role = (typeof roles)[number]
+function identity(project: string) {
+  const role = project.split('-')[0] as Role
+  return {
+    role,
+    sysType: roles.indexOf(role),
+    key: 'morrow.' + role + '.accessToken',
+    protectedPath: role === 'consumer' ? '/cart' : '/',
+  }
+}
+async function fillLogin(page: Page, role: Role) {
+  await page
+    .getByLabel(role === 'consumer' ? '手机号' : '登录账号', { exact: true })
+    .fill(role === 'consumer' ? '13800000000' : 'test-staff')
+  await page.getByLabel('密码', { exact: true }).fill('Example_123')
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+}
+async function mockApi(page: Page, role: Role) {
+  if (role === 'consumer') await fixtures(page)
+  else
+    await page.route('**/api/**', (route) => {
+      const path = new URL(route.request().url()).pathname
+      const dashboard = path.endsWith('/dashboard')
+      route.fulfill({
+        json: envelope({
+          code: '00000',
+          data: dashboard
+            ? {
+                pendingOrders: 0,
+                pendingAftersales: 0,
+                pendingApplications: 0,
+                pendingProducts: 0,
+                unrepliedReviews: 0,
+                recentOrders: [],
+                recentApplications: [],
+                generatedAt: '2026-11-29T02:00:00Z',
+              }
+            : { list: [], total: 0 },
+          msg: 'ok',
+          requestId: 'REQ_login_fixture',
+          serverTime: '2026-11-29T02:00:00Z',
+        }),
+      })
+    })
+}
+test('built site rejects legacy and other-role sessions before protected requests', async ({
+  page,
+}, info) => {
+  const { role, key, protectedPath } = identity(info.project.name)
+  const calls: string[] = []
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname.startsWith('/api/')) calls.push(r.url())
+  })
+  await page.addInitScript(
+    ({ role }) => {
+      sessionStorage.setItem('morrow.accessToken', 'legacy-token')
+      sessionStorage.setItem(
+        'morrow.' + (role === 'merchant' ? 'platform' : 'merchant') + '.accessToken',
+        'other-role-token',
+      )
+      sessionStorage.setItem('morrow.' + role + '.checkout.pendingSubmission', 'own-recovery')
+      sessionStorage.setItem(
+        'morrow.' + (role === 'merchant' ? 'platform' : 'merchant') + '.payment.intent',
+        'other-recovery',
+      )
+    },
+    { role },
+  )
+  await page.goto(protectedPath)
+  await expect(page).toHaveURL(new RegExp('/login\\?redirect='))
+  await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
+  expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
+  expect(calls).toEqual([])
+})
+test('role login sends sysType, preserves redirect and raw token, logout clears only this role', async ({
+  page,
+}, info) => {
+  const { role, sysType, key, protectedPath } = identity(info.project.name)
+  await mockApi(page, role)
+  await page.addInitScript((role) => {
+    const otherRole = role === 'merchant' ? 'platform' : 'merchant'
+    sessionStorage.setItem('morrow.' + role + '.checkout.pendingSubmission', 'own-recovery')
+    sessionStorage.setItem('morrow.' + otherRole + '.accessToken', 'other-role-token')
+    sessionStorage.setItem('morrow.' + otherRole + '.payment.intent', 'other-recovery')
+    sessionStorage.setItem('morrow.unrelated', 'keep')
+  }, role)
+  const logins: unknown[] = [],
+    authorizations: string[] = []
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname.startsWith('/api/') && !r.url().endsWith('/ua/login'))
+      authorizations.push(r.headers().authorization || '')
+  })
+  await page.route('**/api/mall4cloud_auth/ua/login', async (route) => {
+    logins.push(route.request().postDataJSON())
+    await route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: { accessToken: 'role-test-token', expiresIn: 1800, sysType },
+        msg: 'ok',
+        requestId: 'REQ_login_fixture',
+        serverTime: '2026-11-29T02:00:00Z',
+      }),
+    })
+  })
+  await page.route('**/api/mall4cloud_auth/login_out', (route) =>
+    route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: null,
+        msg: 'ok',
+        requestId: 'REQ_logout_fixture',
+        serverTime: '2026-11-29T02:00:00Z',
+      }),
+    }),
+  )
+  await page.goto(protectedPath)
+  await fillLogin(page, role)
+  await expect(page).toHaveURL(new RegExp(protectedPath + '$'))
+  await expect.poll(() => authorizations.includes('role-test-token')).toBe(true)
+  expect(logins).toEqual([
+    {
+      principal: role === 'consumer' ? '13800000000' : 'test-staff',
+      credentials: 'Example_123',
+      sysType,
+    },
+  ])
+  expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBe('role-test-token')
+  await page.getByRole('button', { name: '退出登录', exact: true }).click()
+  await expect.poll(() => page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
+  expect(
+    await page.evaluate(
+      (role) => sessionStorage.getItem('morrow.' + role + '.checkout.pendingSubmission'),
+      role,
+    ),
+  ).toBeNull()
+  expect(
+    await page.evaluate(
+      (role) =>
+        sessionStorage.getItem(
+          'morrow.' + (role === 'merchant' ? 'platform' : 'merchant') + '.accessToken',
+        ),
+      role,
+    ),
+  ).toBe('other-role-token')
+  expect(
+    await page.evaluate(
+      (role) =>
+        sessionStorage.getItem(
+          'morrow.' + (role === 'merchant' ? 'platform' : 'merchant') + '.payment.intent',
+        ),
+      role,
+    ),
+  ).toBe('other-recovery')
+  expect(await page.evaluate(() => sessionStorage.getItem('morrow.unrelated'))).toBe('keep')
+  if (role !== 'consumer') await expect(page).toHaveURL(/\/login$/)
+})
+test('login refuses a token issued for another role', async ({ page }, info) => {
+  const { role, sysType, key } = identity(info.project.name)
+  await page.route('**/api/mall4cloud_auth/ua/login', (route) =>
+    route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: { accessToken: 'wrong-role-token', expiresIn: 1800, sysType: (sysType + 1) % 3 },
+        msg: 'ok',
+        requestId: 'REQ_wrong_role_fixture',
+        serverTime: '2026-11-29T02:00:00Z',
+      }),
+    }),
+  )
+  await page.goto('/login')
+  await fillLogin(page, role)
+  await expect(page.getByText('登录身份与当前网站不匹配，请使用对应账号。')).toBeVisible()
+  expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
+  await expect(page).toHaveURL(/\/login$/)
+})
+test('expired token returns to the same site login and keeps the requested page', async ({
+  page,
+}, info) => {
+  const { key, protectedPath } = identity(info.project.name)
+  await page.addInitScript((key) => sessionStorage.setItem(key, 'expired-token'), key)
+  await page.route('**/api/**', (route) =>
+    route.fulfill({
+      status: 401,
+      json: envelope({
+        code: 'A00004',
+        data: null,
+        msg: 'expired',
+        requestId: 'REQ_expired_fixture',
+        serverTime: '2026-11-29T02:00:00Z',
+      }),
+    }),
+  )
+  await page.goto(protectedPath)
+  await expect(page).toHaveURL(new RegExp('/login\\?redirect='))
+  await expect(page.getByText('登录已过期，请重新登录。').first()).toBeVisible()
+  expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
+})
+test('401 clears only this site and 403 keeps the session', async ({ page }, info) => {
+  const { key, protectedPath } = identity(info.project.name)
+  const role = info.project.name.split('-')[0] as Role
+  await page.addInitScript(
+    ({ key, role }) => {
+      sessionStorage.setItem(key, 'valid-token')
+      sessionStorage.setItem('morrow.' + role + '.checkout.pendingSubmission', 'own-recovery')
+      sessionStorage.setItem(
+        'morrow.' + (role === 'merchant' ? 'platform' : 'merchant') + '.accessToken',
+        'other-token',
+      )
+      sessionStorage.setItem(
+        'morrow.' + (role === 'merchant' ? 'platform' : 'merchant') + '.payment.intent',
+        'other-recovery',
+      )
+    },
+    { key, role },
+  )
+  let status = 401
+  await page.route('**/api/**', (route) =>
+    route.fulfill({
+      status,
+      json:
+        status === 401
+          ? {
+              code: 'A00004',
+              msg: 'expired',
+              data: null,
+              requestId: 'REQ_auth_fixture',
+              serverTime: '2026-11-29T02:00:00Z',
+            }
+          : {
+              code: 'FORBIDDEN',
+              msg: '没有权限执行此操作。',
+              data: null,
+              requestId: 'REQ_forbidden_fixture',
+              serverTime: '2026-11-29T02:00:00Z',
+            },
+    }),
+  )
+  await page.goto(protectedPath)
+  await expect(page).toHaveURL(new RegExp('/login\\?redirect='))
+  expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
+  expect(
+    await page.evaluate(
+      (role) => sessionStorage.getItem('morrow.' + role + '.checkout.pendingSubmission'),
+      role,
+    ),
+  ).toBeNull()
+  expect(
+    await page.evaluate(
+      (role) =>
+        sessionStorage.getItem(
+          'morrow.' + (role === 'merchant' ? 'platform' : 'merchant') + '.accessToken',
+        ),
+      role,
+    ),
+  ).toBe('other-token')
+  expect(
+    await page.evaluate(
+      (role) =>
+        sessionStorage.getItem(
+          'morrow.' + (role === 'merchant' ? 'platform' : 'merchant') + '.payment.intent',
+        ),
+      role,
+    ),
+  ).toBe('other-recovery')
+  status = 403
+  await page.addInitScript((key) => sessionStorage.setItem(key, 'valid-token'), key)
+  await page.goto(protectedPath)
+  if (role === 'consumer') {
+    await expect(page.getByText('没有权限执行此操作。').first()).toBeVisible()
+  } else {
+    await expect(page.getByRole('heading', { name: '权限不足' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '重新加载' })).toHaveCount(0)
+  }
+  expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBe('valid-token')
+})
+test('admin dashboard shows the backend data-source error and does not request a generic page', async ({
+  page,
+}, info) => {
+  const role = info.project.name.split('-')[0] as Role
+  test.skip(role === 'consumer', 'only administrative sites have a dashboard')
+  const dashboardPath =
+    role === 'merchant'
+      ? '/api/mall4cloud_multishop/m/dashboard'
+      : '/api/mall4cloud_platform/p/dashboard'
+  let requests = 0
+  const pageRequests: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('/page')) pageRequests.push(request.url())
+  })
+  await page.addInitScript(
+    (key) => sessionStorage.setItem(key, 'dashboard-test-token'),
+    identity(role).key,
+  )
+  await page.route(dashboardPath, async (route) => {
+    requests++
+    await route.fulfill({
+      status: 503,
+      json: envelope({
+        code: 'SERVICE_UNAVAILABLE',
+        msg: '工作台依赖领域数据暂不可用。',
+        data: null,
+        requestId: 'REQ_dashboard_fixture',
+        serverTime: '2026-11-29T02:00:00Z',
+        details: {
+          fieldErrors: [{ field: 'dataSources', message: '售后、评价及完整订单摘要尚未接入。' }],
+          retryable: true,
+          operationState: 'UNKNOWN',
+        },
+      }),
+    })
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: '工作台数据暂时无法加载' })).toBeVisible()
+  await expect(page.getByText('售后、评价及完整订单摘要尚未接入。')).toBeVisible()
+  await expect(page.getByText('暂无最近订单')).toHaveCount(0)
+  await expect(page.getByText('暂无最近入驻申请')).toHaveCount(0)
+  expect(await page.locator('.work-queues strong').allTextContents()).toEqual(['—', '—', '—', '—'])
+  expect(pageRequests).toEqual([])
+  await page.getByRole('button', { name: '重新加载' }).click()
+  await expect.poll(() => requests).toBe(2)
+})
+test('dashboard renders typed summaries and does not substitute merchandise total for null actualTotal', async ({
+  page,
+}, info) => {
+  const role = info.project.name.split('-')[0] as Role
+  test.skip(role === 'consumer', 'only administrative sites have a dashboard')
+  const dashboardPath =
+    role === 'merchant'
+      ? '/api/mall4cloud_multishop/m/dashboard'
+      : '/api/mall4cloud_platform/p/dashboard'
+  const calls: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('/page')) calls.push(request.url())
+  })
+  await page.addInitScript(
+    (key) => sessionStorage.setItem(key, 'dashboard-success-token'),
+    identity(role).key,
+  )
+  await page.route(dashboardPath, (route) =>
+    route.fulfill({
+      json: envelope({
+        code: '00000',
+        msg: 'ok',
+        requestId: 'REQ_dashboard_success_fixture',
+        serverTime: '2026-11-29T02:00:00Z',
+        data: {
+          pendingOrders: 2,
+          pendingAftersales: 0,
+          pendingApplications: 1,
+          pendingProducts: 3,
+          unrepliedReviews: 0,
+          recentOrders: [
+            {
+              orderId: 'order-1',
+              paymentGroupId: 'group-1',
+              shopId: 'shop-1',
+              shopName: '示例店铺',
+              status: 2,
+              actualTotal: null,
+              total: 129900,
+              totalNum: 1,
+              createTime: '2026-11-29T02:00:00Z',
+              orderItems: [
+                {
+                  orderItemId: 'item-1',
+                  spuId: 'spu-1',
+                  skuId: 'sku-1',
+                  spuName: '课程',
+                  skuName: '标准版',
+                  count: 1,
+                  price: 129900,
+                  refundableFee: null,
+                  refundableQuantity: null,
+                  aftersaleEligible: false,
+                },
+              ],
+              version: 3,
+              availableActions: ['CANCEL_UNPAID'],
+              cancelRefundStatus: null,
+            },
+          ],
+          recentApplications: [
+            {
+              shopName: '待审核店铺',
+              contactName: '李女士',
+              contactPhone: '13800000000',
+              categoryIds: ['category-1'],
+              description: '课程服务',
+              businessAddress: '示例地址',
+              qualificationFileIds: ['file-1'],
+              version: 1,
+              applicationId: 'application-1',
+              status: 'SUBMITTED',
+              submittedAt: '2026-11-29T02:00:00Z',
+              decisionAt: null,
+              rejectionReason: null,
+              shopId: null,
+              merchantUserName: null,
+              merchantActivated: false,
+            },
+          ],
+          generatedAt: '2026-11-29T02:00:00Z',
+        },
+      }),
+    }),
+  )
+  await page.goto('/')
+  await expect(page.getByText('更新于', { exact: false })).toBeVisible()
+  if (role === 'merchant') {
+    await expect(page.getByRole('link', { name: 'order-1' })).toBeVisible()
+    const row = page.locator('tbody tr').first()
+    await expect(row).toContainText('示例店铺')
+    await expect(row).toContainText('—')
+    await expect(row).not.toContainText('1,299.00')
+  } else {
+    await expect(page.getByRole('link', { name: '待审核店铺', exact: true })).toBeVisible()
+    await expect(page.getByText('李女士')).toBeVisible()
+  }
+  expect(calls).toEqual([])
+})
+test('unintegrated admin modules stay unavailable without speculative CRUD requests', async ({
+  page,
+}, info) => {
+  const role = info.project.name.split('-')[0] as Role
+  test.skip(role === 'consumer', 'only administrative sites have these modules')
+  const calls: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/')) calls.push(request.url())
+  })
+  await page.addInitScript(
+    (key) => sessionStorage.setItem(key, 'admin-feature-token'),
+    identity(role).key,
+  )
+  await page.goto(role === 'merchant' ? '/coupons' : '/applications')
+  await expect(page.getByText('此功能暂未开放。')).toBeVisible()
+  expect(calls).toEqual([])
+})
+test('production has no preview directory or cross-role application routes', async ({
+  page,
+}, info) => {
+  const { role } = identity(info.project.name)
+  await page.goto('/prototype')
+  await expect(page.getByText('页面不存在', { exact: true }).first()).toBeVisible()
+  await expect(page.locator('.prototype-toolbar')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '页面目录', exact: true })).toHaveCount(0)
+  for (const path of role === 'consumer'
+    ? ['/merchant', '/platform']
+    : role === 'merchant'
+      ? ['/applications', '/cart']
+      : ['/inventory', '/products/1001/edit', '/cart']) {
+    await page.goto(path)
+    await expect(page.getByText('页面不存在', { exact: true }).first()).toBeVisible()
+  }
+})
+test('login rejects external redirect destinations', async ({ page }, info) => {
+  const { role, sysType } = identity(info.project.name)
+  await mockApi(page, role)
+  await page.route('**/api/mall4cloud_auth/ua/login', (route) =>
+    route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: { accessToken: 'redirect-test', expiresIn: 1800, sysType },
+        msg: 'ok',
+        requestId: 'REQ_redirect_fixture',
+        serverTime: '2026-11-29T02:00:00Z',
+      }),
+    }),
+  )
+  await page.goto('/login?redirect=' + encodeURIComponent('//untrusted.example/path'))
+  await fillLogin(page, role)
+  await expect(page).toHaveURL(/:\d+\/$/)
+})
+
+test('403 keeps the session and shows permission failure', async ({ page }, info) => {
+  const { key, protectedPath } = identity(info.project.name)
+  await page.addInitScript((key) => sessionStorage.setItem(key, 'valid-token'), key)
+  await page.route('**/api/**', (route) =>
+    route.fulfill({ status: 403, json: envelope({ code: 'FORBIDDEN', data: null }) }),
+  )
+  await page.goto(protectedPath)
+  await expect(page.getByText('没有权限执行此操作。').first()).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(protectedPath + '$'))
+  expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBe('valid-token')
+})
+
+test('failed remote logout always clears this local session', async ({ page }, info) => {
+  const { role, key, protectedPath } = identity(info.project.name)
+  await mockApi(page, role)
+  await page.addInitScript((key) => sessionStorage.setItem(key, 'temporary-test-session'), key)
+  await page.route('**/api/mall4cloud_auth/login_out', (route) => route.abort())
+  await page.goto(protectedPath)
+  await page.getByRole('button', { name: '退出登录', exact: true }).first().click()
+  await expect.poll(() => page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
+  if (role !== 'consumer') await expect(page).toHaveURL(/\/login\?logout=local$/)
+})
+
+test('consumer evidence upload sends file bytes without the mall session to storage', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.startsWith('consumer'))
+  const image = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7x8AAAAASUVORK5CYII=',
+    'base64',
+  )
+  await page.addInitScript(() =>
+    sessionStorage.setItem('morrow.consumer.accessToken', 'mall-only-secret'),
+  )
+  await page.route('**/api/**', (route) =>
+    route.fulfill({ json: envelope({ code: '00000', data: {} }) }),
+  )
+  await page.route('**/api/**/order_detail?*', (route) =>
+    route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: {
+          orderId: '904',
+          availableActions: ['REVIEW'],
+          version: 1,
+          status: 5,
+          orderItems: [
+            {
+              orderItemId: '404',
+              spuName: '通勤耳机',
+              skuName: '标准款',
+              count: 1,
+              reviewable: true,
+            },
+          ],
+        },
+      }),
+    }),
+  )
+  let hash = '',
+    uploaded = false,
+    failUpload = true,
+    submitted: any
+  await page.route('**/api/mall4cloud_biz/a/files/upload-ticket', (route) => {
+    if (failUpload)
+      return route.fulfill({
+        status: 503,
+        json: envelope({ code: 'UPLOAD_UNAVAILABLE', msg: '上传暂不可用，请重试。', data: null }),
+      })
+    const body = route.request().postDataJSON()
+    hash = body.sha256
+    expect(body.scene).toBe('REVIEW')
+    expect(body.size).toBe(image.length)
+    expect(hash).toHaveLength(64)
+    return route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: {
+          fileId: '7001',
+          uploadUrl: 'https://storage.example.test/proof',
+          method: 'PUT',
+          headers: { 'Content-Type': 'image/png' },
+          maxSize: 10485760,
+          expiresAt: new Date(Date.now() + 600000).toISOString(),
+        },
+      }),
+    })
+  })
+  await page.route('https://storage.example.test/proof', (route) => {
+    expect(route.request().method()).toBe('PUT')
+    expect(route.request().headers().authorization).toBeUndefined()
+    expect(route.request().headers().cookie).toBeUndefined()
+    expect(route.request().postDataBuffer()).toEqual(image)
+    uploaded = true
+    return route.fulfill({ status: 200, body: '' })
+  })
+  await page.route('**/api/mall4cloud_biz/a/files/7001/complete', (route) => {
+    expect(uploaded).toBe(true)
+    expect(route.request().postDataJSON()).toEqual({ sha256: hash })
+    return route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: {
+          fileId: '7001',
+          url: 'https://storage.example.test/view',
+          status: 'READY',
+          contentType: 'image/png',
+          size: image.length,
+        },
+      }),
+    })
+  })
+  await page.route('**/api/mall4cloud_product/a/reviews', (route) => {
+    submitted = route.request().postDataJSON()
+    return route.fulfill({ json: envelope({ code: '00000', data: {} }) })
+  })
+  await page.goto('/orders/904/review')
+  await page.getByLabel('评价内容').fill('附件包含实际文件内容')
+  await page
+    .getByLabel('评价图片')
+    .setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: image })
+  await expect(page.getByRole('button', { name: '提交评价', exact: true })).toBeDisabled()
+  await expect(page.getByRole('alert')).not.toBeEmpty()
+  await expect(page.getByLabel('评价内容')).toHaveValue('附件包含实际文件内容')
+  failUpload = false
+  await page
+    .getByLabel('评价图片')
+    .setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: image })
+  await expect(page.getByRole('status')).toContainText('已上传 1 个文件')
+  await page.getByRole('button', { name: '提交评价', exact: true }).click()
+  await expect.poll(() => submitted?.imageFileIds).toEqual(['7001'])
+  expect(submitted.orderItemId).toBe('404')
+})
+
+test('consumer account forms use public legal documents and do not send implicit writes', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.startsWith('consumer'))
+  const writes: string[] = []
+  const reads: string[] = []
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    async (route) => {
+      const path = new URL(route.request().url()).pathname
+      reads.push(path)
+      let data: unknown = null
+      if (path.endsWith('/site-config')) data = { agreementVersion: 'browser-terms-v1' }
+      else if (path.endsWith('/documents/TERMS'))
+        data = {
+          type: 'TERMS',
+          version: 'browser-terms-v1',
+          title: '浏览器测试用户协议',
+          content: '隔离测试数据',
+          effectiveAt: '2026-12-01T00:00:00Z',
+        }
+      await route.fulfill({ json: success(data) })
+    },
+  )
+  page.on('request', (request) => {
+    if (request.method() === 'POST') writes.push(request.url())
+  })
+  for (const [path, title, action] of [
+    ['/register', '创建消费者账号', '注册并前往登录'],
+    ['/forgot-password', '重设密码', '确认重设密码'],
+  ]) {
+    await page.goto(path!)
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
+    await expect(page.getByLabel('短信验证码', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: action, exact: true })).toBeDisabled()
+    if (path === '/register')
+      await expect(page.getByRole('heading', { name: '浏览器测试用户协议' })).toBeVisible()
+  }
+  expect(writes).toEqual([])
+  expect(reads.length).toBeGreaterThan(0)
+  expect(reads.every((path) => /\/ua\/(site-config|documents\/TERMS)$/.test(path))).toBe(true)
+})

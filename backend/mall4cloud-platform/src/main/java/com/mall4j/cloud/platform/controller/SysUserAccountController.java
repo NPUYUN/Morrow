@@ -50,6 +50,9 @@ public class SysUserAccountController {
 		if (Objects.equals(sysUserVO.getHasAccount(), 1)) {
 			return ServerResponseEntity.showFailMsg("已有账号，无需重复添加");
 		}
+		if (!Objects.equals(sysUserVO.getStatus(), 1)) {
+			throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "已停用员工不能创建账号");
+		}
 		return SysUserAccountService.save(changeAccountDTO);
 	}
 

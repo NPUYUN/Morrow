@@ -1,0 +1,347 @@
+{
+  "time": "2026-12-01T12:01:32.138291+00:00",
+  "result": "passed",
+  "checks": [
+    {
+      "name": "shop-header:http",
+      "passed": true
+    },
+    {
+      "name": "shop-header:envelope",
+      "passed": true
+    },
+    {
+      "name": "shop-identity-status",
+      "passed": true
+    },
+    {
+      "name": "shop-products:http",
+      "passed": true
+    },
+    {
+      "name": "shop-products:envelope",
+      "passed": true
+    },
+    {
+      "name": "shop-products-scoped",
+      "passed": true
+    },
+    {
+      "name": "shop-header:http",
+      "passed": true
+    },
+    {
+      "name": "shop-header:envelope",
+      "passed": true
+    },
+    {
+      "name": "shop-identity-status",
+      "passed": true
+    },
+    {
+      "name": "shop-products:http",
+      "passed": true
+    },
+    {
+      "name": "shop-products:envelope",
+      "passed": true
+    },
+    {
+      "name": "shop-products-scoped",
+      "passed": true
+    },
+    {
+      "name": "shop-products-disjoint",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:http",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:envelope",
+      "passed": true
+    },
+    {
+      "name": "public-review-page",
+      "passed": true
+    },
+    {
+      "name": "public-review-projection",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:http",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:envelope",
+      "passed": true
+    },
+    {
+      "name": "public-review-page",
+      "passed": true
+    },
+    {
+      "name": "public-review-projection",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:http",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:envelope",
+      "passed": true
+    },
+    {
+      "name": "public-review-page",
+      "passed": true
+    },
+    {
+      "name": "public-review-projection",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:http",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:envelope",
+      "passed": true
+    },
+    {
+      "name": "public-review-page",
+      "passed": true
+    },
+    {
+      "name": "public-review-projection",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:http",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:envelope",
+      "passed": true
+    },
+    {
+      "name": "public-review-page",
+      "passed": true
+    },
+    {
+      "name": "public-review-projection",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:http",
+      "passed": true
+    },
+    {
+      "name": "public-reviews:envelope",
+      "passed": true
+    },
+    {
+      "name": "public-review-page",
+      "passed": true
+    },
+    {
+      "name": "public-review-projection",
+      "passed": true
+    },
+    {
+      "name": "consumer-login:http",
+      "passed": true
+    },
+    {
+      "name": "consumer-login:envelope",
+      "passed": true
+    },
+    {
+      "name": "owned-address-list:http",
+      "passed": true
+    },
+    {
+      "name": "owned-address-list:envelope",
+      "passed": true
+    },
+    {
+      "name": "owned-address-shape",
+      "passed": true
+    },
+    {
+      "name": "consumer-login:http",
+      "passed": true
+    },
+    {
+      "name": "consumer-login:envelope",
+      "passed": true
+    },
+    {
+      "name": "owned-address-list:http",
+      "passed": true
+    },
+    {
+      "name": "owned-address-list:envelope",
+      "passed": true
+    },
+    {
+      "name": "owned-address-shape",
+      "passed": true
+    },
+    {
+      "name": "address-accounts-disjoint",
+      "passed": true
+    },
+    {
+      "name": "foreign-address-hidden:http",
+      "passed": true
+    },
+    {
+      "name": "foreign-address-hidden:envelope",
+      "passed": true
+    },
+    {
+      "name": "foreign-address-null",
+      "passed": true
+    },
+    {
+      "name": "logout-created-session:http",
+      "passed": true
+    },
+    {
+      "name": "logout-created-session:envelope",
+      "passed": true
+    },
+    {
+      "name": "logout-created-session:http",
+      "passed": true
+    },
+    {
+      "name": "logout-created-session:envelope",
+      "passed": true
+    }
+  ],
+  "requests": [
+    {
+      "name": "shop-header",
+      "path": "/mall4cloud_multishop/ua/shop_detail/head_info?shopId=9910000000001",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_627ba8da73ba47dfbfb76aec67260764"
+    },
+    {
+      "name": "shop-products",
+      "path": "/mall4cloud_search/ua/search/simple_page?shopId=9910000000001&pageNum=1&pageSize=20",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_bec340e31d374826a87d19f6d3c49523"
+    },
+    {
+      "name": "shop-header",
+      "path": "/mall4cloud_multishop/ua/shop_detail/head_info?shopId=9910000000008",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_bc62e347241b4e99acbcf981911aa419"
+    },
+    {
+      "name": "shop-products",
+      "path": "/mall4cloud_search/ua/search/simple_page?shopId=9910000000008&pageNum=1&pageSize=20",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_5b38d77f5ef349919c7543a09dede8c1"
+    },
+    {
+      "name": "public-reviews",
+      "path": "/mall4cloud_product/ua/spu/9910000000011/reviews?pageNum=1&pageSize=10&sort=LATEST",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_655b889fb07a41ada496f2131ffca231"
+    },
+    {
+      "name": "public-reviews",
+      "path": "/mall4cloud_product/ua/spu/9910000000011/reviews?pageNum=1&pageSize=10&sort=LATEST&hasImages=true",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_3fdfbe9e0e4e4e2892ea4d8c9157bee1"
+    },
+    {
+      "name": "public-reviews",
+      "path": "/mall4cloud_product/ua/spu/9910000000011/reviews?pageNum=1&pageSize=10&sort=RATING_DESC",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_fed5da6959cc49d49dfd614d36ba969c"
+    },
+    {
+      "name": "public-reviews",
+      "path": "/mall4cloud_product/ua/spu/9910000000011/reviews?pageNum=1&pageSize=10&sort=RATING_DESC&hasImages=true",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_2a1f4a3a7a3746dd9ea9514593ff1ccf"
+    },
+    {
+      "name": "public-reviews",
+      "path": "/mall4cloud_product/ua/spu/9910000000011/reviews?pageNum=1&pageSize=10&sort=RATING_ASC",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_38b66d177022494087fb0caaface85a8"
+    },
+    {
+      "name": "public-reviews",
+      "path": "/mall4cloud_product/ua/spu/9910000000011/reviews?pageNum=1&pageSize=10&sort=RATING_ASC&hasImages=true",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_b7f130451fbb4310ad34229bb93423de"
+    },
+    {
+      "name": "consumer-login",
+      "path": "/mall4cloud_auth/ua/login",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_bc976e53653e442ea9d697bf36ca9ee5"
+    },
+    {
+      "name": "owned-address-list",
+      "path": "/mall4cloud_user/user_addr/list",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_536797c28e7c43579b58f07a81c46358"
+    },
+    {
+      "name": "consumer-login",
+      "path": "/mall4cloud_auth/ua/login",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_2f4733259f5248b8b3ee5dde96050a3b"
+    },
+    {
+      "name": "owned-address-list",
+      "path": "/mall4cloud_user/user_addr/list",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_36f4edc41f7941828792bbcafe725a5d"
+    },
+    {
+      "name": "foreign-address-hidden",
+      "path": "/mall4cloud_user/user_addr?addrId=203",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_4628c53a1a004cf3a721df29dab1c9b2"
+    },
+    {
+      "name": "logout-created-session",
+      "path": "/mall4cloud_auth/login_out",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_20f0f020b6c14eacad75d3be3a18d021"
+    },
+    {
+      "name": "logout-created-session",
+      "path": "/mall4cloud_auth/login_out",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_dc9b13a82c0143ce928f0ad9f5f92e2e"
+    }
+  ]
+}

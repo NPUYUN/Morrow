@@ -1,0 +1,79 @@
+.product-photo {
+  background: #fff;
+  width: 100%;
+  height: 650rpx;
+  max-height: 390px;
+}
+.product-photo image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.detail-block {
+  background: #fff;
+  padding: 20px 16px;
+  margin-bottom: 10px;
+}
+.detail-price {
+  color: #bd3d26;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.product-title {
+  margin-top: 12px;
+  font-size: 21px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.shop-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #606b76;
+  margin-top: 18px;
+}
+.quantity-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+}
+.description {
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+.attribute {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #e1e6eb;
+}
+.product-actions {
+  gap: 6px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.small-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 48px;
+  background: #fff;
+  font-size: 10px;
+}
+.small-action image {
+  width: 21px;
+  height: 21px;
+}
+.product-actions .button {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 4px;
+  font-size: 13px;
+}

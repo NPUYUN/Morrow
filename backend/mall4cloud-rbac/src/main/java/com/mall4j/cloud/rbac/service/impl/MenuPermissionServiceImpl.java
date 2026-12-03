@@ -12,7 +12,6 @@ import com.mall4j.cloud.rbac.mapper.MenuPermissionMapper;
 import com.mall4j.cloud.rbac.model.MenuPermission;
 import com.mall4j.cloud.rbac.service.MenuPermissionService;
 import com.mall4j.cloud.rbac.vo.MenuPermissionVO;
-import org.springframework.aop.framework.AopContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -78,25 +77,18 @@ public class MenuPermissionServiceImpl implements MenuPermissionService {
 
 	@Override
 	@Caching(evict = {
-			@CacheEvict(cacheNames = CacheNames.USER_PERMISSIONS_KEY, key = "#sysType + ':' + #userId"),
-			@CacheEvict(cacheNames = CacheNames.MENU_ID_LIST_KEY, key = "#userId")
+			@CacheEvict(cacheNames = CacheNames.USER_PERMISSIONS_KEY, allEntries = true),
+			@CacheEvict(cacheNames = CacheNames.MENU_ID_LIST_KEY, allEntries = true)
 	})
 	public void clearUserPermissionsCache(Long userId, Integer sysType) {
 	}
 
 	@Override
-	public List<String> listUserPermissions(Long userId, Integer sysType, boolean isAdmin) {
-		MenuPermissionServiceImpl menuPermissionService = (MenuPermissionServiceImpl)AopContext.currentProxy();
-		List<String> permsList;
-
-		// 系统管理员，拥有最高权限
-		if (isAdmin) {
-			permsList = menuPermissionService.listAllPermission(sysType);
-		}
-		else {
-			permsList = menuPermissionService.listPermissionByUserIdAndSysType(userId, sysType);
-		}
-		return permsList;
+	public List<String> listUserPermissions(Long userId, Integer sysType, Long tenantId, boolean isAdmin) {
+		// AT branches can be globally rolled back after a local commit. Never make
+		// an authorization decision from a grant cached during that interval.
+		return isAdmin ? menuPermissionMapper.listAllPermissionBySysType(sysType)
+				: menuPermissionMapper.listPermissionByUserIdAndSysType(userId, sysType, tenantId);
 	}
 
 	@Override
@@ -125,9 +117,9 @@ public class MenuPermissionServiceImpl implements MenuPermissionService {
 	 * @param sysType 系统类型
 	 * @return 权限列表
 	 */
-	@Cacheable(cacheNames = CacheNames.USER_PERMISSIONS_KEY, key = "#sysType + ':' + #userId")
-	public List<String> listPermissionByUserIdAndSysType(Long userId, Integer sysType) {
-		return menuPermissionMapper.listPermissionByUserIdAndSysType(userId, sysType);
+	@Cacheable(cacheNames = CacheNames.USER_PERMISSIONS_KEY, key = "#sysType + ':' + #tenantId + ':' + #userId")
+	public List<String> listPermissionByUserIdAndSysType(Long userId, Integer sysType, Long tenantId) {
+		return menuPermissionMapper.listPermissionByUserIdAndSysType(userId, sysType, tenantId);
 	}
 
 }

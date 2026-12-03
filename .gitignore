@@ -11,11 +11,13 @@
 **/node_modules/
 **/target/
 **/dist/
+**/dist-prototype/
 **/unpackage/
 **/.idea/
 **/.vscode/
 /logs/
 /infra/runtime/
+**/.runtime/
 *.log
 .DS_Store
 Thumbs.db
@@ -25,7 +27,8 @@ AGENTS.md
 **/*提示词*
 **/prompts/
 **/.codex/
-.impeccable/
+.impeccable/*
+!.impeccable/design.json
 
 # Credentials and local configuration, including nested applications.
 **/.env
@@ -39,6 +42,14 @@ AGENTS.md
 
 # Reproducible verification keeps source; generated reports stay local.
 **/coverage/
+**/__pycache__/
+*.py[cod]
 **/test-results/
 **/playwright-report/
 **/.vite/
+**/project.private.config.json
+**/miniprogram_npm/
+.playwright-cli/
+/output/playwright/
+/docs/api/contract-generation-run.json
+/docs/testing/api-http-contract-probe.json

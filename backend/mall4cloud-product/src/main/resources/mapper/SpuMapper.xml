@@ -17,6 +17,12 @@
     <result column="price_fee" property="priceFee"/>
     <result column="market_price_fee" property="marketPriceFee"/>
     <result column="status" property="status"/>
+    <result column="review_status" property="reviewStatus"/>
+    <result column="review_reason" property="reviewReason"/>
+    <result column="version" property="version"/>
+    <result column="main_img_file_id" property="mainImgFileId"/>
+    <result column="image_file_ids" property="imageFileIds"/>
+    <result column="supports_seven_day" property="supportsSevenDay"/>
     <result column="seq" property="seq"/>
     <result column="has_sku_img" property="hasSkuImg"/>
   </resultMap>
@@ -34,7 +40,7 @@
   </resultMap>
   <sql id="Vo_Column_List">
     s.`spu_id`,s.`shop_id`,s.`create_time`,s.`update_time`,s.`brand_id`,s.`shop_category_id`,s.`category_id`,s.`name`,s.`selling_point`,s.`img_urls`,s.`main_img_url`,s.`price_fee`
-    ,s.`market_price_fee`,s.`status`,s.`has_sku_img`,s.`seq`
+    ,s.`market_price_fee`,s.`status`,s.`review_status`,s.`review_reason`,s.`version`,s.`main_img_file_id`,s.`image_file_ids`,s.`supports_seven_day`,s.`has_sku_img`,s.`seq`
   </sql>
   <select id="list" resultType="com.mall4j.cloud.api.product.vo.SpuVO">
     select distinct <include refid="Vo_Column_List"/> ,se.actual_stock as total_stock,se.sale_num from spu s
@@ -54,6 +60,29 @@
     </if>
     <if test="spu.name != null and spu.name != ''">
       and s.name = #{spu.name}
+    </if>
+    <if test="spu.keyword != null and spu.keyword != ''">
+      and s.name like concat('%', #{spu.keyword}, '%')
+    </if>
+    <if test="spu.reviewStatus != null and spu.reviewStatus != ''">
+      <choose>
+        <when test="spu.reviewStatus == 'DRAFT'">
+          and s.review_status in ('DRAFT','LEGACY_UNVERIFIED')
+        </when>
+        <otherwise>and s.review_status=#{spu.reviewStatus}</otherwise>
+      </choose>
+    </if>
+    <if test="spu.saleStatus == 'ON_SALE'">
+      and s.review_status='APPROVED' and s.status=1
+    </if>
+    <if test="spu.saleStatus == 'OFF_SHELF'">
+      and s.review_status='APPROVED' and s.status=0
+    </if>
+    <if test="spu.saleStatus == 'REVIEWING'">
+      and s.review_status='PENDING'
+    </if>
+    <if test="spu.saleStatus == 'REJECTED'">
+      and s.review_status='REJECTED'
     </if>
     <if test="spu.status != null">
       and s.status = #{spu.status}
@@ -111,8 +140,8 @@
   </select>
 
   <insert id="save" useGeneratedKeys="true" keyProperty="spuId">
-    insert into spu (`brand_id`,`shop_id`,`category_id`,`shop_category_id`,`name`,`selling_point`,`img_urls`,`main_img_url`,`price_fee`,`market_price_fee`,`status`,`seq`)
-    values (#{spu.brandId},#{spu.shopId},#{spu.categoryId},#{spu.shopCategoryId},#{spu.name},#{spu.sellingPoint},#{spu.imgUrls},#{spu.mainImgUrl},#{spu.priceFee},#{spu.marketPriceFee},#{spu.status},#{spu.seq});
+    insert into spu (`brand_id`,`shop_id`,`category_id`,`shop_category_id`,`name`,`selling_point`,`img_urls`,`main_img_url`,`price_fee`,`market_price_fee`,`status`,`review_status`,`review_reason`,`version`,`main_img_file_id`,`image_file_ids`,`supports_seven_day`,`seq`)
+    values (#{spu.brandId},#{spu.shopId},#{spu.categoryId},#{spu.shopCategoryId},#{spu.name},#{spu.sellingPoint},#{spu.imgUrls},#{spu.mainImgUrl},#{spu.priceFee},#{spu.marketPriceFee},#{spu.status},#{spu.reviewStatus},#{spu.reviewReason},#{spu.version},#{spu.mainImgFileId},#{spu.imageFileIds},#{spu.supportsSevenDay},#{spu.seq});
   </insert>
   <update id="updateStatusBySpuId">
     update spu set status = -1 where spu_id = #{spuId}
@@ -150,6 +179,15 @@
       <if test="spu.status != null">
         `status` = #{spu.status},
       </if>
+      <if test="spu.mainImgFileId != null">
+        `main_img_file_id` = #{spu.mainImgFileId},
+      </if>
+      <if test="spu.imageFileIds != null">
+        `image_file_ids` = #{spu.imageFileIds},
+      </if>
+      <if test="spu.supportsSevenDay != null">
+        `supports_seven_day` = #{spu.supportsSevenDay},
+      </if>
       <if test="spu.hasSkuImg != null">
         `has_sku_img` = #{spu.hasSkuImg},
       </if>
@@ -159,12 +197,34 @@
     </set>
     where spu_id = #{spu.spuId}
   </update>
+  <update id="updateMerchantProduct">
+    UPDATE spu
+    <set>
+      <if test="spu.brandIdPresent">brand_id=#{spu.brandId},</if>
+      <if test="spu.categoryId != null">category_id=#{spu.categoryId},</if>
+      <if test="spu.shopCategoryId != null">shop_category_id=#{spu.shopCategoryId},</if>
+      <if test="spu.name != null">name=#{spu.name},</if>
+      <if test="spu.sellingPoint != null">selling_point=#{spu.sellingPoint},</if>
+      <if test="spu.imgUrls != null">img_urls=#{spu.imgUrls},</if>
+      <if test="spu.mainImgUrl != null">main_img_url=#{spu.mainImgUrl},</if>
+      <if test="spu.priceFee != null">price_fee=#{spu.priceFee},</if>
+      <if test="spu.marketPriceFee != null">market_price_fee=#{spu.marketPriceFee},</if>
+      <if test="spu.seq != null">seq=#{spu.seq},</if>
+      <if test="spu.mainImgFileId != null">main_img_file_id=#{spu.mainImgFileId},</if>
+      <if test="spu.imageFileIds != null">image_file_ids=#{spu.imageFileIds},</if>
+      <if test="spu.supportsSevenDay != null">supports_seven_day=#{spu.supportsSevenDay},</if>
+      status=0, review_status='DRAFT', review_reason=NULL, version=version+1
+    </set>
+    WHERE spu_id=#{spu.spuId} AND shop_id=#{spu.shopId} AND status&lt;&gt;-1
+      AND version=#{expectedVersion} AND version&lt;2147483647
+  </update>
   <delete id="deleteById">
     delete from spu where spu_id = #{spuId}
   </delete>
 
   <select id="loadEsProductBO" resultType="com.mall4j.cloud.api.product.bo.EsProductBO">
-    SELECT s.spu_id,s.name AS spu_name,s.shop_id,s.selling_point,s.price_fee,s.market_price_fee,s.img_urls,s.status AS spu_status,
+    SELECT s.spu_id,s.name AS spu_name,s.shop_id,s.selling_point,s.price_fee,s.market_price_fee,s.img_urls,
+           CASE WHEN s.review_status = 'APPROVED' THEN s.status ELSE 0 END AS spu_status,
            s.seq, IF(se.stock>0,1,0) AS has_stock,se.sale_num,s.create_time,s.category_id,s.main_img_url,s.category_id,
            s.shop_category_id, se.actual_stock AS stock, s.brand_id,b.name AS brand_name,b.img_url AS brand_img, s.shop_category_id AS  shop_secondary_category_id,
            s.shop_category_id AS shop_secondary_category_id
@@ -219,8 +279,8 @@
     </where>
   </update>
   <update id="batchChangeSpuStatusBySpuIdsAndStatus">
-    update spu set status = #{status}
-    where status <![CDATA[<>]]>  -1 and  spu_id in
+    update spu set status = #{status}, version = version + 1
+    where status <![CDATA[<>]]>  -1 and version <![CDATA[<]]> 2147483647 and spu_id in
     <foreach collection="spuIdList" item="spuId" open="(" close=")" separator=",">
       #{spuId}
     </foreach>
@@ -289,6 +349,15 @@
     <foreach collection="cidList" item="categoryId" open="(" close=")" separator=",">
       #{categoryId}
     </foreach>
+  </select>
+
+  <select id="countDashboardProducts" resultType="long">
+    SELECT COUNT(*)
+    FROM spu
+    WHERE review_status = 'PENDING'
+    <if test="shopId != null">
+      AND shop_id = #{shopId}
+    </if>
   </select>
 
 </mapper>

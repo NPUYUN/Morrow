@@ -534,7 +534,21 @@ public class ProductSearchManager {
 
         // 平台一级分类
         if(Objects.nonNull(param.getPrimaryCategoryId())){
-            boolQueryBuilder.filter(QueryBuilders.termQuery(EsConstant.PRIMARY_CATEGORY_ID, param.getPrimaryCategoryId()));
+            BoolQueryBuilder primaryCategoryQuery = QueryBuilders.boolQuery()
+                    .should(QueryBuilders.termQuery(EsConstant.PRIMARY_CATEGORY_ID, param.getPrimaryCategoryId()))
+                    // 一级分类本身也可能直接挂商品，索引中此类商品只有 categoryId。
+                    .should(QueryBuilders.termQuery(EsConstant.CATEGORY_ID, param.getPrimaryCategoryId()))
+                    .minimumShouldMatch(1);
+            boolQueryBuilder.filter(primaryCategoryQuery);
+        }
+
+        // 二级分类的在售商品既可能直接挂在该分类，也可能挂在其三级后代。
+        if(Objects.nonNull(param.getSecondaryCategoryId())){
+            BoolQueryBuilder secondaryCategoryQuery = QueryBuilders.boolQuery()
+                    .should(QueryBuilders.termQuery(EsConstant.SECONDARY_CATEGORY_ID, param.getSecondaryCategoryId()))
+                    .should(QueryBuilders.termQuery(EsConstant.CATEGORY_ID, param.getSecondaryCategoryId()))
+                    .minimumShouldMatch(1);
+            boolQueryBuilder.filter(secondaryCategoryQuery);
         }
 
         // 平台三级分类

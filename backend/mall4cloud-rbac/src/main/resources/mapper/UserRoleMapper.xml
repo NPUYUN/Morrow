@@ -25,7 +25,13 @@
 
     </delete>
 
-    <insert id="insertUserAndUserRole">
+    <delete id="deleteByUserIdAndScope">
+        <!-- roleIds were selected and locked in this sysType/tenant scope by the caller. -->
+        DELETE FROM user_role WHERE user_id=#{userId} AND role_id IN
+        <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">#{roleId}</foreach>
+    </delete>
+
+    <insert id="insertUserAndUserRole" useGeneratedKeys="true">
 
 
         insert into user_role (user_id, role_id) values
@@ -43,6 +49,38 @@
         where user_id = #{userId}
 
 
+    </select>
+    <select id="getRoleIdsByScope" resultType="java.lang.Long">
+        SELECT ur.role_id FROM user_role ur JOIN role r ON r.role_id=ur.role_id
+        WHERE ur.user_id=#{userId} AND r.biz_type=#{sysType} AND r.tenant_id &lt;=&gt; #{tenantId}
+        ORDER BY ur.role_id
+    </select>
+    <select id="getUserIdsByRole" resultType="java.lang.Long">
+        SELECT user_id FROM user_role WHERE role_id=#{roleId} ORDER BY user_id
+    </select>
+    <select id="userHasPermission" resultType="boolean">
+        SELECT EXISTS(
+          SELECT 1 FROM user_role ur
+          JOIN role r ON r.role_id=ur.role_id
+          JOIN role_menu rm ON rm.role_id=r.role_id
+          JOIN menu_permission mp ON mp.menu_permission_id=rm.menu_permission_id
+          WHERE ur.user_id=#{userId} AND r.biz_type=#{sysType} AND r.tenant_id &lt;=&gt; #{tenantId}
+            AND mp.biz_type=#{sysType} AND mp.permission=#{permission}
+            <if test="roleIds != null and roleIds.size() > 0">
+              AND ur.role_id IN <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">#{roleId}</foreach>
+            </if>
+        )
+    </select>
+    <select id="listUsersWithPermission" resultType="java.lang.Long">
+        SELECT DISTINCT ur.user_id FROM user_role ur
+        JOIN role r ON r.role_id=ur.role_id
+        JOIN role_menu rm ON rm.role_id=r.role_id
+        JOIN menu_permission mp ON mp.menu_permission_id=rm.menu_permission_id
+        WHERE r.biz_type=#{sysType} AND r.tenant_id &lt;=&gt; #{tenantId}
+          AND mp.biz_type=#{sysType} AND mp.permission=#{permission}
+        <if test="excludedRoleId != null">AND ur.role_id &lt;&gt; #{excludedRoleId}</if>
+        <if test="excludedUserId != null">AND ur.user_id &lt;&gt; #{excludedUserId}</if>
+        ORDER BY ur.user_id
     </select>
     <delete id="deleteByRoleId">
         delete
