@@ -38,7 +38,7 @@ foreach ($role in @(
         if (-not $token) { throw 'Login returned no access token.' }
         if ($role.sysType -eq 0) {
             Read-MorrowSmokeApi 'consumer-cart' '/mall4cloud_product/a/shop_cart/info' $token | Out-Null
-            $addresses = @(Read-MorrowSmokeApi 'consumer-addresses-mybatis-plus' '/mall4cloud_user/user_addr/list' $token)
+            $addresses = @(Read-MorrowSmokeApi 'consumer-addresses' '/mall4cloud_user/user_addr/list' $token)
             if ($addresses.Count -lt 1) { throw 'The seeded consumer address list was empty.' }
         } else {
             $session = Read-MorrowSmokeApi "$($role.name)-session" '/mall4cloud_rbac/session' $token
@@ -63,7 +63,15 @@ foreach ($role in @(
     }
 }
 $status = if ($gaps.Count) { 'PASS_WITH_GAPS' } else { 'PASS' }
-$report = [ordered]@{ date = [DateTime]::UtcNow.ToString('o'); status = $status; checks = $checks; gaps = $gaps; businessWrites = $false; concurrentBenchmark = $false }
+$manifestPath = Join-Path $script:MorrowRuntimeRoot 'backend-pids.json'
+$runtimeFingerprints = @()
+if (Test-Path -LiteralPath $manifestPath) {
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    $runtimeFingerprints = @($manifest.PSObject.Properties.Value | ForEach-Object {
+        if ($_.PSObject.Properties['sourceFingerprint']) { $_.sourceFingerprint }
+    } | Sort-Object -Unique)
+}
+$report = [ordered]@{ date = [DateTime]::UtcNow.ToString('o'); status = $status; checks = $checks; gaps = $gaps; runtimeFingerprints = $runtimeFingerprints; businessWrites = $false; concurrentBenchmark = $false }
 $path = Join-Path $script:MorrowRuntimeRoot 'smoke-readonly.json'
 $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $path -Encoding utf8
 Write-Output "$status $($checks.Count) running-backend checks; $($gaps.Count) permission gaps; report: $path"

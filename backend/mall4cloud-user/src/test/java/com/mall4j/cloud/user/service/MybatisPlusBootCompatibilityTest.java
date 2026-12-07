@@ -3,7 +3,6 @@ package com.mall4j.cloud.user.service;
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.github.pagehelper.PageInterceptor;
-import com.github.pagehelper.autoconfigure.PageHelperAutoConfiguration;
 import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
 import com.mall4j.cloud.common.database.config.MybatisConfig;
 import com.mall4j.cloud.common.database.interceptor.GeneratedKeyInterceptor;
@@ -41,8 +40,7 @@ class MybatisPlusBootCompatibilityTest {
     @Test void bootRegistersOneMpFactoryWithLegacyXmlAndBothExistingInterceptors() {
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
-                        DataSourceTransactionManagerAutoConfiguration.class, MybatisPlusAutoConfiguration.class,
-                        PageHelperAutoConfiguration.class))
+                        DataSourceTransactionManagerAutoConfiguration.class, MybatisPlusAutoConfiguration.class))
                 .withUserConfiguration(Beans.class)
                 .withInitializer(context -> {
                     Path directory=Path.of(System.getProperty("user.dir")).toAbsolutePath();

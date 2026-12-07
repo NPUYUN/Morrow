@@ -141657,6 +141657,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "f4632039778938852fa0e0e3858575a960ec662eb8641cc1687e10f736bb2600",
+  "x-source-backend-fingerprint": "0668bbd1d883c463c62b1da76a3c30d6c07e5fb93b7cc633de6dac08463cdf0b",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

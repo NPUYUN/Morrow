@@ -30,7 +30,7 @@ describe('immutable order snapshot display', () => {
       { goodsFee: 100, discountFee: 200, pointsFee: 0, freightFee: 200, payableFee: 100 },
     ])
       expect(orderFees({ ...order, fees: invalid })).toBeNull()
-    expect(orderFees({ ...order, fees: undefined })).toBeNull()
+    expect(orderFees({ ...order, fees: undefined } as unknown as OrderDetail)).toBeNull()
   })
   it('keeps unknown discount categories and rewards unknown', () => {
     expect(orderAllocation(order, '11')).toMatchObject({

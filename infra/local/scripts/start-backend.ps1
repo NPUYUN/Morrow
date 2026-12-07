@@ -341,6 +341,18 @@ try {
     Write-Output 'Backend is listening through the local gateway at http://127.0.0.1:8000.'
 } catch {
     $startupFailure = $_
+    Write-Warning "Backend startup failed: $($startupFailure.Exception.Message)" -WarningAction Continue
+    # Rollback reuses service log paths; retain the failed version's diagnostics first.
+    try {
+        $failureLogs = Join-Path $script:MorrowRuntimeRoot ('failed-start-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss-fff'))
+        New-Item -ItemType Directory -Path $failureLogs -Force | Out-Null
+        foreach ($failedName in $startedThisRun.Keys) {
+            foreach ($suffix in @('out', 'err')) {
+                $failedLog = Join-Path $script:MorrowRuntimeRoot "$failedName.$suffix.log"
+                if (Test-Path -LiteralPath $failedLog -PathType Leaf) { Copy-Item -LiteralPath $failedLog -Destination $failureLogs }
+            }
+        }
+    } catch { Write-Warning 'Could not preserve startup logs; rollback will continue.' -WarningAction Continue }
     foreach ($entry in $startedThisRun.GetEnumerator()) {
         $name = [string]$entry.Key
         $processId = [int]$entry.Value
