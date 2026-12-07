@@ -385,7 +385,7 @@ try {
             $restoreProcess = Start-Process -FilePath $record.javaExecutable -ArgumentList $restoreArguments -WorkingDirectory $script:MorrowRepoRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
             $pids[$name] = [ordered]@{ pid = $restoreProcess.Id; jarSha256 = $record.jarSha256; jarPath = $record.jarPath; sourceFingerprint = $record.sourceFingerprint; javaExecutable = $record.javaExecutable; javaVersion = $record.javaVersion; runtimeProfile = $record.runtimeProfile; javaMaxHeapMb = $JavaMaxHeapMb }
             Save-MorrowBackendPids
-            Wait-MorrowTcpPort -Name $name -HostName 127.0.0.1 -Port ([int]$record.port) -TimeoutSeconds 120
+            Wait-MorrowTcpPort -Name $name -HostName 127.0.0.1 -Port ([int]$record.port) -TimeoutSeconds 360
             $listener = Get-MorrowPortListener ([int]$record.port)
             if (-not $listener -or [int]$listener.OwningProcess -ne $restoreProcess.Id) { throw "Restored process did not own port $($record.port)." }
             Write-Output "$name restored after failed build/startup; artifact backup retained."
