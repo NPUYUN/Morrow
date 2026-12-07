@@ -145,9 +145,13 @@
     "realMySQLSeataHttpVerification": "NOT_RUN"
   },
   "artifactPolicy": {
-    "createHistoricalJarBackups": false,
-    "restoreOldJarsAfterFailure": false,
+    "createTemporaryRollbackJarBackups": true,
+    "restoreOldJarsAfterFailure": true,
+    "deleteHistoricalBackupsAfterVerifiedStartup": true,
+    "verificationGate": "all service port/PID checks, seed completion and unchanged source fingerprint",
+    "cleanupFailureRollsBackHealthyServices": false,
+    "artifactBackupLifecycleTests": 7,
     "removeBootJarOriginalAfterBuild": true,
-    "existingArtifactBackupDeletion": "NOT_DONE_POLICY_REJECTED"
+    "existingArtifactBackupDeletion": "NOT_RUN_PENDING_VERIFIED_STARTUP"
   }
 }
