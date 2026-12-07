@@ -22,3 +22,7 @@
 本地原始报告位于忽略目录：.runtime/management-smoke-final.log、infra/local/.runtime/smoke-readonly.json、小程序.runtime/devtools/smoke.json。失败夹具最初使用固定过期日，已改为运行时未来一小时后重跑通过；未绕过真实上传有效期校验。
 
 用户关闭后本轮已重新打开微信项目及三站5180/5181/5182；恢复时原生视口为366×755，首页截图已目视核对。此补查仅覆盖首页，不扩大前述九页390px验收范围。冷启动桥接允许有限重连；后端PID记录兼容缺失javaMaxHeapMb字段，避免旧记录重启报错。
+
+## 收尾同步：MyBatis-Plus
+
+随后fetch到27bb08b/aeddf1a，已合入MP3.5.12、本人地址列表BaseMapper真实路径和备份恢复/清理保护。协作者569项Java、11项地址/Boot子集结果见[专门报告](MyBatis-Plus兼容接入验收-2026-12-07.md)，本轮不重复全套。此前11次真实网关检查对应4ef6e9f；更新基线后重新启动并加入真实地址列表读取，结果将随本轮提交补记。Web仅共享票据有效期fixture提取，无页面行为变化，既有3条关键冒烟不重复。

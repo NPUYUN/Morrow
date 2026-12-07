@@ -46,6 +46,7 @@ jobs:
         run: |
           ./infra/local/tests/recovery-schema.tests.ps1
           ./infra/local/tests/auth-tooling.tests.ps1
+          ./infra/local/tests/artifact-backup.tests.ps1
   contract:
     runs-on: ubuntu-24.04
     steps:

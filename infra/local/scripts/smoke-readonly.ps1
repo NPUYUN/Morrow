@@ -38,6 +38,8 @@ foreach ($role in @(
         if (-not $token) { throw 'Login returned no access token.' }
         if ($role.sysType -eq 0) {
             Read-MorrowSmokeApi 'consumer-cart' '/mall4cloud_product/a/shop_cart/info' $token | Out-Null
+            $addresses = @(Read-MorrowSmokeApi 'consumer-addresses-mybatis-plus' '/mall4cloud_user/user_addr/list' $token)
+            if ($addresses.Count -lt 1) { throw 'The seeded consumer address list was empty.' }
         } else {
             $session = Read-MorrowSmokeApi "$($role.name)-session" '/mall4cloud_rbac/session' $token
             $prefix = if ($role.sysType -eq 1) { 'm' } else { 'p' }
