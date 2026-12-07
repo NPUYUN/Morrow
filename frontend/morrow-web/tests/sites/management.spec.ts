@@ -312,6 +312,7 @@ test('merchant inspection uploads only READY evidence, recovers the same inspect
   const ticketBodies: Array<Record<string, unknown>> = []
   let ticketSequence = 0
   let firstFileStatus = 'PROCESSING'
+  const ticketExpiresAt = new Date(Date.now() + 5 * 60_000).toISOString()
   await page.route('**/api/mall4cloud_biz/a/files/upload-ticket', async (route) => {
     ticketSequence++
     const ticketBody = route.request().postDataJSON() as Record<string, unknown>
@@ -323,7 +324,7 @@ test('merchant inspection uploads only READY evidence, recovers the same inspect
         uploadUrl: `https://storage.fixture.test/put/${fileId}`,
         method: 'PUT',
         headers: { 'Content-Type': ticketBody.contentType },
-        expiresAt: '2026-12-04T02:00:00Z',
+        expiresAt: ticketExpiresAt,
         maxSize: 50 * 1024 * 1024,
       }),
     })
@@ -387,7 +388,7 @@ test('merchant inspection uploads only READY evidence, recovers the same inspect
           contentType: 'video/mp4',
           size: 4,
           status: 'READY',
-          expiresAt: '2026-12-04T02:00:00Z',
+          expiresAt: ticketExpiresAt,
         },
       ],
     })

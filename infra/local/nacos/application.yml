@@ -7,10 +7,18 @@ spring:
       database: 0
       timeout: 5s
 
+# Leaf keeps its standalone MyBatis starter; business services use the MP starter.
 mybatis:
   mapper-locations: classpath*:/mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
 
 rocketmq:
   name-server: 127.0.0.1:9876

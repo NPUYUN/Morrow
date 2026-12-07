@@ -33,7 +33,6 @@ try {
 $pidPath = Join-Path $script:MorrowRuntimeRoot 'backend-pids.json'
 $pids = [ordered]@{}
 $startedThisRun = [ordered]@{}
-$stoppedBeforeBuild = [ordered]@{}
 
 function Save-MorrowBackendPids {
     $json = $pids | ConvertTo-Json -Depth 5
@@ -159,8 +158,6 @@ try {
     }
     if ($needsBuild) {
         $buildInputFingerprint = $currentFingerprint
-        $backupRoot = Join-Path $script:MorrowRuntimeRoot 'artifact-backup'
-        New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
         foreach ($service in $services) {
             $name = [string]$service.name
             $port = [int]$service.port
@@ -171,14 +168,6 @@ try {
                 throw "Port $port for $name is occupied by an unmanaged process (PID $($listener.OwningProcess)); it was not stopped and no build was started."
             }
             if ($knownPid -gt 0 -and (Test-MorrowServiceProcess $name $knownPid)) {
-                $jarPath = Join-Path $script:MorrowRepoRoot "backend\$name\target\$name.jar"
-                if (Test-Path -LiteralPath $jarPath) {
-                    $oldJarHash = Get-MorrowJarHash $name
-                    $backupPath = Join-Path $backupRoot "$name-$oldJarHash.jar"
-                    Copy-Item -LiteralPath $jarPath -Destination $backupPath -Force
-                    $oldSourceFingerprint = if ($knownEntry -is [System.Collections.IDictionary]) { [string]$knownEntry.sourceFingerprint } elseif ($previousBuild) { [string]$previousBuild.sourceFingerprint } else { '' }
-                    $stoppedBeforeBuild[$name] = [ordered]@{ port = $port; jarPath = $jarPath; backupPath = $backupPath; jarSha256 = $oldJarHash; sourceFingerprint = $oldSourceFingerprint }
-                }
                 Stop-Process -Id $knownPid -Force -ErrorAction SilentlyContinue
                 $untilStopped = [DateTime]::UtcNow.AddSeconds(15)
                 while ([DateTime]::UtcNow -lt $untilStopped -and (Get-Process -Id $knownPid -ErrorAction SilentlyContinue)) { Start-Sleep -Milliseconds 250 }
@@ -192,7 +181,16 @@ try {
         try {
             & mvn -ntp -B -pl mall4cloud-gateway,mall4cloud-auth,mall4cloud-rbac,mall4cloud-leaf,mall4cloud-multishop,mall4cloud-platform,mall4cloud-biz,mall4cloud-product,mall4cloud-search,mall4cloud-user,mall4cloud-order,mall4cloud-payment -am '-Dmaven.test.skip=true' '-Dprofiles.active=local' package
             if ($LASTEXITCODE -ne 0) { throw "Maven package failed (exit $LASTEXITCODE)." }
-        } finally { Pop-Location }
+        } finally {
+            # Boot repackage leaves a thin-JAR .original; keep only the current runnable JAR.
+            foreach ($service in $services) {
+                $original = Join-Path $script:MorrowRepoRoot "backend\$($service.name)\target\$($service.name).jar.original"
+                if (Test-Path -LiteralPath $original -PathType Leaf) {
+                    Remove-Item -LiteralPath $original -Force
+                }
+            }
+            Pop-Location
+        }
         $currentFingerprint = Get-MorrowBuildFingerprint
         if ($currentFingerprint -ne $buildInputFingerprint) {
             throw 'Backend source changed during the Maven build. The build was not recorded as current; wait for source edits to finish and rerun start-backend.ps1.'
@@ -306,36 +304,6 @@ try {
             Stop-Process -Id $processId -Force -ErrorAction SilentlyContinue
         }
         Remove-MorrowManagedPid $name $processId
-    }
-    if ($stoppedBeforeBuild.Count -gt 0) {
-        foreach ($entry in $stoppedBeforeBuild.GetEnumerator()) {
-            $name = [string]$entry.Key
-            $record = $entry.Value
-            try {
-                Copy-Item -LiteralPath $record.backupPath -Destination $record.jarPath -Force
-                $out = Join-Path $script:MorrowRuntimeRoot "$name.out.log"
-                $err = Join-Path $script:MorrowRuntimeRoot "$name.err.log"
-                $hostsFile = Join-Path $script:MorrowRuntimeRoot 'java.hosts'
-                $process = Start-Process -FilePath $script:MorrowJavaExecutable -ArgumentList @(
-                    "-Djdk.net.hosts.file=$hostsFile", '-jar', $record.jarPath,
-                    '--spring.profiles.active=local', '--server.address=127.0.0.1',
-                    '--spring.cloud.nacos.discovery.ip=127.0.0.1'
-                ) -WorkingDirectory $script:MorrowRepoRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
-                $previousSourceFingerprint = if ($record.sourceFingerprint) { $record.sourceFingerprint } else { '' }
-                $pids[$name] = [ordered]@{ pid = $process.Id; jarSha256 = $record.jarSha256; jarPath = $record.jarPath; sourceFingerprint = $previousSourceFingerprint; javaExecutable = $script:MorrowJavaExecutable; javaVersion = $script:MorrowJavaVersion }
-                Save-MorrowBackendPids
-                Wait-MorrowTcpPort -Name $name -HostName 127.0.0.1 -Port ([int]$record.port) -TimeoutSeconds 120
-                $listener = Get-MorrowPortListener ([int]$record.port)
-                if (-not $listener -or [int]$listener.OwningProcess -ne $process.Id) { throw "Restored process did not own port $($record.port)." }
-                Write-Output "$name restored after failed build (pid $($process.Id), prior jar SHA256 $($record.jarSha256))."
-            } catch {
-                if ($process -and (Test-MorrowServiceProcess $name $process.Id)) {
-                    Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
-                    Remove-MorrowManagedPid $name $process.Id
-                }
-                Write-Output "Could not restore prior $name service after failed build; rerun start-backend.ps1 after resolving the reported failure."
-            }
-        }
     }
     throw $startupFailure
 } finally {

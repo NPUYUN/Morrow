@@ -11,6 +11,14 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
 import com.mall4j.cloud.common.cache.constant.UserCacheNames;
+import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.github.pagehelper.PageHelper;
+import com.github.pagehelper.PageInterceptor;
+import com.mall4j.cloud.user.mapper.ConsumerAddressReadMapper;
+import com.mall4j.cloud.user.mapper.UserAddrMapper;
+import org.mybatis.spring.SqlSessionTemplate;
+import org.springframework.core.io.ClassPathResource;
 import java.util.*;
 import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,14 +29,24 @@ class ConsumerAddressServiceTest {
     private TransactionTemplate tx;
     private ConsumerAddressService service;
     private ConcurrentMapCacheManager caches;
-    @BeforeEach void database() {
+    private SqlSessionTemplate sessions;
+    @BeforeEach void database() throws Exception {
         var source=new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000","sa","");
         jdbc=new JdbcTemplate(source);tx=new TransactionTemplate(new DataSourceTransactionManager(source));
         jdbc.execute("CREATE TABLE user(user_id BIGINT PRIMARY KEY)");jdbc.update("INSERT INTO user VALUES(1),(2)");
         jdbc.execute("CREATE TABLE area(area_id BIGINT PRIMARY KEY,parent_id BIGINT,area_name VARCHAR(100),level INT)");
         jdbc.update("INSERT INTO area VALUES(61,6,'陕西省',1),(6101,61,'西安市',2),(610116,6101,'长安区',3),(62,6,'甘肃省',1)");
         jdbc.execute("CREATE TABLE user_addr(addr_id BIGINT AUTO_INCREMENT PRIMARY KEY,user_id BIGINT,consignee VARCHAR(100),mobile VARCHAR(30),province_id BIGINT,city_id BIGINT,area_id BIGINT,province VARCHAR(100),city VARCHAR(100),area VARCHAR(100),addr VARCHAR(500),post_code VARCHAR(20),is_default INT,version BIGINT DEFAULT 1 NOT NULL)");
-        caches=new ConcurrentMapCacheManager(UserCacheNames.USER_DEFAULT_ADDR);service=new ConsumerAddressService(jdbc,caches);
+        for(String column:List.of("create_time TIMESTAMP","update_time TIMESTAMP","lng DECIMAL","lat DECIMAL"))
+            jdbc.execute("ALTER TABLE user_addr ADD "+column);
+        var config=new MybatisConfiguration();config.setMapUnderscoreToCamelCase(true);
+        config.addMapper(ConsumerAddressReadMapper.class);
+        var factory=new MybatisSqlSessionFactoryBean();factory.setDataSource(source);factory.setConfiguration(config);
+        factory.setMapperLocations(new ClassPathResource("mapper/UserAddrMapper.xml"));
+        factory.setPlugins(new PageInterceptor());
+        sessions=new SqlSessionTemplate(Objects.requireNonNull(factory.getObject()));
+        caches=new ConcurrentMapCacheManager(UserCacheNames.USER_DEFAULT_ADDR);
+        service=new ConsumerAddressService(jdbc,caches,sessions.getMapper(ConsumerAddressReadMapper.class),sessions);
     }
     private ObjectNode input() {
         ObjectNode in=json.createObjectNode();in.put("consignee","课程同学");in.put("mobile","19900000099");
@@ -94,5 +112,39 @@ class ConsumerAddressServiceTest {
         var data=new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_EMPTY).valueToTree(service.list(1).get(0));
         assertTrue(data.has("provinceId"));assertTrue(data.get("provinceId").isNull());assertFalse(data.get("unavailableReason").asText().isBlank());
         assertEquals("0",service.areas("0").get(0).get("parentId"));assertEquals(0,service.areas("0").get(0).get("level"));assertEquals(2,service.areas("6101").get(0).get("level"));
+    }
+    @Test void mpReadsAreOwnerBoundAndKeepDefaultThenIdOrdering() {
+        var first=create();var second=create();var third=create();
+        tx.execute(s -> service.write(2,input(),false));
+        var rows=service.list(1);
+        assertEquals(List.of(first.get("addrId"),third.get("addrId"),second.get("addrId")),
+                rows.stream().map(row->row.get("addrId")).toList());
+        assertEquals(1,service.list(2).size());assertTrue(service.list(3).isEmpty());
+        assertTrue(sessions.getConfiguration().hasStatement(ConsumerAddressReadMapper.class.getName()+".selectList"));
+        assertEquals("",rows.get(0).get("postCode"));
+    }
+    @Test void jdbcMutationsRefreshMpFirstLevelCacheInTheSameTransactionAndRollBack() {
+        var original=create();
+        tx.execute(s -> {
+            assertEquals(1L,service.list(1).get(0).get("version"));
+            var changed=update(original,1);changed.put("consignee","事务内新名字");
+            service.write(1,changed,true);
+            var fresh=service.list(1).get(0);
+            assertEquals(2L,fresh.get("version"));assertEquals("事务内新名字",fresh.get("consignee"));
+            service.write(1,input(),false);assertEquals(2,service.list(1).size());
+            s.setRollbackOnly();return null;
+        });
+        var restored=service.list(1);assertEquals(1,restored.size());
+        assertEquals(1L,restored.get(0).get("version"));assertEquals(original.get("consignee"),restored.get(0).get("consignee"));
+    }
+    @Test void pageHelperXmlThenMpReadsDoNotLeakPagingOnTheSameThread() {
+        for(int i=0;i<5;i++)create();
+        tx.execute(s -> {
+            var page=PageHelper.startPage(2,2).doSelectPageInfo(()->sessions.getMapper(UserAddrMapper.class).list(1L));
+            assertEquals(5,page.getTotal());assertEquals(3,page.getPages());assertEquals(2,page.getList().size());
+            assertNull(PageHelper.getLocalPage());assertEquals(5,service.list(1).size());
+            return null;
+        });
+        assertNull(PageHelper.getLocalPage());
     }
 }

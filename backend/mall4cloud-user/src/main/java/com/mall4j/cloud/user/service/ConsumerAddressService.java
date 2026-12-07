@@ -3,6 +3,10 @@ package com.mall4j.cloud.user.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.mall4j.cloud.common.cache.constant.UserCacheNames;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.mall4j.cloud.user.mapper.ConsumerAddressReadMapper;
+import com.mall4j.cloud.user.model.ConsumerAddressRow;
+import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.cache.CacheManager;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -18,7 +22,12 @@ import java.util.*;
 public class ConsumerAddressService {
     private final JdbcTemplate jdbc;
     private final CacheManager caches;
-    public ConsumerAddressService(JdbcTemplate jdbc, CacheManager caches) { this.jdbc=jdbc; this.caches=caches; }
+    private final ConsumerAddressReadMapper addressReads;
+    private final SqlSessionTemplate sessions;
+    public ConsumerAddressService(JdbcTemplate jdbc, CacheManager caches,
+                                  ConsumerAddressReadMapper addressReads, SqlSessionTemplate sessions) {
+        this.jdbc=jdbc; this.caches=caches; this.addressReads=addressReads; this.sessions=sessions;
+    }
     public long id(String value,String field) {
         if(value==null || !value.matches("[1-9][0-9]{0,18}")) throw error(field,"必须为正整数ID字符串");
         try { return Long.parseLong(value); } catch(NumberFormatException e) { throw error(field,"ID超出允许范围"); }
@@ -30,7 +39,13 @@ public class ConsumerAddressService {
     }
     @Transactional(readOnly=true)
     public List<Map<String,Object>> list(long userId) {
-        return jdbc.queryForList("SELECT * FROM user_addr WHERE user_id=? ORDER BY is_default DESC,addr_id DESC",userId).stream().map(this::project).toList();
+        // JDBC writes do not invalidate MyBatis's transaction-local first-level cache.
+        // Refresh only this read boundary; retain legacy mapper cache policy elsewhere.
+        sessions.clearCache();
+        return addressReads.selectList(Wrappers.<ConsumerAddressRow>lambdaQuery()
+                .eq(ConsumerAddressRow::getUserId,userId)
+                .orderByDesc(ConsumerAddressRow::getIsDefault,ConsumerAddressRow::getAddrId))
+                .stream().map(row -> project(row.columns())).toList();
     }
     @Transactional(readOnly=true)
     public Map<String,Object> get(long userId,long addrId) { return project(owned(userId,addrId)); }

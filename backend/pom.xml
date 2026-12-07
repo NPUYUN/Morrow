@@ -46,6 +46,7 @@
         <!-- 次要依赖 -->
         <hutool-version>5.8.29</hutool-version>
         <mybatis-spring-boot-starter.version>3.0.3</mybatis-spring-boot-starter.version>
+        <mybatis-plus.version>3.5.12</mybatis-plus.version>
         <pagehelper-spring-boot-starter.version>2.1.0</pagehelper-spring-boot-starter.version>
         <captcha.version>1.3.0</captcha.version>
         <knife4j.version>4.4.0</knife4j.version>
@@ -129,6 +130,11 @@
                 <groupId>org.mybatis.spring.boot</groupId>
                 <artifactId>mybatis-spring-boot-starter</artifactId>
                 <version>${mybatis-spring-boot-starter.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.github.pagehelper</groupId>
