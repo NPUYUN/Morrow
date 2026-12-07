@@ -1,0 +1,10 @@
+<view class="screen">
+  <navigation-bar title="我的" back="{{false}}" color="#20272e" background="#fff" />
+  <scroll-view class="main-scroll" scroll-y><view class="content account-content"><view class="account-profile">
+    <view class="account-header"><view class="avatar"><image src="/assets/icons/user.png" /></view><view class="account-name"><text>未登录</text></view><navigator class="button primary" url="/pages/login/login">登录</navigator></view>
+    <view class="account-shortcuts"><navigator url="/pages/search/search?favorites=true"><text class="number">{{favoriteCount}}</text><text>我的收藏</text></navigator><navigator url="/pages/cart/cart" open-type="switchTab"><text class="number">{{cartCount}}</text><text>购物车商品</text></navigator></view>
+    </view><view class="account-section"><view class="heading first"><text class="h2">我的订单</text><navigator class="text-link" url="/pages/orders/orders">全部订单<view class="chevron" /></navigator></view><view class="order-shortcuts"><navigator url="/pages/orders/orders?status=PENDING"><image src="/assets/icons/wallet.png" /><text>待付款</text></navigator><navigator url="/pages/orders/orders?status=SHIPPED"><image src="/assets/icons/box.png" /><text>待收货</text></navigator><navigator url="/pages/orders/orders?status=COMPLETED"><image src="/assets/icons/order.png" /><text>已完成</text></navigator></view></view>
+    <view class="account-section menu-section"><button size="mini" class="menu-row" bindtap="toggleHelp" aria-expanded="{{helpOpen}}"><image class="icon" src="/assets/icons/info.png" /><text>使用说明</text><view class="chevron {{helpOpen ? 'expanded' : ''}}" /></button><view wx:if="{{helpOpen}}" class="help"><text>选择商品规格后可加入购物车，收藏和购物车保存在当前设备。当前为离线界面体验，不提交订单、不接收付款。</text></view></view>
+    <view class="footnote account-footnote">鑫动商城 · 离线页面体验</view>
+  </view></scroll-view>
+</view>

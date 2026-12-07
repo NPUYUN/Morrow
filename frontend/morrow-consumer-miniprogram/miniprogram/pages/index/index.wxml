@@ -1,0 +1,17 @@
+<view class="screen">
+  <navigation-bar title="鑫动商城" brand="{{true}}" back="{{false}}" color="#20272e" background="#fff" />
+  <scroll-view class="main-scroll" scroll-y>
+    <view class="home-entry">
+      <navigator class="search-link" url="/pages/search/search"><image class="search-icon" src="/assets/icons/search.png" /><text>搜索你想要的商品</text></navigator>
+      <view class="shortcuts">
+        <navigator wx:for="{{categories}}" wx:key="id" class="shortcut" url="/pages/search/search?categoryId={{item.id}}"><image src="{{item.image}}" mode="aspectFill" /><text>{{item.name}}</text></navigator>
+      </view>
+    </view>
+    <view class="content home-products">
+      <view class="heading first"><text class="h2">发现好物</text><navigator class="text-link" url="/pages/categories/categories" open-type="switchTab">全部分类<view class="chevron" /></navigator></view>
+      <view wx:if="{{loading}}" class="loading" role="status">正在整理商品…</view>
+      <view wx:elif="{{error}}" class="empty"><text class="error">{{error}}</text><button size="mini" class="button" bindtap="load">重新加载</button></view>
+      <view wx:else class="grid"><product-card wx:for="{{products}}" wx:key="id" product="{{item}}" /></view>
+    </view>
+  </scroll-view>
+</view>

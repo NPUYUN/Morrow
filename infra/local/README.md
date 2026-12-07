@@ -107,3 +107,37 @@ python infra/local/scripts/verify-merchant-reply.py --run-fixtures --inject-roll
 验货脚本需要已有完成的本机合成退货（默认历史售后501/订单1568693984），复制成独立订单/售后，使用不存在的付款ID及仅匹配本轮fixture的阻断触发器。它验证真实扫描、跨服务认领后回滚、私有签名和全局事务待办恢复，不把合成已付快照当成真实付款。回复脚本创建独立评价和身份，验证并发幂等及两处数据库失败回滚。两者清理仅匹配本轮记录，报告/journal保留在`.runtime`；全局事务未结束时保留记录供恢复，不强删undo或锁。
 
 回复脚本另加`--restart-backend`可显式调用现有受管启动器重建/重启服务，并验证原key/body/旧version跨进程恢复。该选项使用已验证的JDK17，会中断本机页面请求；不得与其他真实联调同时运行。普通浏览器夹具、这两个真实API脚本和此前TEST付款全链路分别记录证据。
+
+## 独立管理演示身份
+
+管理页面联调使用独立数据集，不扩大普通 seed 的消费者、商家、平台账号，也不改角色 `39001`—`39003`。先在忽略的本机 `.env` 中为 `MORROW_MGMT_MERCHANT_MANAGER_PASSWORD`、`MORROW_MGMT_MERCHANT_READER_PASSWORD`、`MORROW_MGMT_FOREIGN_MERCHANT_PASSWORD`、`MORROW_MGMT_PLATFORM_AUDITOR_PASSWORD`、`MORROW_MGMT_PLATFORM_RESTRICTED_PASSWORD` 和 `MORROW_MGMT_CONSUMER_OWNER_PASSWORD` 设置符合各身份规则的合成密码。账号 principal、dataset 和 ID 段由 `.env.example` 中对应的 `MORROW_MGMT_*` 变量控制；不要把真实密码写入代码或报告。
+
+工具默认只做计划，不访问数据库：
+
+```powershell
+python infra/local/scripts/prepare-management-demo.py
+```
+
+主对话确认本机环境后，才显式写入独立身份：
+
+```powershell
+python infra/local/scripts/prepare-management-demo.py --apply
+```
+
+`--apply` 只接受两个已存在且启用的店铺，按当前权限目录创建主管理商家、同店只读商家、异店商家、平台评价审核员、无管理权限的平台对照账号和消费者样本所有者。平台审核员仅授 `review:audit`；不授平台 `review:read` 或商家权限。主管理商家和异店商家的角色各含本店管理所需读写权限；只读商家只有 `aftersale:read`、`review:read`、`shop:read`。已有身份或权限冲突会拒绝执行，不覆盖其他行。重复执行复用同一 dataset 的自有 ID，密码不会被重置；角色权限仅重建本工具拥有的四个独立角色。
+
+成功后在忽略目录生成 `infra/local/.runtime/management-demo-context.json`，仅包含字符串形式的业务 ID、principal、身份类型、租户、角色及密码环境变量名。共享 Python 脚本可用 `load_context(path)` 读取，并通过 `resolve_password(actor)` 从进程环境或本机 `.env` 单独取得密码。失败时不会写出或报告 READY；`.runtime/management-demo-prepare-state.json` 保留阶段、冲突标签和安全恢复提示。事务同时快照并核对既有受限 seed 身份、角色、用户角色关系及授权目录；不一致时回滚。此工具只准备身份与权限，不创建售后、附件、退款或评价样本对象。
+
+## 独立管理业务样本与恢复
+
+身份准备成功后，`prepare-management-aftersale-demo.py`默认只生成计划。显式`--apply --phase bootstrap --confirm-dataset-id management-demo-01`才建立本机合成订单快照（7笔、10明细，标记SQL_SYNTHETIC_TEST）；它不表示实际成交，不改既有库存。已有state必须加`--resume`，按原ID、body、version和key恢复，不另起样本规避未知结果。
+
+随后按`--phase base`准备售后及真实上传/扫描的READY附件；`--phase failed`和`--phase unknown`分别需要实际服务启用对应TEST退款结果，并在脚本环境中显式设置`MORROW_PAYMENT_ADAPTER=test`和对应的`MORROW_PAYMENT_TEST_REFUND_OUTCOME`。每次都必须带`--apply --resume --confirm-dataset-id management-demo-01`。状态/报告位于忽略的`.runtime/management-demo-aftersale-state.json`及`management-demo-aftersale.json`；初始阶段可能PARTIAL，所有必需样本就绪才报告READY。MySQL要求8.0.16以上且CHECK生效。
+
+启动器可用`-PaymentTestOutcome SUCCEEDED -PaymentTestRefundOutcome FAILED`显式设置测试退款。独立渠道重试证明还需`-PaymentTestRefundRetryOutcome SUCCEEDED`，以及脚本环境`MORROW_PAYMENT_TEST_REFUND_RETRY_OUTCOME=SUCCEEDED`。仅原TEST记录为FAILED时使用该重试结果；渠道缓存重启后不存在的记录继续UNKNOWN，不猜测或直接重提。
+
+`verify-management-aftersale-demo.py`默认执行只读验证，登录、读取并登出，不需要额外只读参数。负向授权/验货及重试证明分别使用`--negative-probes`、`--submit-inspection`、`--retry-provider-proof`，均须`--apply --resume --confirm-dataset-id management-demo-01`。新证明使用已消费验收明细，保留第三/四条评价演示明细；首次和重复执行都保留同一退款ID与原意图。
+
+评价准备使用`prepare-management-review-demo.py --write --confirm-dataset-id management-demo-01`；只读验证使用`verify-management-review-demo.py --read-only`。写入验证另加`--write --confirm-dataset-id management-demo-01 --simulate-lost-reply-response`。首次POST前持久化意图；已消费pair不重置，并保留`reservedDemoSamples`中待回复/待审核两条评价。平台列表、详情和审核仅需`review:audit`。
+
+准备或验证完成后运行`./infra/local/scripts/start-backend.ps1 -SkipBuild`恢复默认disabled支付，并核对实际运行profile。已就绪数据直接用于展示，不必重复运行写入验证。执行顺序、当前演示ID、真实验证及限制见[统一收尾记录](../../docs/testing/管理演示样本统一收尾-2026-12-07.md)。

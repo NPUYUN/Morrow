@@ -1,0 +1,199 @@
+{
+  "result": "PASS",
+  "recordedAtUtc": "2026-12-07T14:07:25.269309+00:00",
+  "gitBaseline": "aeddf1a38e974505e1cf4ed198bf2690c06f1535",
+  "frontendReference": "7ca2dfe215a35f8e2852b032ffb8cb67832d0ec8",
+  "webVersion": "0.16.0",
+  "miniVersion": "0.2.1",
+  "backendFingerprint": "9A2041E4244FDB60D6A96826DA45F9EF07938284D49D5F574DBD336A88F2D7C1",
+  "datasetId": "management-demo-01",
+  "fixtureKind": "SQL_SYNTHETIC_TEST",
+  "realMoneyOrLiveChannelsUsed": false,
+  "accounts": {
+    "merchantManager": {
+      "principal": "morrow_mg_mgr",
+      "sysType": 1,
+      "tenantId": "9910000000001",
+      "passwordEnvKey": "MORROW_MGMT_MERCHANT_MANAGER_PASSWORD"
+    },
+    "merchantReader": {
+      "principal": "morrow_mg_read",
+      "sysType": 1,
+      "tenantId": "9910000000001",
+      "passwordEnvKey": "MORROW_MGMT_MERCHANT_READER_PASSWORD"
+    },
+    "foreignMerchant": {
+      "principal": "morrow_mg_for",
+      "sysType": 1,
+      "tenantId": "9910000000008",
+      "passwordEnvKey": "MORROW_MGMT_FOREIGN_MERCHANT_PASSWORD"
+    },
+    "platformAuditor": {
+      "principal": "morrow_mg_aud",
+      "sysType": 2,
+      "tenantId": null,
+      "passwordEnvKey": "MORROW_MGMT_PLATFORM_AUDITOR_PASSWORD"
+    },
+    "platformRestricted": {
+      "principal": "morrow_mg_ro",
+      "sysType": 2,
+      "tenantId": null,
+      "passwordEnvKey": "MORROW_MGMT_PLATFORM_RESTRICTED_PASSWORD"
+    },
+    "consumerOwner": {
+      "principal": "19900000991",
+      "sysType": 0,
+      "tenantId": null,
+      "passwordEnvKey": "MORROW_MGMT_CONSUMER_OWNER_PASSWORD"
+    }
+  },
+  "checks": {
+    "maven": {
+      "suites": 129,
+      "tests": 573,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "pythonDemoTests": 77,
+    "contractToolTests": 7,
+    "frontendUnitTests": 165,
+    "miniTests": 7,
+    "managementBrowserSmoke": 3,
+    "powershellRecoveryChecks": 31,
+    "artifactBackupChecks": 7,
+    "authToolingTests": 5,
+    "identityApplyRepeated": "PASS",
+    "businessBootstrapRepeated": "PASS",
+    "baseResumeAfterInspectionCompleted": "PASS",
+    "legacySeedSmoke": {
+      "result": "PASS_WITH_GAPS",
+      "reads": 12,
+      "expectedPermissionGaps": 3
+    },
+    "managementSmoke": {
+      "result": "PASS",
+      "reads": 24,
+      "permissionGaps": 0,
+      "expectedDenials": 5
+    },
+    "aftersaleReadOnly": {
+      "result": "PASS",
+      "checks": 52
+    },
+    "aftersaleNegativeProbes": {
+      "result": "PASS",
+      "checks": 59
+    },
+    "inspectionAndRetrySubmissionChecks": {
+      "result": "PASS",
+      "checks": 59
+    },
+    "providerRetryProof": {
+      "result": "PASS",
+      "checks": 57,
+      "repeatChecks": 55
+    },
+    "reviews": {
+      "result": "PASS",
+      "lostResponseAndRestartReplay": "PASS",
+      "repeatPreparation": "PASS"
+    }
+  },
+  "retainedAftersaleSamples": {
+    "pendingReview": {
+      "aftersaleId": "601",
+      "status": "PENDING_REVIEW",
+      "refundId": null,
+      "refundStatus": null,
+      "version": 1,
+      "refundVersion": null,
+      "evidenceCount": 0
+    },
+    "returning": {
+      "aftersaleId": "605",
+      "status": "COMPLETED",
+      "refundId": "1000000001014",
+      "refundStatus": "SUCCEEDED",
+      "version": 6,
+      "refundVersion": 2,
+      "evidenceCount": 1
+    },
+    "returningProbeTarget": {
+      "aftersaleId": "611",
+      "status": "RETURNING",
+      "refundId": null,
+      "refundStatus": null,
+      "version": 3,
+      "refundVersion": null,
+      "evidenceCount": 0
+    },
+    "failedRefund": {
+      "aftersaleId": "612",
+      "status": "REFUNDING",
+      "refundId": "1000000001000",
+      "refundStatus": "FAILED",
+      "version": 4,
+      "refundVersion": 2,
+      "evidenceCount": 0
+    },
+    "failedRefundProbe": {
+      "aftersaleId": "617",
+      "status": "REFUNDING",
+      "refundId": "1000000001007",
+      "refundStatus": "FAILED",
+      "version": 4,
+      "refundVersion": 2,
+      "evidenceCount": 0
+    },
+    "unknownRefund": {
+      "aftersaleId": "622",
+      "status": "REFUNDING",
+      "refundId": "1000000001008",
+      "refundStatus": "UNKNOWN",
+      "version": 4,
+      "refundVersion": 2,
+      "evidenceCount": 0
+    }
+  },
+  "retainedReviewSamples": {
+    "merchantReply": {
+      "reviewId": "518",
+      "status": "APPROVED",
+      "hasMerchantReply": false,
+      "version": 2
+    },
+    "platformAudit": {
+      "reviewId": "523",
+      "status": "PENDING",
+      "hasMerchantReply": false,
+      "version": 1
+    }
+  },
+  "retainedReadyEvidence": {
+    "fileId": "32",
+    "contextId": "611",
+    "status": "READY"
+  },
+  "retryProviderProof": {
+    "aftersaleId": "801",
+    "refundId": "1000000002000",
+    "initialFailedVersion": 2,
+    "refundStatus": "SUCCEEDED",
+    "refundVersion": 4
+  },
+  "runtime": {
+    "runningServices": 12,
+    "allRuntimeProfiles": "local",
+    "paymentAdapter": "disabled",
+    "historicalArtifactBackupDirectoryAbsent": true,
+    "jarOriginalFiles": 0,
+    "latestBuildRecords": 1
+  },
+  "boundaries": [
+    "SQL order/payment snapshots are explicitly synthetic; they do not prove a real paid trade.",
+    "Management HTTP, scan/claim and TEST refund/review operations were exercised.",
+    "Live payment/SMS, full Seata failure injection, mini real-network integration and performance certification were not run.",
+    "Per-invocation HTTP checks overlap and must not be summed."
+  ]
+}

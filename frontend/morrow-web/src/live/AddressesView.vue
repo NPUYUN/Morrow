@@ -1,456 +1,326 @@
 <script setup lang="ts">
-import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ApiError, errorMessage, operationState } from '../api/client'
-import { tradeApi, type Address, type AddressWriteInput, type Area } from '../api/trade'
+import { ElMessageBox } from 'element-plus'
+import 'element-plus/es/components/message-box/style/css'
+import { Plus } from '@element-plus/icons-vue'
 import { useSession } from '../stores/session'
+import {
+  addressApi,
+  addressInput,
+  type AddressInput,
+  type ManagedAddress,
+  type AreaOption,
+} from '../api/addresses'
+import { ApiError, errorMessage, operationState } from '../api/client'
 import { siteStorageKey } from '../lib/site'
 import PageState from '../components/PageState.vue'
 
-const session = useSession()
-const route = useRoute()
-const addresses = ref<Address[]>([])
-const provinces = ref<Area[]>([])
-const cities = ref<Area[]>([])
-const districts = ref<Area[]>([])
-const loading = ref(true)
-const busy = ref(false)
-const error = ref('')
-const notice = ref('')
-const editorOpen = ref(false)
-const editorError = ref('')
-const pendingDeleteId = ref('')
-const writeUnconfirmed = ref(false)
-const recoveryVerified = ref(false)
+const session = useSession(),
+  route = useRoute()
+const addresses = ref<ManagedAddress[]>([]),
+  loading = ref(true),
+  error = ref(''),
+  message = ref('')
+const busy = ref(false),
+  editing = ref(false),
+  original = ref<ManagedAddress>()
 const form = reactive({
-  addrId: '' as string,
-  version: 0,
   consignee: '',
   mobile: '',
   provinceId: '',
   cityId: '',
   areaId: '',
-  province: '',
-  city: '',
-  area: '',
   addr: '',
   postCode: '',
-  isDefault: 0 as 0 | 1,
+  isDefault: false,
 })
-const editing = computed(() => Boolean(form.addrId))
-const atLimit = computed(() => addresses.value.length >= 10)
-let listController: AbortController | undefined
-const areaControllers: Array<AbortController | undefined> = []
-let disposed = false
-let contextGeneration = 0
-let editorRevision = 0
-
-const ownerContext = () => `${session.accessToken}:${contextGeneration}`
-
-function recoveryKey() {
-  // This browser marker contains no address, request body, or raw access token.
-  let fingerprint = 0x811c9dc5
-  for (const character of session.accessToken)
-    fingerprint = Math.imul(fingerprint ^ character.charCodeAt(0), 0x01000193) >>> 0
-  return siteStorageKey(`address.writeUnconfirmed.${session.accessToken.length}-${fingerprint}`)
-}
-
-function current(owner: string, path: string) {
-  return !disposed && owner === ownerContext() && path === route.fullPath
-}
-
-function cancelAreaRequests(from = 0) {
-  for (let index = from; index < areaControllers.length; index++) {
-    areaControllers[index]?.abort()
-    areaControllers[index] = undefined
-  }
-}
-
-function resetForm() {
-  editorRevision++
+const fields = ref<Record<string, string>>({}),
+  formError = ref('')
+const options = reactive<AreaOption[][]>([[], [], []]),
+  regionLoading = reactive([false, false, false]),
+  regionErrors = reactive(['', '', ''])
+const unknownKey = siteStorageKey('address.write-unknown')
+const unknown = ref(sessionStorage.getItem(unknownKey) === '1')
+const locked = computed(() => busy.value || unknown.value || loading.value || Boolean(error.value))
+const regionsBusy = computed(() => regionLoading.some(Boolean))
+let controller: AbortController | undefined,
+  disposed = false,
+  epoch = 0,
+  editorEpoch = 0,
+  confirming = false
+const regionControllers: (AbortController | undefined)[] = []
+const context = () => `${epoch}:${session.accessToken}`
+const current = (owner: string) => !disposed && owner === context()
+function closeEditor() {
+  editorEpoch++
+  regionControllers.forEach((controller) => controller?.abort())
+  regionLoading.fill(false)
+  editing.value = false
+  original.value = undefined
+  fields.value = {}
+  formError.value = ''
   Object.assign(form, {
-    addrId: '',
-    version: 0,
     consignee: '',
     mobile: '',
     provinceId: '',
     cityId: '',
     areaId: '',
-    province: '',
-    city: '',
-    area: '',
     addr: '',
     postCode: '',
-    isDefault: addresses.value.length ? 0 : 1,
+    isDefault: false,
   })
-  provinces.value = []
-  cities.value = []
-  districts.value = []
-  cancelAreaRequests()
-  editorError.value = ''
 }
-
-async function refreshAddresses(owner = ownerContext(), path = route.fullPath) {
-  listController?.abort()
-  const controller = new AbortController()
-  listController = controller
+async function load() {
+  controller?.abort()
+  const request = new AbortController(),
+    owner = context()
+  controller = request
   loading.value = true
   error.value = ''
   try {
-    const rows = await tradeApi.addresses(controller.signal)
-    if (!current(owner, path) || controller.signal.aborted) return false
-    addresses.value = rows
-    if (writeUnconfirmed.value) recoveryVerified.value = true
+    const value = await addressApi.list(request.signal)
+    if (current(owner) && !request.signal.aborted) addresses.value = value
+  } catch (reason) {
+    if (current(owner) && !request.signal.aborted) error.value = errorMessage(reason)
+  } finally {
+    if (current(owner) && !request.signal.aborted) loading.value = false
+  }
+}
+async function fetchRegion(level: number, parent: string): Promise<boolean> {
+  regionControllers[level]?.abort()
+  const request = new AbortController(),
+    owner = context(),
+    edit = editorEpoch
+  regionControllers[level] = request
+  regionLoading[level] = true
+  regionErrors[level] = ''
+  try {
+    const value = await addressApi.areas(parent, level, request.signal)
+    if (!current(owner) || edit !== editorEpoch || request.signal.aborted) return false
+    if (!value.length) throw new Error('该地区暂无下级地区，请重新选择或稍后重试。')
+    options[level] = value
     return true
   } catch (reason) {
-    if (current(owner, path) && !controller.signal.aborted) {
-      error.value = errorMessage(reason)
-      if (writeUnconfirmed.value) recoveryVerified.value = false
-    }
+    if (current(owner) && edit === editorEpoch && !request.signal.aborted)
+      regionErrors[level] = errorMessage(reason)
     return false
   } finally {
-    if (current(owner, path) && !controller.signal.aborted) loading.value = false
+    if (current(owner) && edit === editorEpoch && !request.signal.aborted)
+      regionLoading[level] = false
   }
 }
-
-async function load() {
-  const owner = ownerContext()
-  const path = route.fullPath
-  addresses.value = []
-  notice.value = ''
-  const refreshed = await refreshAddresses(owner, path)
-  if (current(owner, path) && writeUnconfirmed.value)
-    notice.value = refreshed
-      ? '地址列表已重新读取，请先核对上次操作的结果，再确认继续操作。'
-      : '上次写入结果仍未核对，地址刷新失败；请继续查询，暂不能再次写入。'
-}
-
-async function loadAreas(slot: 0 | 1 | 2, parentId: string, owner: string, path: string) {
-  const revision = editorRevision
-  areaControllers[slot]?.abort()
-  const controller = new AbortController()
-  areaControllers[slot] = controller
-  try {
-    const rows = await tradeApi.areas(parentId, controller.signal)
+async function openEditor(address?: ManagedAddress) {
+  if (locked.value) return
+  closeEditor()
+  options.splice(0, 3, [], [], [])
+  regionErrors.fill('')
+  original.value = address
+  if (address)
+    Object.assign(form, {
+      consignee: address.consignee,
+      mobile: address.mobile,
+      addr: address.addr,
+      postCode: address.postCode,
+      isDefault: address.isDefault === 1,
+    })
+  else form.isDefault = addresses.value.length === 0
+  editing.value = true
+  const edit = editorEpoch
+  await nextTick()
+  if (edit !== editorEpoch || disposed) return
+  document.getElementById('address-name')?.focus()
+  if (!(await fetchRegion(0, '0')) || edit !== editorEpoch) return
+  if (
+    address?.provinceId &&
+    options[0]!.some((row) => row.areaId === address.provinceId && row.name === address.province)
+  ) {
+    form.provinceId = address.provinceId
+    if (!(await fetchRegion(1, form.provinceId)) || edit !== editorEpoch) return
     if (
-      !current(owner, path) ||
-      controller.signal.aborted ||
-      !editorOpen.value ||
-      revision !== editorRevision
-    )
-      return
-    if (slot === 0) provinces.value = rows
-    else if (slot === 1) cities.value = rows
-    else districts.value = rows
-  } catch (reason) {
-    if (
-      !controller.signal.aborted &&
-      current(owner, path) &&
-      editorOpen.value &&
-      revision === editorRevision
-    )
-      editorError.value = errorMessage(reason)
-  }
-}
-
-async function openCreate() {
-  if (busy.value || writeUnconfirmed.value || atLimit.value) return
-  resetForm()
-  editorOpen.value = true
-  const owner = ownerContext()
-  const path = route.fullPath
-  await loadAreas(0, '0', owner, path)
-}
-
-async function openEdit(address: Address) {
-  if (busy.value || writeUnconfirmed.value) return
-  resetForm()
-  Object.assign(form, {
-    addrId: address.addrId,
-    version: address.version,
-    consignee: address.consignee,
-    mobile: address.mobile,
-    provinceId: address.provinceId || '',
-    cityId: address.cityId || '',
-    areaId: address.areaId || '',
-    province: address.provinceId ? address.province : '',
-    city: address.cityId ? address.city : '',
-    area: address.areaId ? address.area : '',
-    addr: address.addr,
-    postCode: address.postCode,
-    isDefault: Number(address.isDefault) === 1 ? 1 : 0,
-  })
-  editorOpen.value = true
-  const owner = ownerContext()
-  const path = route.fullPath
-  const revision = editorRevision
-  const isCurrentEditor = () =>
-    current(owner, path) && editorOpen.value && revision === editorRevision
-  await loadAreas(0, '0', owner, path)
-  if (!isCurrentEditor()) return
-  if (!provinces.value.some((area) => area.areaId === form.provinceId)) {
-    form.provinceId = ''
-    form.cityId = ''
-    form.areaId = ''
-    form.province = ''
-    form.city = ''
-    form.area = ''
-    return
-  }
-  if (form.provinceId) {
-    await loadAreas(1, form.provinceId, owner, path)
-    if (!isCurrentEditor()) return
-    if (!cities.value.some((area) => area.areaId === form.cityId)) {
-      form.cityId = ''
-      form.areaId = ''
-      form.city = ''
-      form.area = ''
-      return
-    }
-  }
-  if (form.cityId) {
-    await loadAreas(2, form.cityId, owner, path)
-    if (!isCurrentEditor()) return
-    if (!districts.value.some((area) => area.areaId === form.areaId)) {
-      form.areaId = ''
-      form.area = ''
+      address.cityId &&
+      options[1]!.some((row) => row.areaId === address.cityId && row.name === address.city)
+    ) {
+      form.cityId = address.cityId
+      if (!(await fetchRegion(2, form.cityId)) || edit !== editorEpoch) return
+      if (options[2]!.some((row) => row.areaId === address.areaId && row.name === address.area))
+        form.areaId = address.areaId || ''
     }
   }
 }
-
-function closeEditor() {
-  editorOpen.value = false
-  resetForm()
-}
-
-function selectedName(options: Area[], id: string) {
-  return options.find((option) => option.areaId === id)?.name || ''
-}
-
 async function changeProvince() {
-  editorRevision++
-  form.province = selectedName(provinces.value, form.provinceId)
-  form.cityId = ''
-  form.areaId = ''
-  form.city = ''
-  form.area = ''
-  cities.value = []
-  districts.value = []
-  cancelAreaRequests(1)
-  if (form.provinceId) await loadAreas(1, form.provinceId, ownerContext(), route.fullPath)
+  regionControllers[1]?.abort()
+  regionControllers[2]?.abort()
+  regionLoading[1] = regionLoading[2] = false
+  form.cityId = form.areaId = ''
+  options[1] = []
+  options[2] = []
+  regionErrors[1] = regionErrors[2] = ''
+  if (form.provinceId) await fetchRegion(1, form.provinceId)
 }
-
 async function changeCity() {
-  editorRevision++
-  form.city = selectedName(cities.value, form.cityId)
+  regionControllers[2]?.abort()
+  regionLoading[2] = false
   form.areaId = ''
-  form.area = ''
-  districts.value = []
-  cancelAreaRequests(2)
-  if (form.cityId) await loadAreas(2, form.cityId, ownerContext(), route.fullPath)
+  options[2] = []
+  regionErrors[2] = ''
+  if (form.cityId) await fetchRegion(2, form.cityId)
 }
-
-function changeDistrict() {
-  editorRevision++
-  form.area = selectedName(districts.value, form.areaId)
-}
-
-function inputBody(): AddressWriteInput {
+function input(): AddressInput | undefined {
+  const errors: Record<string, string> = {}
+  const size = (text: string) => Array.from(text.trim()).length
+  if (size(form.consignee) < 2 || size(form.consignee) > 20)
+    errors.consignee = '收货人姓名需为2–20个字。'
+  if (!/^1[3-9]\d{9}$/.test(form.mobile.trim())) errors.mobile = '请输入11位有效手机号。'
+  const ids = [form.provinceId, form.cityId, form.areaId]
+  const selected = ids.map((id, level) => options[level]!.find((row) => row.areaId === id))
+  if (selected.some((value) => !value)) errors.region = '请完整选择省、市、区县。'
+  if (size(form.addr) < 5 || size(form.addr) > 100) errors.addr = '详细地址需为5–100个字。'
+  if (form.postCode.trim() && !/^\d{6}$/.test(form.postCode.trim()))
+    errors.postCode = '邮编需为6位数字，或留空。'
+  fields.value = errors
+  if (Object.keys(errors).length) return
   return {
     consignee: form.consignee.trim(),
     mobile: form.mobile.trim(),
-    provinceId: form.provinceId,
-    cityId: form.cityId,
-    areaId: form.areaId,
-    province: form.province,
-    city: form.city,
-    area: form.area,
+    provinceId: ids[0]!,
+    cityId: ids[1]!,
+    areaId: ids[2]!,
+    province: selected[0]!.name,
+    city: selected[1]!.name,
+    area: selected[2]!.name,
     addr: form.addr.trim(),
     postCode: form.postCode.trim(),
-    isDefault: form.isDefault,
+    isDefault: form.isDefault ? 1 : 0,
   }
 }
-
-function isVersionConflict(reason: unknown) {
-  return reason instanceof ApiError && (reason.status === 409 || reason.code === 'VERSION_CONFLICT')
-}
-
-async function recoverConflict(owner: string, path: string) {
-  editorOpen.value = false
-  pendingDeleteId.value = ''
-  resetForm()
-  const refreshed = await refreshAddresses(owner, path)
-  if (current(owner, path))
-    notice.value = refreshed
-      ? '地址已被其他操作修改，列表已刷新。请重新核对地址后再编辑或操作。'
-      : '地址已被其他操作修改，但刷新失败；请重新加载并核对后再操作。'
-}
-
-async function recoverUnknown(owner: string, path: string) {
-  writeUnconfirmed.value = true
-  recoveryVerified.value = false
-  sessionStorage.setItem(recoveryKey(), '1')
-  closeEditor()
-  pendingDeleteId.value = ''
-  const refreshed = await refreshAddresses(owner, path)
-  if (current(owner, path))
-    notice.value = refreshed
-      ? '写入结果暂未确认，地址列表已重新读取；请核对是否已保存，再确认继续操作。'
-      : '写入结果仍未核对，地址刷新失败；请继续查询，暂不能再次写入。'
-}
-
-function confirmRecovered() {
-  if (busy.value || loading.value || !recoveryVerified.value) return
-  sessionStorage.removeItem(recoveryKey())
-  writeUnconfirmed.value = false
-  recoveryVerified.value = false
-  notice.value = '已确认核对当前地址列表，可以继续操作。'
-}
-
-async function save() {
-  if (busy.value || writeUnconfirmed.value || !editorOpen.value) return
-  if (
-    !form.provinceId ||
-    !form.cityId ||
-    !form.areaId ||
-    !form.province ||
-    !form.city ||
-    !form.area
-  ) {
-    editorError.value = '请逐级选择省、市和区县。'
-    return
+async function mutate(kind: 'save' | 'default' | 'delete', address?: ManagedAddress) {
+  if (locked.value || (kind === 'save' && regionsBusy.value)) return
+  let data: AddressInput | undefined
+  if (kind === 'save') {
+    data = input()
+    if (!data) return
   }
-  const owner = ownerContext()
-  const path = route.fullPath
-  busy.value = true
-  editorError.value = ''
-  notice.value = ''
-  const wasEditing = editing.value
-  const body = inputBody()
-  try {
-    if (editing.value) {
-      await tradeApi.updateAddress({ ...body, addrId: form.addrId, version: form.version })
-    } else {
-      await tradeApi.createAddress(body)
+  if (kind === 'default') {
+    try {
+      data = { ...addressInput(address!), isDefault: 1 }
+    } catch {
+      message.value = '请先编辑此地址，补齐省、市、区县后再设为默认。'
+      return
     }
-    if (!current(owner, path)) return
+  }
+  const owner = context(),
+    beforeIds = addresses.value.map((row) => row.addrId)
+  busy.value = true
+  formError.value = ''
+  message.value = ''
+  if (kind === 'delete') {
+    confirming = true
+    try {
+      await ElMessageBox.confirm(`删除${address!.consignee}的收货地址？`, '删除地址', {
+        confirmButtonText: '删除',
+        cancelButtonText: '保留',
+      })
+    } catch {
+      if (current(owner)) busy.value = false
+      return
+    } finally {
+      if (current(owner)) confirming = false
+    }
+  }
+  if (!current(owner)) return
+  // The API has no mutation lookup/key; preserve a read-before-retry gate across navigation.
+  sessionStorage.setItem(unknownKey, '1')
+  try {
+    if (kind === 'delete') {
+      const result = await addressApi.remove(address!)
+      if (result !== null)
+        throw new ApiError('删除结果尚未确认，请查看地址列表。', 'INVALID_RESPONSE', 502)
+    } else {
+      const source = kind === 'default' ? address : original.value
+      const result = source
+        ? await addressApi.update(source, data!)
+        : await addressApi.create(data!)
+      if (!current(owner)) return
+      if (
+        (!source && beforeIds.includes(result.addrId)) ||
+        Object.entries(data!).some(
+          ([key, value]) => key !== 'isDefault' && result[key as keyof ManagedAddress] !== value,
+        ) ||
+        (data!.isDefault === 1 && result.isDefault !== 1)
+      )
+        throw new ApiError('保存结果尚未确认，请核对地址列表。', 'INVALID_RESPONSE', 502)
+    }
+    if (!current(owner)) return
+    sessionStorage.removeItem(unknownKey)
     closeEditor()
-    notice.value = wasEditing ? '地址已保存。' : '地址已新增。'
-    await refreshAddresses(owner, path)
+    message.value =
+      kind === 'delete' ? '地址已删除。' : kind === 'default' ? '默认地址已更新。' : '地址已保存。'
+    await load()
   } catch (reason) {
-    if (!current(owner, path)) return
-    if (isVersionConflict(reason)) {
-      await recoverConflict(owner, path)
+    if (!current(owner)) return
+    if (operationState(reason) !== 'REJECTED') {
+      unknown.value = true
+      sessionStorage.setItem(unknownKey, '1')
+      closeEditor()
+      await load()
+    } else if (
+      reason instanceof ApiError &&
+      ['VERSION_CONFLICT', 'NOT_FOUND', 'ADDRESS_LIMIT', 'DEFAULT_ADDRESS_REQUIRED'].includes(
+        reason.code,
+      )
+    ) {
+      sessionStorage.removeItem(unknownKey)
+      closeEditor()
+      message.value =
+        reason.code === 'VERSION_CONFLICT'
+          ? '地址已被更新，请根据最新内容重新操作。'
+          : errorMessage(reason)
+      await load()
     } else {
-      editorError.value = errorMessage(reason)
-      if (operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING') {
-        await recoverUnknown(owner, path)
-      }
+      sessionStorage.removeItem(unknownKey)
+      if (editing.value) {
+        formError.value = errorMessage(reason)
+        if (reason instanceof ApiError)
+          fields.value = Object.fromEntries(
+            (reason.details.fieldErrors || []).map((row) => [row.field, row.message]),
+          )
+      } else message.value = errorMessage(reason)
     }
   } finally {
-    if (current(owner, path)) busy.value = false
+    if (current(owner)) busy.value = false
   }
 }
-
-async function setDefault(address: Address) {
-  if (busy.value || writeUnconfirmed.value) return
-  if (address.unavailableReason || !address.provinceId || !address.cityId || !address.areaId) {
-    notice.value = address.unavailableReason || '请先编辑并重新选择此地址的完整地区信息。'
-    return
-  }
-  const owner = ownerContext()
-  const path = route.fullPath
-  busy.value = true
-  notice.value = ''
-  try {
-    await tradeApi.updateAddress({
-      addrId: address.addrId,
-      version: address.version,
-      consignee: address.consignee,
-      mobile: address.mobile,
-      provinceId: address.provinceId,
-      cityId: address.cityId,
-      areaId: address.areaId,
-      province: address.province,
-      city: address.city,
-      area: address.area,
-      addr: address.addr,
-      postCode: address.postCode,
-      isDefault: 1,
-    })
-    if (!current(owner, path)) return
-    notice.value = '默认地址已更新。'
-    await refreshAddresses(owner, path)
-  } catch (reason) {
-    if (!current(owner, path)) return
-    if (isVersionConflict(reason)) await recoverConflict(owner, path)
-    else {
-      notice.value = errorMessage(reason)
-      if (operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING') {
-        await recoverUnknown(owner, path)
-      }
-    }
-  } finally {
-    if (current(owner, path)) busy.value = false
-  }
+function acknowledge() {
+  if (loading.value || error.value || busy.value) return
+  unknown.value = false
+  sessionStorage.removeItem(unknownKey)
+  message.value = '请按当前地址列表继续操作。'
 }
-
-async function remove(address: Address) {
-  if (busy.value || writeUnconfirmed.value || Number(address.isDefault) === 1) return
-  if (pendingDeleteId.value !== address.addrId) {
-    pendingDeleteId.value = address.addrId
-    return
-  }
-  const owner = ownerContext()
-  const path = route.fullPath
-  busy.value = true
-  notice.value = ''
-  try {
-    await tradeApi.deleteAddress(address.addrId, address.version)
-    if (!current(owner, path)) return
-    pendingDeleteId.value = ''
-    notice.value = '地址已删除。'
-    await refreshAddresses(owner, path)
-  } catch (reason) {
-    if (!current(owner, path)) return
-    if (isVersionConflict(reason)) await recoverConflict(owner, path)
-    else {
-      pendingDeleteId.value = ''
-      notice.value = errorMessage(reason)
-      if (operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING') {
-        await recoverUnknown(owner, path)
-      }
-    }
-  } finally {
-    if (current(owner, path)) busy.value = false
-  }
-}
-
 watch(
-  () => [session.accessToken, route.fullPath] as const,
+  () => session.accessToken,
   () => {
-    contextGeneration++
-    listController?.abort()
-    cancelAreaRequests()
+    epoch++
+    if (confirming) ElMessageBox.close()
+    confirming = false
+    closeEditor()
     addresses.value = []
-    loading.value = false
-    error.value = ''
-    notice.value = ''
-    editorOpen.value = false
-    pendingDeleteId.value = ''
     busy.value = false
-    writeUnconfirmed.value = sessionStorage.getItem(recoveryKey()) === '1'
-    recoveryVerified.value = false
-    resetForm()
-    if (session.accessToken) void load()
+    message.value = ''
+    unknown.value = sessionStorage.getItem(unknownKey) === '1'
+    if (session.loggedIn) void load()
+    else {
+      controller?.abort()
+      loading.value = false
+    }
   },
   { immediate: true },
 )
-
 onUnmounted(() => {
   disposed = true
-  listController?.abort()
-  cancelAreaRequests()
+  controller?.abort()
+  closeEditor()
+  if (confirming) ElMessageBox.close()
 })
 </script>
 
@@ -458,330 +328,338 @@ onUnmounted(() => {
   <nav class="breadcrumb" aria-label="当前位置">
     <RouterLink to="/">首页</RouterLink><span>/</span><span>收货地址</span>
   </nav>
-  <div class="surface-heading">
+  <div class="surface-heading address-heading">
     <h1>收货地址</h1>
-    <RouterLink v-if="route.query.from === 'checkout'" to="/checkout" class="button"
-      >返回结算</RouterLink
-    >
+    <div class="address-actions">
+      <RouterLink v-if="route.query.from === 'checkout'" to="/checkout" class="button"
+        >返回结算</RouterLink
+      >
+      <button
+        class="button primary"
+        :disabled="locked || editing || addresses.length >= 10"
+        @click="openEditor()"
+      >
+        <Plus aria-hidden="true" />新增地址
+      </button>
+    </div>
   </div>
-  <p v-if="notice" class="address-notice" role="status">{{ notice }}</p>
-  <section v-if="writeUnconfirmed" class="address-notice" role="status">
-    <p>上次地址写入结果尚待核对。请先查询列表，确认后再继续修改地址。</p>
-    <button class="button" :disabled="busy || loading" @click="load">查询地址列表</button>
-    <button
-      class="button"
-      :disabled="busy || loading || !recoveryVerified"
-      @click="confirmRecovered"
-    >
-      已核对，继续操作
-    </button>
+  <p v-if="message" class="payment-note" role="status">{{ message }}</p>
+  <section v-if="unknown" class="trade-section address-recovery" aria-label="核对操作结果">
+    <h2>操作结果尚未确认</h2>
+    <p>请先核对下方地址，避免重复新增或覆盖修改。</p>
+    <div class="address-actions">
+      <button class="button" :disabled="loading || busy" @click="load">刷新地址</button
+      ><button class="button primary" :disabled="loading || busy || !!error" @click="acknowledge">
+        已核对，继续管理
+      </button>
+    </div>
   </section>
+  <form
+    v-if="editing"
+    class="trade-section address-editor"
+    novalidate
+    @submit.prevent="mutate('save')"
+  >
+    <h2>{{ original ? '编辑地址' : '新增地址' }}</h2>
+    <fieldset :disabled="busy || unknown">
+      <div class="address-fields">
+        <div class="address-field">
+          <label for="address-name">收货人</label
+          ><input
+            id="address-name"
+            v-model="form.consignee"
+            autocomplete="shipping name"
+            maxlength="40"
+            :aria-invalid="!!fields.consignee"
+            aria-describedby="address-name-error"
+          /><span id="address-name-error" class="field-error">{{ fields.consignee }}</span>
+        </div>
+        <div class="address-field">
+          <label for="address-phone">手机号</label
+          ><input
+            id="address-phone"
+            v-model="form.mobile"
+            type="tel"
+            autocomplete="shipping tel"
+            maxlength="11"
+            :aria-invalid="!!fields.mobile"
+            aria-describedby="address-phone-error"
+          /><span id="address-phone-error" class="field-error">{{ fields.mobile }}</span>
+        </div>
+      </div>
+      <div class="address-field">
+        <label for="address-province">所在地区</label>
+        <div class="address-regions">
+          <select
+            id="address-province"
+            v-model="form.provinceId"
+            aria-label="省份"
+            :disabled="regionLoading[0]"
+            :aria-invalid="!!fields.region"
+            aria-describedby="address-region-error"
+            @change="changeProvince"
+          >
+            <option value="">{{ regionLoading[0] ? '加载省份…' : '请选择省份' }}</option>
+            <option v-for="item in options[0]" :key="item.areaId" :value="item.areaId">
+              {{ item.name }}
+            </option>
+          </select>
+          <select
+            v-model="form.cityId"
+            aria-label="城市"
+            :disabled="!form.provinceId || regionLoading[1]"
+            :aria-invalid="!!fields.region"
+            aria-describedby="address-region-error"
+            @change="changeCity"
+          >
+            <option value="">{{ regionLoading[1] ? '加载城市…' : '请选择城市' }}</option>
+            <option v-for="item in options[1]" :key="item.areaId" :value="item.areaId">
+              {{ item.name }}
+            </option>
+          </select>
+          <select
+            v-model="form.areaId"
+            aria-label="区县"
+            :disabled="!form.cityId || regionLoading[2]"
+            :aria-invalid="!!fields.region"
+            aria-describedby="address-region-error"
+          >
+            <option value="">{{ regionLoading[2] ? '加载区县…' : '请选择区县' }}</option>
+            <option v-for="item in options[2]" :key="item.areaId" :value="item.areaId">
+              {{ item.name }}
+            </option>
+          </select>
+        </div>
+        <span id="address-region-error" class="field-error">{{
+          fields.region || fields.provinceId || fields.cityId || fields.areaId
+        }}</span>
+        <template v-for="(regionError, level) in regionErrors" :key="level"
+          ><p v-if="regionError" class="field-error" role="alert">
+            {{ regionError }}
+            <button
+              type="button"
+              class="text-button"
+              :disabled="busy || regionLoading[level]"
+              @click="
+                fetchRegion(level, level === 0 ? '0' : level === 1 ? form.provinceId : form.cityId)
+              "
+            >
+              重试加载{{ ['省份', '城市', '区县'][level] }}
+            </button>
+          </p></template
+        >
+      </div>
+      <div class="address-field">
+        <label for="address-detail">详细地址</label
+        ><textarea
+          id="address-detail"
+          v-model="form.addr"
+          autocomplete="shipping street-address"
+          maxlength="200"
+          rows="3"
+          placeholder="街道、门牌号等，5–100个字"
+          :aria-invalid="!!fields.addr"
+          aria-describedby="address-detail-error"
+        /><span id="address-detail-error" class="field-error">{{ fields.addr }}</span>
+      </div>
+      <div class="address-field address-post">
+        <label for="address-post">邮编（选填）</label
+        ><input
+          id="address-post"
+          v-model="form.postCode"
+          inputmode="numeric"
+          autocomplete="shipping postal-code"
+          maxlength="6"
+          :aria-invalid="!!fields.postCode"
+          aria-describedby="address-post-error"
+        /><span id="address-post-error" class="field-error">{{ fields.postCode }}</span>
+      </div>
+      <label class="address-default"
+        ><input
+          v-model="form.isDefault"
+          type="checkbox"
+          :disabled="original?.isDefault === 1 || addresses.length === 0"
+        />设为默认地址</label
+      >
+      <p v-if="formError" class="field-error" role="alert">{{ formError }}</p>
+      <div class="address-actions address-form-actions">
+        <button class="button primary" type="submit" :disabled="busy || regionsBusy">
+          {{ busy ? '正在保存…' : '保存地址' }}</button><button
+          class="button"
+          type="button"
+          :disabled="busy"
+          @click="closeEditor"
+        >
+          取消
+        </button>
+      </div>
+    </fieldset>
+  </form>
   <p v-if="loading" role="status">正在加载地址…</p>
   <PageState v-else-if="error" title="地址暂时无法加载" :message="error" error @retry="load" />
   <template v-else>
-    <section class="address-toolbar" aria-label="地址操作">
-      <p>地址归当前登录账号所有，最多保存 10 条。默认地址不能直接删除。</p>
-      <button
-        class="button primary"
-        :disabled="busy || writeUnconfirmed || atLimit"
-        @click="openCreate"
-      >
-        新增地址
-      </button>
-    </section>
-    <p v-if="atLimit" class="muted" role="status">
-      已达到 10 条地址上限，请先删除可删除的非默认地址。
-    </p>
-    <PageState v-if="!addresses.length" title="暂无收货地址" />
-    <article v-for="address in addresses" :key="address.addrId" class="trade-section address-card">
-      <header class="address-card-heading">
-        <div>
-          <h2>{{ address.consignee }}</h2>
-          <span v-if="Number(address.isDefault) === 1" class="order-state">默认地址</span>
-        </div>
-        <span class="muted">版本 {{ address.version }}</span>
+    <article
+      v-for="address in addresses"
+      :key="address.addrId"
+      :data-address-id="address.addrId"
+      class="trade-section public-address"
+    >
+      <header>
+        <h2>{{ address.consignee }}</h2>
+        <span v-if="address.isDefault === 1" class="order-state">默认地址</span>
       </header>
       <p>{{ address.mobile }}</p>
       <p class="public-content">
         {{ address.province }} {{ address.city }} {{ address.area }} {{ address.addr }}
       </p>
-      <p v-if="address.postCode" class="muted">邮编 {{ address.postCode }}</p>
-      <p v-if="address.unavailableReason" class="field-error" role="status">
-        {{ address.unavailableReason }}
-      </p>
+      <p v-if="address.unavailableReason" class="muted">{{ address.unavailableReason }}</p>
       <div class="address-actions">
-        <button class="text-button" :disabled="busy || writeUnconfirmed" @click="openEdit(address)">
-          编辑
-        </button>
-        <button
-          v-if="Number(address.isDefault) !== 1"
-          class="text-button"
-          :disabled="busy || writeUnconfirmed"
-          @click="setDefault(address)"
+        <button class="button" :disabled="locked || editing" @click="openEditor(address)">
+          编辑</button
+        ><button
+          v-if="address.isDefault !== 1"
+          class="button"
+          :disabled="locked || editing"
+          @click="mutate('default', address)"
         >
-          设为默认
-        </button>
-        <button
-          class="text-button danger-action"
-          :disabled="
-            busy ||
-            writeUnconfirmed ||
-            Number(address.isDefault) === 1 ||
-            pendingDeleteId === address.addrId
-          "
-          :title="
-            Number(address.isDefault) === 1
-              ? '默认地址不能直接删除，请先设置其他默认地址。'
-              : undefined
-          "
-          @click="remove(address)"
+          设为默认</button
+        ><button
+          v-if="address.isDefault !== 1"
+          class="text-button"
+          :disabled="locked || editing"
+          @click="mutate('delete', address)"
         >
           删除
         </button>
-        <template v-if="pendingDeleteId === address.addrId">
-          <button class="text-button" :disabled="busy" @click="pendingDeleteId = ''">取消</button>
-          <button class="button danger-button" :disabled="busy" @click="remove(address)">
-            确认删除
-          </button>
-        </template>
       </div>
-      <p v-if="pendingDeleteId === address.addrId" class="muted" role="status">
-        删除后无法恢复，请确认后继续。
-      </p>
-      <p v-if="Number(address.isDefault) === 1" class="muted">
-        默认地址不能直接取消默认或删除；请先将其他地址设为默认。
-      </p>
     </article>
-
-    <section
-      v-if="editorOpen"
-      class="address-editor trade-section"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="editing ? '编辑收货地址' : '新增收货地址'"
-    >
-      <header class="address-card-heading">
-        <h2>{{ editing ? '编辑收货地址' : '新增收货地址' }}</h2>
-        <button class="text-button" type="button" :disabled="busy" @click="closeEditor">
-          关闭
-        </button>
-      </header>
-      <p v-if="editorError" class="field-error" role="alert">{{ editorError }}</p>
-      <p v-if="editing && !form.provinceId" class="muted" role="status">
-        此历史地址没有完整地区编号；请选择省、市和区县后才能保存。
-      </p>
-      <form class="address-form" @submit.prevent="save">
-        <label
-          >收货人
-          <input
-            v-model="form.consignee"
-            required
-            minlength="2"
-            maxlength="20"
-            autocomplete="name"
-          />
-        </label>
-        <label
-          >手机号
-          <input
-            v-model="form.mobile"
-            required
-            type="tel"
-            inputmode="numeric"
-            pattern="1[3-9][0-9]{9}"
-            maxlength="11"
-            autocomplete="tel"
-          />
-        </label>
-        <div class="region-fields">
-          <label
-            >省份
-            <select v-model="form.provinceId" required aria-label="省份" @change="changeProvince">
-              <option value="" disabled>请选择省份</option>
-              <option v-for="area in provinces" :key="area.areaId" :value="area.areaId">
-                {{ area.name }}
-              </option>
-            </select>
-          </label>
-          <label
-            >城市
-            <select
-              v-model="form.cityId"
-              required
-              aria-label="城市"
-              :disabled="!form.provinceId"
-              @change="changeCity"
-            >
-              <option value="" disabled>请选择城市</option>
-              <option v-for="area in cities" :key="area.areaId" :value="area.areaId">
-                {{ area.name }}
-              </option>
-            </select>
-          </label>
-          <label
-            >区县
-            <select
-              v-model="form.areaId"
-              required
-              aria-label="区县"
-              :disabled="!form.cityId"
-              @change="changeDistrict"
-            >
-              <option value="" disabled>请选择区县</option>
-              <option v-for="area in districts" :key="area.areaId" :value="area.areaId">
-                {{ area.name }}
-              </option>
-            </select>
-          </label>
-        </div>
-        <label
-          >详细地址
-          <textarea
-            v-model="form.addr"
-            required
-            minlength="5"
-            maxlength="100"
-            rows="3"
-            autocomplete="street-address"
-          />
-        </label>
-        <label
-          >邮政编码（选填）
-          <input v-model="form.postCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" />
-        </label>
-        <label class="address-default-toggle">
-          <input
-            v-model.number="form.isDefault"
-            type="checkbox"
-            :true-value="1"
-            :false-value="0"
-            :disabled="
-              busy ||
-              (editing &&
-                Number(addresses.find((address) => address.addrId === form.addrId)?.isDefault) ===
-                  1)
-            "
-          />
-          设为默认收货地址
-        </label>
-        <p
-          v-if="
-            editing &&
-            Number(addresses.find((address) => address.addrId === form.addrId)?.isDefault) === 1
-          "
-          class="muted"
-        >
-          当前默认地址不能直接取消默认，请在另一条地址上执行“设为默认”。
-        </p>
-        <footer class="address-editor-actions">
-          <button class="button" type="button" :disabled="busy" @click="closeEditor">取消</button>
-          <button class="button primary" :disabled="busy">
-            {{ busy ? '正在保存…' : '保存地址' }}
-          </button>
-        </footer>
-      </form>
-    </section>
+    <PageState
+      v-if="!addresses.length && !editing"
+      title="暂无收货地址"
+      message="添加地址后可用于结算。"
+    />
+    <p v-if="addresses.length >= 10" class="muted">最多保存10个地址，请编辑或删除已有地址。</p>
   </template>
 </template>
 
 <style scoped>
-.address-toolbar,
-.address-card-heading,
-.address-actions,
-.address-editor-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.address-toolbar {
-  margin: 16px 0;
-}
-.address-toolbar p {
-  margin: 0;
-  color: var(--muted);
-}
-.address-card-heading h2 {
-  display: inline;
-  margin: 0 10px 0 0;
-  font-size: 18px;
-}
-.address-card-heading > div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.address-card {
-  margin: 14px 0;
-}
+.address-heading,
 .address-actions {
-  justify-content: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-top: 12px;
 }
-.danger-action {
-  color: var(--error);
-}
-.danger-button {
-  background: var(--error);
-  color: #fff;
-}
-.address-notice {
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--brand-soft);
+.address-actions svg {
+  width: 18px;
+  height: 18px;
 }
 .address-editor {
-  margin-top: 18px;
+  max-width: 800px;
 }
-.address-form {
-  display: grid;
-  gap: 14px;
-  margin-top: 16px;
+.address-editor h2,
+.address-recovery h2 {
+  margin: 0 0 20px;
 }
-.address-form label {
+.address-editor fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.address-fields {
   display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.address-field {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+  margin-bottom: 12px;
+  min-width: 0;
 }
-.address-form input:not([type='checkbox']),
-.address-form select,
-.address-form textarea {
+.address-field label {
+  font-weight: 600;
+}
+.address-field input,
+.address-field select,
+.address-field textarea {
   width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--field-border);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
-  background: #fff;
   font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  border: 1px solid var(--field-border, #bdc6cf);
+  border-radius: 6px;
+  background: var(--surface, #fff);
 }
-.address-form textarea {
+.address-field textarea {
   resize: vertical;
 }
-.region-fields {
+.address-field [aria-invalid='true'] {
+  border-color: var(--error, #b42318);
+}
+.address-regions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
-.address-default-toggle {
-  display: flex !important;
+.field-error {
+  margin: 0;
+  min-height: 20px;
+  font-size: 14px;
+  color: var(--error, #b42318);
+  overflow-wrap: anywhere;
+}
+.address-post {
+  max-width: 240px;
+}
+.address-default {
+  display: flex;
   align-items: center;
-  gap: 9px !important;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  cursor: pointer;
 }
-.address-editor-actions {
-  justify-content: flex-end;
-  margin-top: 4px;
+.address-default input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--action, #bd3d26);
+}
+.address-form-actions {
+  margin-top: 20px;
+}
+.public-address .address-actions {
+  margin-top: 20px;
+}
+.public-address p {
+  overflow-wrap: anywhere;
+}
+.address-recovery {
+  border-color: var(--brand-line, #edc1b5);
+}
+.address-actions .text-button {
+  min-height: 44px;
+  padding: 10px 12px;
 }
 @media (max-width: 600px) {
-  .address-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .region-fields {
+  .address-fields {
     grid-template-columns: 1fr;
+    gap: 0;
   }
-  .address-card-heading {
+  .address-regions {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .address-heading {
     align-items: flex-start;
+  }
+  .address-heading .address-actions {
+    width: 100%;
   }
 }
 </style>

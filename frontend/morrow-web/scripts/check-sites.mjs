@@ -22,6 +22,7 @@ const merchantViews = [
   'MerchantInventoryView',
   'MerchantOrdersView',
   'MerchantAftersalesView',
+  'MerchantReturnAddressView',
   'MerchantReviewsView',
 ]
 const platformViews = ['PlatformReviewsView']

@@ -1,0 +1,63 @@
+.login-content {
+  padding: 40px 24px 32px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.login-title {
+  color: #20272e;
+  font-size: 28px;
+  line-height: 1.4;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.login-intro {
+  display: block;
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 36px;
+}
+.login-content .field {
+  margin: 22px 0;
+}
+.login-content .field-label {
+  color: #20272e;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 10px;
+}
+.login-content .field input {
+  height: 52px;
+  padding: 12px 16px;
+}
+.password-field {
+  display: flex;
+  align-items: center;
+  background: #f7f8fa;
+  border: 1px solid #e1e6eb;
+  border-radius: 12px;
+}
+.password-field input {
+  border: 0;
+  background: transparent;
+  min-width: 0;
+  width: 0;
+  flex: 1;
+}
+.password-field .text-link {
+  min-width: 60px;
+  font-size: 13px;
+}
+.login-content .login-submit[size='mini'] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 32px;
+}
+.guest {
+  margin: 18px auto;
+  display: flex;
+  font-size: 14px;
+  color: #606b76;
+}

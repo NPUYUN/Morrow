@@ -165,6 +165,7 @@ test('mobile primary navigation targets have at least 44px touch height', async 
   page,
 }, info) => {
   const role = info.project.name.split('-')[0]
+  // Layout coordinates can report a 44px CSS target as 43.999984px.
   const minimumTouchSize = 44 - 0.001
   await page.setViewportSize({ width: 320, height: 568 })
   if (role === 'consumer') {

@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "f4632039778938852fa0e0e3858575a960ec662eb8641cc1687e10f736bb2600",
+  "backendFingerprint": "e33e2fd5b97bec5ff7c349a10eaa23d7214bee4fbde16fec979b85992bd85077",
   "operations": [
     {
       "method": "POST",
@@ -638,7 +638,7 @@
       "method": "GET",
       "path": "/mall4cloud_order/ua/logistics/carriers",
       "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/LogisticsCarrierController.java",
-      "line": 22,
+      "line": 21,
       "handler": "carriers",
       "signature": "public ServerResponseEntity<List<CarrierVO>> carriers() {"
     },

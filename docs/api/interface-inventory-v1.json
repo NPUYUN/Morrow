@@ -2602,7 +2602,7 @@
           "method": "GET",
           "path": "/mall4cloud_order/ua/logistics/carriers",
           "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/LogisticsCarrierController.java",
-          "line": 22,
+          "line": 21,
           "handler": "carriers",
           "signature": "public ServerResponseEntity<List<CarrierVO>> carriers() {"
         }

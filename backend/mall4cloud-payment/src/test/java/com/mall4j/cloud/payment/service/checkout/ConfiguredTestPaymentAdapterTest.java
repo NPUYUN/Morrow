@@ -106,6 +106,38 @@ class ConfiguredTestPaymentAdapterTest {
         assertEquals("SUCCEEDED", adapter.refund(attempt, "9301", 125L, "CNY").status());
     }
 
+    @Test
+    void explicitRetryOutcomeKeepsTheFirstFailureUntilAnActualSameIdRetry() {
+        ConfiguredTestPaymentAdapter adapter = new ConfiguredTestPaymentAdapter();
+        ReflectionTestUtils.setField(adapter, "configuredAdapter", "test");
+        ReflectionTestUtils.setField(adapter, "configuredRefundOutcome", "FAILED");
+        ReflectionTestUtils.setField(adapter, "configuredRefundRetryOutcome", "SUCCEEDED");
+        CheckoutPaymentAttempt attempt = attempt();
+        assertEquals("FAILED", adapter.refund(attempt, "9303", 125L, "CNY").status());
+        assertEquals("FAILED", adapter.queryRefund(attempt, "9303", 125L, "CNY").status());
+        PaymentProviderResult retried = adapter.refund(attempt, "9303", 125L, "CNY");
+        assertEquals("SUCCEEDED", retried.status());
+        assertEquals("9303", retried.providerRefundNo());
+        assertEquals(125L, retried.amount());
+        assertEquals("SUCCEEDED", adapter.refund(attempt, "9303", 125L, "CNY").status());
+        assertEquals("SUCCEEDED", adapter.queryRefund(attempt, "9303", 125L, "CNY").status());
+    }
+
+    @Test
+    void explicitRetryOutcomeCannotCreateAnUnknownOrMissingProviderRefund() {
+        ConfiguredTestPaymentAdapter adapter = new ConfiguredTestPaymentAdapter();
+        ReflectionTestUtils.setField(adapter, "configuredAdapter", "test");
+        ReflectionTestUtils.setField(adapter, "configuredRefundOutcome", "UNKNOWN");
+        ReflectionTestUtils.setField(adapter, "configuredRefundRetryOutcome", "SUCCEEDED");
+        CheckoutPaymentAttempt attempt = attempt();
+        assertEquals("UNKNOWN", adapter.queryRefund(attempt, "9304", 125L, "CNY").status());
+        assertEquals("UNKNOWN", adapter.refund(attempt, "9304", 125L, "CNY").status());
+        assertEquals("UNKNOWN", adapter.refund(attempt, "9304", 125L, "CNY").status());
+        assertEquals("UNKNOWN", adapter.queryRefund(attempt, "9304", 125L, "CNY").status());
+        ReflectionTestUtils.setField(adapter, "configuredAdapter", "disabled");
+        assertThrows(IllegalStateException.class, () -> adapter.refund(attempt, "9304", 125L, "CNY"));
+    }
+
     private CheckoutPaymentAttempt attempt() {
         CheckoutPaymentAttempt attempt = new CheckoutPaymentAttempt();
         attempt.setAttemptId("5f22a023-4a30-4860-9213-68af2b1dda10");

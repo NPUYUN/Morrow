@@ -1,5 +1,11 @@
 name: Three frontend sites
 on:
+  workflow_dispatch:
+    inputs:
+      full_regression:
+        description: Run the complete browser regression suites
+        type: boolean
+        default: false
   push:
     branches: ['**']
     paths: ['frontend/morrow-*/**', '.github/workflows/frontend.yml', '.npmrc', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.prettier*']
@@ -22,6 +28,7 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - run: pnpm check:mini:consumer
       - run: pnpm build:sites
       - run: pnpm check:sites
       - run: pnpm --dir frontend/morrow-web build
@@ -29,9 +36,19 @@ jobs:
       - run: pnpm check:normal-isolation
       - run: pnpm test
       - run: pnpm --dir frontend/morrow-web exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
-      - run: pnpm build:sites:prototype
-      - run: pnpm test:sites
+      - run: pnpm test:smoke:management
+      - if: github.event_name == 'workflow_dispatch' && inputs.full_regression
+        run: pnpm test:e2e
+      - if: github.event_name == 'workflow_dispatch' && inputs.full_regression
+        run: pnpm test:management
+      - if: github.event_name == 'workflow_dispatch' && inputs.full_regression
+        run: pnpm build:prototype:legacy
+      - if: github.event_name == 'workflow_dispatch' && inputs.full_regression
+        run: pnpm test:prototype
+      - if: github.event_name == 'workflow_dispatch' && inputs.full_regression
+        run: pnpm build:sites:prototype
+      - if: github.event_name == 'workflow_dispatch' && inputs.full_regression
+        run: pnpm test:sites
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

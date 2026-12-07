@@ -24,7 +24,7 @@ export function adminRoutes(
     },
     ...extra,
     ...siteResources(role).map((resource) => ({
-      path: '/' + resource.key + '/:id?',
+      path: '/' + resource.key + (resource.key === 'return-address' ? '' : '/:id?'),
       component: prototypeMode
         ? () => import('../../portal/ResourceView.vue')
         : productionComponents[resource.key] || pendingFeature,

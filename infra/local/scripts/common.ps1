@@ -12,6 +12,19 @@ function Get-MorrowRuntimeProfile {
     return 'local'
 }
 
+function Get-MorrowPaymentTestArguments {
+    param([Parameter(Mandatory)][string] $RuntimeProfile)
+    if ($RuntimeProfile -notmatch '^payment-test-(PENDING|SUCCEEDED|FAILED|UNKNOWN)(?:-refund-(PENDING|SUCCEEDED|FAILED|UNKNOWN))?(?:-retry-(SUCCEEDED|FAILED|UNKNOWN))?$') {
+        throw 'Unknown local TEST payment runtime profile.'
+    }
+    $paymentOutcome = $Matches[1]
+    $refundOutcome = if ($Matches.ContainsKey(2) -and $Matches[2]) { $Matches[2] } else { 'UNKNOWN' }
+    $retryOutcome = if ($Matches.ContainsKey(3)) { $Matches[3] } else { '' }
+    $arguments = @('--morrow.payment.adapter=test', "--morrow.payment.test-outcome=$paymentOutcome", "--morrow.payment.test-refund-outcome=$refundOutcome")
+    if ($retryOutcome) { $arguments += "--morrow.payment.test-refund-retry-outcome=$retryOutcome" }
+    return $arguments
+}
+
 function Get-MorrowRecordedPid {
     param($Record)
     if ($null -eq $Record) { return 0 }

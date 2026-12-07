@@ -1,0 +1,13 @@
+<view class="screen">
+  <navigation-bar title="确认清单" back="{{true}}" color="#20272e" background="#fff" />
+  <scroll-view class="main-scroll" scroll-y><view class="content">
+    <view wx:if="{{error || !lines.length}}" class="empty"><text class="empty-title">{{error || '尚未选择商品'}}</text><navigator class="button" open-type="switchTab" url="/pages/cart/cart">返回购物车</navigator></view>
+    <block wx:else>
+      <view class="panel address-needed"><image class="icon" src="/assets/icons/pin.png" /><view><text class="address-title">尚未选择收货地址</text><text class="muted">地址管理将在后续开放</text></view></view>
+      <view class="panel"><view class="heading first"><text class="h2">商品清单</text><text class="muted">共{{itemCount}}件</text></view><view class="checkout-line" wx:for="{{lines}}" wx:key="skuId"><image src="{{item.product.image}}" mode="aspectFit" /><view class="checkout-info"><text class="line-title">{{item.product.title}}</text><text class="muted">{{item.sku.name}} · {{item.count}}件</text><text class="line-price">¥{{item.lineText}}</text></view></view></view>
+      <view class="panel fee-panel"><view class="fee-row"><text>商品小计</text><text>¥{{totalText}}</text></view><view class="fee-row muted"><text>运费</text><text>下单时确认</text></view><view class="fee-row muted"><text>优惠</text><text>下单时确认</text></view></view>
+      <view class="checkout-note"><text>当前为离线页面体验，暂不提交订单或收款。</text></view>
+    </block>
+  </view></scroll-view>
+  <view wx:if="{{lines.length && !error}}" class="bottom-bar safe"><view><text class="muted">商品小计</text><view class="price"><text class="currency">¥</text>{{totalText}}</view></view><button size="mini" class="button primary" disabled="{{true}}">提交订单</button></view>
+</view>

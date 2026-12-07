@@ -203,7 +203,7 @@ export interface Aftersale {
   evidence: unknown[]
   createdAt: string
   reviewDeadline: string
-  returnAddress: OrderDetail['orderAddr']
+  returnAddress: (import('./trade').Address & { version: number }) | null
   returnInfo: { method: string; carrierCode?: string; trackingNumber?: string } | null
   timeline: { time: string; code: string; title: string; content: string; actorType: string }[]
   refundId: Id | null

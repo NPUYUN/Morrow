@@ -47,6 +47,8 @@ jobs:
           ./infra/local/tests/recovery-schema.tests.ps1
           ./infra/local/tests/auth-tooling.tests.ps1
           ./infra/local/tests/artifact-backup.tests.ps1
+      - name: Run isolated management demo tooling tests
+        run: python -m unittest discover -s infra/local/tests -p 'test_management_demo_*.py' -v
   contract:
     runs-on: ubuntu-24.04
     steps:

@@ -1,0 +1,277 @@
+{
+  "date": "2026-12-07",
+  "backendBaseline": "4ef6e9f497ec697997b67377b033fc168f924834",
+  "buildSites": "PASS",
+  "focusedUnitTests": 24,
+  "managementBrowserSmoke": 3,
+  "nativeModelChecks": 7,
+  "nativeTour": {
+    "date": "2026-12-07T02:35:25.288Z",
+    "status": "PASS",
+    "checks": [
+      "home",
+      "categories",
+      "search",
+      "product",
+      "cart",
+      "checkout",
+      "orders",
+      "login",
+      "account"
+    ],
+    "app": "morrow-consumer",
+    "summary": {
+      "page": "pages/index/index",
+      "viewport": {
+        "width": 390,
+        "height": 762
+      },
+      "sdk": "2.32.3",
+      "products": 6,
+      "loading": false
+    },
+    "backendCalls": false,
+    "realOrders": false,
+    "storageFixtures": false
+  },
+  "performanceAcceptance": "NOT_RUN",
+  "nativeReview": {
+    "disposition": "ship",
+    "scope": "F1/F2/F3 scored resolved at 390x762"
+  },
+  "initialBackendReadSmoke": {
+    "date": "2026-12-07T02:36:09.1333423Z",
+    "status": "PASS_WITH_GAPS",
+    "checks": [
+      {
+        "name": "public-search",
+        "code": "00000",
+        "elapsedMs": 264
+      },
+      {
+        "name": "public-product",
+        "code": "00000",
+        "elapsedMs": 148
+      },
+      {
+        "name": "consumer-login",
+        "code": "00000",
+        "elapsedMs": 367
+      },
+      {
+        "name": "consumer-cart",
+        "code": "00000",
+        "elapsedMs": 87
+      },
+      {
+        "name": "consumer-logout",
+        "code": "00000",
+        "elapsedMs": 94
+      },
+      {
+        "name": "merchant-login",
+        "code": "00000",
+        "elapsedMs": 329
+      },
+      {
+        "name": "merchant-session",
+        "code": "00000",
+        "elapsedMs": 147
+      },
+      {
+        "name": "merchant-logout",
+        "code": "00000",
+        "elapsedMs": 87
+      },
+      {
+        "name": "platform-login",
+        "code": "00000",
+        "elapsedMs": 294
+      },
+      {
+        "name": "platform-session",
+        "code": "00000",
+        "elapsedMs": 156
+      },
+      {
+        "name": "platform-logout",
+        "code": "00000",
+        "elapsedMs": 85
+      }
+    ],
+    "gaps": [
+      "merchant: review:read not granted to the seeded demo role",
+      "merchant: aftersale:read not granted; refund/evidence reads require an authorized management account",
+      "platform: review:read not granted to the seeded demo role"
+    ],
+    "businessWrites": false,
+    "concurrentBenchmark": false
+  },
+  "upstreamBackendBaseline": "aeddf1a",
+  "validatedCodeCommit": "6db921c462441891e0944bbe41dc23f5116cb27f",
+  "backendReadSmoke": {
+    "date": "2026-12-07T10:04:26.7218169Z",
+    "status": "PASS_WITH_GAPS",
+    "checks": [
+      {
+        "name": "public-search",
+        "code": "00000",
+        "elapsedMs": 116
+      },
+      {
+        "name": "public-product",
+        "code": "00000",
+        "elapsedMs": 53
+      },
+      {
+        "name": "consumer-login",
+        "code": "00000",
+        "elapsedMs": 126
+      },
+      {
+        "name": "consumer-cart",
+        "code": "00000",
+        "elapsedMs": 28
+      },
+      {
+        "name": "consumer-addresses",
+        "code": "00000",
+        "elapsedMs": 38
+      },
+      {
+        "name": "consumer-logout",
+        "code": "00000",
+        "elapsedMs": 33
+      },
+      {
+        "name": "merchant-login",
+        "code": "00000",
+        "elapsedMs": 103
+      },
+      {
+        "name": "merchant-session",
+        "code": "00000",
+        "elapsedMs": 45
+      },
+      {
+        "name": "merchant-logout",
+        "code": "00000",
+        "elapsedMs": 24
+      },
+      {
+        "name": "platform-login",
+        "code": "00000",
+        "elapsedMs": 106
+      },
+      {
+        "name": "platform-session",
+        "code": "00000",
+        "elapsedMs": 32
+      },
+      {
+        "name": "platform-logout",
+        "code": "00000",
+        "elapsedMs": 23
+      }
+    ],
+    "gaps": [
+      "merchant: review:read not granted to the seeded demo role",
+      "merchant: aftersale:read not granted; refund/evidence reads require an authorized management account",
+      "platform: review:read not granted to the seeded demo role"
+    ],
+    "runtimeFingerprints": [
+      "4B2780BD88649EB980CF36A65CA5DFF3759D5512EC47728DBB386FAD97B33326"
+    ],
+    "businessWrites": false,
+    "concurrentBenchmark": false
+  },
+  "runningServices": 12,
+  "runtimeSourceFingerprint": "4B2780BD88649EB980CF36A65CA5DFF3759D5512EC47728DBB386FAD97B33326",
+  "mybatisPlus": "3.5.12",
+  "pageHelperCore": "6.1.0",
+  "focusedPersistenceTests": 11,
+  "snapshotFixtureTests": 3,
+  "ci": {
+    "frontend": 47794210482,
+    "java": 47794210887,
+    "contract": 47794210447,
+    "result": "success"
+  },
+  "artifactBackupsCleared": true,
+  "coldBackendReadSmoke": {
+    "date": "2026-12-07T10:03:01.7386054Z",
+    "status": "PASS_WITH_GAPS",
+    "checks": [
+      {
+        "name": "public-search",
+        "code": "00000",
+        "elapsedMs": 892
+      },
+      {
+        "name": "public-product",
+        "code": "00000",
+        "elapsedMs": 660
+      },
+      {
+        "name": "consumer-login",
+        "code": "00000",
+        "elapsedMs": 1836
+      },
+      {
+        "name": "consumer-cart",
+        "code": "00000",
+        "elapsedMs": 97
+      },
+      {
+        "name": "consumer-addresses",
+        "code": "00000",
+        "elapsedMs": 579
+      },
+      {
+        "name": "consumer-logout",
+        "code": "00000",
+        "elapsedMs": 113
+      },
+      {
+        "name": "merchant-login",
+        "code": "00000",
+        "elapsedMs": 139
+      },
+      {
+        "name": "merchant-session",
+        "code": "00000",
+        "elapsedMs": 406
+      },
+      {
+        "name": "merchant-logout",
+        "code": "00000",
+        "elapsedMs": 33
+      },
+      {
+        "name": "platform-login",
+        "code": "00000",
+        "elapsedMs": 111
+      },
+      {
+        "name": "platform-session",
+        "code": "00000",
+        "elapsedMs": 49
+      },
+      {
+        "name": "platform-logout",
+        "code": "00000",
+        "elapsedMs": 29
+      }
+    ],
+    "gaps": [
+      "merchant: review:read not granted to the seeded demo role",
+      "merchant: aftersale:read not granted; refund/evidence reads require an authorized management account",
+      "platform: review:read not granted to the seeded demo role"
+    ],
+    "runtimeFingerprints": [
+      "4B2780BD88649EB980CF36A65CA5DFF3759D5512EC47728DBB386FAD97B33326"
+    ],
+    "businessWrites": false,
+    "concurrentBenchmark": false
+  }
+}

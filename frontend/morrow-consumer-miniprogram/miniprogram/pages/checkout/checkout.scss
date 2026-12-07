@@ -1,0 +1,62 @@
+.address-needed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.address-needed view {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.address-title {
+  font-size: 16px;
+  font-weight: 500;
+}
+.address-needed .muted {
+  font-size: 13px;
+}
+.checkout-line {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #e1e6eb;
+}
+.checkout-line image {
+  width: 80px;
+  height: 80px;
+  border-radius: 8px;
+  background: #f7f8fa;
+  flex: none;
+}
+.checkout-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+  flex: 1;
+}
+.line-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+.checkout-info .muted {
+  font-size: 12px;
+}
+.line-price {
+  margin-top: auto;
+  font-weight: 600;
+}
+.fee-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+.checkout-note {
+  color: #606b76;
+  padding: 0 4px 12px;
+  line-height: 1.8;
+  font-size: 13px;
+}

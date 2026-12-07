@@ -1,0 +1,47 @@
+.home-entry {
+  padding: 8px 16px 14px;
+  background: #fff;
+  border-radius: 0 0 20px 20px;
+}
+.search-icon {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 8px;
+  row-gap: 6px;
+  margin-top: 14px;
+}
+.shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 52px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.shortcut image {
+  width: 30px;
+  height: 34px;
+  border-radius: 9px;
+  background: #f4f6f8;
+  flex: none;
+}
+.home-products {
+  padding-top: 20px;
+}
+.home-products .heading {
+  min-height: 38px;
+  margin-bottom: 12px;
+}
+.home-products .text-link {
+  color: #606b76;
+  font-size: 12px;
+  padding-right: 0;
+}

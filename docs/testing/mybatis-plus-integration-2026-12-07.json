@@ -98,7 +98,7 @@
       },
       "mall4cloud-user": {
         "suites": 5,
-        "tests": 18,
+        "tests": 19,
         "failures": 0,
         "errors": 0,
         "skipped": 0
@@ -106,14 +106,14 @@
     },
     "totals": {
       "suites": 129,
-      "tests": 569,
+      "tests": 570,
       "failures": 0,
       "errors": 0,
       "skipped": 0
     },
     "malformedReports": []
   },
-  "focusedAddressAndBootTests": 11,
+  "focusedAddressAndBootTests": 12,
   "contractToolTests": 7,
   "productionRoute": "GET /mall4cloud_user/user_addr/list",
   "productionReadMapper": "ConsumerAddressReadMapper.selectList",
@@ -127,12 +127,12 @@
     "afterCommit cache invalidation"
   ],
   "sqlIntegrationDatabase": "H2 MySQL mode",
-  "realMySQLSeataHttpVerification": "NOT_RUN",
-  "dockerStarted": false,
-  "sharedDatabaseChanged": false,
+  "realMySQLSeataHttpVerification": "PARTIAL_ADDRESS_HTTP_AND_SCOPED_READS",
+  "dockerStarted": true,
+  "sharedDatabaseChanged": true,
   "gitCommittedAtInitialVerification": false,
   "closingVerification": {
-    "backendTests": 569,
+    "backendTests": 570,
     "contractToolTests": 7,
     "frontendUnitTests": 147,
     "frontendTypecheckPackages": 4,
@@ -142,7 +142,7 @@
     "authToolingPythonTests": 5,
     "powershellSyntax": "PASS",
     "format": "PASS",
-    "realMySQLSeataHttpVerification": "NOT_RUN"
+    "realMySQLSeataHttpVerification": "PARTIAL_ADDRESS_HTTP_AND_SCOPED_READS"
   },
   "artifactPolicy": {
     "createTemporaryRollbackJarBackups": true,
@@ -152,6 +152,42 @@
     "cleanupFailureRollsBackHealthyServices": false,
     "artifactBackupLifecycleTests": 7,
     "removeBootJarOriginalAfterBuild": true,
-    "existingArtifactBackupDeletion": "NOT_RUN_PENDING_VERIFIED_STARTUP"
+    "existingArtifactBackupDeletion": "VERIFIED_ABSENT_AFTER_STARTUP",
+    "historicalBackupDirectoryExistedBeforeStartup": false
+  },
+  "seataFailureInjectionVerification": "NOT_RUN_THIS_ROUND",
+  "pageHelperVersion": "6.1.0",
+  "pageHelperBootStarterRemoved": true,
+  "pageHelperProductionRegistration": "MybatisConfig.pageInterceptor",
+  "runtimeVerification": {
+    "services": [
+      "mall4cloud-leaf",
+      "mall4cloud-rbac",
+      "mall4cloud-user",
+      "mall4cloud-multishop",
+      "mall4cloud-platform",
+      "mall4cloud-biz",
+      "mall4cloud-product",
+      "mall4cloud-search",
+      "mall4cloud-auth",
+      "mall4cloud-payment",
+      "mall4cloud-order",
+      "mall4cloud-gateway"
+    ],
+    "runningServices": 12,
+    "sourceFingerprint": "F41CD0C69875E615724FABDFDF7B5FA36551CDA4ECC2958DF54F3B5A94E588EE",
+    "jarAndProcessMetadataMatched": true,
+    "javaVersion": "17.0.12",
+    "addressAssertions": 104,
+    "addressFixturesCleaned": true,
+    "historicalBackupDirectoryAbsent": true,
+    "bootJarOriginalFiles": 0,
+    "buildRecords": 1,
+    "gitHead": "aeddf1a38e974505e1cf4ed198bf2690c06f1535",
+    "sourceHasLocalStartupFix": true,
+    "result": "PASS",
+    "httpChecks": 53,
+    "httpRequests": 19,
+    "recordedAtUtc": "2026-12-07T15:13:19.748835+08:00"
   }
 }

@@ -77,4 +77,30 @@ if ((Get-MorrowRuntimeProfile ([ordered]@{ runtimeProfile = 'payment-test-PENDIN
 $checks++
 if ((Get-MorrowRuntimeProfile ([ordered]@{ pid = 12345; runtimeProfile = 'auth-test-sink' })) -eq 'local') { throw 'A temporary auth test sink was treated as the baseline.' }
 $checks++
+$legacyPaymentArgs = @(Get-MorrowPaymentTestArguments 'payment-test-SUCCEEDED')
+if ($legacyPaymentArgs.Count -ne 3 -or $legacyPaymentArgs -notcontains '--morrow.payment.test-refund-outcome=UNKNOWN') {
+    throw 'Legacy payment TEST profile lost its UNKNOWN refund default.'
+}
+$checks++
+$failedRefundArgs = @(Get-MorrowPaymentTestArguments 'payment-test-SUCCEEDED-refund-FAILED')
+if ($failedRefundArgs -notcontains '--morrow.payment.test-outcome=SUCCEEDED' -or $failedRefundArgs -notcontains '--morrow.payment.test-refund-outcome=FAILED') {
+    throw 'Explicit refund outcome did not survive runtime profile decoding.'
+}
+$checks++
+$successfulRefundArgs = @(Get-MorrowPaymentTestArguments 'payment-test-SUCCEEDED-refund-SUCCEEDED')
+if ($successfulRefundArgs -notcontains '--morrow.payment.test-refund-outcome=SUCCEEDED' -or ($successfulRefundArgs -join ',') -eq ($failedRefundArgs -join ',')) {
+    throw 'Distinct refund outcomes could reuse the wrong TEST process.'
+}
+$checks++
+$retryRefundArgs = @(Get-MorrowPaymentTestArguments 'payment-test-SUCCEEDED-refund-FAILED-retry-SUCCEEDED')
+if ($retryRefundArgs -notcontains '--morrow.payment.test-refund-outcome=FAILED' -or $retryRefundArgs -notcontains '--morrow.payment.test-refund-retry-outcome=SUCCEEDED') {
+    throw 'Explicit initial failure and retry success did not remain distinct.'
+}
+$checks++
+foreach ($invalidProfile in @('local', 'payment-test-LIVE', 'payment-test-SUCCEEDED-refund-LIVE', 'payment-test-SUCCEEDED-retry-LIVE')) {
+    $rejected = $false
+    try { Get-MorrowPaymentTestArguments $invalidProfile | Out-Null } catch { $rejected = $true }
+    if (-not $rejected) { throw 'Unsupported TEST payment runtime profile was accepted.' }
+}
+$checks++
 Write-Output "$checks recovery schema/query/shell/PID/profile checks passed. No database was modified."

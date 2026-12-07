@@ -23,24 +23,13 @@ router.afterEach((to) => {
 })
 
 export function safeRedirect(value: unknown) {
-  if (
-    typeof value !== 'string' ||
-    !value.startsWith('/') ||
-    value.startsWith('//') ||
-    value.includes('\\')
-  )
-    return '/'
-  try {
-    const target = router.resolve(value)
-    if (!target.matched.length || target.matched.some((record) => record.meta.notFound)) return '/'
-    if (target.name === 'login' || target.name === 'admin-login') return '/'
-    if (
-      standaloneSite &&
-      target.matched.some((record) => record.meta.role && record.meta.role !== siteRole)
-    )
-      return '/'
-    return value
-  } catch {
-    return '/'
-  }
+  return typeof value === 'string' &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.includes('\\') &&
+    !value.startsWith('/login') &&
+    (!standaloneSite ||
+      (!router.resolve(value).meta.notFound && router.resolve(value).matched.length > 0))
+    ? value
+    : '/'
 }
