@@ -1,20 +1,22 @@
 # Morrow 本机后端联调环境
 
+本机多服务开发建议：`./scripts/start-backend.ps1 -StartupConcurrency 2 -JavaMaxHeapMb 256`（仓库根使用infra/local/scripts路径）。默认每个Java服务-Xms32m/-Xmx256m、CodeCache64m，减少16GB电脑同时运行Docker/浏览器/微信工具的内存压力；参数可调整到128–2048MB。受管旧进程会按堆配置变化替换。这是开发配置，不作为生产容量证据。
+
+轻量真实检查：`pwsh -File infra/local/scripts/smoke-readonly.ps1`。只登录合成账号并读取业务，报告在infra/local/.runtime/smoke-readonly.json；权限不足单列gaps，不自动扩大角色或运行TEST支付/故障注入。完整验收脚本仍保留按需使用。
+
 本配置用于本机开发和集成验收：中间件运行在 Docker Desktop，Mall4Cloud Java 服务运行在 Windows 主机，所有对外映射端口限制在 `127.0.0.1`。使用 Docker 是为了在本地复现 MySQL、Redis、Nacos、Elasticsearch、RocketMQ、Canal、Seata、MinIO 依赖，不代表生产上线必须使用 Docker。生产部署方式由项目部署方案决定。
 
 ## 环境要求
 
-第17轮认证验证运行`scripts/verify-consumer-auth.ps1`，需先安装requirements.txt并运行三个普通站点。独立合成号19900000017的初始/改密密码由new-env生成；已有.env只补齐模板中的新字段，不覆盖原凭据。脚本临时启用本机短信测试，恢复五项平台配置及默认认证进程；已有恢复状态使用-Resume。成功改密后的账号使用MORROW_AUTH_FLOW_RESET_PASSWORD显式登录。正式短信和已审核协议仍需单独配置。
-
-文件验证使用`scripts/verify-file-ready.ps1`，可显式运行标准无害感染测试；PROCESSING恢复使用`scripts/verify-file-processing-recovery.ps1`的Begin/Resume阶段，停扫描器的协调流程必须在finally恢复容器。只清理本轮独立终态文件，引用中的售后图保留。脚本对商城Token调用使用SkipHeaderValidation，避免PowerShell把不兼容的头部值输出到错误信息。本轮结果见[验收](../../docs/testing/认证与文件接入-v0.13.md)。
-
 第16轮合成订单验证脚本为`scripts/verify-fulfillment.ps1`。需要三个普通站点运行；临时TEST支付仅用于本机合成账号，保存配置必须disabled。已有运行状态使用`-Resume`，不会新建第二笔订单；`-Resume -PaidAftersaleOnly`只验证已付款售后，明确保留发货阻塞。脚本在finally恢复支付和TEST承运商配置，通过业务接口回补库存，审计记录保留。当前全履约被配送类型冲突阻塞，运行前阅读[接口交接](../../docs/api/测试付款与履约联调-v0.12.md)。
+
+消费者认证闭环脚本为`scripts/verify-consumer-auth.ps1`，依赖`requirements.txt`中的bcrypt和cryptography。仅对专用合成手机号运行，会临时发布标有“本机合成认证测试”的协议配置、注册并重置该账号，然后恢复平台配置并关闭测试短信；它不向运营商发送短信。先在忽略的`.env`配置`MORROW_AUTH_FLOW_PHONE`、`MORROW_AUTH_FLOW_PASSWORD`和`MORROW_AUTH_FLOW_RESET_PASSWORD`，确认手机号是独立的199合成号码且短信测试开关、支付适配器均为disabled，再启动本机服务与消费者站点。脚本会写入本机数据库并创建合成账号，开发阶段不要运行；失败后先检查忽略目录中的恢复状态，使用`-Resume`续跑，不要重复注册。
 
 `start-backend.ps1 -Restart -StartupConcurrency 3`可在中间件重启后重建受本地PID清单管理的Java进程；并发范围1—3，默认1。正常启动根据JAR、JDK、源码及运行配置复用进程，发现临时TEST配置时重启为默认配置，不沿用遗留测试支付。
 
 - Windows PowerShell、Docker Desktop Linux Engine 和 Docker Compose v2。
 - JDK 17（Maven reactor 使用 Java 17 编译目标）及 Maven 3.9+。
-- Python 3.10+，用于生成消费者密码 BCrypt hash。
+- Python 3.10+，用于生成消费者密码 BCrypt hash 和运行本机验收脚本；执行认证闭环验收前先运行`python -m pip install -r infra/local/requirements.txt`。
 - 可用端口：13306、6379、8000、8091、8848、9000–9001、9100–9108、9112–9114、9200、9876、10909、10911–10912、11111。主机 MySQL 占用 3306 时保留默认映射 13306；需要调整时修改本机 `.env` 的 `MORROW_MYSQL_PORT`。Biz 使用 9114，因为 9000/9001 留给 MinIO。
 
 ## 首次启动
@@ -99,9 +101,13 @@ mvn -version
 
 售后/评价增量验收脚本为`python infra/local/scripts/verify-aftersale-integration.py --run-fixtures`，仅允许本机合成数据及显式TEST支付。先用标准启动器临时启用`-PaymentTestOutcome SUCCEEDED`，本机`.env`配置私有`MORROW_INSIDE_EVENTS_SECRET`供规范化事件HMAC验证；空值拒绝事件，正式密钥不能提交。脚本从loopback支付服务9113投递签名事件，签名canonical保留契约服务前缀；公开网关内部事件路由仍404，未签名内部入口401。已有`.runtime/aftersale-integration-state.json`必须加`--resume`恢复原订单/请求/键，未知退款不另建原单。脚本保留业务审计，恢复净消耗库存并撤销测试会话；完成后必须再运行标准`start-backend.ps1 -SkipBuild`恢复disabled支付，核对实际渠道与运行配置，而不是只检查文件里的disabled值。中断状态和失败报告保留，不强制删除未决退款或库存记录。
 
-第18轮真实地址验证：`python infra/local/scripts/verify-address-contract.py --run-fixtures --browser-ui`。此脚本临时创建独立合成身份，验证版本、归属、地区和上限并发，再从普通消费者站实际登录、增改地址、切换/恢复默认及删除；正常完成退出并清理该身份和地址。需安装项目Playwright浏览器，或设置PLAYWRIGHT_EXECUTABLE_PATH指向已安装的Chromium；不通过.env以外的公开参数传密码。失败且写结果未知时保留journal，不硬删。
+商家管理v0.15可运行以下分项验收，使用当前disabled支付配置，不创建付款尝试或真实退款：
 
-`verify-fulfillment.ps1 -RunName fulfillment-v014`为新一轮使用独立状态/报告文件，原`fulfillment-state.json`仍可按默认名称Resume。RunName限小写字母数字与连字符；同一名称须Resume，不能为绕过未决付款而换名重跑。脚本仅开启合成TEST渠道，finally恢复disabled进程与测试承运商，并核验实际支付组渠道。
+```powershell
+python infra/local/scripts/verify-inspection-evidence.py --run-fixtures --inject-rollback-failures
+python infra/local/scripts/verify-merchant-reply.py --run-fixtures --inject-rollback-failures
+```
 
+验货脚本需要已有完成的本机合成退货（默认历史售后501/订单1568693984），复制成独立订单/售后，使用不存在的付款ID及仅匹配本轮fixture的阻断触发器。它验证真实扫描、跨服务认领后回滚、私有签名和全局事务待办恢复，不把合成已付快照当成真实付款。回复脚本创建独立评价和身份，验证并发幂等及两处数据库失败回滚。两者清理仅匹配本轮记录，报告/journal保留在`.runtime`；全局事务未结束时保留记录供恢复，不强删undo或锁。
 
-第19轮三端管理联调：先启动普通三站，再运行`pwsh -File infra/local/scripts/verify-management.ps1`。需要JDK17、已安装的Playwright Chromium和本机内部事件签名配置；临时TEST支付只作用于受管运行进程。脚本用独立商家/平台角色从真实UI编辑退货地址、审核/验货、审核评价与回复，并由消费者UI查询成功的部分退款。已有售后journal使用`-Resume`；浏览器在转发管理请求前保存原body/key，回复与地址未知结果只读核对。finally恢复disabled支付并核对实际渠道/12服务配置、原订单与地址摘要；通过后恢复本店退货地址内容、净库存及承运商，清理隔离身份，保留业务审计。
+回复脚本另加`--restart-backend`可显式调用现有受管启动器重建/重启服务，并验证原key/body/旧version跨进程恢复。该选项使用已验证的JDK17，会中断本机页面请求；不得与其他真实联调同时运行。普通浏览器夹具、这两个真实API脚本和此前TEST付款全链路分别记录证据。

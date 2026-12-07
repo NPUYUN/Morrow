@@ -21,6 +21,14 @@
 
 FILE-002 使用 `Idempotency-Key`，请求摘要绑定 fileId 和 SHA-256。单一 fileId 只能由首个完成键消费；同键同体恢复当前结果，不同键或不同体冲突。READY 对象复制到独立最终 key，之后仍有效的旧 PUT 凭证只可能覆盖暂存对象，不会污染已确认内容。
 
+## 商家验货附件（2026-12-03）
+
+`AFTERSALE_INSPECTION` 是独立私有用途，仅商家可申请，FILE-001 额外要求 `contextId=aftersaleId`。服务端通过内部订单桥核验当前店铺及 RETURNING 售后；其他用途不得携带 contextId。消费者 `AFTERSALE` 协议保持兼容，不能将其文件用于商家验货。图片上限10 MiB，MP4上限50 MiB，每次验货最多9个不同文件。
+
+验货只认领扫描确认 CLEAN/READY、同店且同售后上下文的文件，引用类型为 `ORDER_AFTERSALE_INSPECTION`。商家售后详情的 `inspectionEvidence` 提供短时签名 URL，消费者响应省略该字段。验货写响应在全局事务内可以先返回无 URL 的 READY 元数据，客户端提交完成后回读详情。上传者仍可查询已绑定文件或重放原 complete，但新上传及认领只能发生在 RETURNING 状态；已引用文件拒绝普通删除。
+
+增量迁移 `20261203_aftersale_inspection_file_context.sql` 分别升级 `mall4cloud_biz.morrow_file_asset.context_id` 和 `mall4cloud_order.order_aftersale_refund_outbox.global_xid`，已注册到 prepare/apply-migrations。验货引用和订单变更使用 Seata，全局结果不确定时不提前释放引用或发起退款。TC 清理终态记录后，待办恢复还需全局锁及持久化提交凭据，不能单凭 Finished 判定成功。
+
 ## 本机 ClamAV 扫描器
 
 `infra/local/docker-compose.yml` 使用 Cisco Talos 发布的官方镜像 `clamav/clamav:1.4.7-debian13-slim`，并固定多架构 manifest digest `sha256:72cf8d43f4479f38c30bc76010e6d2659ef627df23e578948169f3498f60ef29`。镜像/部署说明见 [Cisco Talos ClamAV Docker 文档](https://github.com/Cisco-Talos/clamav/blob/main/README.Docker.md) 和 [官方镜像仓库](https://hub.docker.com/r/clamav/clamav)。病毒库持久化到 `clamav-data:/var/lib/clamav`，由镜像内 FreshClam 更新；不得为重建服务删除该卷。

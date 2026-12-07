@@ -171,6 +171,21 @@
         where actor_sys_type=#{actorSysType} and actor_id=#{actorId} and operation=#{operation}
           and idempotency_key=#{key} and request_hash=#{requestHash} and status='PROCESSING'
     </update>
+    <insert id="insertMerchantReplyOperation">
+        insert into consumer_review_merchant_reply_operation(shop_id,actor_id,review_id,idempotency_key,
+            request_hash,status)
+        values(#{shopId},#{actorId},#{reviewId},#{key},#{requestHash},'PROCESSING')
+    </insert>
+    <select id="getMerchantReplyOperationForUpdate" resultMap="operationMap">
+        select request_hash,status,result_json from consumer_review_merchant_reply_operation
+        where shop_id=#{shopId} and actor_id=#{actorId} and review_id=#{reviewId}
+          and idempotency_key=#{key} for update
+    </select>
+    <update id="completeMerchantReplyOperation">
+        update consumer_review_merchant_reply_operation set status='COMPLETED',result_json=#{resultJson}
+        where shop_id=#{shopId} and actor_id=#{actorId} and review_id=#{reviewId}
+          and idempotency_key=#{key} and request_hash=#{requestHash} and status='PROCESSING'
+    </update>
     <select id="listImages" resultMap="imageMap">
         select review_id,stage,file_id,image_url,position from consumer_review_image
         where stage=#{stage} and review_id in

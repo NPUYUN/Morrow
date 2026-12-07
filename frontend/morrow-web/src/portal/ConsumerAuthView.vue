@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { useRoute, useRouter } from 'vue-router'
-import { authApi, type LegalDocument } from '../api/auth'
+import { allowsLocalSmsTestLink, authApi, type LegalDocument } from '../api/auth'
 import { errorMessage, operationState } from '../api/client'
 import { siteRole } from '../lib/site'
 import CaptchaSlider from './CaptchaSlider.vue'
@@ -36,7 +36,7 @@ let agreementRevision = 0
 
 const phoneValid = computed(() => /^1[3-9][0-9]{9}$/.test(form.phone))
 const passwordHint = '6–20位，至少包含大写、小写、数字、特殊符号中的两类，且不能与手机号相同。'
-const localTestHost = ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname)
+const localTestHost = allowsLocalSmsTestLink(window.location.hostname)
 const passwordError = computed(() => {
   if (!form.password) return ''
   if (form.password.length < 6 || form.password.length > 20) return '密码须为6–20位。'
@@ -148,7 +148,9 @@ async function captchaVerified(proof: string) {
     notice.value =
       result.deliveryMode === 'TEST_SINK_NO_DELIVERY'
         ? '本机测试传输器已接收请求，但没有向运营商发送短信。请使用下方本机读取入口。'
-        : '短信服务已受理，请查看手机短信。'
+        : result.deliveryMode === 'UNKNOWN'
+          ? '短信申请已返回，但传输渠道未确认；请勿将验证码视为已送达。'
+          : '短信服务已受理，请查看手机短信。'
   } catch (error) {
     if (!mounted || revision !== formRevision.value) return
     notice.value =

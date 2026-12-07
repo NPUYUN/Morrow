@@ -2,9 +2,9 @@ import { categories, catalogGateway, type Product } from '../../services/catalog
 import { refreshBadge } from '../../services/basket'
 Page({
   data: {
-    categories,
-    selected: '10',
-    title: categories[0]!.name,
+    categories: [{ id: '', name: '全部商品', image: '' }, ...categories],
+    selected: '',
+    title: '全部商品',
     products: [] as Product[],
     loading: true,
     error: '',
@@ -22,7 +22,9 @@ Page({
     this.alive = false
   },
   select(event: WechatMiniprogram.BaseEvent) {
-    const item = categories.find((row) => row.id === String(event.currentTarget.dataset.id))
+    const item = this.data.categories.find(
+      (row) => row.id === String(event.currentTarget.dataset.id),
+    )
     if (!item) return
     this.setData({ selected: item.id, title: item.name })
     void this.load()

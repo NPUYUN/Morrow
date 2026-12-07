@@ -20,10 +20,14 @@ class ConsumerReviewManagementControllerContractTest {
                 .getAnnotation(RequestMapping.class).value()[0]);
         assertEquals("/p/spu", ProductReviewController.class.getAnnotation(RequestMapping.class).value()[0]);
 
-        Method merchantReply = ConsumerReviewManagementController.class.getMethod("reply", String.class, ReviewReplyRequest.class);
+        Method merchantReply = ConsumerReviewManagementController.class.getMethod(
+                "reply", String.class, String.class, ReviewReplyRequest.class);
         assertNull(merchantReply.getParameters()[0].getAnnotation(RequestHeader.class));
-        assertNull(merchantReply.getParameters()[1].getAnnotation(RequestHeader.class),
-                "merchant reply has optimistic versioning and no new idempotency header");
+        RequestHeader merchantKey = merchantReply.getParameters()[1].getAnnotation(RequestHeader.class);
+        assertNotNull(merchantKey);
+        assertEquals("Idempotency-Key", merchantKey.value());
+        assertFalse(merchantKey.required(), "the key remains optional for already-published clients");
+        assertNull(merchantReply.getParameters()[2].getAnnotation(RequestHeader.class));
 
         Method platformAudit = com.mall4j.cloud.product.controller.platform.ConsumerReviewManagementController.class
                 .getMethod("review", String.class, String.class, ReviewDecisionDTO.class);

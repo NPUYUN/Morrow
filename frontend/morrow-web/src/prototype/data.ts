@@ -158,6 +158,12 @@ export function createState() {
       area: '长安区',
       addr: '长安校区 学生公寓 1 号楼',
       isDefault: 1,
+      provinceId: '610000',
+      cityId: '610100',
+      areaId: '610116',
+      postCode: '',
+      version: 1,
+      unavailableReason: null,
     },
     {
       addrId: '502',
@@ -168,6 +174,12 @@ export function createState() {
       area: '碑林区',
       addr: '友谊西路 校园收件处',
       isDefault: 0,
+      provinceId: '610000',
+      cityId: '610100',
+      areaId: '610103',
+      postCode: '',
+      version: 1,
+      unavailableReason: null,
     },
   ]
   const orders = [1, 2, 3, 5, 6].map((status, index) => ({
@@ -182,7 +194,7 @@ export function createState() {
     totalNum: 1,
     createTime: '2026-11-28T02:30:00Z',
     payTime: status !== 1 ? '2026-11-28T02:35:00Z' : undefined,
-    orderAddr: addresses[0],
+    orderAddr: { ...addresses[0] },
     orderItems: [
       {
         orderItemId: String(401 + index),

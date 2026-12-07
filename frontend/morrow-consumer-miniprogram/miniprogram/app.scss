@@ -10,21 +10,37 @@ page {
   height: 100%;
   background: var(--page);
   color: var(--ink);
-  font:
-    14px/1.55 -apple-system,
-    BlinkMacSystemFont,
-    'PingFang SC',
+  font-family:
     'Microsoft YaHei',
+    'PingFang SC',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
     sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
 }
 view,
 scroll-view,
 button,
-input {
+input,
+navigator,
+label,
+image {
   box-sizing: border-box;
 }
 button {
-  font: inherit;
+  font-family:
+    'Microsoft YaHei',
+    'PingFang SC',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-size: inherit;
+  font-weight: inherit;
+  width: auto;
+  max-width: 100%;
   margin: 0;
   padding: 0;
   border-radius: 0;
@@ -41,6 +57,8 @@ button[disabled] {
   height: 100vh;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  overflow: hidden;
 }
 .main-scroll {
   height: 0;
@@ -48,17 +66,16 @@ button[disabled] {
   flex: 1;
 }
 .content {
-  padding: 16px 24rpx 28px;
+  padding: 16px 16px 28px;
 }
 .white {
   background: #fff;
 }
 .panel {
   background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 16px;
+  border-radius: 16px;
+  padding: 20px 16px;
+  margin-bottom: 12px;
 }
 .heading {
   display: flex;
@@ -71,7 +88,7 @@ button[disabled] {
   margin-top: 0;
 }
 .h2 {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 600;
 }
 .muted {
@@ -90,7 +107,7 @@ button[disabled] {
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16rpx;
+  gap: 12px;
 }
 .search-link,
 .search-box {
@@ -98,10 +115,12 @@ button[disabled] {
   gap: 10px;
   align-items: center;
   min-height: 44px;
-  border: 1px solid #bdc6cf;
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: #fff;
+  height: 44px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 14px;
+  background: #f4f6f8;
 }
 .search-link {
   color: var(--muted);
@@ -116,10 +135,10 @@ button[disabled] {
   min-width: 44px;
   min-height: 44px;
   color: var(--action);
-  background: #fff;
+  background: transparent;
 }
 .search-area {
-  padding: 12px 24rpx;
+  padding: 8px 16px 16px;
   background: #fff;
 }
 .text-link {
@@ -139,11 +158,11 @@ button[disabled] {
   min-height: 44px;
   padding: 10px 20px;
   border: 1px solid #bdc6cf;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
   color: var(--ink);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .button.primary {
   color: #fff;
@@ -164,14 +183,14 @@ button[disabled] {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
-  padding: 50px 20px;
+  gap: 14px;
+  padding: 64px 20px;
 }
 .empty .empty-icon {
-  width: 56px;
-  height: 56px;
-  margin-bottom: 8px;
-  opacity: 0.65;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 12px;
+  opacity: 0.75;
 }
 .empty-title {
   font-size: 18px;
@@ -222,6 +241,10 @@ button[disabled] {
   flex-wrap: wrap;
 }
 .chip {
+  width: auto;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
   min-height: 44px;
   min-width: 62px;
   display: flex;
@@ -229,8 +252,8 @@ button[disabled] {
   justify-content: center;
   padding: 8px 14px;
   background: #fff;
-  border: 1px solid #bdc6cf;
-  border-radius: 8px;
+  border: 1px solid #e1e6eb;
+  border-radius: 10px;
   color: var(--ink);
 }
 .chip.selected {
@@ -239,6 +262,7 @@ button[disabled] {
   background: var(--brand-soft);
 }
 .chip[disabled] {
+  opacity: 1;
   color: #67717a;
   border-color: #dce2e8;
   background: #edf0f3;
@@ -247,14 +271,26 @@ button[disabled] {
   display: flex;
   align-items: center;
   flex: none;
+  border: 1px solid #e1e6eb;
+  border-radius: 10px;
+  background: #f7f8fa;
+  overflow: hidden;
 }
 .stepper button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  max-width: 44px;
+  flex: 0 0 44px;
+  padding: 0;
+  margin: 0;
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid #d3dae1;
-  border-radius: 7px;
+  border: 0;
+  border-radius: 0;
   color: var(--ink);
-  background: #fff;
+  background: transparent;
   font-size: 21px;
 }
 .stepper button[disabled] {
@@ -299,7 +335,7 @@ button[disabled] {
   height: 48px;
   font-size: 16px;
   padding: 10px 12px;
-  border: 1px solid #bdc6cf;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid #e1e6eb;
+  border-radius: 12px;
+  background: #f7f8fa;
 }

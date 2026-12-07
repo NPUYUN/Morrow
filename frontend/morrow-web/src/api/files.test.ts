@@ -32,8 +32,51 @@ it('uses the frozen FILE-002 path, body, and stable idempotency header', async (
 it('keeps the 50 MiB after-sale video contract and narrower scene-specific limits', () => {
   expect(fileSizeLimit('AFTERSALE', 'video/mp4')).toBe(50 * 1024 * 1024)
   expect(fileSizeLimit('AFTERSALE', 'image/jpeg')).toBe(10 * 1024 * 1024)
+  expect(fileSizeLimit('AFTERSALE_INSPECTION', 'image/webp')).toBe(10 * 1024 * 1024)
+  expect(fileSizeLimit('AFTERSALE_INSPECTION', 'video/mp4')).toBe(50 * 1024 * 1024)
   expect(fileSizeLimit('AVATAR', 'image/png')).toBe(1024 * 1024)
   expect(fileSizeLimit('INVOICE', 'image/png')).toBe(0)
+})
+
+it('binds a merchant inspection upload ticket to the aftersale context', async () => {
+  const values = new Map<string, string>()
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key),
+  })
+  vi.stubGlobal('window', { location: { origin: 'http://localhost' } })
+  sessionStorage.setItem('morrow.accessToken', 'merchant-token')
+  vi.mocked(axios.put).mockResolvedValue({} as never)
+  vi.spyOn(fileApi, 'ticket').mockResolvedValue({
+    fileId: '9412',
+    uploadUrl: 'https://storage.example.test/inspection-put',
+    method: 'PUT',
+    headers: { 'Content-Type': 'image/jpeg' },
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    maxSize: 10 * 1024 * 1024,
+  })
+  vi.spyOn(fileApi, 'complete').mockResolvedValue({
+    fileId: '9412',
+    url: null,
+    contentType: 'image/jpeg',
+    size: 4,
+    status: 'PROCESSING',
+  })
+  const file = new File([new Uint8Array([255, 216, 255, 217])], 'inspection.jpg', {
+    type: 'image/jpeg',
+  })
+
+  const result = await uploadFile(file, 'AFTERSALE_INSPECTION', '9101')
+
+  expect(result.status).toBe('PROCESSING')
+  expect(fileApi.ticket).toHaveBeenCalledWith(
+    expect.objectContaining({ scene: 'AFTERSALE_INSPECTION', contextId: '9101' }),
+  )
+  expect(axios.put).toHaveBeenCalledTimes(1)
+  const [, , storageRequest] = vi.mocked(axios.put).mock.calls[0]
+  expect(storageRequest?.withCredentials).toBe(false)
+  expect(Object.keys(storageRequest?.headers || {})).not.toContain('Authorization')
 })
 
 it('preserves PROCESSING recovery state from the public API error envelope', () => {

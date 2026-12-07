@@ -28,6 +28,11 @@ const tabs = [
 ]
 let controller: AbortController | undefined
 const page = () => Math.max(1, Math.floor(Number(route.query.page) || 1))
+const queryText = (value: unknown): string | undefined => {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value) && typeof value[0] === 'string') return value[0]
+  return undefined
+}
 async function load() {
   controller?.abort()
   const current = new AbortController()
@@ -39,8 +44,8 @@ async function load() {
       {
         pageNum: page(),
         pageSize: 10,
-        status: route.query.status || undefined,
-        spuName: route.query.keyword || undefined,
+        status: queryText(route.query.status),
+        spuName: queryText(route.query.keyword),
       },
       current.signal,
     )

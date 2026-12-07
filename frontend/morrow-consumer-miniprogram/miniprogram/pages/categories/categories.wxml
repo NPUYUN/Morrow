@@ -2,12 +2,12 @@
   <navigation-bar title="商品分类" back="{{false}}" color="#20272e" background="#fff" />
   <view class="search-area"><navigator class="search-link" url="/pages/search/search"><icon type="search" size="17" color="#606b76" /><text>搜索商品</text></navigator></view>
   <view class="category-body">
-    <scroll-view class="category-menu" scroll-y><button wx:for="{{categories}}" wx:key="id" class="category-choice {{selected === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="select" aria-pressed="{{selected === item.id}}">{{item.name}}</button></scroll-view>
+    <scroll-view class="category-menu" scroll-y><view wx:for="{{categories}}" wx:key="id" class="category-choice {{selected === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="select" aria-role="button" aria-pressed="{{selected === item.id}}"><text>{{item.name}}</text></view></scroll-view>
     <scroll-view class="category-products" scroll-y>
       <view class="category-content"><view class="heading first"><text class="h2">{{title}}</text></view>
         <view wx:if="{{loading}}" class="loading">正在加载…</view>
-        <view wx:elif="{{error}}" class="empty"><text class="error">{{error}}</text><button class="button" bindtap="load">重试</button></view>
-        <view wx:else class="grid"><product-card wx:for="{{products}}" wx:key="id" product="{{item}}" /></view>
+        <view wx:elif="{{error}}" class="empty"><text class="error">{{error}}</text><button size="mini" class="button" bindtap="load">重试</button></view>
+        <view wx:else class="category-list"><product-card wx:for="{{products}}" wx:key="id" product="{{item}}" compact="{{true}}" /></view>
       </view>
     </scroll-view>
   </view>

@@ -34,6 +34,6 @@ public class FileReferenceFeignController {
     public ServerResponseEntity<String> access(@RequestBody FileReferenceAccessRequest request) {
         if (request == null || request.getFileId() == null || request.getReferenceType() == null || request.getReferenceId() == null)
             return ServerResponseEntity.fail("VALIDATION_FAILED", "invalid reference");
-        return ServerResponseEntity.success(files.privateReferenceUrl(request.getFileId(), request.getReferenceType(), request.getReferenceId()));
+        return ServerResponseEntity.success(files.privateReferenceUrl(request));
     }
 }

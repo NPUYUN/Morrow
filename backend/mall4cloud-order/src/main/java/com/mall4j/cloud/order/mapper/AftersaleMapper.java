@@ -64,6 +64,10 @@ public interface AftersaleMapper {
                                                          @Param("authorizationId") String authorizationId);
     int insertRefundOutbox(@Param("outbox") AftersaleRefundOutbox outbox);
     List<AftersaleRefundOutbox> lockRefundOutbox(@Param("limit") int limit);
+    List<AftersaleRefundOutbox> listGlobalPendingRefundOutbox(@Param("limit") int limit);
+    int activateGlobalRefundOutbox(@Param("authorizationId") String authorizationId, @Param("globalXid") String globalXid);
+    int cancelGlobalRefundOutbox(@Param("authorizationId") String authorizationId, @Param("globalXid") String globalXid);
+    int deferGlobalRefundOutbox(@Param("authorizationId") String authorizationId, @Param("globalXid") String globalXid);
     int updateRefundOutbox(@Param("authorizationId") String authorizationId, @Param("status") String status,
                            @Param("errorCode") String errorCode);
     int insertRefundResultEvent(@Param("event") AftersaleRefundResultEvent event);

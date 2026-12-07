@@ -6,6 +6,7 @@ Component({
    * 组件的属性列表
    */
   properties: {
+    brand: { type: Boolean, value: false },
     extClass: {
       type: String,
       value: '',
@@ -59,15 +60,25 @@ Component({
   },
   lifetimes: {
     attached() {
-      const rect = wx.getMenuButtonBoundingClientRect()
       wx.getSystemInfo({
         success: (res) => {
           const isAndroid = res.platform === 'android'
           const isDevtools = res.platform === 'devtools'
+          const viewportWidth = res.windowWidth > 0 ? res.windowWidth : 375
+          let menuLeft = 0
+          try {
+            menuLeft = wx.getMenuButtonBoundingClientRect()?.left || 0
+          } catch {
+            /* Simulator can detach before menu metrics are ready. */
+          }
+          const rightInset = Math.max(
+            56,
+            Math.min(112, menuLeft > 0 ? viewportWidth - menuLeft : 88),
+          )
           this.setData({
             ios: !isAndroid,
-            innerPaddingRight: `padding-right: ${res.windowWidth - rect.left}px`,
-            leftWidth: `width: ${res.windowWidth - rect.left}px`,
+            innerPaddingRight: `padding-right: ${rightInset}px`,
+            leftWidth: `width: ${rightInset}px`,
             safeAreaTop:
               isDevtools || isAndroid
                 ? `height: calc(var(--height) + ${res.safeArea?.top || 0}px); padding-top: ${res.safeArea?.top || 0}px`

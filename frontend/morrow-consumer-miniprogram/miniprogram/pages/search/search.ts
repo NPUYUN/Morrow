@@ -18,6 +18,12 @@ Page({
   sequence: 0,
   onLoad(options: Record<string, string | undefined>) {
     this.alive = true
+    let keyword = options.keyword || ''
+    try {
+      keyword = decodeURIComponent(keyword)
+    } catch {
+      /* Keep malformed input editable. */
+    }
     const category = categories.find((row) => row.id === options.categoryId)
     let history: unknown = []
     try {
@@ -28,7 +34,7 @@ Page({
     this.setData({
       categoryId: category?.id || '',
       categoryName: category?.name || '',
-      keyword: (options.keyword || '').slice(0, 40),
+      keyword: keyword.slice(0, 40),
       favoriteMode: options.favorites === 'true',
       history: Array.isArray(history)
         ? history

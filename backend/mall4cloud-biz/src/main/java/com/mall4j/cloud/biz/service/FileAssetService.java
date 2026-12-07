@@ -2,9 +2,12 @@ package com.mall4j.cloud.biz.service;
 
 import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
 import com.mall4j.cloud.api.biz.dto.FileReferenceRequest;
+import com.mall4j.cloud.api.biz.dto.FileReferenceAccessRequest;
 import com.mall4j.cloud.api.biz.vo.FileReferenceVO;
 import com.mall4j.cloud.api.biz.dto.ProductFileMetadataQuery;
 import com.mall4j.cloud.api.biz.vo.ProductFileMetadataVO;
+import com.mall4j.cloud.api.order.dto.AftersaleFileContextRequest;
+import com.mall4j.cloud.api.order.feign.AftersaleFileContextFeignClient;
 import com.mall4j.cloud.biz.config.MinioTemplate;
 import com.mall4j.cloud.biz.config.OssConfig;
 import com.mall4j.cloud.biz.dto.FileCompleteRequest;
@@ -42,11 +45,14 @@ public class FileAssetService {
     private final OssConfig oss;
     private final ClamAvFileScanner scanner;
     private final TransactionTemplate transaction;
+    private final AftersaleFileContextFeignClient aftersaleFileContextClient;
 
     public FileAssetService(FileAssetMapper mapper, MinioTemplate storage, OssConfig oss,
-                            ClamAvFileScanner scanner, PlatformTransactionManager manager) {
+                            ClamAvFileScanner scanner, PlatformTransactionManager manager,
+                            AftersaleFileContextFeignClient aftersaleFileContextClient) {
         this.mapper = mapper; this.storage = storage; this.oss = oss; this.scanner = scanner;
         this.transaction = new TransactionTemplate(manager);
+        this.aftersaleFileContextClient = aftersaleFileContextClient;
     }
 
     public FileUploadTicketVO createTicket(UserInfoInTokenBO identity, FileCreateRequest request) {
@@ -54,6 +60,7 @@ public class FileAssetService {
         if (request == null) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "body", "请求内容不能为空");
         if (request.hasUnknownFields()) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "body", "请求包含不支持的字段");
         requireSceneOwner(identity, request.getScene());
+        String contextId = validateContextForScene(request.getScene(), request.getContextId());
         String mime = normalizeMime(request.getContentType());
         long maxSize = FilePolicy.maxSize(request.getScene(), mime);
         if (maxSize == 0) throw ApiV1Exception.fieldError("FILE_TYPE_INVALID", "contentType", "此用途不支持该文件类型");
@@ -63,13 +70,14 @@ public class FileAssetService {
             throw ApiV1Exception.fieldError("VALIDATION_FAILED", "fileName", "文件名长度必须为1至200个字符");
         if (request.getSha256() == null || !request.getSha256().matches("[0-9a-f]{64}"))
             throw ApiV1Exception.fieldError("VALIDATION_FAILED", "sha256", "SHA-256格式无效");
+        if ("AFTERSALE_INSPECTION".equals(request.getScene())) authorizeInspectionContext(identity, contextId, "UPLOAD", null);
         String bucket = oss.getPrivateBucket();
         if (bucket == null || bucket.isBlank()) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         Instant expiry = Instant.now().plusSeconds(TICKET_TTL_SECONDS);
         String stagingKey = "morrow/staging/" + UUID.randomUUID();
         Long tenantId = identity.getSysType() == 1 ? identity.getTenantId() : null;
         long fileId = transaction.execute(status -> mapper.insert(identity.getSysType(), identity.getUserId(), tenantId,
-                request.getScene(), request.getFileName().trim(), mime, request.getSize(), request.getSha256(),
+                request.getScene(), contextId, request.getFileName().trim(), mime, request.getSize(), request.getSha256(),
                 FilePolicy.isPrivate(request.getScene()), bucket, stagingKey, expiry));
         FileUploadTicketVO ticket = new FileUploadTicketVO();
         ticket.setFileId(fileId);
@@ -86,8 +94,11 @@ public class FileAssetService {
         if (request == null || request.hasUnknownFields()
                 || request.getSha256() == null || !request.getSha256().matches("[0-9a-f]{64}"))
             throw ApiV1Exception.fieldError("VALIDATION_FAILED", "sha256", "SHA-256格式无效");
+        FileAsset before = requireOwned(mapper.find(fileId, false), identity);
+        verifyInspectionAssetContext(identity, before, "OWNED_READ", Long.toString(fileId));
         CompletionOutcome outcome = transaction.execute(status -> {
             FileAsset asset = requireOwned(mapper.find(fileId, true), identity);
+            if (!java.util.Objects.equals(asset.contextId(), before.contextId())) throw ApiV1Exception.rejected("NOT_FOUND");
             String requestedHash = request.getSha256();
             if (asset.completeKey() != null) {
                 if (!idempotencyKey.equals(asset.completeKey()) || !requestedHash.equals(asset.completeSha256()))
@@ -152,6 +163,7 @@ public class FileAssetService {
     public FileInfoVO get(UserInfoInTokenBO identity, long fileId) {
         requireIdentity(identity);
         FileAsset asset = requireOwned(mapper.find(fileId, false), identity);
+        verifyInspectionAssetContext(identity, asset, "OWNED_READ", Long.toString(fileId));
         if ("PROCESSING".equals(asset.status())) return finishAndRead(identity, fileId);
         if ("UPLOADING".equals(asset.status()) && asset.expiresAt() != null
                 && asset.expiresAt().toInstant().isBefore(Instant.now())) {
@@ -184,17 +196,27 @@ public class FileAssetService {
 
     public List<FileReferenceVO> claimReferences(FileReferenceRequest request) {
         validateReferenceRequest(request);
+        if ("ORDER_AFTERSALE_INSPECTION".equals(request.getReferenceType()))
+            authorizeInspectionContext(request.getOperatorSysType(), request.getOperatorUserId(), request.getOperatorTenantId(),
+                    request.getContextId(), "CLAIM", null);
         return transaction.execute(tx -> {
             List<FileReferenceVO> result = new ArrayList<>();
             for (Long id : sortedFileIds(request)) {
                 FileAsset asset = mapper.find(id, true);
                 requireReferenceOwner(asset, request);
                 if (!"READY".equals(asset.status())) throw ApiV1Exception.rejected("FILE_NOT_READY");
-                mapper.claim(id, request.getReferenceType(), request.getReferenceId(), request.getOwnerSysType(),
-                        request.getOwnerUserId(), request.getTenantId(), request.getScene());
+                if ("ORDER_AFTERSALE_INSPECTION".equals(request.getReferenceType())
+                        && (!Boolean.TRUE.equals(asset.privateFile()) || !"CLEAN".equals(asset.scanState())))
+                    throw ApiV1Exception.rejected("FILE_NOT_READY");
+                boolean inspection = "ORDER_AFTERSALE_INSPECTION".equals(request.getReferenceType());
+                mapper.claim(id, request.getReferenceType(), request.getReferenceId(),
+                        inspection ? asset.ownerSysType() : request.getOwnerSysType(),
+                        inspection ? asset.ownerUserId() : request.getOwnerUserId(),
+                        inspection ? asset.tenantId() : request.getTenantId(), request.getScene());
                 FileReferenceVO info = new FileReferenceVO();
                 info.setFileId(id); info.setScene(asset.scene()); info.setStatus(asset.status());
                 info.setContentType(asset.contentType()); info.setSize(asset.size());
+                info.setContextId(asset.contextId()); info.setPrivateFile(asset.privateFile()); info.setScanState(asset.scanState());
                 if (!Boolean.TRUE.equals(asset.privateFile())) info.setUrl(publicUrl(asset.objectKey()));
                 result.add(info);
             }
@@ -204,6 +226,8 @@ public class FileAssetService {
 
     public void releaseReferences(FileReferenceRequest request) {
         validateReferenceRequest(request);
+        if ("ORDER_AFTERSALE_INSPECTION".equals(request.getReferenceType()))
+            throw ApiV1Exception.rejected("FORBIDDEN");
         transaction.executeWithoutResult(tx -> {
             for (Long id : sortedFileIds(request)) {
                 FileAsset asset = mapper.find(id, true);
@@ -217,6 +241,29 @@ public class FileAssetService {
         FileAsset asset = mapper.find(fileId, false);
         if (asset == null || !Boolean.TRUE.equals(asset.privateFile()) || !"READY".equals(asset.status())
                 || !mapper.hasReference(fileId, referenceType, referenceId)) throw ApiV1Exception.rejected("NOT_FOUND");
+        return storage.getPresignedGetUrl(asset.bucketName(), asset.objectKey(), PRIVATE_READ_TTL_SECONDS);
+    }
+
+    public String privateReferenceUrl(FileReferenceAccessRequest request) {
+        if (request == null || request.getFileId() == null || request.getFileId() <= 0
+                || request.getReferenceType() == null || request.getReferenceId() == null)
+            throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        if (!"ORDER_AFTERSALE_INSPECTION".equals(request.getReferenceType()))
+            return privateReferenceUrl(request.getFileId(), request.getReferenceType(), request.getReferenceId());
+        if (request.getOperatorSysType() == null || request.getOperatorSysType() != 1
+                || request.getOperatorUserId() == null || request.getOperatorUserId() <= 0
+                || request.getOperatorTenantId() == null || request.getOperatorTenantId() <= 0
+                || request.getContextId() == null || !request.getContextId().equals(request.getReferenceId()))
+            throw ApiV1Exception.rejected("NOT_FOUND");
+        authorizeInspectionContext(request.getOperatorSysType(), request.getOperatorUserId(), request.getOperatorTenantId(),
+                request.getContextId(), "READ", Long.toString(request.getFileId()));
+        FileAsset asset = mapper.find(request.getFileId(), false);
+        if (asset == null || !Boolean.TRUE.equals(asset.privateFile()) || !"READY".equals(asset.status())
+                || !"CLEAN".equals(asset.scanState()) || !"AFTERSALE_INSPECTION".equals(asset.scene())
+                || !request.getContextId().equals(asset.contextId())
+                || !java.util.Objects.equals(request.getOperatorTenantId(), asset.tenantId())
+                || !mapper.hasReference(request.getFileId(), request.getReferenceType(), request.getReferenceId()))
+            throw ApiV1Exception.rejected("NOT_FOUND");
         return storage.getPresignedGetUrl(asset.bucketName(), asset.objectKey(), PRIVATE_READ_TTL_SECONDS);
     }
 
@@ -319,6 +366,7 @@ public class FileAssetService {
         boolean allowed = switch (scene == null ? "" : scene) {
             case "AVATAR" -> true;
             case "PRODUCT", "SHOP_BANNER" -> identity.getSysType() == 1;
+            case "AFTERSALE_INSPECTION" -> identity.getSysType() == 1;
             // A consumer uploads qualifications before a shop (and merchant identity) exists.
             case "SHOP_QUALIFICATION" -> identity.getSysType() == 0 || identity.getSysType() == 1;
             case "REVIEW", "AFTERSALE", "INVOICE" -> identity.getSysType() == 0;
@@ -344,6 +392,19 @@ public class FileAssetService {
                 || (request.getOwnerSysType() != 1 && request.getTenantId() != null)
                 || !validReferenceScene(request.getReferenceType(), request.getScene()))
             throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        if ("ORDER_AFTERSALE_INSPECTION".equals(request.getReferenceType())
+                && (request.getContextId() == null || !request.getContextId().matches("[1-9][0-9]{0,18}")
+                || !request.getContextId().equals(request.getReferenceId())
+                || !Integer.valueOf(1).equals(request.getOwnerSysType())
+                || !Integer.valueOf(1).equals(request.getOperatorSysType())
+                || request.getOperatorUserId() == null || request.getOperatorUserId() <= 0
+                || request.getOperatorTenantId() == null || request.getOperatorTenantId() <= 0
+                || !java.util.Objects.equals(request.getTenantId(), request.getOperatorTenantId())))
+            throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        if (!"ORDER_AFTERSALE_INSPECTION".equals(request.getReferenceType())
+                && (request.getContextId() != null || request.getOperatorSysType() != null
+                || request.getOperatorUserId() != null || request.getOperatorTenantId() != null))
+            throw ApiV1Exception.rejected("VALIDATION_FAILED");
     }
 
     private List<Long> sortedFileIds(FileReferenceRequest request) {
@@ -353,6 +414,7 @@ public class FileAssetService {
     private boolean validReferenceScene(String referenceType, String scene) {
         return switch (referenceType) {
             case "ORDER_AFTERSALE" -> "AFTERSALE".equals(scene);
+            case "ORDER_AFTERSALE_INSPECTION" -> "AFTERSALE_INSPECTION".equals(scene);
             case "PRODUCT_REVIEW" -> "REVIEW".equals(scene);
             case "SHOP_APPLICATION" -> "SHOP_QUALIFICATION".equals(scene);
             case "PRODUCT_IMAGE" -> "PRODUCT".equals(scene);
@@ -367,10 +429,56 @@ public class FileAssetService {
         // and shop before calling this bridge. Public file reads/deletes remain uploader-only.
         boolean merchantProduct = "PRODUCT_IMAGE".equals(request.getReferenceType())
                 && "PRODUCT".equals(request.getScene()) && Integer.valueOf(1).equals(request.getOwnerSysType());
+        boolean inspection = "ORDER_AFTERSALE_INSPECTION".equals(request.getReferenceType());
         if (asset == null || !asset.ownerSysType().equals(request.getOwnerSysType())
-                || (!merchantProduct && !asset.ownerUserId().equals(request.getOwnerUserId()))
+                || (!merchantProduct && !inspection && !asset.ownerUserId().equals(request.getOwnerUserId()))
                 || !java.util.Objects.equals(asset.tenantId(), request.getOwnerSysType() == 1 ? request.getTenantId() : null)
-                || !asset.scene().equals(request.getScene())) throw ApiV1Exception.rejected("NOT_FOUND");
+                || !asset.scene().equals(request.getScene())
+                || (inspection && (!Boolean.TRUE.equals(asset.privateFile())
+                || !java.util.Objects.equals(asset.contextId(), request.getContextId()))))
+            throw ApiV1Exception.rejected("NOT_FOUND");
+    }
+
+    private String validateContextForScene(String scene, String contextId) {
+        if ("AFTERSALE_INSPECTION".equals(scene)) {
+            if (contextId == null || !contextId.matches("[1-9][0-9]{0,18}"))
+                throw ApiV1Exception.fieldError("VALIDATION_FAILED", "contextId", "验货上传必须提供售后ID上下文");
+            try { Long.parseLong(contextId); }
+            catch (NumberFormatException ex) { throw ApiV1Exception.fieldError("VALIDATION_FAILED", "contextId", "售后ID超出范围"); }
+            return contextId;
+        }
+        if (contextId != null) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "contextId", "此用途不接受contextId");
+        return null;
+    }
+
+    private void verifyInspectionAssetContext(UserInfoInTokenBO identity, FileAsset asset, String action, String fileId) {
+        if (asset != null && "AFTERSALE_INSPECTION".equals(asset.scene())) {
+            if (asset.contextId() == null) throw ApiV1Exception.rejected("NOT_FOUND");
+            authorizeInspectionContext(identity, asset.contextId(), action, fileId);
+        }
+    }
+
+    private void authorizeInspectionContext(UserInfoInTokenBO identity, String contextId, String action, String fileId) {
+        if (identity == null) throw ApiV1Exception.rejected("FORBIDDEN");
+        authorizeInspectionContext(identity.getSysType(), identity.getUserId(), identity.getTenantId(), contextId, action, fileId);
+    }
+
+    private void authorizeInspectionContext(Integer sysType, Long userId, Long tenantId,
+                                            String contextId, String action, String fileId) {
+        AftersaleFileContextRequest request = new AftersaleFileContextRequest();
+        request.setAftersaleId(contextId); request.setFileId(fileId); request.setAction(action);
+        request.setOperatorSysType(sysType); request.setOperatorUserId(userId); request.setOperatorTenantId(tenantId);
+        final com.mall4j.cloud.common.response.ServerResponseEntity<Boolean> response;
+        try { response = aftersaleFileContextClient.authorize(request); }
+        catch (RuntimeException ex) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+        if (response == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        if (!response.isSuccess()) {
+            String code = response.getCode();
+            if (code != null && java.util.Set.of("FORBIDDEN", "NOT_FOUND", "AFTERSALE_STATE_CONFLICT", "VALIDATION_FAILED").contains(code))
+                throw ApiV1Exception.rejected(code);
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        if (!Boolean.TRUE.equals(response.getData())) throw ApiV1Exception.rejected("NOT_FOUND");
     }
 
     private InspectedContent inspect(String bucket, String objectKey) throws Exception {

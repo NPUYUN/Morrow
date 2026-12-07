@@ -2,6 +2,7 @@ package com.mall4j.cloud.order.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
+import com.mall4j.cloud.api.biz.dto.FileReferenceAccessRequest;
 import com.mall4j.cloud.api.biz.dto.FileReferenceRequest;
 import com.mall4j.cloud.api.biz.feign.FileReferenceFeignClient;
 import com.mall4j.cloud.api.biz.vo.FileReferenceVO;
@@ -19,6 +20,7 @@ import com.mall4j.cloud.order.model.AftersaleEntity;
 import com.mall4j.cloud.order.model.AftersaleEventEntity;
 import com.mall4j.cloud.order.model.AftersaleFileEntity;
 import com.mall4j.cloud.order.model.AftersaleItemEntity;
+import com.mall4j.cloud.order.model.AftersaleReturnEntity;
 import com.mall4j.cloud.order.model.CheckoutOrderOperation;
 import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.model.OrderItem;
@@ -32,6 +34,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import io.seata.core.context.RootContext;
 
 import java.time.Instant;
 import java.util.Date;
@@ -65,7 +68,7 @@ class ConsumerAftersaleServiceTest {
         service = new ConsumerAftersaleService(consumerOrderQueryService, orderQueryMapper, aftersaleMapper,
                 checkoutMapper, segmentFeignClient, fileReferenceFeignClient, new ObjectMapper());
         identity = new UserInfoInTokenBO(); identity.setUserId(USER_ID); identity.setSysType(0);
-        when(consumerOrderQueryService.requireConsumerUserId(identity)).thenReturn(USER_ID);
+        lenient().when(consumerOrderQueryService.requireConsumerUserId(identity)).thenReturn(USER_ID);
         lenient().when(aftersaleMapper.lockFulfillmentGuard(anyLong())).thenAnswer(call -> call.getArgument(0));
         order = new Order(); order.setOrderId(ORDER_ID); order.setUserId(USER_ID); order.setShopId(200L);
         order.setStatus(5); order.setIsPayed(1); order.setVersion(4L);
@@ -294,6 +297,73 @@ class ConsumerAftersaleServiceTest {
         assertEquals(0, claimCaptor.getValue().getOwnerSysType());
         assertEquals(USER_ID, claimCaptor.getValue().getOwnerUserId());
         assertNull(claimCaptor.getValue().getTenantId());
+    }
+
+    @Test
+    void merchantInspectionClaimUsesTrustedShopContextAndRetainsReferencesOnUnknownFailure() {
+        UserInfoInTokenBO merchant = new UserInfoInTokenBO(); merchant.setUserId(44L); merchant.setSysType(1); merchant.setTenantId(200L);
+        RootContext.bind("merchant-inspection-test-xid");
+        FileReferenceVO file = new FileReferenceVO(); file.setFileId(9402L); file.setScene("AFTERSALE_INSPECTION");
+        file.setStatus("READY"); file.setScanState("CLEAN"); file.setPrivateFile(true); file.setContextId("900");
+        file.setContentType("image/jpeg"); file.setSize(32_000L);
+        when(fileReferenceFeignClient.claim(any())).thenReturn(ServerResponseEntity.success(List.of(file)));
+
+        assertEquals(9402L, service.claimInspectionEvidence(merchant, 900L, List.of("9402")).get(0).getFileId());
+        ArgumentCaptor<FileReferenceRequest> request = ArgumentCaptor.forClass(FileReferenceRequest.class);
+        verify(fileReferenceFeignClient).claim(request.capture());
+        assertEquals("AFTERSALE_INSPECTION", request.getValue().getScene());
+        assertEquals("ORDER_AFTERSALE_INSPECTION", request.getValue().getReferenceType());
+        assertEquals("900", request.getValue().getContextId()); assertEquals(44L, request.getValue().getOperatorUserId());
+        verify(fileReferenceFeignClient, never()).release(any());
+
+        file.setScanState("INFECTED");
+        when(fileReferenceFeignClient.claim(any())).thenReturn(ServerResponseEntity.success(List.of(file)));
+        assertEquals("FILE_NOT_READY", assertThrows(ApiV1Exception.class,
+                () -> service.claimInspectionEvidence(merchant, 900L, List.of("9402"))).getCode());
+        verify(fileReferenceFeignClient, never()).release(any());
+        RootContext.unbind();
+    }
+
+    @Test
+    void merchantInspectionClaimTimeoutIsUnknownAndNeverCompensatesByReleasingTheReference() {
+        UserInfoInTokenBO merchant = new UserInfoInTokenBO(); merchant.setUserId(44L); merchant.setSysType(1); merchant.setTenantId(200L);
+        RootContext.bind("merchant-inspection-timeout-xid");
+        when(fileReferenceFeignClient.claim(any())).thenThrow(new IllegalStateException("remote timeout"));
+
+        assertEquals("SERVICE_UNAVAILABLE", assertThrows(ApiV1Exception.class,
+                () -> service.claimInspectionEvidence(merchant, 900L, List.of("9402"))).getCode());
+        verify(fileReferenceFeignClient, never()).release(any());
+        RootContext.unbind();
+    }
+
+    @Test
+    void inspectionEvidenceIsMerchantOnlyAndUsesTheCommittedOrderContextForSignedReads() throws Exception {
+        UserInfoInTokenBO merchant = new UserInfoInTokenBO(); merchant.setUserId(44L); merchant.setSysType(1); merchant.setTenantId(200L);
+        AftersaleEntity application = application(9206L, 6_950L); application.setShopId(200L); application.setType("RETURN_REFUND");
+        when(aftersaleMapper.getMerchant(9206L, 200L)).thenReturn(application);
+        when(aftersaleMapper.listMerchantItems(List.of(9206L), 200L)).thenReturn(List.of());
+        when(aftersaleMapper.listFiles(List.of(9206L), USER_ID)).thenReturn(List.of());
+        when(aftersaleMapper.listEvents(List.of(9206L))).thenReturn(List.of());
+        AftersaleReturnEntity returnInfo = new AftersaleReturnEntity();
+        returnInfo.setInspectionJson("{\"evidenceFileIds\":[\"9403\"],\"evidenceMetadata\":[{\"fileId\":\"9403\",\"contentType\":\"image/png\",\"size\":1234}]}");
+        when(aftersaleMapper.getReturnInfo(9206L)).thenReturn(returnInfo);
+        when(fileReferenceFeignClient.signedRead(any())).thenReturn(ServerResponseEntity.success("https://files.example/inspection-signed"));
+
+        AftersaleVO result = service.merchantProjection(9206L, 200L, merchant);
+
+        assertEquals("9403", result.getInspectionEvidence().get(0).fileId());
+        assertEquals("image/png", result.getInspectionEvidence().get(0).contentType());
+        assertEquals(1234L, result.getInspectionEvidence().get(0).size());
+        assertEquals("https://files.example/inspection-signed", result.getInspectionEvidence().get(0).url());
+        ArgumentCaptor<FileReferenceAccessRequest> access = ArgumentCaptor.forClass(FileReferenceAccessRequest.class);
+        verify(fileReferenceFeignClient).signedRead(access.capture());
+        assertEquals("9206", access.getValue().getContextId());
+        assertEquals(44L, access.getValue().getOperatorUserId());
+
+        AftersaleVO consumerView = new AftersaleVO(); consumerView.setEvidence(List.of());
+        assertFalse(new ObjectMapper().writeValueAsString(consumerView).contains("inspectionEvidence"));
+        assertEquals("FORBIDDEN", assertThrows(ApiV1Exception.class,
+                () -> service.merchantProjection(9206L, 201L, merchant)).getCode());
     }
 
     @Test

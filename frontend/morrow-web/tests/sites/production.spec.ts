@@ -443,7 +443,7 @@ test('unintegrated admin modules stay unavailable without speculative CRUD reque
     (key) => sessionStorage.setItem(key, 'admin-feature-token'),
     identity(role).key,
   )
-  await page.goto(role === 'merchant' ? '/coupons' : '/applications')
+  await page.goto(role === 'merchant' ? '/categories' : '/applications')
   await expect(page.getByText('此功能暂未开放。')).toBeVisible()
   expect(calls).toEqual([])
 })
@@ -522,23 +522,22 @@ test('consumer evidence upload sends file bytes without the mall session to stor
   )
   await page.route('**/api/**/order_detail?*', (route) =>
     route.fulfill({
-      json: envelope({
-        code: '00000',
-        data: {
-          orderId: '904',
-          availableActions: ['REVIEW'],
-          version: 1,
-          status: 5,
-          orderItems: [
-            {
-              orderItemId: '404',
-              spuName: '通勤耳机',
-              skuName: '标准款',
-              count: 1,
-              reviewable: true,
-            },
-          ],
-        },
+      json: success({
+        orderId: '904',
+        availableActions: ['REVIEW'],
+        version: 1,
+        status: 5,
+        orderItems: [
+          {
+            orderItemId: '404',
+            spuId: '100',
+            skuId: '201',
+            spuName: '通勤耳机',
+            skuName: '标准款',
+            count: 1,
+            reviewable: true,
+          },
+        ],
       }),
     }),
   )

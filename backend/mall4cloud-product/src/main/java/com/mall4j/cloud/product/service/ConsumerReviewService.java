@@ -10,6 +10,7 @@ import com.mall4j.cloud.product.vo.consumer.ReviewPublicVO;
 import com.mall4j.cloud.product.vo.consumer.ReviewSummaryVO;
 import com.mall4j.cloud.api.product.vo.OrderItemReviewEligibilityVO;
 import com.mall4j.cloud.api.order.bo.ProductOrderItemReviewStatusBO;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -21,7 +22,12 @@ public interface ConsumerReviewService {
                                                     String sort, Boolean hasImages);
     ProductReviewPageVO<ReviewMineVO> pageMerchant(int pageNum, int pageSize, String keyword, Boolean replied);
     ReviewMineVO getMerchant(String reviewId);
-    ReviewMineVO replyMerchant(String reviewId, ReviewReplyRequest request);
+    ReviewMineVO replyMerchant(String reviewId, String idempotencyKey, ReviewReplyRequest request);
+    /** Source-compatible entry point for existing internal callers without the optional header. */
+    @Transactional(rollbackFor = Exception.class)
+    default ReviewMineVO replyMerchant(String reviewId, ReviewReplyRequest request) {
+        return replyMerchant(reviewId, null, request);
+    }
     ProductReviewPageVO<ReviewMineVO> pagePlatform(int pageNum, int pageSize, String keyword, String status);
     ReviewMineVO getPlatform(String reviewId);
     ReviewMineVO audit(String reviewId, String idempotencyKey, ReviewDecisionDTO request);

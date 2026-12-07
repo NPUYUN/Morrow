@@ -9,5 +9,5 @@
       <view class="checkout-note"><text>当前为离线页面体验，暂不提交订单或收款。</text></view>
     </block>
   </view></scroll-view>
-  <view wx:if="{{lines.length && !error}}" class="bottom-bar safe"><view><text class="muted">商品小计</text><view class="price"><text class="currency">¥</text>{{totalText}}</view></view><button class="button primary" disabled="{{true}}">提交订单</button></view>
+  <view wx:if="{{lines.length && !error}}" class="bottom-bar safe"><view><text class="muted">商品小计</text><view class="price"><text class="currency">¥</text>{{totalText}}</view></view><button size="mini" class="button primary" disabled="{{true}}">提交订单</button></view>
 </view>

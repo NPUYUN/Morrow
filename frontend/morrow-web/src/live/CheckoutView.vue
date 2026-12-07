@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../api/client'
 import { shopApi, type Cart } from '../api/shop'
@@ -23,12 +23,14 @@ import {
 import { clearBuyNow, readBuyNow, type BuyNowItem } from '../lib/buy-now'
 import { isBuyNowCount, isDecimalId } from '../lib/checkout'
 import { siteStorageKey } from '../lib/site'
+import { useSession } from '../stores/session'
 import { money } from '../lib/money'
 import PageState from '../components/PageState.vue'
 import ProductImage from '../components/ProductImage.vue'
 
 const route = useRoute(),
   router = useRouter()
+const session = useSession()
 const cart = ref<Cart>({ shopCarts: [], totalMoney: 0 })
 const buyNow = ref<BuyNowItem>()
 const buyNowProduct = ref<Awaited<ReturnType<typeof shopApi.product>>>()
@@ -61,6 +63,7 @@ const quoteLoading = ref(false)
 let quoteTimer: ReturnType<typeof setTimeout> | undefined
 let quoteController: AbortController | undefined
 let quoteGeneration = 0
+let loadGeneration = 0
 let disposed = false
 const savedQuoteId = siteStorageKey('checkout.quoteId')
 const savedQuoteInput = siteStorageKey('checkout.quotedInput')
@@ -68,6 +71,22 @@ const savedQuoteInput = siteStorageKey('checkout.quotedInput')
 function clearSavedQuote() {
   sessionStorage.removeItem(savedQuoteId)
   sessionStorage.removeItem(savedQuoteInput)
+}
+
+function isCurrentLoad(generation: number, owner: string, path: string) {
+  return (
+    !disposed &&
+    generation === loadGeneration &&
+    owner === session.accessToken &&
+    path === route.fullPath
+  )
+}
+
+function captureContext() {
+  const generation = loadGeneration
+  const owner = session.accessToken
+  const path = route.fullPath
+  return () => isCurrentLoad(generation, owner, path)
 }
 
 function storedQuoteInput(quoteId: string): string | null {
@@ -256,9 +275,11 @@ function scheduleAutoQuote() {
   }, 400)
 }
 
-async function recoverQuote(quoteId: string) {
+async function recoverQuote(quoteId: string, isCurrent?: () => boolean) {
+  const isCurrentRecovery = isCurrent || captureContext()
   try {
     const recovery = await tradeApi.quoteRecovery(quoteId)
+    if (!isCurrentRecovery()) return
     if (recovery.status === 'SUBMITTED') {
       if (isTradeCreated(recovery.trade)) {
         submissionRecovery.resolve()
@@ -311,13 +332,22 @@ async function recoverQuote(quoteId: string) {
       notice.value = '报价已过期，请重新核价。'
     }
   } catch (reason) {
+    if (!isCurrentRecovery()) return
     if (operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING')
       notice.value = '报价状态暂未确认。请查询同一报价，不要重新创建提交意图。'
     else error.value = errorMessage(reason)
   }
 }
 
-async function load() {
+async function load(
+  generation = ++loadGeneration,
+  owner = session.accessToken,
+  path = route.fullPath,
+) {
+  if (!owner) {
+    if (isCurrentLoad(generation, owner, path)) loading.value = false
+    return
+  }
   loading.value = true
   error.value = ''
   try {
@@ -337,6 +367,7 @@ async function load() {
         ? shopApi.product(buyNow.value.spuId)
         : Promise.resolve(undefined),
     ])
+    if (!isCurrentLoad(generation, owner, path)) return
     cart.value = cartData
     addresses.value = addressData || []
     buyNowProduct.value = productData
@@ -346,14 +377,16 @@ async function load() {
         error.value = '所选规格当前不可售或库存不足，请重新选择。'
     }
     addressId.value =
-      addresses.value.find((item) => item.isDefault === true || item.isDefault === 1)?.addrId ||
+      addresses.value.find((item) => Number(item.isDefault) === 1)?.addrId ||
       addresses.value[0]?.addrId ||
       ''
     for (const shop of cart.value.shopCarts) shopCouponValues.value[shop.shopId] ||= ''
     restorePendingInput()
     const replacementId = typeof route.query.replacement === 'string' ? route.query.replacement : ''
     if (replacementId) {
-      replacementGroup.value = await tradeApi.group(replacementId)
+      const group = await tradeApi.group(replacementId)
+      if (!isCurrentLoad(generation, owner, path)) return
+      replacementGroup.value = group
       replacementReady.value = route.query.replacementReady === '1'
       const pendingRequote = sessionStorage.getItem(
         siteStorageKey(`requote.unknown.${replacementId}`),
@@ -365,16 +398,24 @@ async function load() {
       }
     }
     const recoveredQuoteId = typeof route.query.quoteId === 'string' ? route.query.quoteId : ''
-    if (recoveredQuoteId) await recoverQuote(recoveredQuoteId)
+    const isCurrent = () => isCurrentLoad(generation, owner, path)
+    if (recoveredQuoteId) await recoverQuote(recoveredQuoteId, isCurrent)
     const previousQuote =
       submissionRecovery.pending.value?.quoteId || sessionStorage.getItem(savedQuoteId)
-    if (previousQuote && !replacementId && !recoveredQuoteId) await recoverQuote(previousQuote)
+    if (previousQuote && !replacementId && !recoveredQuoteId)
+      await recoverQuote(previousQuote, isCurrent)
   } catch (reason) {
-    error.value = errorMessage(reason)
+    if (isCurrentLoad(generation, owner, path)) error.value = errorMessage(reason)
   } finally {
-    loading.value = false
+    if (isCurrentLoad(generation, owner, path)) loading.value = false
   }
-  if (!submissionPending.value && !replacementGroup.value && !quoteIsCurrent.value && !error.value)
+  if (
+    isCurrentLoad(generation, owner, path) &&
+    !submissionPending.value &&
+    !replacementGroup.value &&
+    !quoteIsCurrent.value &&
+    !error.value
+  )
     scheduleAutoQuote()
 }
 
@@ -399,6 +440,7 @@ async function getQuote(automatic = false) {
   const body = snapshot.input
   const inputSnapshot = JSON.stringify(snapshot)
   const generation = ++quoteGeneration
+  const isCurrent = captureContext()
   quoteController?.abort()
   const controller = new AbortController()
   quoteController = controller
@@ -431,17 +473,15 @@ async function getQuote(automatic = false) {
       )
       sessionStorage.setItem(requoteMarker, JSON.stringify(replacement))
       result = await tradeApi.requote(replacement)
+      if (!isCurrent() || generation !== quoteGeneration) return
       sessionStorage.removeItem(requoteMarker)
       requoteUncertain.value = false
     } else if (snapshot.source === 'BUY_NOW') {
       const { spuId: _spuId, ...directInput } = snapshot.input
       result = await tradeApi.buyNowQuote(directInput, controller.signal)
     } else result = await tradeApi.quote(snapshot.input, controller.signal)
-    if (
-      disposed ||
-      generation !== quoteGeneration ||
-      !quoteInputMatches(inputSnapshot, checkoutSnapshot())
-    ) {
+    if (!isCurrent() || generation !== quoteGeneration || controller.signal.aborted) return
+    if (!quoteInputMatches(inputSnapshot, checkoutSnapshot())) {
       notice.value = '结算信息已变化，请重新获取报价。'
       return
     }
@@ -453,7 +493,7 @@ async function getQuote(automatic = false) {
       JSON.stringify({ quoteId: result.quoteId, snapshot: inputSnapshot }),
     )
   } catch (reason) {
-    if (disposed || generation !== quoteGeneration || controller.signal.aborted) return
+    if (!isCurrent() || generation !== quoteGeneration || controller.signal.aborted) return
     if (
       replacementGroup.value &&
       (operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING')
@@ -467,7 +507,7 @@ async function getQuote(automatic = false) {
       )
     error.value = errorMessage(reason)
   } finally {
-    if (generation === quoteGeneration && !disposed) {
+    if (isCurrent() && generation === quoteGeneration) {
       busy.value = false
       quoteLoading.value = false
       quoteController = undefined
@@ -478,6 +518,7 @@ async function getQuote(automatic = false) {
 async function closeOldGroup() {
   const group = replacementGroup.value
   if (!group || busy.value || replacementReady.value) return
+  const isCurrent = captureContext()
   const scope = `close-group-${group.paymentGroupId}`
   busy.value = true
   error.value = ''
@@ -487,6 +528,7 @@ async function closeOldGroup() {
     const key = idempotencyKey(scope, payload)
     markIntentState(scope, 'PROCESSING')
     const closed = await tradeApi.closeGroup(group.paymentGroupId, payload, key)
+    if (!isCurrent()) return
     markIntentState(scope, 'COMPLETED')
     replacementGroup.value = { ...group, status: closed.status as PaymentGroup['status'] }
     replacementReady.value = closed.canRequote
@@ -501,12 +543,13 @@ async function closeOldGroup() {
           quoteId: closed.replacementQuoteId,
         },
       })
-      await recoverQuote(closed.replacementQuoteId)
+      // The route watcher loads the replacement quote in its new context.
       return
     }
     if (!closed.canRequote)
       notice.value = '旧支付组已收到关闭请求，待支付服务确认全部支付尝试后才能重新报价。'
   } catch (reason) {
+    if (!isCurrent()) return
     markIntentState(scope, operationState(reason) || 'UNKNOWN')
     notice.value =
       operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING'
@@ -514,13 +557,14 @@ async function closeOldGroup() {
         : ''
     error.value = errorMessage(reason)
   } finally {
-    busy.value = false
+    if (isCurrent()) busy.value = false
   }
 }
 
 async function submit() {
   const quoteId = submissionRecovery.pending.value?.quoteId || quote.value?.quoteId
   if (!quoteId || busy.value) return
+  const isCurrent = captureContext()
   if (
     !submissionPending.value &&
     !quoteInputMatches(quotedInputSnapshot.value, checkoutSnapshot())
@@ -543,6 +587,7 @@ async function submit() {
     const key = idempotencyKey(scope, { quoteId })
     markIntentState(scope, 'PROCESSING')
     const result = await tradeApi.submit(quoteId, key)
+    if (!isCurrent()) return
     if (!isTradeCreated(result))
       throw new ApiError('提交结果缺少 v1 子订单明细，请查询原报价提交状态。', 'A00005', 500, {
         operationState: 'UNKNOWN',
@@ -554,6 +599,7 @@ async function submit() {
     if (directMode.value) clearBuyNow()
     await router.push(`/payment/${encodeURIComponent(result.paymentGroupId)}`)
   } catch (reason) {
+    if (!isCurrent()) return
     markIntentState(scope, operationState(reason) || 'UNKNOWN')
     if (operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING')
       notice.value = '提交结果暂未确认。请点击“查询提交状态”，请勿重新创建订单。'
@@ -566,28 +612,82 @@ async function submit() {
     }
     error.value = errorMessage(reason)
   } finally {
-    busy.value = false
+    if (isCurrent()) busy.value = false
   }
 }
 
 async function recoverSubmit() {
+  const isCurrent = captureContext()
   const id =
     submissionRecovery.pending.value?.quoteId ||
     quote.value?.quoteId ||
     sessionStorage.getItem(savedQuoteId)
   if (id) await recoverQuote(id)
-  if (replacementGroup.value) {
+  if (!isCurrent()) return
+  const group = replacementGroup.value
+  if (group) {
     try {
-      replacementGroup.value = await tradeApi.group(replacementGroup.value.paymentGroupId)
+      const updated = await tradeApi.group(group.paymentGroupId)
+      if (isCurrent()) replacementGroup.value = updated
     } catch (reason) {
-      error.value = errorMessage(reason)
+      if (isCurrent()) error.value = errorMessage(reason)
     }
   }
 }
 
-onMounted(load)
+watch(
+  () => [session.accessToken, route.fullPath] as const,
+  ([owner, path], previous) => {
+    const generation = ++loadGeneration
+    const previousOwner = previous?.[0]
+    quoteGeneration++
+    quoteController?.abort()
+    quoteController = undefined
+    if (quoteTimer) clearTimeout(quoteTimer)
+    quoteTimer = undefined
+    quoteLoading.value = false
+    quoteDebouncing.value = false
+    quote.value = null
+    quotedInputSnapshot.value = null
+    replacementGroup.value = null
+    replacementReady.value = false
+    requoteUncertain.value = false
+    cart.value = { shopCarts: [], totalMoney: 0 }
+    addresses.value = []
+    addressId.value = ''
+    buyNowProduct.value = undefined
+    error.value = ''
+    notice.value = ''
+    busy.value = false
+
+    if (previousOwner && previousOwner !== owner) {
+      // Recovery markers belong to the previous account and cannot be replayed with a new token.
+      submissionRecovery.resolve()
+      clearSavedQuote()
+      clearBuyNow()
+      buyNow.value = undefined
+      platformCouponId.value = ''
+      pointsText.value = ''
+      invoiceTitle.value = ''
+      invoiceType.value = 'NONE'
+      invoiceTaxNumber.value = ''
+      invoiceBankName.value = ''
+      invoiceBankAccount.value = ''
+      invoiceCompanyAddress.value = ''
+      invoiceCompanyPhone.value = ''
+      shopCouponValues.value = {}
+      remarks.value = {}
+    }
+
+    loading.value = Boolean(owner)
+    if (owner) void load(generation, owner, path)
+  },
+  { immediate: true, flush: 'sync' },
+)
+
 onUnmounted(() => {
   disposed = true
+  loadGeneration++
   quoteGeneration++
   quoteController?.abort()
   if (quoteTimer) clearTimeout(quoteTimer)
@@ -642,7 +742,7 @@ onUnmounted(() => {
         <span
           >{{ address.consignee }}　{{ address.mobile }}　{{ address.province }} {{ address.city }}
           {{ address.area }} {{ address.addr
-          }}{{ address.isDefault === true || address.isDefault === 1 ? '（默认）' : '' }}</span
+          }}{{ Number(address.isDefault) === 1 ? '（默认）' : '' }}</span
         >
       </label>
     </section>

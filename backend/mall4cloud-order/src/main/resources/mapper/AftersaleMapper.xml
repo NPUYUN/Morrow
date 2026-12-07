@@ -199,14 +199,35 @@
         WHERE business_key=#{businessKey} OR authorization_id=#{authorizationId} LIMIT 1
     </select>
     <insert id="insertRefundOutbox">
-        INSERT INTO order_aftersale_refund_outbox(authorization_id,business_key,status)
-        VALUES(#{outbox.authorizationId},#{outbox.businessKey},'PENDING')
+        INSERT INTO order_aftersale_refund_outbox(authorization_id,business_key,status,global_xid)
+        VALUES(#{outbox.authorizationId},#{outbox.businessKey},COALESCE(#{outbox.status},'PENDING'),#{outbox.globalXid})
     </insert>
     <select id="lockRefundOutbox" resultType="com.mall4j.cloud.order.model.AftersaleRefundOutbox">
-        SELECT outbox_id AS outboxId,authorization_id AS authorizationId,business_key AS businessKey,status,last_error_code AS lastErrorCode
+        SELECT outbox_id AS outboxId,authorization_id AS authorizationId,business_key AS businessKey,status,last_error_code AS lastErrorCode,global_xid AS globalXid
         FROM order_aftersale_refund_outbox WHERE status IN ('PENDING','UNKNOWN') AND next_attempt_at&lt;=UTC_TIMESTAMP(3)
         ORDER BY outbox_id LIMIT #{limit} FOR UPDATE SKIP LOCKED
     </select>
+    <select id="listGlobalPendingRefundOutbox" resultType="com.mall4j.cloud.order.model.AftersaleRefundOutbox">
+        SELECT outbox_id AS outboxId,authorization_id AS authorizationId,business_key AS businessKey,status,
+          last_error_code AS lastErrorCode,global_xid AS globalXid
+        FROM order_aftersale_refund_outbox WHERE status='PENDING_GLOBAL' AND global_xid IS NOT NULL
+          AND next_attempt_at&lt;=UTC_TIMESTAMP(3) ORDER BY outbox_id LIMIT #{limit}
+    </select>
+    <update id="activateGlobalRefundOutbox">
+        UPDATE order_aftersale_refund_outbox SET status='PENDING',global_xid=NULL,last_error_code=NULL,
+          next_attempt_at=UTC_TIMESTAMP(3),update_time=UTC_TIMESTAMP(3)
+        WHERE authorization_id=#{authorizationId} AND global_xid=#{globalXid} AND status='PENDING_GLOBAL'
+    </update>
+    <update id="cancelGlobalRefundOutbox">
+        UPDATE order_aftersale_refund_outbox SET status='CANCELLED',global_xid=NULL,last_error_code='GLOBAL_ROLLBACK',
+          update_time=UTC_TIMESTAMP(3)
+        WHERE authorization_id=#{authorizationId} AND global_xid=#{globalXid} AND status='PENDING_GLOBAL'
+    </update>
+    <update id="deferGlobalRefundOutbox">
+        UPDATE order_aftersale_refund_outbox SET next_attempt_at=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 1 MINUTE),
+          update_time=UTC_TIMESTAMP(3)
+        WHERE authorization_id=#{authorizationId} AND global_xid=#{globalXid} AND status='PENDING_GLOBAL'
+    </update>
     <update id="updateRefundOutbox">
         UPDATE order_aftersale_refund_outbox SET status=#{status},last_error_code=#{errorCode},
           attempt_count=attempt_count+1,next_attempt_at=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 1 MINUTE),update_time=UTC_TIMESTAMP(3)

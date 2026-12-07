@@ -26,14 +26,42 @@ KEYS = ['site.publicConfig', 'site.agreementVersion', 'site.privacyVersion',
         'site.document.TERMS', 'site.document.PRIVACY']
 
 
+def recover_interrupted_reset(state, evidence, save, password_is_already_changed):
+    """Query an interrupted reset before deciding whether another SMS is necessary.
+
+    Original session tokens deliberately live only in memory. Recovery cannot prove
+    their revocation, even if a newly observed password proves the reset succeeded.
+    """
+    if state.get('phase') != 'resetting':
+        return
+    evidence['preInterruptionSessionRevocation'] = 'NOT_RUN'
+    if password_is_already_changed():
+        evidence['interruptedReset'] = 'CONFIRMED_CHANGED'
+        state['phase'] = 'reset-done'
+        save()
+    else:
+        evidence['interruptedReset'] = 'NEEDS_RESET'
+
+
+def auth_flow_result(evidence):
+    """A recovered subset is evidence of progress, never a complete fresh flow."""
+    return 'passed' if (evidence.get('registrationNoImplicitSession') == 'PASS'
+                        and evidence.get('oldSessionsRevoked') == 'PASS'
+                        and 'interruptedReset' not in evidence) else 'partial'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--restore-config', action='store_true')
     parser.add_argument('--verify-restored', action='store_true')
     args = parser.parse_args()
-    config = dict(line.split('=', 1) for line in (ROOT / '.env').read_text(encoding='utf-8-sig').splitlines()
-                  if '=' in line and not line.startswith('#'))
+    config = {}
+    for env_path in [ROOT / '.env.example', ROOT / '.env']:
+        for line in env_path.read_text(encoding='utf-8-sig').splitlines():
+            if '=' in line and not line.lstrip().startswith('#'):
+                key, value = line.split('=', 1)
+                config[key.strip()] = value.strip().strip('"').strip("'")
     if STATE.exists() and not (args.resume or args.restore_config or args.verify_restored):
         raise SystemExit('Retained auth state exists; inspect it and use --resume.')
     state = json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else {'runId': uuid.uuid4().hex, 'phase': 'new'}
@@ -43,6 +71,8 @@ def main():
     password, reset_password = config['MORROW_AUTH_FLOW_PASSWORD'], config['MORROW_AUTH_FLOW_RESET_PASSWORD']
     tokens = []
     refresh_tokens = {}
+    evidence = report.setdefault('flowEvidence', {
+        'registrationNoImplicitSession': 'NOT_RUN', 'oldSessionsRevoked': 'NOT_RUN'})
 
     def save():
         STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
@@ -174,12 +204,25 @@ def main():
         call('gateway-never-exposes-code', 'GET', '/mall4cloud_auth/ua/local-test/sms/' + phone + '/' + request_id, expected=(403, 404))
         return request_id, message['code']
 
-    def login(secret, name):
-        value = call(name, 'POST', '/mall4cloud_auth/ua/login', {'principal': phone, 'credentials': secret, 'sysType': 0})[0]['data']
+    def remember_session(value, name):
         check(name + ':consumer-role', value['sysType'] == 0 and bool(value['accessToken']) and bool(value['refreshToken']))
         tokens.append(value['accessToken'])
         refresh_tokens[value['accessToken']] = value['refreshToken']
         return value['accessToken']
+
+    def login(secret, name):
+        value = call(name, 'POST', '/mall4cloud_auth/ua/login', {'principal': phone, 'credentials': secret, 'sysType': 0})[0]['data']
+        return remember_session(value, name)
+
+    def reset_password_confirmed():
+        value = call('confirm-interrupted-password-reset', 'POST', '/mall4cloud_auth/ua/login',
+            {'principal': phone, 'credentials': reset_password, 'sysType': 0}, expected=(200, 400, 401))[0]
+        if value.get('code') == 'PASSWORD_INCORRECT':
+            return False
+        # Locked, disabled, unavailable or malformed responses do not authorize another reset.
+        check('interrupted-reset-login-result-confirmed', value.get('code') == '00000')
+        remember_session(value['data'], 'confirmed-interrupted-reset-session')
+        return True
 
     try:
         check('fixed-synthetic-phone', phone == '19900000017' and phone not in [config['MORROW_DEMO_PHONE'], config['MORROW_TEST_PHONE']])
@@ -227,6 +270,7 @@ def main():
                     result = call('register-synthetic-consumer', 'POST', '/mall4cloud_user/ua/user/register',
                         {'userName': phone, 'password': password, 'smsRequestId': request_id, 'smsCode': code, 'agreementVersion': terms['version']})[0]
                     check('registration-no-implicit-session', result['data'] is None)
+                    evidence['registrationNoImplicitSession'] = 'PASS'
                 state['phase'] = 'registered'; save()
             user = sql('SELECT user_id FROM mall4cloud_auth.auth_account WHERE sys_type=0 AND username=' + literal(phone) + ';')
             check('one-owned-test-user', len(user) == 1)
@@ -234,7 +278,8 @@ def main():
             check('auth-user-record-consistent', sql('SELECT COUNT(*) FROM mall4cloud_user.user WHERE user_id=' + state['userId'] + ';') == [['1']])
             consent = sql('SELECT document_version FROM mall4cloud_user.user_legal_consent WHERE user_id=' + state['userId'] + " AND document_type='TERMS';")
             check('recorded-exact-consent-version', consent == [[terms['version']]])
-            if state['phase'] == 'registered':
+            recover_interrupted_reset(state, evidence, save, reset_password_confirmed)
+            if state['phase'] in ['registered', 'resetting']:
                 first = login(password, 'explicit-first-login')
                 second = login(password, 'explicit-second-login')
                 call('owned-consumer-read', 'GET', '/mall4cloud_user/user_addr/list', token=first)
@@ -247,13 +292,16 @@ def main():
                     call('old-access-session-revoked', 'GET', '/mall4cloud_user/user_addr/list', token=token, expected=(401,))
                     call('old-refresh-session-revoked', 'POST', '/mall4cloud_auth/ua/token/refresh',
                          {'refreshToken': refresh_tokens[token]}, expected=(401,))
+                evidence['oldSessionsRevoked'] = 'PASS'
                 state['phase'] = 'reset-done'; save()
             call('old-password-rejected', 'POST', '/mall4cloud_auth/ua/login',
                  {'principal': phone, 'credentials': password, 'sysType': 0}, expected=(400, 401))
             fresh = login(reset_password, 'explicit-login-after-reset')
             call('new-session-can-read', 'GET', '/mall4cloud_user/user_addr/list', token=fresh)
             state['phase'] = 'done'; save()
-            report['result'] = 'passed'
+            report['result'] = auth_flow_result(evidence)
+            if report['result'] == 'partial':
+                report['completionReason'] = 'Recovered existing account; checks not observed in this execution remain NOT_RUN.'
     except Exception as error:
         report['result'] = 'failed'; report['errorType'] = type(error).__name__
         if isinstance(error, KeyError): report['missingField'] = str(error.args[0])
@@ -271,7 +319,9 @@ def main():
         REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'result': report['result'], 'checks': len(report['checks']), 'failure': report.get('failure'), 'cleanup': report['cleanup']}))
     if args.restore_config: return 0 if report.get('configRestorationResult') == 'passed' else 1
-    return 0 if (report.get('restorationResult') == 'passed' if args.verify_restored else report['result'] == 'passed') else 1
+    if args.verify_restored:
+        return 0 if report.get('restorationResult') == 'passed' else 1
+    return 0 if report['result'] == 'passed' else 2 if report['result'] == 'partial' else 1
 
 
 if __name__ == '__main__':

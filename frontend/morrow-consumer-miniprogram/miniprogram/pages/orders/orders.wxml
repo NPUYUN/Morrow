@@ -1,5 +1,5 @@
 <view class="screen">
   <navigation-bar title="我的订单" back="{{true}}" color="#20272e" background="#fff" />
-  <view class="order-tabs"><button wx:for="{{tabs}}" wx:key="id" class="order-tab {{selected === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="select" aria-pressed="{{selected === item.id}}">{{item.name}}</button></view>
+  <view class="order-tabs"><button size="mini" wx:for="{{tabs}}" wx:key="id" class="order-tab {{selected === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="select" aria-pressed="{{selected === item.id}}">{{item.name}}</button></view>
   <scroll-view class="main-scroll" scroll-y><view class="content"><view class="empty"><image class="empty-icon" src="/assets/icons/order.png" /><text class="empty-title">暂时没有订单</text><text class="muted">当前为离线体验，尚未读取账号订单。</text><navigator class="button primary" open-type="switchTab" url="/pages/index/index">继续逛逛</navigator></view></view></scroll-view>
 </view>

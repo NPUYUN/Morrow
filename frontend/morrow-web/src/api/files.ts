@@ -3,7 +3,14 @@ import { request, type ApiError } from './client'
 import { siteStorageKey, tokenKey } from '../lib/site'
 
 export type FileScene =
-  'AVATAR' | 'PRODUCT' | 'REVIEW' | 'AFTERSALE' | 'SHOP_QUALIFICATION' | 'SHOP_BANNER' | 'INVOICE'
+  | 'AVATAR'
+  | 'PRODUCT'
+  | 'REVIEW'
+  | 'AFTERSALE'
+  | 'AFTERSALE_INSPECTION'
+  | 'SHOP_QUALIFICATION'
+  | 'SHOP_BANNER'
+  | 'INVOICE'
 export type FileStatus = 'UPLOADING' | 'PROCESSING' | 'READY' | 'REJECTED'
 export interface FileInfo {
   fileId: string
@@ -13,6 +20,8 @@ export interface FileInfo {
   size: number
   status: FileStatus
   expiresAt?: string | null
+  rejectionReason?: string | null
+  failureReason?: string | null
 }
 export type UploadedFile = FileInfo
 
@@ -30,6 +39,7 @@ export interface FileCreateInput {
   contentType: string
   size: number
   sha256: string
+  contextId?: string
 }
 interface UploadIntent {
   fingerprint: string
@@ -77,7 +87,9 @@ export const fileApi = {
 export function fileSizeLimit(scene: FileScene, contentType: string): number {
   const image = ['image/jpeg', 'image/png', 'image/webp'].includes(contentType)
   if (scene === 'AVATAR') return image ? 1024 * 1024 : 0
-  if (scene === 'AFTERSALE' && contentType === 'video/mp4') return 50 * 1024 * 1024
+  if (['AFTERSALE', 'AFTERSALE_INSPECTION'].includes(scene) && contentType === 'video/mp4')
+    return 50 * 1024 * 1024
+  if (scene === 'AFTERSALE_INSPECTION' && image) return 10 * 1024 * 1024
   if (scene === 'INVOICE') return contentType === 'application/pdf' ? 10 * 1024 * 1024 : 0
   if (scene === 'SHOP_QUALIFICATION')
     return image || contentType === 'application/pdf' ? 10 * 1024 * 1024 : 0
@@ -152,7 +164,10 @@ export async function uploadFile(file: File, scene: FileScene, context = ''): Pr
     contentType: file.type,
     size: file.size,
     sha256: contentHash,
+    ...(scene === 'AFTERSALE_INSPECTION' ? { contextId: context } : {}),
   }
+  if (scene === 'AFTERSALE_INSPECTION' && !/^[1-9]\d{0,18}$/.test(context))
+    throw new Error('验货凭证缺少有效的售后编号，未申请上传凭证。')
   const fingerprintInput = `${tokenDigest}\n${scene}\n${file.name}\n${file.type}\n${file.size}\n${contentHash}${context ? `\n${context}` : ''}`
   const fingerprint = await sha256(fingerprintInput)
   const storageKey = intentKey(fingerprint)
@@ -191,13 +206,7 @@ export async function uploadFile(file: File, scene: FileScene, context = ''): Pr
   }
 
   if (!intent) {
-    const ticket = await fileApi.ticket({
-      scene,
-      fileName: file.name,
-      contentType: file.type,
-      size: file.size,
-      sha256: contentHash,
-    })
+    const ticket = await fileApi.ticket(requestBody)
     assertSession(token)
     if (!validTicket(ticket, file)) throw new Error('上传凭证无效或已过期，请重新尝试。')
     intent = {

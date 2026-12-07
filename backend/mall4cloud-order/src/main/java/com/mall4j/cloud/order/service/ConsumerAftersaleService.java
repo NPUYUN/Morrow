@@ -529,14 +529,126 @@ public class ConsumerAftersaleService {
         return vo;
     }
 
-    public AftersaleVO merchantProjection(long aftersaleId, long shopId) {
+    public AftersaleVO merchantProjection(long aftersaleId, long shopId, UserInfoInTokenBO merchantIdentity) {
+        if (merchantIdentity == null || !Objects.equals(merchantIdentity.getSysType(), 1)
+                || !Objects.equals(merchantIdentity.getTenantId(), shopId)
+                || merchantIdentity.getUserId() == null || merchantIdentity.getUserId() <= 0)
+            throw ApiV1Exception.rejected("FORBIDDEN");
         AftersaleEntity application = aftersaleMapper.getMerchant(aftersaleId, shopId);
         if (application == null) throw ApiV1Exception.rejected("NOT_FOUND");
         List<AftersaleItemEntity> items = aftersaleMapper.listMerchantItems(List.of(aftersaleId), shopId);
         List<AftersaleFileEntity> files = aftersaleMapper.listFiles(List.of(aftersaleId), application.getUserId());
         List<AftersaleEventEntity> events = aftersaleMapper.listEvents(List.of(aftersaleId));
-        return toVO(application, items == null ? List.of() : items, files == null ? List.of() : files,
+        AftersaleVO result = toVO(application, items == null ? List.of() : items, files == null ? List.of() : files,
                 events == null ? List.of() : events);
+        AftersaleReturnEntity returnRow = aftersaleMapper.getReturnInfo(aftersaleId);
+        result.setInspectionEvidence(inspectionEvidence(returnRow, aftersaleId, shopId, merchantIdentity));
+        return result;
+    }
+
+    /** Claims already READY merchant evidence within the caller's Seata global transaction. */
+    public List<FileReferenceVO> claimInspectionEvidence(UserInfoInTokenBO identity, long aftersaleId, List<String> rawFileIds) {
+        if (rawFileIds == null || rawFileIds.isEmpty()) return List.of();
+        if (RootContext.getXID() == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        if (identity == null || !Objects.equals(identity.getSysType(), 1) || identity.getTenantId() == null
+                || identity.getTenantId() <= 0 || identity.getUserId() == null || identity.getUserId() <= 0)
+            throw ApiV1Exception.rejected("FORBIDDEN");
+        if (rawFileIds.size() > 9 || rawFileIds.stream().anyMatch(Objects::isNull)
+                || rawFileIds.stream().distinct().count() != rawFileIds.size())
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "evidenceFileIds", "验货凭证最多9个且不能重复");
+        List<Long> ids = rawFileIds.stream().map(id -> parseLeafId(id, "evidenceFileIds")).toList();
+        String contextId = Long.toString(aftersaleId);
+        FileReferenceRequest request = new FileReferenceRequest();
+        request.setFileIds(ids); request.setScene("AFTERSALE_INSPECTION");
+        request.setReferenceType("ORDER_AFTERSALE_INSPECTION"); request.setReferenceId(contextId);
+        request.setContextId(contextId); request.setOwnerSysType(1); request.setOwnerUserId(identity.getUserId());
+        request.setTenantId(identity.getTenantId()); request.setOperatorSysType(1);
+        request.setOperatorUserId(identity.getUserId()); request.setOperatorTenantId(identity.getTenantId());
+        final ServerResponseEntity<List<FileReferenceVO>> response;
+        try { response = fileReferenceFeignClient.claim(request); }
+        catch (RuntimeException ex) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+        if (response == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        if (!response.isSuccess() || response.getData() == null) {
+            String code = response.getCode();
+            if (code != null && Set.of("NOT_FOUND", "FILE_NOT_READY", "FORBIDDEN", "AFTERSALE_STATE_CONFLICT", "VALIDATION_FAILED").contains(code))
+                throw ApiV1Exception.rejected(code);
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        Map<Long, FileReferenceVO> verified = response.getData().stream().filter(Objects::nonNull)
+                .collect(Collectors.toMap(FileReferenceVO::getFileId, value -> value, (left, right) -> left));
+        if (verified.size() != ids.size() || !verified.keySet().equals(Set.copyOf(ids)))
+            throw ApiV1Exception.rejected("FILE_NOT_READY");
+        for (Long id : ids) {
+            FileReferenceVO file = verified.get(id);
+            if (!"AFTERSALE_INSPECTION".equals(file.getScene()) || !"READY".equals(file.getStatus())
+                    || !"CLEAN".equals(file.getScanState()) || !Boolean.TRUE.equals(file.getPrivateFile())
+                    || !contextId.equals(file.getContextId()) || file.getContentType() == null
+                    || file.getSize() == null || file.getSize() <= 0 || !inspectionMimeAllowed(file.getContentType(), file.getSize()))
+                throw ApiV1Exception.rejected("FILE_NOT_READY");
+        }
+        return ids.stream().map(verified::get).toList();
+    }
+
+    private List<AftersaleVO.Evidence> inspectionEvidence(AftersaleReturnEntity returnRow, long aftersaleId,
+                                                          long shopId, UserInfoInTokenBO identity) {
+        if (returnRow == null || returnRow.getInspectionJson() == null) return List.of();
+        try {
+            var values = objectMapper.readTree(returnRow.getInspectionJson()).path("evidenceFileIds");
+            if (!values.isArray() || values.size() > 9) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            var metadataValues = objectMapper.readTree(returnRow.getInspectionJson()).path("evidenceMetadata");
+            Map<String, FileReferenceVO> metadataById = new java.util.HashMap<>();
+            if (metadataValues.isArray()) for (var metadata : metadataValues) {
+                if (!metadata.path("fileId").isTextual() || !metadata.path("contentType").isTextual()
+                        || !metadata.path("size").canConvertToLong()) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                FileReferenceVO item = new FileReferenceVO(); item.setFileId(Long.parseLong(metadata.path("fileId").asText()));
+                item.setContentType(metadata.path("contentType").asText()); item.setSize(metadata.path("size").asLong());
+                if (metadataById.put(metadata.path("fileId").asText(), item) != null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            }
+            if (metadataById.size() != values.size()) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            List<AftersaleVO.Evidence> result = new ArrayList<>(); Set<String> seen = new java.util.HashSet<>();
+            for (var value : values) {
+                if (!value.isTextual()) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                String rawId = value.asText(); long fileId = parseLeafId(rawId, "evidenceFileIds");
+                if (!seen.add(rawId)) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                FileReferenceVO metadata = metadataById.get(rawId);
+                if (metadata == null || !inspectionMimeAllowed(metadata.getContentType(), metadata.getSize()))
+                    throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                if (RootContext.getXID() != null) {
+                    // The just-written inspection JSON is not globally committed yet, so do not
+                    // ask the file service to authorize a read against another order branch.
+                    // The merchant's subsequent detail read receives the signed URL after commit.
+                    result.add(new AftersaleVO.Evidence(rawId, null, null,
+                            metadata.getContentType(), metadata.getSize(), "READY", null));
+                    continue;
+                }
+                FileReferenceAccessRequest request = new FileReferenceAccessRequest();
+                request.setFileId(fileId); request.setReferenceType("ORDER_AFTERSALE_INSPECTION");
+                request.setReferenceId(Long.toString(aftersaleId)); request.setContextId(Long.toString(aftersaleId));
+                request.setOperatorSysType(1); request.setOperatorUserId(identity.getUserId()); request.setOperatorTenantId(shopId);
+                final ServerResponseEntity<String> response;
+                try { response = fileReferenceFeignClient.signedRead(request); }
+                catch (RuntimeException ex) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
+                if (response == null || !response.isSuccess() || response.getData() == null || response.getData().isBlank())
+                    throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                result.add(new AftersaleVO.Evidence(rawId, response.getData(), null,
+                        metadata.getContentType(), metadata.getSize(), "READY", null));
+            }
+            return List.copyOf(result);
+        } catch (ApiV1Exception ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+    }
+
+    private boolean inspectionMimeAllowed(String mime, long size) {
+        if (mime == null) return false;
+        long mib = 1024L * 1024L;
+        return switch (mime) {
+            case "image/jpeg", "image/png", "image/webp" -> size <= 10 * mib;
+            case "video/mp4" -> size <= 50 * mib;
+            default -> false;
+        };
     }
 
     private AftersaleVO.ReturnAddress parseReturnAddress(String json) {

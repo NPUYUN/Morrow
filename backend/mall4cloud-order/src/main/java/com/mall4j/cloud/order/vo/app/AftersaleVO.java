@@ -17,6 +17,7 @@ public class AftersaleVO {
     private String reasonCode;
     private String description;
     private List<Evidence> evidence;
+    private List<Evidence> inspectionEvidence;
     private String createdAt;
     private String reviewDeadline;
     private ReturnAddress returnAddress;
@@ -51,6 +52,9 @@ public class AftersaleVO {
     public void setDescription(String description) { this.description = description; }
     public List<Evidence> getEvidence() { return evidence; }
     public void setEvidence(List<Evidence> evidence) { this.evidence = evidence; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public List<Evidence> getInspectionEvidence() { return inspectionEvidence; }
+    public void setInspectionEvidence(List<Evidence> inspectionEvidence) { this.inspectionEvidence = inspectionEvidence; }
     public String getCreatedAt() { return createdAt; }
     public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
     public String getReviewDeadline() { return reviewDeadline; }

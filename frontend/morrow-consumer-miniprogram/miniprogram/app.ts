@@ -1,3 +1,3 @@
 App<IAppOption>({
-  globalData: {},
+  globalData: { application: 'morrow-consumer' },
 })

@@ -1,19 +1,28 @@
 .sort-row {
   display: flex;
-  border-bottom: 1px solid #e1e6eb;
   margin-bottom: 16px;
+  padding: 4px;
+  border-radius: 12px;
   background: #fff;
 }
-.sort {
+.sort-row .sort[size='mini'] {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 1;
+  min-width: 0;
   min-height: 44px;
-  padding: 10px 5px;
-  font-size: 13px;
+  padding: 8px 2px;
+  font-size: 12px;
+  border-radius: 9px;
+  line-height: 1.5;
   background: transparent;
   color: #606b76;
 }
-.sort.selected {
+.sort-row .sort[size='mini'].selected {
   color: #bd3d26;
+  background: #fff1eb;
   font-weight: 600;
 }
 .filter-category {
@@ -21,4 +30,5 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 12px;
+  font-weight: 500;
 }

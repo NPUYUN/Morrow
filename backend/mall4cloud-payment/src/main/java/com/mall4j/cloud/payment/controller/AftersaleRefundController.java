@@ -32,6 +32,12 @@ public class AftersaleRefundController {
         return ServerResponseEntity.success(service.getMine(AuthUserContext.get(), refundId));
     }
 
+    /** Additive management read: exact aftersale:read grant and persisted shop ownership. */
+    @GetMapping("/m/refunds/{refundId}")
+    public ServerResponseEntity<AftersaleRefundVO> getMerchant(@PathVariable String refundId) {
+        return ServerResponseEntity.success(service.getMerchant(AuthUserContext.get(), refundId));
+    }
+
     /** M-AFTER-05: AuthFilter enforces merchant sysType and the registered refund:retry permission. */
     @PostMapping("/m/refunds/{refundId}/retry")
     public ServerResponseEntity<AftersaleRefundVO> retry(

@@ -1,0 +1,110 @@
+{
+  "date": "2026-12-07",
+  "backendBaseline": "4ef6e9f497ec697997b67377b033fc168f924834",
+  "buildSites": "PASS",
+  "focusedUnitTests": 24,
+  "managementBrowserSmoke": 3,
+  "nativeModelChecks": 7,
+  "nativeTour": {
+    "date": "2026-12-07T02:35:25.288Z",
+    "status": "PASS",
+    "checks": [
+      "home",
+      "categories",
+      "search",
+      "product",
+      "cart",
+      "checkout",
+      "orders",
+      "login",
+      "account"
+    ],
+    "app": "morrow-consumer",
+    "summary": {
+      "page": "pages/index/index",
+      "viewport": {
+        "width": 390,
+        "height": 762
+      },
+      "sdk": "2.32.3",
+      "products": 6,
+      "loading": false
+    },
+    "backendCalls": false,
+    "realOrders": false,
+    "storageFixtures": false
+  },
+  "backendReadSmoke": {
+    "date": "2026-12-07T02:36:09.1333423Z",
+    "status": "PASS_WITH_GAPS",
+    "checks": [
+      {
+        "name": "public-search",
+        "code": "00000",
+        "elapsedMs": 264
+      },
+      {
+        "name": "public-product",
+        "code": "00000",
+        "elapsedMs": 148
+      },
+      {
+        "name": "consumer-login",
+        "code": "00000",
+        "elapsedMs": 367
+      },
+      {
+        "name": "consumer-cart",
+        "code": "00000",
+        "elapsedMs": 87
+      },
+      {
+        "name": "consumer-logout",
+        "code": "00000",
+        "elapsedMs": 94
+      },
+      {
+        "name": "merchant-login",
+        "code": "00000",
+        "elapsedMs": 329
+      },
+      {
+        "name": "merchant-session",
+        "code": "00000",
+        "elapsedMs": 147
+      },
+      {
+        "name": "merchant-logout",
+        "code": "00000",
+        "elapsedMs": 87
+      },
+      {
+        "name": "platform-login",
+        "code": "00000",
+        "elapsedMs": 294
+      },
+      {
+        "name": "platform-session",
+        "code": "00000",
+        "elapsedMs": 156
+      },
+      {
+        "name": "platform-logout",
+        "code": "00000",
+        "elapsedMs": 85
+      }
+    ],
+    "gaps": [
+      "merchant: review:read not granted to the seeded demo role",
+      "merchant: aftersale:read not granted; refund/evidence reads require an authorized management account",
+      "platform: review:read not granted to the seeded demo role"
+    ],
+    "businessWrites": false,
+    "concurrentBenchmark": false
+  },
+  "performanceAcceptance": "NOT_RUN",
+  "nativeReview": {
+    "disposition": "ship",
+    "scope": "F1/F2/F3 scored resolved at 390x762"
+  }
+}

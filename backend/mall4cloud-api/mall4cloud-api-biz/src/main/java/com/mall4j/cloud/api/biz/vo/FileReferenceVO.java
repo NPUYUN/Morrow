@@ -8,6 +8,9 @@ public class FileReferenceVO {
     private Long size;
     /** Present only for public image scenes; private file URLs are issued through signedRead. */
     private String url;
+    private String contextId;
+    private Boolean privateFile;
+    private String scanState;
     public Long getFileId() { return fileId; }
     public void setFileId(Long fileId) { this.fileId = fileId; }
     public String getScene() { return scene; }
@@ -20,4 +23,10 @@ public class FileReferenceVO {
     public void setSize(Long size) { this.size = size; }
     public String getUrl() { return url; }
     public void setUrl(String url) { this.url = url; }
+    public String getContextId() { return contextId; }
+    public void setContextId(String value) { contextId = value; }
+    public Boolean getPrivateFile() { return privateFile; }
+    public void setPrivateFile(Boolean value) { privateFile = value; }
+    public String getScanState() { return scanState; }
+    public void setScanState(String value) { scanState = value; }
 }

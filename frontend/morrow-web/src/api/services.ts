@@ -1,6 +1,6 @@
-import { request } from './client'
+import { ApiError, request } from './client'
 import type { Id } from './shop'
-import type { Logistics, OrderDetail } from './trade'
+import { parseLogistics, parseOrderDetail, type Logistics, type OrderDetail } from './trade'
 export type { Logistics, LogisticsEvent } from './trade'
 
 export interface ServicePage<T> {
@@ -45,6 +45,7 @@ export interface AftersaleEligibilityItem {
   sevenDayEligible: boolean
   reasonOptions: AftersaleReasonOption[]
   unavailableReason: string | null
+  refundablePoints?: number | null
 }
 export interface AftersaleEligibility {
   orderId: Id
@@ -54,6 +55,126 @@ export interface AftersaleEligibility {
   deadline: string | null
   serverTime: string
   version: number
+}
+
+function invalidEligibility(): never {
+  throw new ApiError('售后资格响应不完整，请重新查询订单。', 'INVALID_RESPONSE', 502)
+}
+
+function eligibilityId(value: unknown): Id {
+  if (
+    typeof value !== 'string' ||
+    !/^[1-9]\d{0,18}$/.test(value) ||
+    BigInt(value) > 9223372036854775807n
+  )
+    return invalidEligibility()
+  return value
+}
+
+function eligibilityInteger(value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max
+    ? value
+    : invalidEligibility()
+}
+
+/** Strictly preserves nullable financial facts and rejects an open action without an amount basis. */
+export function parseAftersaleEligibility(value: unknown): AftersaleEligibility {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return invalidEligibility()
+  const row = value as Record<string, unknown>
+  if (!Array.isArray(row.items) || row.items.length < 1) return invalidEligibility()
+  const items = row.items.map((value): AftersaleEligibilityItem => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return invalidEligibility()
+    const item = value as Record<string, unknown>
+    const fee = item.refundableFee === null ? null : eligibilityInteger(item.refundableFee)
+    const quantity =
+      item.refundableQuantity === null ? null : eligibilityInteger(item.refundableQuantity)
+    const unavailableReason = item.unavailableReason === null ? null : item.unavailableReason
+    if (unavailableReason !== null && typeof unavailableReason !== 'string')
+      return invalidEligibility()
+    if (
+      !Array.isArray(item.allowedTypes) ||
+      !item.allowedTypes.every((type) => type === 'REFUND_ONLY' || type === 'RETURN_REFUND') ||
+      !Array.isArray(item.reasonOptions)
+    )
+      return invalidEligibility()
+    if (
+      (fee === null || quantity === null) &&
+      (item.allowedTypes.length !== 0 ||
+        typeof unavailableReason !== 'string' ||
+        !unavailableReason.trim())
+    )
+      return invalidEligibility()
+    const reasonOptions = item.reasonOptions.map((value): AftersaleReasonOption => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return invalidEligibility()
+      const option = value as Record<string, unknown>
+      if (
+        ![
+          'QUALITY',
+          'NOT_AS_DESCRIBED',
+          'WRONG_ITEM',
+          'NOT_RECEIVED',
+          'CHANGE_MIND',
+          'SIZE',
+          'OTHER',
+        ].includes(String(option.code)) ||
+        typeof option.label !== 'string' ||
+        typeof option.requiresEvidence !== 'boolean' ||
+        typeof option.allowRefundFreight !== 'boolean'
+      )
+        return invalidEligibility()
+      return {
+        code: option.code as AftersaleReasonOption['code'],
+        label: option.label,
+        requiresEvidence: option.requiresEvidence,
+        allowRefundFreight: option.allowRefundFreight,
+      }
+    })
+    if (
+      typeof item.name !== 'string' ||
+      typeof item.imgUrl !== 'string' ||
+      typeof item.sevenDayEligible !== 'boolean'
+    )
+      return invalidEligibility()
+    const result: AftersaleEligibilityItem = {
+      orderItemId: eligibilityId(item.orderItemId),
+      spuId: eligibilityId(item.spuId),
+      name: item.name,
+      imgUrl: item.imgUrl,
+      refundableFee: fee,
+      refundableQuantity: quantity,
+      allowedTypes: item.allowedTypes as AftersaleEligibilityItem['allowedTypes'],
+      sevenDayEligible: item.sevenDayEligible,
+      reasonOptions,
+      unavailableReason,
+    }
+    if (item.refundablePoints !== undefined)
+      result.refundablePoints =
+        item.refundablePoints === null
+          ? null
+          : eligibilityInteger(item.refundablePoints, 0, 2_147_483_647)
+    return result
+  })
+  if (row.deadline !== null && typeof row.deadline !== 'string') return invalidEligibility()
+  if (typeof row.serverTime !== 'string') return invalidEligibility()
+  return {
+    orderId: eligibilityId(row.orderId),
+    items,
+    refundableFreightFee: eligibilityInteger(row.refundableFreightFee),
+    deadline: row.deadline,
+    serverTime: row.serverTime,
+    version: eligibilityInteger(row.version, 1, 2147483647),
+  }
+}
+
+export function canApplyAftersaleItem(item: AftersaleEligibilityItem): boolean {
+  return (
+    item.refundableFee !== null &&
+    item.refundableFee > 0 &&
+    item.refundableQuantity !== null &&
+    item.refundableQuantity > 0 &&
+    item.allowedTypes.length > 0 &&
+    item.unavailableReason === null
+  )
 }
 export interface AftersaleLine {
   orderItemId: Id
@@ -154,14 +275,20 @@ export interface ReturnSubmit {
 const order = '/mall4cloud_order'
 const product = '/mall4cloud_product'
 export const serviceApi = {
-  order: (id: Id) =>
-    request<OrderDetail>('GET', `${order}/p/myOrder/order_detail`, { params: { orderId: id } }),
-  logistics: (id: Id) =>
-    request<Logistics>('GET', `${order}/a/orders/${encodeURIComponent(id)}/logistics`),
-  eligibility: (id: Id) =>
-    request<AftersaleEligibility>(
-      'GET',
-      `${order}/a/orders/${encodeURIComponent(id)}/aftersale-eligibility`,
+  order: async (id: Id): Promise<OrderDetail> =>
+    parseOrderDetail(
+      await request<unknown>('GET', `${order}/p/myOrder/order_detail`, { params: { orderId: id } }),
+    ),
+  logistics: async (id: Id): Promise<Logistics> =>
+    parseLogistics(
+      await request<unknown>('GET', `${order}/a/orders/${encodeURIComponent(id)}/logistics`),
+    ),
+  eligibility: async (id: Id) =>
+    parseAftersaleEligibility(
+      await request<unknown>(
+        'GET',
+        `${order}/a/orders/${encodeURIComponent(id)}/aftersale-eligibility`,
+      ),
     ),
   carriers: () => request<LogisticsCarrier[]>('GET', `${order}/ua/logistics/carriers`),
   aftersales: (pageNum = 1, pageSize = 20, status?: AftersaleStatus) =>

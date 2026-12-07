@@ -19,8 +19,10 @@ export default defineConfig({
       name: role + '-production',
       testMatch:
         role === 'merchant'
-          ? ['**/production.spec.ts', '**/merchant.spec.ts']
-          : '**/production.spec.ts',
+          ? ['**/production.spec.ts', '**/merchant.spec.ts', '**/management.spec.ts']
+          : role === 'platform'
+            ? ['**/production.spec.ts', '**/management.spec.ts']
+            : '**/production.spec.ts',
       use: { baseURL: `http://127.0.0.1:${5280 + index}` },
     },
     {

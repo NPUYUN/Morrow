@@ -208,15 +208,31 @@ for (const interruption of ['pointercancel', 'lostpointercapture', 'blur'])
     await page.getByRole('button', { name: '获取验证码', exact: true }).click()
     const slider = page.getByRole('slider', { name: '拼图位置', exact: true })
     await expect(slider).toBeEnabled()
+    await slider.scrollIntoViewIfNeeded()
+    await slider.evaluate((element) => {
+      element.addEventListener(
+        'pointerdown',
+        (event) => {
+          ;(element as HTMLElement).dataset.testPointerId = String(
+            (event as PointerEvent).pointerId,
+          )
+        },
+        { once: true },
+      )
+    })
     const box = await slider.boundingBox()
     if (!box) throw new Error('Captcha slider missing')
     await page.mouse.move(box.x + 20, box.y + 20)
     await page.mouse.down()
     await page.mouse.move(box.x + 55, box.y + 20)
+    await expect(slider).toHaveClass(/dragging/)
+    await expect(slider).toHaveAttribute('aria-valuenow', '35')
+    const pointerId = Number(await slider.getAttribute('data-test-pointer-id'))
+    expect(Number.isSafeInteger(pointerId)).toBe(true)
     if (interruption === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')))
     else if (interruption === 'lostpointercapture')
-      await slider.evaluate((element) => element.releasePointerCapture(1))
-    else await slider.dispatchEvent('pointercancel', { pointerId: 1 })
+      await slider.evaluate((element, pointer) => element.releasePointerCapture(pointer), pointerId)
+    else await slider.dispatchEvent('pointercancel', { pointerId })
     await page.mouse.up()
     await expect(slider).not.toHaveClass(/dragging/)
     expect(api.smsBody()).toBeNull()
@@ -228,29 +244,47 @@ for (const interruption of ['pointercancel', 'lostpointercapture', 'blur'])
 
 test('a second pointer cannot move or cancel the active captcha gesture', async ({ page }) => {
   const api = await installAuth(page)
+  const pageErrors: string[] = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
   await page.goto('/forgot-password')
   await page.getByLabel('手机号', { exact: true }).fill('19900000005')
   await page.getByRole('button', { name: '获取验证码', exact: true }).click()
   const slider = page.getByRole('slider', { name: '拼图位置', exact: true })
   await expect(slider).toBeEnabled()
-  // Wait for the dialog/handle to settle before driving the low-level mouse.
-  await slider.hover()
+  await slider.scrollIntoViewIfNeeded()
+  await slider.evaluate((element) => {
+    element.addEventListener(
+      'pointerdown',
+      (event) => {
+        ;(element as HTMLElement).dataset.testPointerId = String((event as PointerEvent).pointerId)
+      },
+      { once: true },
+    )
+  })
   const box = await slider.boundingBox()
   if (!box) throw new Error('Captcha slider missing')
   await page.mouse.move(box.x + 20, box.y + 20)
   await page.mouse.down()
-  await expect(slider).toHaveClass(/dragging/)
   await page.mouse.move(box.x + 50, box.y + 20)
+  await expect(slider).toHaveClass(/dragging/)
   await expect(slider).toHaveAttribute('aria-valuenow', '30')
+  const pointerId = Number(await slider.getAttribute('data-test-pointer-id'))
+  expect(Number.isSafeInteger(pointerId)).toBe(true)
+  const secondPointerId = pointerId + 1
   const position = await slider.getAttribute('aria-valuenow')
-  await slider.dispatchEvent('pointerdown', { pointerId: 2, clientX: box.x + 50, button: 0 })
-  await slider.dispatchEvent('pointermove', { pointerId: 2, clientX: box.x + 200 })
-  await slider.dispatchEvent('pointercancel', { pointerId: 2 })
+  await slider.dispatchEvent('pointerdown', {
+    pointerId: secondPointerId,
+    clientX: box.x + 50,
+    button: 0,
+  })
+  await slider.dispatchEvent('pointermove', { pointerId: secondPointerId, clientX: box.x + 200 })
+  await slider.dispatchEvent('pointercancel', { pointerId: secondPointerId })
   await expect(slider).toHaveAttribute('aria-valuenow', position!)
   await expect(slider).toHaveClass(/dragging/)
   expect(api.smsBody()).toBeNull()
   await page.mouse.up()
   await expect(page.getByText('本机测试模式', { exact: true })).toBeVisible()
+  expect(pageErrors).toEqual([])
 })
 
 test('an unavailable agreement blocks SMS and can be retried without losing the phone', async ({

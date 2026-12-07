@@ -28,6 +28,8 @@ $values = @{
     'MORROW_DEMO_SHOP_PASSWORD' = 'Shop7_' + (New-LocalHex 4)
     'MORROW_TEST_SHOP_PASSWORD' = 'Shop7_' + (New-LocalHex 4)
     'MORROW_PLATFORM_PASSWORD' = 'Admin7!' + (New-LocalHex 4)
+    'MORROW_AUTH_FLOW_PASSWORD' = 'Auth7_' + (New-LocalHex 6)
+    'MORROW_AUTH_FLOW_RESET_PASSWORD' = 'Reset7_' + (New-LocalHex 6)
 }
 foreach ($name in $values.Keys) { $content = [regex]::Replace($content, "(?m)^$name=.*$", "$name=$($values[$name])") }
 [System.IO.File]::WriteAllText($envPath, $content, [System.Text.UTF8Encoding]::new($false))

@@ -1,6 +1,9 @@
 import type { Product } from '../../services/catalog'
 Component({
-  properties: { product: { type: Object, value: {} as Product } },
+  properties: {
+    product: { type: Object, value: {} as Product },
+    compact: { type: Boolean, value: false },
+  },
   methods: {
     open() {
       const id = this.data.product.id

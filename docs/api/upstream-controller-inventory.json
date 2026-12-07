@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "37f482f25ac96fd6a8e1019f37bc52ba03ab26acb2d218a3fee71af794b0f83d",
+  "backendFingerprint": "49993132c922e0aa939fd7997f700e3393bbc8492b76d6d04c099c136c5e369a",
   "operations": [
     {
       "method": "POST",
@@ -716,6 +716,14 @@
     },
     {
       "method": "POST",
+      "path": "/mall4cloud_order/insider/aftersales/file-context/authorize",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/feign/AftersaleFileContextFeignController.java",
+      "line": 20,
+      "handler": "authorize",
+      "signature": "public ServerResponseEntity<Boolean> authorize(@RequestBody AftersaleFileContextRequest request) {"
+    },
+    {
+      "method": "POST",
       "path": "/mall4cloud_order/insider/aftersales/refund-authorization",
       "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/feign/AftersaleRefundFeignController.java",
       "line": 23,
@@ -819,10 +827,18 @@
       "signature": "public ServerResponseEntity<AftersaleRefundVO> getMine(@PathVariable String refundId) {"
     },
     {
+      "method": "GET",
+      "path": "/mall4cloud_payment/m/refunds/{refundId}",
+      "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundController.java",
+      "line": 36,
+      "handler": "getMerchant",
+      "signature": "public ServerResponseEntity<AftersaleRefundVO> getMerchant(@PathVariable String refundId) {"
+    },
+    {
       "method": "POST",
       "path": "/mall4cloud_payment/m/refunds/{refundId}/retry",
       "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/AftersaleRefundController.java",
-      "line": 36,
+      "line": 42,
       "handler": "retry",
       "signature": "public ServerResponseEntity<AftersaleRefundVO> retry( @PathVariable String refundId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody AftersaleRefundRetryRequest request) {"
     },
@@ -1414,7 +1430,7 @@
       "method": "GET",
       "path": "/mall4cloud_product/m/reviews/page",
       "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
-      "line": 24,
+      "line": 25,
       "handler": "page",
       "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) Boolean replied) {"
     },
@@ -1422,7 +1438,7 @@
       "method": "GET",
       "path": "/mall4cloud_product/m/reviews/{reviewId}",
       "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
-      "line": 33,
+      "line": 34,
       "handler": "detail",
       "signature": "public ServerResponseEntity<ReviewMineVO> detail(@PathVariable String reviewId) {"
     },
@@ -1430,9 +1446,9 @@
       "method": "POST",
       "path": "/mall4cloud_product/m/reviews/{reviewId}/reply",
       "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
-      "line": 38,
+      "line": 39,
       "handler": "reply",
-      "signature": "public ServerResponseEntity<ReviewMineVO> reply(@PathVariable String reviewId, @Valid @RequestBody ReviewReplyRequest request) {"
+      "signature": "public ServerResponseEntity<ReviewMineVO> reply(@PathVariable String reviewId, @RequestHeader(value = \"Idempotency-Key\", required = false) String idempotencyKey, @Valid @RequestBody ReviewReplyRequest request) {"
     },
     {
       "method": "GET",

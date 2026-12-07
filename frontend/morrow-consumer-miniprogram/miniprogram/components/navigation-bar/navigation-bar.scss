@@ -98,3 +98,11 @@
     transform: rotate(360deg);
   }
 }
+
+.weui-navigation-bar__center.brand-title {
+  justify-content: flex-start;
+  color: #bd3d26;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}

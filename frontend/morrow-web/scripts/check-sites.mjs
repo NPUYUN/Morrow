@@ -44,19 +44,19 @@ for (const role of roles) {
     }
   }
   if (role === 'platform') {
-    for (const view of platformViews)
+    for (const view of platformViews) {
       assert(
-        modules.some((module) => module.endsWith('/' + view + '.vue')),
-        `platform is missing ${view}`,
+        modules.some((module) => new RegExp(`(^|/)${view}\\.vue$`).test(module)),
+        `platform is missing production ${view}`,
       )
+    }
   }
   const forbidden =
     role === 'consumer'
       ? [...adminViews, ...merchantViews, ...platformViews]
-      : [
-          ...consumerViews,
-          ...(role === 'platform' ? ['ProductEditor', ...merchantViews] : platformViews),
-        ]
+      : role === 'platform'
+        ? [...consumerViews, 'ProductEditor', ...merchantViews]
+        : [...consumerViews, ...platformViews]
   for (const view of forbidden) {
     const modulePattern = new RegExp(`(^|/)${view}\\.vue$`)
     assert(

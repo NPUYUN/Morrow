@@ -236,6 +236,180 @@ class ConsumerReviewManagementServiceTest {
     }
 
     @Test
+    void merchantReplySameKeyAndBodyReplaysBeforeOldVersionCheckWithoutDuplicateHistory() {
+        useMerchant(SHOP);
+        ConsumerReview row = review("APPROVED", 7);
+        row.setMerchantReply("旧回复");
+        ConsumerReviewOperation operation = new ConsumerReviewOperation();
+        AtomicInteger claims = new AtomicInteger();
+        AtomicInteger replies = new AtomicInteger();
+        AtomicInteger histories = new AtomicInteger();
+        AtomicInteger completions = new AtomicInteger();
+        when(mapper.getMerchantForUpdate(9001L, SHOP)).thenReturn(row);
+        when(mapper.insertMerchantReplyOperation(eq(SHOP), eq(MERCHANT_USER), eq(9001L),
+                eq("merchant-review-reply-key-0001"), anyString())).thenAnswer(call -> {
+            if (claims.getAndIncrement() > 0) throw new DuplicateKeyException("duplicate claim");
+            operation.setRequestHash(call.getArgument(4));
+            operation.setStatus("PROCESSING");
+            return 1;
+        });
+        when(mapper.getMerchantReplyOperationForUpdate(SHOP, MERCHANT_USER, 9001L,
+                "merchant-review-reply-key-0001")).thenReturn(operation);
+        when(mapper.reply(9001L, SHOP, 7, "感谢反馈", MERCHANT_USER,
+                LocalDateTime.of(2026, 12, 2, 3, 0))).thenAnswer(call -> {
+            replies.incrementAndGet();
+            row.setMerchantReply(call.getArgument(3)); row.setMerchantRepliedBy(call.getArgument(4));
+            row.setMerchantRepliedAt(call.getArgument(5)); row.setVersion(8);
+            return 1;
+        });
+        when(mapper.insertModerationHistory(anyLong(), anyLong(), anyInt(), eq("MERCHANT_REPLY"),
+                anyString(), anyString(), any(), any(), any(), anyInt(), anyBoolean(), anyBoolean(), any()))
+                .thenAnswer(call -> { histories.incrementAndGet(); return 1; });
+        when(mapper.completeMerchantReplyOperation(eq(SHOP), eq(MERCHANT_USER), eq(9001L),
+                eq("merchant-review-reply-key-0001"), anyString(), eq("9001"))).thenAnswer(call -> {
+            completions.incrementAndGet();
+            operation.setStatus("COMPLETED"); operation.setResultJson(call.getArgument(5));
+            return 1;
+        });
+        when(mapper.getById(9001L)).thenReturn(row);
+        when(mapper.listImages(List.of(9001L), "MAIN")).thenReturn(List.of());
+        when(mapper.listImages(List.of(9001L), "APPEND")).thenReturn(List.of());
+
+        ReviewMineVO first = service.replyMerchant("9001", "merchant-review-reply-key-0001", reply(7, "感谢反馈"));
+        ReviewMineVO replay = service.replyMerchant("9001", "merchant-review-reply-key-0001", reply(7, "感谢反馈"));
+
+        assertEquals(8, first.getVersion());
+        assertEquals(8, replay.getVersion());
+        assertEquals("感谢反馈", replay.getMerchantReply());
+        assertEquals(1, replies.get());
+        assertEquals(1, histories.get());
+        assertEquals(1, completions.get());
+
+        ApiV1Exception changedReply = assertThrows(ApiV1Exception.class,
+                () -> service.replyMerchant("9001", "merchant-review-reply-key-0001", reply(7, "换了回复内容")));
+        assertEquals("IDEMPOTENCY_CONFLICT", changedReply.getCode());
+        ApiV1Exception changedVersion = assertThrows(ApiV1Exception.class,
+                () -> service.replyMerchant("9001", "merchant-review-reply-key-0001", reply(8, "感谢反馈")));
+        assertEquals("IDEMPOTENCY_CONFLICT", changedVersion.getCode());
+        assertEquals(1, replies.get());
+        assertEquals(1, histories.get());
+    }
+
+    @Test
+    void merchantReplyDifferentKeyExecutesCasAgainstTheCurrentVersion() {
+        useMerchant(SHOP);
+        ConsumerReview row = review("APPROVED", 8);
+        ConsumerReviewOperation operation = new ConsumerReviewOperation();
+        operation.setRequestHash("unused"); operation.setStatus("PROCESSING");
+        when(mapper.getMerchantForUpdate(9001L, SHOP)).thenReturn(row);
+        when(mapper.insertMerchantReplyOperation(eq(SHOP), eq(MERCHANT_USER), eq(9001L),
+                eq("merchant-review-reply-key-0002"), anyString())).thenAnswer(call -> {
+            operation.setRequestHash(call.getArgument(4)); return 1;
+        });
+        when(mapper.getMerchantReplyOperationForUpdate(SHOP, MERCHANT_USER, 9001L,
+                "merchant-review-reply-key-0002")).thenReturn(operation);
+        when(mapper.reply(eq(9001L), eq(SHOP), eq(8), eq("第二次回复"), eq(MERCHANT_USER), any()))
+                .thenAnswer(call -> { row.setMerchantReply(call.getArgument(3)); row.setVersion(9); return 1; });
+        when(mapper.insertModerationHistory(anyLong(), anyLong(), anyInt(), eq("MERCHANT_REPLY"),
+                anyString(), anyString(), any(), any(), any(), anyInt(), anyBoolean(), anyBoolean(), any())).thenReturn(1);
+        when(mapper.completeMerchantReplyOperation(eq(SHOP), eq(MERCHANT_USER), eq(9001L),
+                eq("merchant-review-reply-key-0002"), anyString(), eq("9001"))).thenReturn(1);
+        when(mapper.getById(9001L)).thenReturn(row);
+        when(mapper.listImages(List.of(9001L), "MAIN")).thenReturn(List.of());
+        when(mapper.listImages(List.of(9001L), "APPEND")).thenReturn(List.of());
+
+        ReviewMineVO result = service.replyMerchant("9001", "merchant-review-reply-key-0002", reply(8, "第二次回复"));
+
+        assertEquals(9, result.getVersion());
+        assertEquals("第二次回复", result.getMerchantReply());
+        verify(mapper).reply(9001L, SHOP, 8, "第二次回复", MERCHANT_USER, LocalDateTime.of(2026, 12, 2, 3, 0));
+        verify(mapper).completeMerchantReplyOperation(SHOP, MERCHANT_USER, 9001L,
+                "merchant-review-reply-key-0002", operation.getRequestHash(), "9001");
+    }
+
+    @Test
+    void merchantReplyHistoryFailureAbortsCompletionAndServiceMethodIsTransactional() throws Exception {
+        useMerchant(SHOP);
+        ConsumerReview row = review("APPROVED", 8);
+        ConsumerReviewOperation operation = new ConsumerReviewOperation();
+        when(mapper.getMerchantForUpdate(9001L, SHOP)).thenReturn(row);
+        when(mapper.insertMerchantReplyOperation(eq(SHOP), eq(MERCHANT_USER), eq(9001L),
+                eq("merchant-review-reply-key-0003"), anyString())).thenAnswer(call -> {
+            operation.setRequestHash(call.getArgument(4)); operation.setStatus("PROCESSING"); return 1;
+        });
+        when(mapper.getMerchantReplyOperationForUpdate(SHOP, MERCHANT_USER, 9001L,
+                "merchant-review-reply-key-0003")).thenReturn(operation);
+        when(mapper.reply(eq(9001L), eq(SHOP), eq(8), eq("回复"), eq(MERCHANT_USER), any()))
+                .thenReturn(1);
+        when(mapper.insertModerationHistory(anyLong(), anyLong(), anyInt(), eq("MERCHANT_REPLY"),
+                anyString(), anyString(), any(), any(), any(), anyInt(), anyBoolean(), anyBoolean(), any())).thenReturn(0);
+
+        ApiV1Exception failure = assertThrows(ApiV1Exception.class,
+                () -> service.replyMerchant("9001", "merchant-review-reply-key-0003", reply(8, "回复")));
+
+        assertEquals("SERVICE_UNAVAILABLE", failure.getCode());
+        verify(mapper, never()).completeMerchantReplyOperation(anyLong(), anyLong(), anyLong(), anyString(), anyString(), anyString());
+        org.springframework.transaction.annotation.Transactional transaction = ConsumerReviewServiceImpl.class
+                .getMethod("replyMerchant", String.class, String.class, ReviewReplyRequest.class)
+                .getAnnotation(org.springframework.transaction.annotation.Transactional.class);
+        assertNotNull(transaction);
+        assertArrayEquals(new Class<?>[]{Exception.class}, transaction.rollbackFor());
+        // The compatibility overload must start a transaction itself: its delegation is
+        // a self-invocation, so the three-argument implementation cannot start it later.
+        org.springframework.transaction.interceptor.TransactionAttribute legacyTransaction =
+                new org.springframework.transaction.annotation.AnnotationTransactionAttributeSource()
+                        .getTransactionAttribute(com.mall4j.cloud.product.service.ConsumerReviewService.class
+                                .getMethod("replyMerchant", String.class, ReviewReplyRequest.class),
+                                ConsumerReviewServiceImpl.class);
+        assertNotNull(legacyTransaction);
+        assertTrue(legacyTransaction.rollbackOn(new Exception("checked legacy failure")));
+    }
+
+    @Test
+    void merchantReplyClaimFailureStopsBeforeChangingTheReview() {
+        useMerchant(SHOP);
+        when(mapper.getMerchantForUpdate(9001L, SHOP)).thenReturn(review("APPROVED", 8));
+        when(mapper.insertMerchantReplyOperation(eq(SHOP), eq(MERCHANT_USER), eq(9001L),
+                eq("merchant-review-reply-key-0005"), anyString())).thenReturn(0);
+
+        ApiV1Exception failure = assertThrows(ApiV1Exception.class,
+                () -> service.replyMerchant("9001", "merchant-review-reply-key-0005", reply(8, "回复")));
+
+        assertEquals("SERVICE_UNAVAILABLE", failure.getCode());
+        verify(mapper, never()).reply(anyLong(), anyLong(), anyInt(), anyString(), anyLong(), any());
+        verify(mapper, never()).insertModerationHistory(anyLong(), anyLong(), anyInt(), anyString(),
+                anyString(), anyString(), any(), any(), any(), anyInt(), anyBoolean(), anyBoolean(), any());
+    }
+
+    @Test
+    void merchantReplyCompletionFailureRejectsAfterWritesSoTheTransactionMustRollThemBack() {
+        useMerchant(SHOP);
+        ConsumerReview row = review("APPROVED", 8);
+        ConsumerReviewOperation operation = new ConsumerReviewOperation();
+        when(mapper.getMerchantForUpdate(9001L, SHOP)).thenReturn(row);
+        when(mapper.insertMerchantReplyOperation(eq(SHOP), eq(MERCHANT_USER), eq(9001L),
+                eq("merchant-review-reply-key-0006"), anyString())).thenAnswer(call -> {
+            operation.setRequestHash(call.getArgument(4)); operation.setStatus("PROCESSING"); return 1;
+        });
+        when(mapper.getMerchantReplyOperationForUpdate(SHOP, MERCHANT_USER, 9001L,
+                "merchant-review-reply-key-0006")).thenReturn(operation);
+        when(mapper.reply(eq(9001L), eq(SHOP), eq(8), eq("回复"), eq(MERCHANT_USER), any())).thenReturn(1);
+        when(mapper.insertModerationHistory(anyLong(), anyLong(), anyInt(), eq("MERCHANT_REPLY"),
+                anyString(), anyString(), any(), any(), any(), anyInt(), anyBoolean(), anyBoolean(), any())).thenReturn(1);
+        when(mapper.completeMerchantReplyOperation(eq(SHOP), eq(MERCHANT_USER), eq(9001L),
+                eq("merchant-review-reply-key-0006"), anyString(), eq("9001"))).thenReturn(0);
+
+        ApiV1Exception failure = assertThrows(ApiV1Exception.class,
+                () -> service.replyMerchant("9001", "merchant-review-reply-key-0006", reply(8, "回复")));
+
+        assertEquals("SERVICE_UNAVAILABLE", failure.getCode());
+        verify(mapper).reply(9001L, SHOP, 8, "回复", MERCHANT_USER, LocalDateTime.of(2026, 12, 2, 3, 0));
+        verify(mapper).insertModerationHistory(anyLong(), anyLong(), anyInt(), eq("MERCHANT_REPLY"),
+                anyString(), anyString(), any(), any(), any(), anyInt(), anyBoolean(), anyBoolean(), any());
+        verify(mapper, never()).getById(9001L);
+    }
+
+    @Test
     void approvedPublicProjectionSharesPersistedReplyAndReadyImagesWithoutOrderIdentity() throws Exception {
         ConsumerReview row = review("APPROVED", 8);
         row.setMerchantReply("感谢反馈"); row.setAnonymous(true);
@@ -261,9 +435,15 @@ class ConsumerReviewManagementServiceTest {
         ConsumerReview foreign = review("APPROVED", 2); foreign.setShopId(SHOP + 1);
         when(mapper.getMerchantForUpdate(9001L, SHOP)).thenReturn(foreign);
         ApiV1Exception crossShop = assertThrows(ApiV1Exception.class,
-                () -> service.replyMerchant("9001", reply(2, "越店回复")));
+                () -> service.replyMerchant("9001", "merchant-review-reply-key-0004", reply(2, "越店回复")));
         assertEquals("NOT_FOUND", crossShop.getCode());
+        ConsumerReview pending = review("PENDING", 2);
+        when(mapper.getMerchantForUpdate(9001L, SHOP)).thenReturn(foreign, pending);
+        ApiV1Exception unpublished = assertThrows(ApiV1Exception.class,
+                () -> service.replyMerchant("9001", "merchant-review-reply-key-0004", reply(2, "待审回复")));
+        assertEquals("NOT_FOUND", unpublished.getCode());
         verify(mapper, never()).reply(anyLong(), anyLong(), anyInt(), anyString(), anyLong(), any());
+        verify(mapper, never()).insertMerchantReplyOperation(anyLong(), anyLong(), anyLong(), anyString(), anyString());
 
         ServerResponseEntity<Boolean> denied = new ServerResponseEntity<>();
         denied.setCode("FORBIDDEN"); denied.setMsg("forbidden");
@@ -346,6 +526,9 @@ class ConsumerReviewManagementServiceTest {
         ApiV1Exception consumer = assertThrows(ApiV1Exception.class,
                 () -> service.pagePlatform(1, 20, null, "PENDING"));
         assertEquals("FORBIDDEN", consumer.getCode());
+        ApiV1Exception consumerReply = assertThrows(ApiV1Exception.class,
+                () -> service.replyMerchant("9001", "merchant-review-reply-key-0007", reply(2, "重放")));
+        assertEquals("FORBIDDEN", consumerReply.getCode());
 
         useMerchant(SHOP);
         ApiV1Exception merchant = assertThrows(ApiV1Exception.class,

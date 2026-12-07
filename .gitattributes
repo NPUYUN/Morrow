@@ -12,3 +12,5 @@ infra/local/clamav/*.conf text eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.mjs text eol=lf
+.env.example text eol=lf
+infra/local/requirements.txt text eol=lf

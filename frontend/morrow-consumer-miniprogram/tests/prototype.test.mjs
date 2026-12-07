@@ -120,3 +120,26 @@ test('favorites toggle and native prototype namespaces preserve unrelated sessio
   assert.equal(storage.get('morrow.consumer.accessToken'), 'unrelated-web-session')
   assert.equal(state.network, 0)
 })
+
+// The simulator may recreate its menu metrics while docking or resizing.
+test('navigation survives unavailable menu metrics during simulator changes', () => {
+  for (const mode of ['missing', 'throws', 'offscreen']) {
+    let component
+    const updates = []
+    const file = fileURLToPath(new URL('../miniprogram/components/navigation-bar/navigation-bar.ts', import.meta.url))
+    const output = ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
+    const wx = {
+      getSystemInfo({ success }) { success({ platform: 'devtools', windowWidth: 320, safeArea: { top: 24 } }) },
+      getMenuButtonBoundingClientRect() {
+        if (mode === 'throws') throw new Error('Simulator metrics not ready')
+        return mode === 'missing' ? undefined : { left: 10000 }
+      },
+    }
+    vm.runInNewContext(output, { Component: value => { component = value }, wx })
+    assert.doesNotThrow(() => component.lifetimes.attached.call({ setData: value => updates.push(value) }))
+    assert.equal(updates.length, 1)
+    const inset = Number(updates[0].leftWidth.match(/([0-9]+)px/)[1])
+    assert(inset >= 56 && inset <= 112)
+    assert(!JSON.stringify(updates[0]).includes('NaN'))
+  }
+})

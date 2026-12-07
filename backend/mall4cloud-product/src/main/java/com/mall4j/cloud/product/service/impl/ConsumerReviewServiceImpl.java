@@ -197,16 +197,37 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public ReviewMineVO replyMerchant(String rawReviewId, ReviewReplyRequest request) {
+    public ReviewMineVO replyMerchant(String rawReviewId, String idempotencyKey, ReviewReplyRequest request) {
         Long reviewId = parseId(rawReviewId, "reviewId");
         UserInfoInTokenBO actor = requireMerchant("/m/reviews/" + reviewId + "/reply",
                 HttpMethodEnum.POST, "review:reply");
         validateReply(request);
+        if (idempotencyKey != null) validateKey(idempotencyKey);
+
+        // Lock and authorize the currently published row before touching an idempotency claim.
+        // The same row lock serializes distinct keys and prevents a hidden/pending review from
+        // becoming readable through a previously completed merchant reply key.
         ConsumerReview review = mapper.getMerchantForUpdate(reviewId, actor.getTenantId());
         if (review == null || !Objects.equals(review.getShopId(), actor.getTenantId())
                 || !"APPROVED".equals(review.getStatus())) {
             throw ApiV1Exception.rejected("NOT_FOUND");
         }
+
+        String requestHash = null;
+        if (idempotencyKey != null) {
+            requestHash = hash(reviewId + "|" + json(request));
+            ConsumerReviewOperation operation = beginMerchantReplyOperation(actor.getTenantId(),
+                    actor.getUserId(), reviewId, idempotencyKey, requestHash);
+            if ("COMPLETED".equals(operation.getStatus())) {
+                if (!String.valueOf(reviewId).equals(operation.getResultJson())) {
+                    throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                }
+                // Replay returns the latest projection that this merchant is still allowed to read.
+                // A later reply may have replaced the original text; no write or history is repeated.
+                return projectMine(review, clock.instant());
+            }
+        }
+
         assertVersion(review, request.getVersion());
         String previousReply = review.getMerchantReply();
         LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
@@ -219,6 +240,10 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
                 request.getReply(), newVersion, Boolean.TRUE.equals(review.getRewardEligible()),
                 Boolean.TRUE.equals(review.getRewardGranted()), now) != 1) {
             throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        if (idempotencyKey != null) {
+            completeMerchantReplyOperation(actor.getTenantId(), actor.getUserId(), reviewId,
+                    idempotencyKey, requestHash);
         }
         return projectMine(mapper.getById(reviewId), clock.instant());
     }
@@ -421,6 +446,37 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
     private void completeModerationOperation(Long actorId, String key, String hash, Long reviewId) {
         if (mapper.completeModerationOperation(SysTypeEnum.PLATFORM.value(), actorId, "PLATFORM_AUDIT",
                 key, hash, String.valueOf(reviewId)) != 1) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+    }
+
+    private ConsumerReviewOperation beginMerchantReplyOperation(Long shopId, Long actorId, Long reviewId,
+                                                                  String key, String requestHash) {
+        boolean created;
+        try {
+            created = mapper.insertMerchantReplyOperation(shopId, actorId, reviewId, key, requestHash) == 1;
+            if (!created) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        } catch (DuplicateKeyException duplicate) {
+            created = false;
+        }
+        ConsumerReviewOperation operation = mapper.getMerchantReplyOperationForUpdate(shopId, actorId, reviewId, key);
+        if (operation == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        if (!Objects.equals(requestHash, operation.getRequestHash())) {
+            throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+        }
+        if ("COMPLETED".equals(operation.getStatus())) return operation;
+        // A new claim is completed in this same transaction. A committed PROCESSING row indicates
+        // an unexpected/incomplete prior write and must not be treated as permission to execute again.
+        if (!created || !"PROCESSING".equals(operation.getStatus())) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        return operation;
+    }
+
+    private void completeMerchantReplyOperation(Long shopId, Long actorId, Long reviewId,
+                                                 String key, String requestHash) {
+        if (mapper.completeMerchantReplyOperation(shopId, actorId, reviewId, key,
+                requestHash, String.valueOf(reviewId)) != 1) {
             throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         }
     }
