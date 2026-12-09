@@ -47,8 +47,9 @@ function visit(folder) {
     } else if (item.name.endsWith('.ts')) {
       const code = readFileSync(path, 'utf8')
       assert(
-        !/\bwx\.(request|uploadFile|login|requestPayment)\s*\(/.test(code),
-        `Offline prototype performs a remote action: ${relative(root, path)}`,
+        !/\bwx\.(request|uploadFile|login|requestPayment)\s*\(/.test(code) ||
+          relative(source, path).replaceAll('\\', '/') === 'services/transport.ts',
+        `Network calls must use the guarded transport: ${relative(root, path)}`,
       )
       for (const match of code.matchAll(/['"](\/assets\/[^'"]+\.(?:jpg|png))['"]/g))
         assert(

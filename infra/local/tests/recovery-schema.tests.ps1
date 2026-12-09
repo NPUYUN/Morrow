@@ -53,6 +53,11 @@ if ($script:capturedDockerArgs -notcontains "set -eu`necho ok") { throw 'Contain
 $checks++
 if ($script:capturedDockerArgs -notcontains 'literal\path with spaces') { throw 'Container argument boundaries changed.' }
 $checks++
+$null = Get-MorrowMysqlQueryResult -Sql 'SELECT 1;'
+if (($script:capturedDockerArgs -join ' ') -notmatch 'mysql --default-character-set=utf8mb4') {
+    throw 'MySQL query helper did not specify the UTF-8 client encoding.'
+}
+$checks++
 if ((Get-MorrowRecordedPid '12345') -ne 12345) { throw 'Legacy PID record was not recognized.' }
 $checks++
 if ((Get-MorrowRecordedPid ([pscustomobject]@{ pid = 12345; jarSha256 = 'test' })) -ne 12345) { throw 'Structured PID record was not recognized.' }

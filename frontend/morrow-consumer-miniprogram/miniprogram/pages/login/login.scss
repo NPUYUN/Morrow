@@ -61,3 +61,29 @@
   font-size: 14px;
   color: #606b76;
 }
+.captcha {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.captcha-stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--page);
+  border-radius: 8px;
+}
+.captcha-background,
+.captcha-piece {
+  position: absolute;
+  top: 0;
+}
+.captcha-background {
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.login-content { padding-top: 28px; }
+.login-title { color: #0f5c4a; font-size: 28px; font-weight: 600; margin-bottom: 28px; }
+.field input { background: #f6f4f1; border-color: #e8e3dc; }
+.login-content .button.primary { border-radius: 999px; min-height: 48px; }

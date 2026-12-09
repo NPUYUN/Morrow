@@ -1,0 +1,20 @@
+.panel {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #e1e6eb;
+  border-radius: 12px;
+}
+input,
+textarea {
+  border: 1px solid #bdc6cf;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 10px 0;
+}
+.choice {
+  margin: 8px 0;
+}
+
+.panel { border-color: var(--line); border-radius: 18px; padding: 22px 18px; }
+input,textarea { box-sizing: border-box; width: 100%; border-color: #d5cdc3; border-radius: 12px; }
+.tag-row { margin: 16px 0; }

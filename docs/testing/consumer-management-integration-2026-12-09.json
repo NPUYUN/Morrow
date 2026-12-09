@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-09",
+  "frontendCommit": "c82ee7d5154e468a06063755157fec0c53a4cf33",
+  "backendBase": "fbddddb05b8761285632f27b8ad6d17e1666f9c5",
+  "webVersion": "0.18.0",
+  "nativeConsumerVersion": "0.4.0",
+  "result": "PASS_SCOPED_INTEGRATION",
+  "validation": {
+    "javaTests": 762,
+    "javaSuites": 156,
+    "javaFailures": 0,
+    "javaErrors": 0,
+    "javaSkipped": 0,
+    "webUnitTests": 176,
+    "webTestFiles": 26,
+    "webTypecheck": true,
+    "webProductionSites": 3,
+    "nativeNodeTests": 7,
+    "toolingPythonTests": 110,
+    "contractToolTests": 7,
+    "migrationPowerShellChecks": 49,
+    "recoveryPowerShellChecks": 32,
+    "artifactLifecycleChecks": 7
+  },
+  "liveHttp": {
+    "consumer": {
+      "result": "PASS",
+      "activeChecks": 48,
+      "allActivePassed": true,
+      "preservedPriorAttempts": 3,
+      "resolvedFixtureRejections": 1,
+      "recoveredOriginalWrites": 1
+    },
+    "management": {
+      "result": "PASS",
+      "activeChecks": 56,
+      "allActivePassed": true,
+      "preservedPriorAttempts": 1,
+      "resolvedFixtureRejections": 1,
+      "recoveredOriginalWrites": 0
+    },
+    "totalActiveChecks": 104
+  },
+  "runtime": {
+    "sourceFingerprint": "85691541932968EFE6CAE87951007FA813DFF7F01B20AF75A09021CFEAA979C5",
+    "verifiedProcessesAndJars": 12,
+    "verifiedMigrationChecksums": 41,
+    "javaMaxHeapMb": 256,
+    "artifactBackupExists": false,
+    "jarOriginalCount": 0,
+    "marketingTransactionsEnabled": false,
+    "paymentTestEnabled": false
+  },
+  "scope": [
+    "consumer favorites",
+    "public shop search",
+    "own profile and READY avatar",
+    "notification preferences",
+    "category attribute brand CRUD and CAS",
+    "platform menu catalogs",
+    "allowlisted public settings",
+    "exact route permissions",
+    "UTF-8 migration client and metadata repair"
+  ],
+  "limits": [
+    "not all 275 real APIs tested",
+    "membership pricing and activities pending",
+    "marketing replacement and zero cash aftersale pending",
+    "membership level data absent",
+    "notifications delivery pending",
+    "admission pickup and other management scope pending",
+    "real legal publication required for public site config",
+    "no formal payment/SMS, cloud, performance/HA or native release acceptance"
+  ]
+}

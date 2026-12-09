@@ -1,13 +1,14 @@
-<view class="screen white">
+<view class="screen page-categories white">
   <navigation-bar title="商品分类" back="{{false}}" color="#20272e" background="#fff" />
   <view class="search-area"><navigator class="search-link" url="/pages/search/search"><icon type="search" size="17" color="#606b76" /><text>搜索商品</text></navigator></view>
   <view class="category-body">
-    <scroll-view class="category-menu" scroll-y><view wx:for="{{categories}}" wx:key="id" class="category-choice {{selected === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="select" aria-role="button" aria-pressed="{{selected === item.id}}"><text>{{item.name}}</text></view></scroll-view>
-    <scroll-view class="category-products" scroll-y>
-      <view class="category-content"><view class="heading first"><text class="h2">{{title}}</text></view>
+    <scroll-view class="category-menu" scroll-y><view wx:for="{{roots}}" wx:key="id" class="category-choice {{rootSelected === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="select" aria-role="button" aria-pressed="{{rootSelected === item.id}}"><text>{{item.name}}</text></view></scroll-view>
+    <scroll-view class="category-products" scroll-y bindscrolltolower="more">
+      <view class="category-content"><view wx:if="{{categoryError}}" class="error">{{categoryError}}<button class="text-link" bindtap="loadCategories">重新读取分类</button></view><view wx:if="{{breadcrumbs.length>1}}" class="category-path"><button wx:for="{{breadcrumbs}}" wx:key="id" data-id="{{item.id}}" bindtap="select">{{item.name}} ›</button></view><view wx:if="{{subcategories.length}}" class="subcategory-links"><button wx:for="{{subcategories}}" wx:key="id" data-id="{{item.id}}" bindtap="select">{{item.name}}</button></view><view class="heading first"><text class="h2">{{title}}</text></view>
         <view wx:if="{{loading}}" class="loading">正在加载…</view>
         <view wx:elif="{{error}}" class="empty"><text class="error">{{error}}</text><button size="mini" class="button" bindtap="load">重试</button></view>
-        <view wx:else class="category-list"><product-card wx:for="{{products}}" wx:key="id" product="{{item}}" compact="{{true}}" /></view>
+        <view wx:elif="{{!products.length}}" class="empty"><text class="empty-title">这个分类暂时没有商品</text><navigator class="button" url="/pages/search/search">浏览全部商品</navigator></view><view wx:else class="category-list"><product-card wx:for="{{products}}" wx:key="id" product="{{item}}" compact="{{true}}" /></view>
+        <view wx:if="{{loadingMore}}" class="loading">正在加载更多…</view>
       </view>
     </scroll-view>
   </view>

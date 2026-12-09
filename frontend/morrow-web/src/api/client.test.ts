@@ -1,4 +1,4 @@
-import { AxiosError, type AxiosResponse } from 'axios'
+import { AxiosError, type AxiosAdapter, type AxiosResponse } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
@@ -6,9 +6,11 @@ import {
   http,
   mayStartCorrectedIntent,
   operationState,
+  request,
   requiresSameIntentRecovery,
 } from './client'
-import { siteStorageKey, tokenKey } from '../lib/site'
+import { clearSiteSessionStorage, sessionType, siteStorageKey, tokenKey } from '../lib/site'
+import { readSessionId, saveSessionCredentials } from '../lib/session-credentials'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -57,6 +59,156 @@ describe('v1 API error handling', () => {
     const error = apiErrorFrom(0, null)
     expect(error).toBeInstanceOf(ApiError)
     expect(error.details.operationState).toBe('UNKNOWN')
+  })
+})
+
+describe('refreshing a site session', () => {
+  const refreshUrl = '/mall4cloud_auth/ua/token/refresh'
+  const recoveryKey = siteStorageKey('checkout.pendingSubmission')
+  const originalAdapter = http.defaults.adapter
+  const tokens = (suffix: string) => ({
+    accessToken: 'access-' + suffix,
+    refreshToken: 'refresh-' + suffix,
+    expiresIn: 60,
+    refreshExpiresIn: 3600,
+    sysType: sessionType,
+  })
+  const envelope = (data: unknown, code = '00000') => ({
+    code,
+    msg: code === '00000' ? 'ok' : '请求未完成',
+    data,
+    requestId: 'fixture',
+    serverTime: '2026-12-08T00:00:00Z',
+  })
+
+  function installSession(adapter: AxiosAdapter, expired = false) {
+    const values = new Map<string, string>([[recoveryKey, 'original-write']])
+    const storage = {
+      get length() {
+        return values.size
+      },
+      key: (index: number) => [...values.keys()][index] ?? null,
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+      removeItem: (key: string) => values.delete(key),
+    }
+    vi.stubGlobal('sessionStorage', storage)
+    const dispatchEvent = vi.fn()
+    vi.stubGlobal('window', { dispatchEvent })
+    saveSessionCredentials(tokens('one'), 'account-one', Date.now() - (expired ? 61_000 : 0))
+    http.defaults.adapter = adapter
+    return { values, dispatchEvent }
+  }
+
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter
+  })
+
+  it('rotates once before sending concurrent reads and writes and keeps their account and intent', async () => {
+    const seen: { url?: string; authorization: unknown; body: unknown }[] = []
+    const { values } = installSession(async (config) => {
+      seen.push({
+        url: config.url,
+        authorization: config.headers.get('Authorization'),
+        body: config.data && JSON.parse(config.data),
+      })
+      const data = config.url === refreshUrl ? tokens('two') : 'done'
+      return { config, data: envelope(data), status: 200, statusText: 'OK', headers: {} }
+    }, true)
+    await expect(
+      Promise.all([
+        request('GET', '/read', { expectedSession: 'account-one' }),
+        request('POST', '/write', { data: { count: 1 } }),
+      ]),
+    ).resolves.toEqual(['done', 'done'])
+    expect(seen).toEqual([
+      { url: refreshUrl, authorization: undefined, body: { refreshToken: 'refresh-one' } },
+      { url: '/read', authorization: 'access-two', body: undefined },
+      { url: '/write', authorization: 'access-two', body: { count: 1 } },
+    ])
+    expect(readSessionId()).toBe('account-one')
+    expect(values.get(recoveryKey)).toBe('original-write')
+    expect(values.get(siteStorageKey('sessionCredentials'))).toContain('refresh-two')
+  })
+
+  it('recovers a server-expired read and leaves a sent write for its original recovery path', async () => {
+    const seen: Record<string, number> = {}
+    const { values, dispatchEvent } = installSession(async (config) => {
+      const url = config.url!
+      seen[url] = (seen[url] || 0) + 1
+      const data =
+        url === refreshUrl
+          ? envelope(tokens('two'))
+          : config.headers.get('Authorization') === 'access-one'
+            ? envelope(null, 'A00004')
+            : envelope('current')
+      return { config, data, status: 200, statusText: 'OK', headers: {} }
+    })
+
+    const outcomes = await Promise.allSettled([
+      request('GET', '/read'),
+      request('POST', '/write', { data: { count: 1 } }),
+    ])
+    expect(outcomes).toMatchObject([
+      { status: 'fulfilled', value: 'current' },
+      { status: 'rejected', reason: { code: 'A00004' } },
+    ])
+    expect(seen).toEqual({ '/read': 2, '/write': 1, [refreshUrl]: 1 })
+    expect(values.get(recoveryKey)).toBe('original-write')
+    expect(dispatchEvent).not.toHaveBeenCalled()
+  })
+
+  it('does not send an unsent mutation when refresh fails', async () => {
+    const adapter = vi.fn<AxiosAdapter>(async (config) => ({
+      config,
+      data: envelope(null, 'A00009'),
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+    }))
+    const { values, dispatchEvent } = installSession(adapter, true)
+    await expect(request('POST', '/write', { data: { count: 1 } })).rejects.toMatchObject({
+      code: 'A00004',
+      details: { operationState: 'REJECTED' },
+    })
+    expect(adapter).toHaveBeenCalledOnce()
+    expect(adapter.mock.calls[0]?.[0].url).toBe(refreshUrl)
+    expect(values.get(tokenKey)).toBeUndefined()
+    expect(dispatchEvent).toHaveBeenCalledOnce()
+  })
+
+  it.each(['logout', 'switch'])('discards a late refresh after %s', async (action) => {
+    let release!: () => void
+    let started!: () => void
+    const refreshing = new Promise<void>((resolve) => {
+      started = resolve
+    })
+    const adapter = vi.fn<AxiosAdapter>(async (config) => {
+      await new Promise<void>((resolve) => {
+        release = resolve
+        started()
+      })
+      return {
+        config,
+        data: envelope(tokens('old-rotation')),
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+      }
+    })
+    const { values, dispatchEvent } = installSession(adapter, true)
+    const pending = expect(request('GET', '/protected')).rejects.toMatchObject({
+      code: 'ERR_CANCELED',
+    })
+    await refreshing
+    clearSiteSessionStorage(sessionStorage)
+    if (action === 'switch')
+      saveSessionCredentials(tokens('new-account'), 'account-two', Date.now())
+    release()
+    await pending
+    expect(values.get(tokenKey)).toBe(action === 'switch' ? 'access-new-account' : undefined)
+    expect(adapter).toHaveBeenCalledOnce()
+    expect(dispatchEvent).not.toHaveBeenCalled()
   })
 })
 
@@ -109,7 +261,7 @@ describe('expired responses belong to the requesting account', () => {
       values.set(recoveryKey, 'new-account-intent')
       finish()
 
-      await expect(pending).rejects.toMatchObject({ code: 'A00004' })
+      await expect(pending).rejects.toMatchObject({ code: 'ERR_CANCELED' })
       expect(values.get(tokenKey)).toBe('account-b')
       expect(values.get(recoveryKey)).toBe('new-account-intent')
       expect(dispatchEvent).not.toHaveBeenCalled()

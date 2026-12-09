@@ -368,7 +368,9 @@ public class FileAssetService {
     private void requireSceneOwner(UserInfoInTokenBO identity, String scene) {
         boolean allowed = switch (scene == null ? "" : scene) {
             case "AVATAR" -> true;
-            case "PRODUCT", "SHOP_BANNER" -> identity.getSysType() == 1;
+            case "PRODUCT" -> identity.getSysType() == 1;
+            // Platform catalog images use the same public image policy; ownership remains uploader-only.
+            case "SHOP_BANNER" -> identity.getSysType() == 1 || identity.getSysType() == 2;
             case "AFTERSALE_INSPECTION" -> identity.getSysType() == 1;
             // A consumer uploads qualifications before a shop (and merchant identity) exists.
             case "SHOP_QUALIFICATION" -> identity.getSysType() == 0 || identity.getSysType() == 1;
@@ -395,6 +397,10 @@ public class FileAssetService {
                 || (request.getOwnerSysType() != 1 && request.getTenantId() != null)
                 || !validReferenceScene(request.getReferenceType(), request.getScene()))
             throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        if ("USER_AVATAR".equals(request.getReferenceType())
+                && (!Integer.valueOf(0).equals(request.getOwnerSysType())
+                || !Long.toString(request.getOwnerUserId()).equals(request.getReferenceId())))
+            throw ApiV1Exception.rejected("VALIDATION_FAILED");
         if ("ORDER_AFTERSALE_INSPECTION".equals(request.getReferenceType())
                 && (request.getContextId() == null || !request.getContextId().matches("[1-9][0-9]{0,18}")
                 || !request.getContextId().equals(request.getReferenceId())
@@ -419,6 +425,7 @@ public class FileAssetService {
             case "ORDER_AFTERSALE" -> "AFTERSALE".equals(scene);
             case "ORDER_AFTERSALE_INSPECTION" -> "AFTERSALE_INSPECTION".equals(scene);
             case "PRODUCT_REVIEW" -> "REVIEW".equals(scene);
+            case "USER_AVATAR" -> "AVATAR".equals(scene);
             case "SHOP_APPLICATION" -> "SHOP_QUALIFICATION".equals(scene);
             case "PRODUCT_IMAGE" -> "PRODUCT".equals(scene);
             case "SHOP_BANNER" -> "SHOP_BANNER".equals(scene);

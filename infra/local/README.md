@@ -1,5 +1,9 @@
 # Morrow 本机后端联调环境
 
+2026-12-09 消费者与管理接口整合以 Web 0.18.0 / 小程序 0.4.0（`c82ee7d`）为前端参考；契约见[本轮交接](../../docs/api/消费者与管理接口适配-2026-12-09.md)。启动默认每个 Java 服务使用 `-Xms32m -Xmx256m` 和 64MiB CodeCache，可通过 `-JavaMaxHeapMb` 调整开发环境堆上限；这不是生产容量验收。
+
+新增显式本机验证脚本 `scripts/verify-consumer-management.py --run-fixtures` 和 `scripts/verify-catalog-menu-settings.py --run-fixtures`，只允许本机网关和既有合成账号上下文。后者创建本轮专用、非管理员的精确权限角色，不扩张种子角色；只通过 API 删除本轮未被引用的合成分类/属性/品牌/菜单。配置验证后恢复原值，原空配置的临时值仅按本轮记录和精确 SQL 条件恢复，版本递增；头像/收藏恢复原状态。发生中断保留 `.runtime` 中原始 body、版本、文件 ID 和幂等键，查证后使用 `--run-fixtures --resume`；不得删除状态重开一轮。MinIO 签名 URL 和票据 headers 仅在内存中使用，状态只保存 fileId 等非敏感字段；断点丢失未完成上传的签名时停止并保留原文件，不自动新建。任何 JSON 均不保存签名、登录 Token 或密码。
+
 本配置用于本机开发和集成验收：中间件运行在 Docker Desktop，Mall4Cloud Java 服务运行在 Windows 主机，所有对外映射端口限制在 `127.0.0.1`。使用 Docker 是为了在本地复现 MySQL、Redis、Nacos、Elasticsearch、RocketMQ、Canal、Seata、MinIO 依赖，不代表生产上线必须使用 Docker。生产部署方式由项目部署方案决定。
 
 ## 环境要求

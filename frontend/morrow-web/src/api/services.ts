@@ -275,6 +275,21 @@ export interface ReturnSubmit {
 const order = '/mall4cloud_order'
 const product = '/mall4cloud_product'
 export const serviceApi = {
+  pickupSlots: (id: Id) =>
+    request<{ timeSlotId: string; startsAt: string; endsAt: string; available: boolean }[]>(
+      'GET',
+      `${order}/a/aftersales/${encodeURIComponent(id)}/pickup-slots`,
+    ),
+  pickup: (id: Id, data: { addressId: string; timeSlotId: string; version: number }, key: string) =>
+    request<Aftersale>('POST', `${order}/a/aftersales/${encodeURIComponent(id)}/pickup`, {
+      data,
+      headers: { 'Idempotency-Key': key },
+    }),
+  platformReview: (id: Id, data: { reason: string; version: number }, key: string) =>
+    request<Aftersale>('POST', `${order}/a/aftersales/${encodeURIComponent(id)}/platform-review`, {
+      data,
+      headers: { 'Idempotency-Key': key },
+    }),
   order: async (id: Id): Promise<OrderDetail> =>
     parseOrderDetail(
       await request<unknown>('GET', `${order}/p/myOrder/order_detail`, { params: { orderId: id } }),

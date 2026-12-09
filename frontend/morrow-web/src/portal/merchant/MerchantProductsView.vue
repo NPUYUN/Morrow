@@ -113,7 +113,7 @@ async function load() {
     if (productId.value) {
       detail.value = null
       const row = await merchantApi.product(productId.value, {
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: controller.signal,
       })
       if (!isCurrent(snapshot, requestVersion)) return
@@ -148,7 +148,7 @@ async function load() {
           : {}),
       }
       const pageResult = await merchantApi.productPage(query, {
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: controller.signal,
       })
       if (!isCurrent(snapshot, requestVersion)) return
@@ -245,7 +245,7 @@ async function applyStatus(
     const response = await merchantApi.changeProductStatus(
       intent.body as unknown as ProductStatusInput,
       intent.idempotencyKey,
-      { accessToken: snapshot.token },
+      { sessionId: snapshot.token },
     )
     if (!context.isCurrent(snapshot)) return
     clearMerchantWriteIntent('product-status', row.spuId, intent.operationId)
@@ -331,7 +331,7 @@ async function recoverStatus(row: MerchantProduct) {
       return
     }
     if (!context.isCurrent(snapshot)) return
-    const latest = await merchantApi.product(row.spuId, { accessToken: snapshot.token })
+    const latest = await merchantApi.product(row.spuId, { sessionId: snapshot.token })
     if (!context.isCurrent(snapshot)) return
     if (hasForeignShop(latest)) {
       blockForeignShop()
@@ -397,7 +397,7 @@ watch(
   },
   { immediate: true },
 )
-watch(context.accessToken, () => {
+watch(context.sessionId, () => {
   result.value = null
   detail.value = null
   selectedStatus.value = null
@@ -427,19 +427,32 @@ onBeforeUnmount(() => {
 <template>
   <section class="merchant-resource">
     <div class="admin-page-heading">
-      <div>
-        <h1>商品管理</h1>
-        <p class="muted">商品资料只读；图片上传和完整编辑能力就绪后再开放编辑。</p>
+      <h1>商品管理</h1>
+      <div class="row-actions">
+        <RouterLink v-if="productId" class="button" to="/products">返回商品列表</RouterLink>
+        <button
+          v-else
+          class="button"
+          :disabled="!canReadProducts || !result"
+          @click="exportCurrentPage"
+        >
+          导出当前页
+        </button>
+        <RouterLink
+          v-if="context.can('product:write') && !productId"
+          class="button primary"
+          to="/products/new"
+        >
+          新增商品
+        </RouterLink>
+        <RouterLink
+          v-if="detail && detail.reviewStatus !== 'PENDING' && context.can('product:write')"
+          class="button primary"
+          :to="`/products/${detail.spuId}/edit`"
+        >
+          编辑商品
+        </RouterLink>
       </div>
-      <RouterLink v-if="productId" class="button" to="/products">返回商品列表</RouterLink>
-      <button
-        v-else
-        class="button"
-        :disabled="!canReadProducts || !result"
-        @click="exportCurrentPage"
-      >
-        导出当前页
-      </button>
     </div>
 
     <p v-if="permissionError" class="merchant-warning" role="status">
@@ -628,6 +641,12 @@ onBeforeUnmount(() => {
                 <td data-label="更新时间">{{ formatChinaTime(row.updatedAt) }}</td>
                 <td data-label="操作" class="row-actions">
                   <RouterLink :to="`/products/${row.spuId}`">查看</RouterLink>
+                  <RouterLink
+                    v-if="context.can('product:write') && row.reviewStatus !== 'PENDING'"
+                    :to="`/products/${row.spuId}/edit`"
+                  >
+                    编辑
+                  </RouterLink>
                   <button
                     v-if="pendingWrites[row.spuId]"
                     :disabled="saving"

@@ -1,13 +1,6 @@
 import { ApiError, http, request } from './client'
 import { sessionType, siteRole } from '../lib/site'
-
-export interface TokenInfo {
-  accessToken: string
-  refreshToken: string
-  expiresIn: number
-  refreshExpiresIn: number
-  sysType: number
-}
+import type { TokenInfo } from '../lib/session-credentials'
 
 export interface CaptchaChallenge {
   captchaToken: string
@@ -72,11 +65,18 @@ export async function encryptCaptchaPoint(captchaToken: string, point: { x: numb
 }
 
 export const authApi = {
-  async login(principal: string, credentials: string) {
+  async login(
+    principal: string,
+    credentials: string,
+    captchaVerification?: string,
+    signal?: AbortSignal,
+  ) {
     const result = await request<TokenInfo>('POST', '/mall4cloud_auth/ua/login', {
-      data: { principal, credentials, sysType: sessionType },
+      data: { principal, credentials, sysType: sessionType, captchaVerification },
+      signal,
     })
-    if (!result.accessToken) throw new Error('登录响应缺少会话信息，请重试。')
+    if (typeof result?.accessToken !== 'string' || !result.accessToken)
+      throw new Error('登录响应缺少会话信息，请重试。')
     if (siteRole !== 'unified' && result.sysType !== sessionType)
       throw new Error('登录身份与当前网站不匹配，请使用对应账号。')
     return result
@@ -169,5 +169,9 @@ export const authApi = {
     code: string
     newPassword: string
   }) => request<null>('POST', '/mall4cloud_auth/ua/password/reset', { data: input }),
-  logout: () => request<void>('POST', '/mall4cloud_auth/login_out'),
+  logout: (accessToken: string) =>
+    request<void>('POST', '/mall4cloud_auth/login_out', {
+      detached: true,
+      headers: { Authorization: accessToken },
+    }),
 }

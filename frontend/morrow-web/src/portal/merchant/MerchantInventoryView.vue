@@ -87,7 +87,7 @@ async function load() {
       ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
     }
     const response = await merchantApi.inventoryPage(query, {
-      accessToken: snapshot.token,
+      sessionId: snapshot.token,
       signal: controller.signal,
     })
     if (!isCurrent(snapshot, version)) return
@@ -179,7 +179,7 @@ async function applyIntent(
     const response = await merchantApi.replenish(
       intent.body as unknown as StockAdjustmentInput,
       intent.idempotencyKey,
-      { accessToken: snapshot.token },
+      { sessionId: snapshot.token },
     )
     if (!context.isCurrent(snapshot)) return
     clearMerchantWriteIntent('inventory-replenish', row.skuId, intent.operationId)
@@ -277,7 +277,7 @@ async function openLedger(row: MerchantInventory) {
     const response = await merchantApi.inventoryLedger(
       row.skuId,
       { pageNum: 1, pageSize: 20 },
-      { accessToken: snapshot.token },
+      { sessionId: snapshot.token },
     )
     if (!context.isCurrent(snapshot) || !mounted || ledgerSku.value?.skuId !== row.skuId) return
     ledger.value = response
@@ -321,7 +321,7 @@ watch(
   },
   { immediate: true },
 )
-watch(context.accessToken, () => {
+watch(context.sessionId, () => {
   result.value = null
   selected.value = null
   delta.value = ''

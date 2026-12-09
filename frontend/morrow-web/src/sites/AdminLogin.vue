@@ -2,30 +2,27 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Goods } from '@element-plus/icons-vue'
-import { useSession } from '../stores/session'
-import { errorMessage } from '../api/client'
 import { siteRole, siteUrl } from '../lib/site'
 import { safeRedirect } from '../router'
-const route = useRoute(),
-  router = useRouter(),
-  session = useSession()
-const principal = ref(''),
-  password = ref(''),
-  busy = ref(false),
-  error = ref('')
+import CaptchaSlider from '../portal/CaptchaSlider.vue'
+import { usePasswordLogin } from '../portal/usePasswordLogin'
+const route = useRoute()
+const router = useRouter()
+const principal = ref('')
+const password = ref('')
+const {
+  busy,
+  error,
+  challengeRequired,
+  challengeVersion,
+  verified,
+  acceptProof,
+  cancelChallenge,
+  submit,
+} = usePasswordLogin(principal, password)
 const consumerUrl = siteUrl('consumer')
 async function login() {
-  if (busy.value) return
-  busy.value = true
-  error.value = ''
-  try {
-    await session.login(principal.value.trim(), password.value)
-    await router.replace(safeRedirect(route.query.redirect))
-  } catch (e) {
-    error.value = errorMessage(e)
-  } finally {
-    busy.value = false
-  }
+  if (await submit()) await router.replace(safeRedirect(route.query.redirect))
 }
 </script>
 <template>
@@ -43,6 +40,7 @@ async function login() {
         required
         maxlength="32"
         autocomplete="username"
+        :disabled="busy"
       />
       <label for="admin-password">密码</label>
       <input
@@ -53,9 +51,24 @@ async function login() {
         maxlength="20"
         type="password"
         autocomplete="current-password"
+        :disabled="busy"
       />
       <p v-if="error" class="field-error" role="alert">{{ error }}</p>
-      <button class="button primary" :disabled="busy">{{ busy ? '正在登录…' : '登录' }}</button>
+      <CaptchaSlider
+        v-if="challengeRequired && !verified && !busy"
+        :key="challengeVersion"
+        cancellable
+        @verified="acceptProof"
+        @cancel="cancelChallenge"
+      />
+      <p v-if="verified" class="inline-notice" role="status">图形验证通过。</p>
+      <button
+        class="button primary"
+        :disabled="busy || (challengeRequired && !verified)"
+        type="submit"
+      >
+        {{ busy ? '正在登录…' : '登录' }}
+      </button>
       <a v-if="consumerUrl" :href="consumerUrl">返回商城</a>
     </form>
   </main>

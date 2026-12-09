@@ -128,3 +128,21 @@
   text-align: center;
   margin-top: 28px;
 }
+
+.account-content { padding-top: 14px; }
+.account-profile { color: #fff; background: #0f5c4a; padding: 8px 20px; border-radius: 22px; box-shadow: 0 8px 20px rgba(15,92,74,.09); }
+.account-name { font-size: 23px; }
+.account-header .text-link { color: #e1f0e7; font-size: 12px; }
+.account-header .button.primary { color: #65400b; background: #f4dba4; border: 0; border-radius: 999px; min-height: 40px; }
+.account-profile .avatar { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3); border-radius: 50%; overflow: hidden; }
+.account-shortcuts { border-top-color: rgba(255,255,255,.2); }
+.account-shortcuts.stats-three { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.account-shortcuts navigator { color: #d5e9df; min-height: 78px; }
+.account-shortcuts navigator + navigator { border-left-color: rgba(255,255,255,.15); }
+.account-shortcuts .number { color: #fff; font-size: 25px; }
+.account-section { padding: 18px; }
+.menu-section { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 18px; padding: 4px 18px; }
+.menu-section .menu-row { display: flex; align-items: center; gap: 8px; min-height: 60px; font-size: 13px; border-bottom: 1px solid var(--line); }
+.menu-section .chevron { display: none; }
+.menu-section .menu-row .icon { width: 20px; height: 20px; }
+@media(max-width:350px) { .account-profile { padding-inline: 15px; } .account-name { font-size: 20px; } .menu-section { gap: 0 12px; } }

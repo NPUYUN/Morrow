@@ -42,6 +42,11 @@
     { "order": 320, "id": "20261209_coupon_refund_compensation.sql", "phase": "features" },
     { "order": 330, "id": "20261209_order_marketing_refund_outbox.sql", "phase": "features" },
     { "order": 340, "id": "20261209_platform_arbitration.sql", "phase": "features" },
-    { "order": 350, "id": "20261209_marketing_leaf_segments.sql", "phase": "features" }
+    { "order": 350, "id": "20261209_marketing_leaf_segments.sql", "phase": "features" },
+    { "order": 410, "id": "20261209_product_consumer_favorites.sql", "phase": "features" },
+    { "order": 420, "id": "20261209_consumer_profile_preferences.sql", "phase": "features" },
+    { "order": 430, "id": "20261209_product_management_contract.sql", "phase": "features" },
+    { "order": 440, "id": "20261209_rbac_config_contract.sql", "phase": "features" },
+    { "order": 450, "id": "20261209_settings_metadata_utf8.sql", "phase": "features" }
   ]
 }

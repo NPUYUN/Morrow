@@ -51,7 +51,7 @@ export function useManagedOperation(page: PageBoundary) {
     method: 'POST' | 'PUT' = 'POST',
   ) {
     scope = { kind, id, path, method }
-    const value = readMerchantWriteIntent(kind, id, account.accessToken)
+    const value = readMerchantWriteIntent(kind, id, account.sessionId)
     const exists = sessionStorage.getItem(merchantWriteStorageKey(kind, id)) !== null
     const valid =
       value &&
@@ -161,7 +161,7 @@ export function useManagedOperation(page: PageBoundary) {
       if (current()) busy.value = false
     }
   }
-  watch(() => [route.fullPath, account.accessToken], reset, { flush: 'sync' })
+  watch(() => [route.fullPath, account.sessionId], reset, { flush: 'sync' })
   onBeforeUnmount(reset)
   return { busy, notice, pending, corrupt, restore, run, acknowledgeRead, clear }
 }

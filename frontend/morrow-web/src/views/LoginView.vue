@@ -1,16 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useSession } from '../stores/session'
-import { errorMessage } from '../api/client'
 import { safeRedirect } from '../router'
-const session = useSession(),
-  route = useRoute(),
-  router = useRouter()
-const account = ref(''),
-  password = ref(''),
-  error = ref(''),
-  busy = ref(false)
+import CaptchaSlider from '../portal/CaptchaSlider.vue'
+import { usePasswordLogin } from '../portal/usePasswordLogin'
+const route = useRoute()
+const router = useRouter()
+const account = ref('')
+const password = ref('')
+const {
+  busy,
+  error,
+  challengeRequired,
+  challengeVersion,
+  verified,
+  acceptProof,
+  cancelChallenge,
+  submit,
+} = usePasswordLogin(account, password)
 const successNotice = computed(() =>
   route.query.registered === '1'
     ? '注册完成，请使用手机号和新密码登录。'
@@ -19,26 +26,12 @@ const successNotice = computed(() =>
       : '',
 )
 async function login() {
-  if (busy.value) return
-  error.value = ''
-  if (!/^1\d{10}$/.test(account.value)) {
-    error.value = '请输入 11 位手机号。'
-    return
-  }
-  if (password.value.length < 6 || password.value.length > 20) {
-    error.value = '请输入 6–20 位密码。'
-    return
-  }
-  busy.value = true
-  try {
-    await session.login(account.value, password.value)
-    password.value = ''
-    await router.replace(safeRedirect(route.query.redirect))
-  } catch (reason) {
-    error.value = errorMessage(reason)
-  } finally {
-    busy.value = false
-  }
+  const loggedIn = await submit(() => {
+    if (!/^1\d{10}$/.test(account.value)) return '请输入 11 位手机号。'
+    if (password.value.length < 6 || password.value.length > 20) return '请输入 6–20 位密码。'
+    return ''
+  })
+  if (loggedIn) await router.replace(safeRedirect(route.query.redirect))
 }
 </script>
 <template>
@@ -56,6 +49,7 @@ async function login() {
         inputmode="tel"
         autocomplete="username"
         maxlength="11"
+        :disabled="busy"
         required
       /><label for="password">密码</label
       ><input
@@ -66,10 +60,23 @@ async function login() {
         autocomplete="current-password"
         minlength="6"
         maxlength="20"
+        :disabled="busy"
         required
       />
       <p v-if="error" class="field-error" role="alert">{{ error }}</p>
-      <button class="button primary" :disabled="busy" type="submit">
+      <CaptchaSlider
+        v-if="challengeRequired && !verified && !busy"
+        :key="challengeVersion"
+        cancellable
+        @verified="acceptProof"
+        @cancel="cancelChallenge"
+      />
+      <p v-if="verified" class="inline-notice" role="status">图形验证通过。</p>
+      <button
+        class="button primary"
+        :disabled="busy || (challengeRequired && !verified)"
+        type="submit"
+      >
         {{ busy ? '正在登录…' : '登录' }}
       </button>
       <nav class="login-auth-links" aria-label="账号帮助">

@@ -1,0 +1,22 @@
+<view class="screen page-after-sales"><navigation-bar title="售后服务" back="{{true}}" color="#20272e" background="#fff"/><scroll-view class="main-scroll" scroll-y><view class="content">
+<text wx:if="{{error}}" class="error">{{error}}</text>
+<text wx:if="{{notice}}" class="error">{{notice}}</text>
+<view wx:if="{{items.length}}" class="panel">
+ <picker range="{{items}}" range-key="name" value="{{itemIndex}}" bindchange="item"><view>商品 {{items[itemIndex].name}}</view></picker>
+ <view class="tag-row"><button size="mini" data-value="REFUND_ONLY" bindtap="type">仅退款</button><button size="mini" data-value="RETURN_REFUND" bindtap="type">退货退款</button></view><text>{{type==='REFUND_ONLY'?'仅退款':'退货退款'}}</text>
+ <picker range="{{items[itemIndex].reasonOptions}}" range-key="label" value="{{reasonIndex}}" bindchange="reason"><view>原因 {{items[itemIndex].reasonOptions[reasonIndex].label}}</view></picker>
+ <input type="number" value="{{quantity}}" bindinput="quantity" placeholder="申请数量"/><textarea value="{{description}}" bindinput="description" maxlength="500" placeholder="售后说明"/>
+ <button class="button" bindtap="upload" disabled="{{busy}}">添加凭证</button><button class="text-link" bindtap="refresh">刷新附件状态</button>
+ <view wx:for="{{files}}" wx:key="id">{{item.name}} {{item.status}}<button size="mini" data-id="{{item.id}}" bindtap="remove">移除</button></view>
+ <button class="button primary" bindtap="submit" disabled="{{busy}}">提交售后</button>
+</view>
+<view wx:if="{{detail}}" class="panel"><text class="h2">{{detail.status}}</text><view>{{detail.description}}</view><view wx:if="{{detail.rejectionReason}}">{{detail.rejectionReason}}</view><view wx:for="{{detail.timeline}}" wx:key="eventId">{{item.description}} {{item.createdAt}}</view>
+ <view wx:if="{{refund}}">退款状态 {{refund.status}}<view wx:if="{{refund.failureReason}}">{{refund.failureReason}}</view><view wx:if="{{refund.marketingCompensationStatus==='PENDING' || refund.marketingCompensationStatus==='UNKNOWN'}}">积分和优惠券权益正在恢复，请刷新查询。</view><view wx:elif="{{refund.marketingCompensationStatus==='COMPLETED'}}">返还积分 {{refund.refundedPoints}}，撤销奖励 {{refund.reversedRewardPoints}}，返还优惠券 {{refund.returnedCouponIds.length}} 张。</view></view>
+ <view wx:if="{{canReturn}}"><picker range="{{carriers}}" range-key="name" bindchange="carrier"><view>承运商 {{carriers[carrierIndex].name}}</view></picker><input value="{{tracking}}" bindinput="tracking" placeholder="运单号"/><button class="button primary" bindtap="sendReturn" disabled="{{busy}}">提交退货物流</button></view>
+ <button wx:if="{{canCancel}}" class="button" bindtap="cancel" disabled="{{busy}}">取消售后</button>
+ <view wx:if="{{canPickup}}"><picker range="{{pickupAddresses}}" range-key="full" bindchange="pickupAddress"><view>取件地址 {{pickupAddresses[pickupAddressIndex].full || '请选择'}}</view></picker><picker range="{{pickupSlots}}" range-key="label" bindchange="pickupSlot"><view>取件时间 {{pickupSlots[pickupSlotIndex].label || '请选择'}}</view></picker><button class="button" bindtap="pickup" disabled="{{busy || !pickupAddresses.length || !pickupSlots.length}}">预约取件</button></view>
+ <view wx:if="{{canPlatform}}"><textarea value="{{platformReason}}" bindinput="platformReason" maxlength="500" placeholder="申请平台介入的原因"/><button class="button" bindtap="platform" disabled="{{busy || !platformReason}}">申请平台介入</button></view>
+</view>
+<navigator wx:for="{{list}}" wx:key="aftersaleId" class="panel" url="/pages/after-sales/after-sales?id={{item.aftersaleId}}"><view>{{item.aftersaleId}} · {{item.status}}</view><text>{{item.description}}</text></navigator>
+<button class="button" bindtap="load" disabled="{{busy}}">刷新状态</button>
+</view></scroll-view></view>

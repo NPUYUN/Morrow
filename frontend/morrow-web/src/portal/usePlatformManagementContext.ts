@@ -5,7 +5,7 @@ import { managementApi, type PermissionSession } from './management-api'
 
 export function usePlatformManagementContext() {
   const session = useSession()
-  const accessToken = computed(() => session.accessToken)
+  const sessionId = computed(() => session.sessionId)
   const permissionSession = ref<PermissionSession | null>(null)
   const permissionError = ref('')
   const permissionLoading = ref(false)
@@ -14,14 +14,14 @@ export function usePlatformManagementContext() {
   let controller: AbortController | undefined
 
   function capture() {
-    return { token: accessToken.value, generation }
+    return { token: sessionId.value, generation }
   }
 
   function isCurrent(snapshot: ReturnType<typeof capture>) {
     return (
       !disposed &&
       Boolean(snapshot.token) &&
-      snapshot.token === accessToken.value &&
+      snapshot.token === sessionId.value &&
       snapshot.generation === generation
     )
   }
@@ -35,7 +35,7 @@ export function usePlatformManagementContext() {
     permissionError.value = ''
     try {
       const value = await managementApi.permissions('platform', {
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: current.signal,
       })
       if (!isCurrent(snapshot) || current.signal.aborted) return null
@@ -55,13 +55,13 @@ export function usePlatformManagementContext() {
     return permissionSession.value?.permissions.includes(permission) === true
   }
 
-  watch(accessToken, () => {
+  watch(sessionId, () => {
     generation++
     controller?.abort()
     permissionSession.value = null
     permissionError.value = ''
     permissionLoading.value = false
-    if (accessToken.value) void refreshPermissions(capture())
+    if (sessionId.value) void refreshPermissions(capture())
   })
   onMounted(() => void refreshPermissions())
   onBeforeUnmount(() => {
@@ -70,7 +70,7 @@ export function usePlatformManagementContext() {
   })
 
   return {
-    accessToken,
+    sessionId,
     permissionSession,
     permissionError,
     permissionLoading,

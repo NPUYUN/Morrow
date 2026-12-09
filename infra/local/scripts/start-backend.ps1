@@ -3,6 +3,7 @@ param(
     [switch] $ResetDemoInventory,
     [switch] $Restart,
     [ValidateRange(1, 3)][int] $StartupConcurrency = 1,
+    [ValidateRange(128, 2048)][int] $JavaMaxHeapMb = 256,
     [ValidateSet('PENDING', 'SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestOutcome,
     [ValidateSet('PENDING', 'SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestRefundOutcome = 'UNKNOWN',
     [ValidateSet('SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestRefundRetryOutcome,
@@ -25,6 +26,7 @@ if ($javaVersionLine -notmatch 'version\s+"(17(?:\.[0-9]+){1,2}[^\"]*)"') {
     throw "JDK 17 is required for local backend startup; detected $javaVersionLine. Set JAVA_HOME and PATH to JDK 17."
 }
 $script:MorrowJavaVersion = $Matches[1]
+$javaMemoryOptions = @('-Xms32m', "-Xmx${JavaMaxHeapMb}m", '-XX:ReservedCodeCacheSize=64m')
 $mavenVersionOutput = @(& mvn -version 2>&1)
 if ($LASTEXITCODE -ne 0 -or (@($mavenVersionOutput) -join "`n") -notmatch '(?m)^Java version:\s+17(?:\.|\s)') {
     throw 'Maven must run on JDK 17. Set JAVA_HOME and PATH to JDK 17 before starting the backend.'
@@ -99,6 +101,9 @@ if (Test-Path -LiteralPath $pidPath) {
     foreach ($entry in $oldManifest.PSObject.Properties) {
         if ($entry.Value -is [System.Management.Automation.PSCustomObject] -and $entry.Value.pid) {
             $pids[$entry.Name] = [ordered]@{ pid = [int]$entry.Value.pid; jarSha256 = [string]$entry.Value.jarSha256; jarPath = [string]$entry.Value.jarPath; sourceFingerprint = [string]$entry.Value.sourceFingerprint; javaExecutable = [string]$entry.Value.javaExecutable; javaVersion = [string]$entry.Value.javaVersion; runtimeProfile = (Get-MorrowRuntimeProfile $entry.Value) }
+            if ($entry.Value.PSObject.Properties['javaMaxHeapMb']) {
+                $pids[$entry.Name]['javaMaxHeapMb'] = [int]$entry.Value.javaMaxHeapMb
+            }
         } elseif ([string]$entry.Value -match '^\d+$') { $pids[$entry.Name] = [int]$entry.Value }
     }
 }
@@ -274,7 +279,8 @@ try {
             $sameArtifact = $knownEntry -is [System.Collections.IDictionary] -and
                 $knownEntry.jarSha256 -eq $jarHash -and
                 $knownEntry.javaExecutable -eq $script:MorrowJavaExecutable -and
-                $knownEntry.javaVersion -eq $script:MorrowJavaVersion -and (Test-Path -LiteralPath $jar)
+                $knownEntry.javaVersion -eq $script:MorrowJavaVersion -and
+                $knownEntry.Contains('javaMaxHeapMb') -and [int]$knownEntry['javaMaxHeapMb'] -eq $JavaMaxHeapMb -and (Test-Path -LiteralPath $jar)
             if ($existingListener -and [int]$existingListener.OwningProcess -eq $knownPid -and $sameArtifact -and -not $Restart -and (Get-MorrowRuntimeProfile $knownEntry) -eq $desiredProfile) {
                 Write-Output "$name already ready on 127.0.0.1:$port (pid $knownPid); reusing managed process."
                 continue
@@ -304,6 +310,7 @@ try {
         $err = Join-Path $script:MorrowRuntimeRoot "$name.err.log"
         $hostsFile = Join-Path $script:MorrowRuntimeRoot 'java.hosts'
         $javaArguments = @(
+            $javaMemoryOptions
             "-Djdk.net.hosts.file=$hostsFile", '-jar', $jar,
             '--spring.profiles.active=local', '--server.address=127.0.0.1',
             '--spring.cloud.nacos.discovery.ip=127.0.0.1'
@@ -316,7 +323,7 @@ try {
         }
         $process = Start-Process -FilePath $script:MorrowJavaExecutable -ArgumentList $javaArguments -WorkingDirectory $script:MorrowRepoRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
 
-        $pids[$name] = [ordered]@{ pid = $process.Id; jarSha256 = $jarHash; jarPath = $jar; sourceFingerprint = $currentFingerprint; javaExecutable = $script:MorrowJavaExecutable; javaVersion = $script:MorrowJavaVersion; runtimeProfile = $desiredProfile }
+        $pids[$name] = [ordered]@{ pid = $process.Id; jarSha256 = $jarHash; jarPath = $jar; sourceFingerprint = $currentFingerprint; javaExecutable = $script:MorrowJavaExecutable; javaVersion = $script:MorrowJavaVersion; runtimeProfile = $desiredProfile; javaMaxHeapMb = $JavaMaxHeapMb }
         $startedThisRun[$name] = $process.Id
         Save-MorrowBackendPids
 
@@ -348,6 +355,18 @@ try {
     Write-Output 'Backend is listening through the local gateway at http://127.0.0.1:8000.'
 } catch {
     $startupFailure = $_
+    Write-Warning "Backend startup failed: $($startupFailure.Exception.Message)" -WarningAction Continue
+    # Rollback reuses service log paths; retain the failed version's diagnostics first.
+    try {
+        $failureLogs = Join-Path $script:MorrowRuntimeRoot ('failed-start-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss-fff'))
+        New-Item -ItemType Directory -Path $failureLogs -Force | Out-Null
+        foreach ($failedName in $startedThisRun.Keys) {
+            foreach ($suffix in @('out', 'err')) {
+                $failedLog = Join-Path $script:MorrowRuntimeRoot "$failedName.$suffix.log"
+                if (Test-Path -LiteralPath $failedLog -PathType Leaf) { Copy-Item -LiteralPath $failedLog -Destination $failureLogs }
+            }
+        }
+    } catch { Write-Warning 'Could not preserve startup logs; rollback will continue.' -WarningAction Continue }
     foreach ($entry in $startedThisRun.GetEnumerator()) {
         $name = [string]$entry.Key
         $processId = [int]$entry.Value
@@ -367,6 +386,7 @@ try {
             $err = Join-Path $script:MorrowRuntimeRoot "$name.err.log"
             $hostsFile = Join-Path $script:MorrowRuntimeRoot 'java.hosts'
             $restoreArguments = @(
+                $javaMemoryOptions
                 "-Djdk.net.hosts.file=$hostsFile", '-jar', $record.jarPath,
                 '--spring.profiles.active=local', '--server.address=127.0.0.1',
                 '--spring.cloud.nacos.discovery.ip=127.0.0.1'
@@ -377,9 +397,9 @@ try {
                 $restoreArguments += '--morrow.auth.sms.test-sink.enabled=true'
             } elseif ($record.runtimeProfile -ne 'local') { throw "Unknown rollback runtime profile for $name." }
             $restoreProcess = Start-Process -FilePath $record.javaExecutable -ArgumentList $restoreArguments -WorkingDirectory $script:MorrowRepoRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
-            $pids[$name] = [ordered]@{ pid = $restoreProcess.Id; jarSha256 = $record.jarSha256; jarPath = $record.jarPath; sourceFingerprint = $record.sourceFingerprint; javaExecutable = $record.javaExecutable; javaVersion = $record.javaVersion; runtimeProfile = $record.runtimeProfile }
+            $pids[$name] = [ordered]@{ pid = $restoreProcess.Id; jarSha256 = $record.jarSha256; jarPath = $record.jarPath; sourceFingerprint = $record.sourceFingerprint; javaExecutable = $record.javaExecutable; javaVersion = $record.javaVersion; runtimeProfile = $record.runtimeProfile; javaMaxHeapMb = $JavaMaxHeapMb }
             Save-MorrowBackendPids
-            Wait-MorrowTcpPort -Name $name -HostName 127.0.0.1 -Port ([int]$record.port) -TimeoutSeconds 120
+            Wait-MorrowTcpPort -Name $name -HostName 127.0.0.1 -Port ([int]$record.port) -TimeoutSeconds 360
             $listener = Get-MorrowPortListener ([int]$record.port)
             if (-not $listener -or [int]$listener.OwningProcess -ne $restoreProcess.Id) { throw "Restored process did not own port $($record.port)." }
             Write-Output "$name restored after failed build/startup; artifact backup retained."

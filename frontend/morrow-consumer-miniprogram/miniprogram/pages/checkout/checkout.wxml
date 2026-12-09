@@ -1,13 +1,36 @@
-<view class="screen">
-  <navigation-bar title="确认清单" back="{{true}}" color="#20272e" background="#fff" />
-  <scroll-view class="main-scroll" scroll-y><view class="content">
-    <view wx:if="{{error || !lines.length}}" class="empty"><text class="empty-title">{{error || '尚未选择商品'}}</text><navigator class="button" open-type="switchTab" url="/pages/cart/cart">返回购物车</navigator></view>
-    <block wx:else>
-      <view class="panel address-needed"><image class="icon" src="/assets/icons/pin.png" /><view><text class="address-title">尚未选择收货地址</text><text class="muted">地址管理将在后续开放</text></view></view>
-      <view class="panel"><view class="heading first"><text class="h2">商品清单</text><text class="muted">共{{itemCount}}件</text></view><view class="checkout-line" wx:for="{{lines}}" wx:key="skuId"><image src="{{item.product.image}}" mode="aspectFit" /><view class="checkout-info"><text class="line-title">{{item.product.title}}</text><text class="muted">{{item.sku.name}} · {{item.count}}件</text><text class="line-price">¥{{item.lineText}}</text></view></view></view>
-      <view class="panel fee-panel"><view class="fee-row"><text>商品小计</text><text>¥{{totalText}}</text></view><view class="fee-row muted"><text>运费</text><text>下单时确认</text></view><view class="fee-row muted"><text>优惠</text><text>下单时确认</text></view></view>
-      <view class="checkout-note"><text>当前为离线页面体验，暂不提交订单或收款。</text></view>
-    </block>
-  </view></scroll-view>
-  <view wx:if="{{lines.length && !error}}" class="bottom-bar safe"><view><text class="muted">商品小计</text><view class="price"><text class="currency">¥</text>{{totalText}}</view></view><button size="mini" class="button primary" disabled="{{true}}">提交订单</button></view>
+<view class="screen page-checkout">
+  <navigation-bar title="{{remoteMode ? '确认订单' : '结算预览'}}" back="{{true}}" color="#20272e" background="#fff" />
+  <scroll-view class="main-scroll" scroll-y>
+    <view class="content">
+      <text wx:if="{{error}}" class="error">{{error}}</text>
+      <view wx:if="{{!remoteMode}}">
+        <view wx:for="{{lines}}" wx:key="skuId" class="panel row between"><view><text>{{item.product.title}}</text><view class="muted">{{item.sku.name}} × {{item.count}}</view></view><text class="price">¥{{item.lineText}}</text></view>
+        <view class="panel row between"><text>商品小计</text><text class="price">¥{{totalText}}</text></view>
+      </view>
+      <view wx:elif="{{loginRequired}}" class="empty"><text class="empty-title">登录后结算</text><button size="mini" class="button primary" bindtap="login">登录</button></view>
+      <block wx:else>
+        <view class="panel">
+          <view class="row between"><text class="h2">收货地址</text><navigator class="text-link" url="/pages/addresses/addresses">管理地址</navigator></view>
+          <picker mode="selector" range="{{choices}}" range-key="full" value="{{addressIndex < 0 ? 0 : addressIndex}}" bindchange="addressChange" disabled="{{busy || pending || !choices.length}}"><view wx:if="{{addressIndex >= 0}}"><text>{{choices[addressIndex].consignee}}　{{choices[addressIndex].mobile}}</text><view class="muted">{{choices[addressIndex].full}}</view></view><text wx:else class="muted">请选择可用地址</text></picker>
+        </view>
+        <view wx:for="{{quote.shops}}" wx:key="id" wx:for-item="shop" class="panel">
+          <view class="heading first"><text class="h2">{{shop.name}}</text><text>{{shop.payable}}</text></view>
+          <view wx:for="{{shop.items}}" wx:key="id" class="row between"><view><text>{{item.name}}</text><view class="muted">{{item.skuName}} × {{item.count}}</view></view><text>{{item.total}}</text></view>
+        </view>
+        <view wx:if="{{quote}}" class="panel">
+          <view class="row between"><text>商品金额</text><text>{{quote.fees.goods}}</text></view>
+          <view class="row between"><text>运费</text><text>{{quote.fees.freight}}</text></view>
+          <view class="row between"><text>优惠</text><text>{{quote.fees.discount}}</text></view>
+          <view class="row between"><text>积分抵扣</text><text>{{quote.fees.points}}</text></view>
+          <view class="row between"><text>应付</text><text class="price">{{quote.fees.payable}}</text></view>
+        </view>
+        <view wx:if="{{notice}}" class="footnote">{{notice}}</view>
+      </block>
+    </view>
+  </scroll-view>
+  <view wx:if="{{!remoteMode}}" class="bottom-bar safe"><text class="muted">离线结算预览</text><button size="mini" class="button primary" disabled="{{true}}">提交订单</button></view>
+  <view wx:elif="{{!loginRequired}}" class="bottom-bar safe">
+    <block wx:if="{{pending}}"><button size="mini" class="button" bindtap="recover" disabled="{{busy}}">查询下单结果</button><button wx:if="{{canRetry}}" size="mini" class="button primary" bindtap="retry" disabled="{{busy}}">恢复提交</button></block>
+    <block wx:else><button size="mini" class="button" bindtap="requestQuote" disabled="{{busy || !enabled}}">{{quote ? '刷新报价' : '获取报价'}}</button><button size="mini" class="button primary" bindtap="submit" disabled="{{busy || !quote}}">提交订单</button></block>
+  </view>
 </view>

@@ -31,15 +31,18 @@ public class PublicSiteConfigService {
         Map<String,String> settings = settings();
         LegalDocument terms = document("TERMS", settings);
         LegalDocument privacy = document("PRIVACY", settings);
-        JsonNode site = object(settings.get("site.publicConfig"));
-        if (site.size() != 4 || !site.has("notices") || !site.path("notices").isArray()
-                || !site.path("notices").isEmpty()) throw unavailable();
-        // NOTICE publication is a separate domain. Only an explicitly configured empty list is supported here.
-        String name = text(site, "siteName", 100);
-        String logo = text(site, "logoUrl", 2048);
+        String legacy = settings.get("site.publicConfig");
+        JsonNode site = legacy == null ? json.createObjectNode() : object(legacy);
+        if (legacy != null && (site.size() != 4 || !site.has("siteName") || !site.has("logoUrl")
+                || !site.has("customerService") || !site.has("notices") || !site.path("notices").isArray()
+                || !site.path("notices").isEmpty())) throw unavailable();
+        // Canonical fields are the management write contract. Existing legacy publications remain
+        // a fallback; a damaged or unsupported existing publication is never silently replaced.
+        String name = siteText(settings, site, "site.name", "siteName", 100);
+        String logo = siteText(settings, site, "site.logoUrl", "logoUrl", 2048);
         if (!publicUrl(logo)) throw unavailable();
         return new SiteConfig(name, logo, terms.version(), privacy.version(),
-                text(site, "customerService", 100), Instant.now().toString(), List.of());
+                siteText(settings, site, "site.customerService", "customerService", 200), Instant.now().toString(), List.of());
     }
 
     public LegalDocument document(String type) {
@@ -91,6 +94,14 @@ public class PublicSiteConfigService {
         JsonNode text = value.path(field);
         if (!text.isTextual() || text.asText().isBlank() || text.asText().length() > maxLength) throw unavailable();
         return text.asText();
+    }
+
+    private String siteText(Map<String,String> settings, JsonNode legacy, String key, String field, int maxLength) {
+        String value = settings.get(key);
+        if (value == null || value.isEmpty()) return text(legacy, field, maxLength);
+        if (value.isBlank() || value.length() > maxLength || !value.equals(value.trim())
+                || value.chars().anyMatch(Character::isISOControl)) throw unavailable();
+        return value;
     }
 
     private boolean publicUrl(String value) {

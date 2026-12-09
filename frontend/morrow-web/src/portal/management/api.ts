@@ -291,7 +291,7 @@ export function parseManagedReview(
   }
 }
 const options = (context: RequestContext) => ({
-  headers: { Authorization: context.token },
+  expectedSession: context.token,
   signal: context.signal,
 })
 export const managementApi = {
@@ -333,7 +333,8 @@ export const managementApi = {
         `/mall4cloud_order/m/aftersales/${encodeURIComponent(id)}/review`,
         {
           ...options(context),
-          headers: { Authorization: context.token, 'Idempotency-Key': key },
+          expectedSession: context.token,
+          headers: { 'Idempotency-Key': key },
           data,
         },
       ),
@@ -356,7 +357,8 @@ export const managementApi = {
         `/mall4cloud_order/m/aftersales/${encodeURIComponent(id)}/inspect`,
         {
           ...options(context),
-          headers: { Authorization: context.token, 'Idempotency-Key': key },
+          expectedSession: context.token,
+          headers: { 'Idempotency-Key': key },
           data,
         },
       ),
@@ -426,7 +428,8 @@ export const managementApi = {
         `/mall4cloud_product/p/reviews/${encodeURIComponent(id)}/review`,
         {
           ...options(context),
-          headers: { Authorization: context.token, 'Idempotency-Key': key },
+          expectedSession: context.token,
+          headers: { 'Idempotency-Key': key },
           data,
         },
       ),

@@ -50,7 +50,7 @@ let controller: AbortController | undefined,
   editorEpoch = 0,
   confirming = false
 const regionControllers: (AbortController | undefined)[] = []
-const context = () => `${epoch}:${session.accessToken}`
+const context = () => `${epoch}:${session.sessionId}`
 const current = (owner: string) => !disposed && owner === context()
 function closeEditor() {
   editorEpoch++
@@ -298,7 +298,7 @@ function acknowledge() {
   message.value = '请按当前地址列表继续操作。'
 }
 watch(
-  () => session.accessToken,
+  () => session.sessionId,
   () => {
     epoch++
     if (confirming) ElMessageBox.close()

@@ -5,20 +5,18 @@ import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.common.util.BooleanUtil;
-import com.mall4j.cloud.rbac.dto.MenuDTO;
 import com.mall4j.cloud.rbac.model.Menu;
 import com.mall4j.cloud.rbac.service.MenuService;
+import com.mall4j.cloud.rbac.service.ManagementMenuService;
+import com.mall4j.cloud.common.database.vo.PageVO;
 import com.mall4j.cloud.rbac.service.MenuPermissionService;
 import com.mall4j.cloud.rbac.vo.MenuSimpleVO;
-import com.mall4j.cloud.rbac.vo.MenuVO;
 import com.mall4j.cloud.rbac.vo.RouteMetaVO;
 import com.mall4j.cloud.rbac.vo.RouteVO;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
-import com.mall4j.cloud.common.util.BeanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import jakarta.validation.Valid;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -38,6 +36,9 @@ public class MenuController {
 
 	@Autowired
 	private MenuPermissionService menuPermissionService;
+
+	@Autowired
+	private ManagementMenuService managementMenus;
 
 
 	@GetMapping(value = "/route")
@@ -89,48 +90,40 @@ public class MenuController {
 
 	@GetMapping
 	@Operation(summary = "获取菜单管理" , description = "根据menuId获取菜单管理")
-	public ServerResponseEntity<MenuVO> getByMenuId(@RequestParam Long menuId) {
-		UserInfoInTokenBO identity = AuthUserContext.get();
-		if (!isPlatform(identity)) throw ApiV1Exception.rejected("FORBIDDEN");
-		return ServerResponseEntity.success(menuService.getByMenuId(menuId, identity.getSysType()));
+	public ServerResponseEntity<ManagementMenuService.View> getByMenuId(@RequestParam Long menuId,
+			@RequestParam(required = false) Integer sysType) {
+		return ServerResponseEntity.success(managementMenus.get(menuId, sysType));
+	}
+
+	@GetMapping("/page")
+	public ServerResponseEntity<PageVO<ManagementMenuService.View>> page(
+			@RequestParam(required = false) Integer sysType,
+			@RequestParam(defaultValue = "1") int pageNum,
+			@RequestParam(defaultValue = "20") int pageSize,
+			@RequestParam(required = false) String keyword,
+			@RequestParam(required = false) String title) {
+		return ServerResponseEntity.success(managementMenus.page(sysType, pageNum, pageSize, keyword == null ? title : keyword));
 	}
 
 	@PostMapping
 	@Operation(summary = "保存菜单管理" , description = "保存菜单管理")
-	public ServerResponseEntity<Void> save(@Valid @RequestBody MenuDTO menuDTO) {
-		Menu menu = checkAndGenerate(menuDTO);
-		menu.setMenuId(null);
-		menuService.save(menu);
+	public ServerResponseEntity<Void> save(@RequestBody ManagementMenuService.Input menuDTO) {
+		managementMenus.save(menuDTO, false);
 		return ServerResponseEntity.success();
-	}
-
-	private Menu checkAndGenerate(@RequestBody @Valid MenuDTO menuDTO) {
-		UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
-		if (!isPlatform(userInfoInTokenBO)) throw ApiV1Exception.rejected("FORBIDDEN");
-		Menu menu = BeanUtil.map(menuDTO, Menu.class);
-		menu.setBizType(userInfoInTokenBO.getSysType());
-		return menu;
-	}
-
-	private boolean isPlatform(UserInfoInTokenBO identity) {
-		return identity != null && Objects.equals(identity.getSysType(), 2)
-				&& (identity.getTenantId() == null || Objects.equals(identity.getTenantId(), 0L));
 	}
 
 	@PutMapping
 	@Operation(summary = "更新菜单管理" , description = "更新菜单管理")
-	public ServerResponseEntity<Void> update(@Valid @RequestBody MenuDTO menuDTO) {
-		Menu menu = checkAndGenerate(menuDTO);
-		menuService.update(menu);
+	public ServerResponseEntity<Void> update(@RequestBody ManagementMenuService.Input menuDTO) {
+		managementMenus.save(menuDTO, true);
 		return ServerResponseEntity.success();
 	}
 
 	@DeleteMapping
 	@Operation(summary = "删除菜单管理" , description = "根据菜单管理id删除菜单管理")
-	public ServerResponseEntity<Void> delete(@RequestParam("menuId") Long menuId,@RequestParam("sysType") Integer sysType) {
-		UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
-		if (!isPlatform(userInfoInTokenBO)) throw ApiV1Exception.rejected("FORBIDDEN");
-		menuService.deleteById(menuId,userInfoInTokenBO.getSysType());
+	public ServerResponseEntity<Void> delete(@RequestParam("menuId") Long menuId,
+			@RequestParam(required = false) Integer sysType, @RequestParam Integer version) {
+		managementMenus.delete(menuId, sysType, version);
 		return ServerResponseEntity.success();
 	}
 

@@ -115,11 +115,11 @@
     <select id="listBySysType" resultMap="BaseResultMap">
     select
         <include refid="Vo_Column_List"/>
-         from menu where biz_type =#{sysType} order by seq asc, create_time desc
+         from menu where biz_type =#{sysType} and status=1 order by seq asc, create_time desc
     </select>
 
     <select id="listSimpleMenuBySytType" resultType="com.mall4j.cloud.rbac.vo.MenuSimpleVO">
-    select menu_id,parent_id,title from menu where biz_type =#{sysType} order by seq asc, create_time desc
+    select menu_id,parent_id,title from menu where biz_type =#{sysType} and status=1 order by seq asc, create_time desc
     </select>
 
     <select id="listWithPermissions" resultMap="MenuSimpleVOMap">
@@ -127,7 +127,7 @@
     select m.menu_id,m.parent_id,m.title,mp.name,mp.menu_permission_id, mp.menu_id permission_menu_id
     from menu m
     left join menu_permission mp on m.menu_id = mp.menu_id
-    where m.biz_type = #{sysType}
+    where m.biz_type = #{sysType} and m.status=1
 
     </select>
 

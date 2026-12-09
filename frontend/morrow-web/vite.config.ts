@@ -6,6 +6,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [vue()],
+    publicDir: fileURLToPath(new URL('../morrow-consumer/public', import.meta.url)),
     define: { __MORROW_SITE__: JSON.stringify('unified') },
     resolve: {
       alias: {

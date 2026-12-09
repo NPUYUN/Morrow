@@ -3,12 +3,16 @@ import { computed, onMounted, onUnmounted, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import { shopApi } from '../api/shop'
+import { prototypeMode } from '../lib/mode'
 const route = useRoute(),
   router = useRouter()
 const keyword = ref(''),
   open = ref(false),
   active = ref(-1),
   root = ref<HTMLElement>()
+const searchingShops = computed(
+  () => !prototypeMode && route.name === 'search' && route.query.kind === 'shops',
+)
 const history = ref<string[]>([]),
   hot = ref<string[]>([])
 const storageKey = 'morrow.search.history'
@@ -51,7 +55,10 @@ function search(value = keyword.value) {
   }
   open.value = false
   active.value = -1
-  router.push({ name: 'search', query: term ? { keyword: term } : {} })
+  router.push({
+    name: 'search',
+    query: { keyword: term || undefined, kind: searchingShops.value ? 'shops' : undefined },
+  })
 }
 async function keydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
@@ -105,7 +112,9 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
 <template>
   <div ref="root" class="search-container" @focusout="focusout">
     <form class="search-form" role="search" @submit.prevent="search()">
-      <label class="sr-only" for="site-search">搜索商品</label>
+      <label class="sr-only" for="site-search">{{
+        searchingShops ? '搜索店铺' : '搜索商品'
+      }}</label>
       <input
         id="site-search"
         v-model="keyword"
@@ -116,7 +125,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
         aria-controls="search-suggestions"
         :aria-expanded="open && suggestions.length > 0"
         :aria-activedescendant="open && active >= 0 ? `search-option-${active}` : undefined"
-        placeholder="搜索商品"
+        :placeholder="searchingShops ? '搜索店铺' : '搜索商品'"
         maxlength="100"
         @focus="activate"
         @input="open = true"

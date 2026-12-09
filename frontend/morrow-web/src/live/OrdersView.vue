@@ -41,7 +41,7 @@ let controller: AbortController | undefined
 let disposed = false
 let confirming = false
 let contextVersion = 0
-const context = () => `${session.accessToken}:${route.fullPath}:${contextVersion}`
+const context = () => `${session.sessionId}:${route.fullPath}:${contextVersion}`
 const isCurrent = (value: string) => !disposed && value === context()
 const page = () => Math.max(1, Math.floor(Number(route.query.page) || 1))
 const queryText = (value: unknown): string | undefined => {
@@ -174,7 +174,7 @@ function unsupportedActions(order: Order) {
 }
 
 watch(
-  () => [route.fullPath, session.accessToken],
+  () => [route.fullPath, session.sessionId],
   () => {
     contextVersion++
     if (confirming) {

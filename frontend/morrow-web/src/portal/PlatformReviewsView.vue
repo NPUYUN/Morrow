@@ -104,7 +104,7 @@ async function load() {
   try {
     if (reviewId.value) {
       const row = await managementApi.platformReview(reviewId.value, {
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: controller.signal,
       })
       if (!current(snapshot, version)) return
@@ -118,7 +118,7 @@ async function load() {
         ...(status.value ? { status: status.value } : {}),
       }
       const data = await managementApi.platformReviewPage(query, {
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: controller.signal,
       })
       if (!current(snapshot, version)) return
@@ -203,7 +203,7 @@ async function sendDecision(
       row.reviewId,
       intent.body as { version: number; decision: 'APPROVE' | 'REJECT'; reason: string },
       intent.idempotencyKey,
-      { accessToken: snapshot.token },
+      { sessionId: snapshot.token },
     )
     if (!current(snapshot, version)) return
     selected.value = response
@@ -241,11 +241,11 @@ async function recoverDecision() {
 }
 
 watch(
-  () => [route.fullPath, context.accessToken.value],
+  () => [route.fullPath, context.sessionId.value],
   () => void load(),
   { immediate: true },
 )
-watch(context.accessToken, invalidateData)
+watch(context.sessionId, invalidateData)
 watch(
   () => {
     const permission = context.permissionSession.value

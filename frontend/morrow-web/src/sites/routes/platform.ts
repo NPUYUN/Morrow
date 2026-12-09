@@ -1,8 +1,29 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { adminRoutes } from './admin'
+const resourceWorkspace = () => import('../../portal/management/ResourceWorkspace.vue')
 
 const productionComponents = {
   reviews: () => import('../../portal/platform/PlatformReviewsView.vue'),
+  'product-audit': () => import('../../portal/platform/PlatformProductsView.vue'),
+  products: () => import('../../portal/platform/PlatformProductsView.vue'),
+  categories: resourceWorkspace,
+  brands: resourceWorkspace,
+  attributes: resourceWorkspace,
+  'hot-search': resourceWorkspace,
+  banners: resourceWorkspace,
+  roles: resourceWorkspace,
+  employees: resourceWorkspace,
+  shops: resourceWorkspace,
+  applications: () => import('../../portal/platform/PlatformContractView.vue'),
+  aftersales: () => import('../../portal/platform/PlatformContractView.vue'),
+  coupons: () => import('../../portal/management/CouponWorkspace.vue'),
+  activities: () => import('../../portal/management/ActivityWorkspace.vue'),
+  members: () => import('../../portal/platform/PlatformContractView.vue'),
+  menus: () => import('../../portal/platform/PlatformResourcesView.vue'),
+  'shop-menus': resourceWorkspace,
+  resources: () => import('../../portal/platform/PlatformResourcesView.vue'),
+  settings: resourceWorkspace,
+  monitoring: () => import('../../portal/platform/PlatformContractView.vue'),
 } satisfies Partial<Record<string, RouteRecordRaw['component']>>
 
 export const PLATFORM_PRODUCTION_RESOURCE_ALLOWLIST = Object.keys(productionComponents)

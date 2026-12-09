@@ -121,8 +121,8 @@ async function load() {
       carriers.value = []
       const selectedId = orderId.value
       const [orderResult, carrierResult] = await Promise.allSettled([
-        merchantApi.order(selectedId, { accessToken: snapshot.token, signal: controller.signal }),
-        merchantApi.carriers({ accessToken: snapshot.token, signal: controller.signal }),
+        merchantApi.order(selectedId, { sessionId: snapshot.token, signal: controller.signal }),
+        merchantApi.carriers({ sessionId: snapshot.token, signal: controller.signal }),
       ])
       if (!isCurrent(snapshot, version)) return
       if (orderResult.status === 'rejected') throw orderResult.reason
@@ -157,7 +157,7 @@ async function load() {
         ...(status.value ? { status: Number(status.value) as OrderQuery['status'] } : {}),
       }
       const pageResult = await merchantApi.orderPage(query, {
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: controller.signal,
       })
       if (!isCurrent(snapshot, version)) return
@@ -272,7 +272,7 @@ async function applyDelivery(
     const response = await merchantApi.deliver(
       intent.body as unknown as ShipInput,
       intent.idempotencyKey,
-      { accessToken: snapshot.token },
+      { sessionId: snapshot.token },
     )
     if (!context.isCurrent(snapshot)) return
     clearMerchantWriteIntent('order-delivery', response.orderId, intent.operationId)
@@ -393,7 +393,7 @@ watch(
   },
   { immediate: true },
 )
-watch(context.accessToken, () => {
+watch(context.sessionId, () => {
   result.value = null
   detail.value = null
   carriers.value = []

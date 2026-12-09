@@ -14,7 +14,7 @@ const links = [
   ['/categories', '全部分类'],
   ['/promotions', '限时活动'],
   ['/coupons', '领券中心'],
-  ['/account/points', '积分好物'],
+  ['/account/points', '积分与签到'],
   ['/account/favorites', '我的收藏'],
 ]
 function measure() {

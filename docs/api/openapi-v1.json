@@ -11269,8 +11269,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/ua/shops/page",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ShopSearchController.java",
+            "line": 17,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<ShopSearchVO.Page> page( @RequestParam(required = false) String keyword, @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -16946,9 +16955,9 @@
             "method": "GET",
             "path": "/mall4cloud_user/a/user/simple_info",
             "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserController.java",
-            "line": 32,
+            "line": 33,
             "handler": "getByAddrId",
-            "signature": "public ServerResponseEntity<UserSimpleInfoVO> getByAddrId() {"
+            "signature": "public ServerResponseEntity<ConsumerSettingsService.Profile> getByAddrId() {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -17351,9 +17360,17 @@
             "method": "POST",
             "path": "/mall4cloud_user/a/user",
             "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserController.java",
-            "line": 58,
+            "line": 39,
+            "handler": "saveProfile",
+            "signature": "public ServerResponseEntity<ConsumerSettingsService.Profile> saveProfile(@RequestBody JsonNode input) {"
+          },
+          {
+            "method": "POST",
+            "path": "/mall4cloud_user/a/user",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserController.java",
+            "line": 56,
             "handler": "updateUser",
-            "signature": "public ServerResponseEntity<Void> updateUser(@RequestBody UserApiVO userApiVO) {"
+            "signature": "public ServerResponseEntity<ConsumerSettingsService.Profile> updateUser(@RequestBody JsonNode input) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -19007,8 +19024,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/a/favorites/page",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerFavoriteController.java",
+            "line": 19,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<ConsumerFavoriteVO.Page> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -19394,8 +19420,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_product/a/favorites",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerFavoriteController.java",
+            "line": 30,
+            "handler": "set",
+            "signature": "public ServerResponseEntity<ConsumerFavoriteVO.Result> set(@Valid @RequestBody ConsumerFavoriteSet input) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -19776,8 +19811,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/a/favorites/{spuId}",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerFavoriteController.java",
+            "line": 25,
+            "handler": "get",
+            "signature": "public ServerResponseEntity<ConsumerFavoriteVO.Result> get(@PathVariable String spuId) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -50856,9 +50900,9 @@
             "method": "GET",
             "path": "/mall4cloud_product/admin/category",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 45,
+            "line": 16,
             "handler": "getByCategoryId",
-            "signature": "public ServerResponseEntity<CategoryVO> getByCategoryId(@RequestParam Long categoryId) {"
+            "signature": "public ServerResponseEntity<Map<String, Object>> getByCategoryId(@RequestParam Long categoryId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -51259,9 +51303,9 @@
             "method": "POST",
             "path": "/mall4cloud_product/admin/category",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 52,
+            "line": 20,
             "handler": "save",
-            "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody CategoryDTO categoryDTO) {"
+            "signature": "public ServerResponseEntity<Void> save(@RequestBody CatalogManagementWrite.Category input) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -51682,9 +51726,9 @@
             "method": "PUT",
             "path": "/mall4cloud_product/admin/category",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 64,
+            "line": 24,
             "handler": "update",
-            "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody CategoryDTO categoryDTO) {"
+            "signature": "public ServerResponseEntity<Void> update(@RequestBody CatalogManagementWrite.Category input) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -52132,9 +52176,9 @@
             "method": "DELETE",
             "path": "/mall4cloud_product/admin/category",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 73,
+            "line": 28,
             "handler": "delete",
-            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long categoryId) {"
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long categoryId, @RequestParam Integer version) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -52509,9 +52553,9 @@
             "method": "GET",
             "path": "/mall4cloud_product/admin/category/platform_categories",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 83,
+            "line": 32,
             "handler": "platformCategories",
-            "signature": "public ServerResponseEntity<List<CategoryVO>> platformCategories() {"
+            "signature": "public ServerResponseEntity<List<Map<String, Object>>> platformCategories() {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -52885,9 +52929,9 @@
             "method": "GET",
             "path": "/mall4cloud_product/admin/category/shop_categories",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 89,
+            "line": 36,
             "handler": "shopCategories",
-            "signature": "public ServerResponseEntity<List<CategoryVO>> shopCategories() {"
+            "signature": "public ServerResponseEntity<List<Map<String, Object>>> shopCategories() {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -53290,9 +53334,9 @@
             "method": "PUT",
             "path": "/mall4cloud_product/admin/category/category_enable_or_disable",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 114,
+            "line": 44,
             "handler": "categoryEnableOrDisable",
-            "signature": "public ServerResponseEntity<Boolean> categoryEnableOrDisable(@RequestBody CategoryDTO categoryDTO) {"
+            "signature": "public ServerResponseEntity<Boolean> categoryEnableOrDisable(@RequestBody CatalogManagementWrite.State input) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -53751,7 +53795,7 @@
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
             "line": 45,
             "handler": "page",
-            "signature": "public ServerResponseEntity<PageVO<AttrVO>> page(@Valid PageDTO pageDTO, AttrDTO attrDTO) {"
+            "signature": "public ServerResponseEntity<CatalogManagementPage<Map<String, Object>>> page(@Valid PageDTO pageDTO, AttrDTO filter) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -54139,9 +54183,9 @@
             "method": "GET",
             "path": "/mall4cloud_product/admin/attr",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
-            "line": 52,
+            "line": 49,
             "handler": "getByAttrId",
-            "signature": "public ServerResponseEntity<AttrVO> getByAttrId(@RequestParam Long attrId) {"
+            "signature": "public ServerResponseEntity<Map<String, Object>> getByAttrId(@RequestParam Long attrId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -54546,9 +54590,9 @@
             "method": "POST",
             "path": "/mall4cloud_product/admin/attr",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
-            "line": 59,
+            "line": 53,
             "handler": "save",
-            "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody AttrDTO attrDTO) {"
+            "signature": "public ServerResponseEntity<Void> save(@RequestBody CatalogManagementWrite.Attribute input) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -54977,9 +55021,9 @@
             "method": "PUT",
             "path": "/mall4cloud_product/admin/attr",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
-            "line": 73,
+            "line": 57,
             "handler": "update",
-            "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody AttrDTO attrDTO) {"
+            "signature": "public ServerResponseEntity<Void> update(@RequestBody CatalogManagementWrite.Attribute input) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -55431,9 +55475,9 @@
             "method": "DELETE",
             "path": "/mall4cloud_product/admin/attr",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
-            "line": 91,
+            "line": 61,
             "handler": "delete",
-            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long attrId) {"
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long attrId, @RequestParam Integer version) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -55829,7 +55873,7 @@
             "method": "GET",
             "path": "/mall4cloud_product/admin/attr/get_attrs_by_category_id",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
-            "line": 102,
+            "line": 66,
             "handler": "getAttrsByCategoryId",
             "signature": "public ServerResponseEntity<List<AttrVO>> getAttrsByCategoryId(@RequestParam(value = \"categoryId\") Long categoryId) {"
           }
@@ -56271,9 +56315,9 @@
             "method": "GET",
             "path": "/mall4cloud_product/platform/brand/page",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-            "line": 47,
+            "line": 18,
             "handler": "page",
-            "signature": "public ServerResponseEntity<PageVO<BrandVO>> page(@Valid PageDTO pageDTO, BrandDTO brandDTO) {"
+            "signature": "public ServerResponseEntity<CatalogManagementPage<Map<String, Object>>> page(@Valid PageDTO page, BrandDTO filter) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -56659,9 +56703,9 @@
             "method": "GET",
             "path": "/mall4cloud_product/platform/brand",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-            "line": 54,
+            "line": 22,
             "handler": "getByBrandId",
-            "signature": "public ServerResponseEntity<BrandVO> getByBrandId(@RequestParam Long brandId) {"
+            "signature": "public ServerResponseEntity<Map<String, Object>> getByBrandId(@RequestParam Long brandId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -57064,9 +57108,9 @@
             "method": "POST",
             "path": "/mall4cloud_product/platform/brand",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-            "line": 62,
+            "line": 26,
             "handler": "save",
-            "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody BrandDTO brandDTO) {"
+            "signature": "public ServerResponseEntity<Void> save(@RequestBody CatalogManagementWrite.Brand input) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -57491,9 +57535,9 @@
             "method": "PUT",
             "path": "/mall4cloud_product/platform/brand",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-            "line": 76,
+            "line": 30,
             "handler": "update",
-            "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody BrandDTO brandDTO) {"
+            "signature": "public ServerResponseEntity<Void> update(@RequestBody CatalogManagementWrite.Brand input) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -57942,9 +57986,9 @@
             "method": "DELETE",
             "path": "/mall4cloud_product/platform/brand",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-            "line": 91,
+            "line": 34,
             "handler": "delete",
-            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long brandId) {"
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long brandId, @RequestParam Integer version) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -58349,9 +58393,9 @@
             "method": "PUT",
             "path": "/mall4cloud_product/platform/brand/update_brand_status",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-            "line": 99,
+            "line": 38,
             "handler": "updateBrandStatus",
-            "signature": "public ServerResponseEntity<Void> updateBrandStatus(@RequestBody BrandDTO brandDTO) {"
+            "signature": "public ServerResponseEntity<Void> updateBrandStatus(@RequestBody CatalogManagementWrite.State input) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -95324,8 +95368,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_rbac/menu/page",
+            "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
+            "line": 98,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<PageVO<ManagementMenuService.View>> page( @RequestParam(required = false) Integer sysType, @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) String title) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -95721,9 +95774,9 @@
             "method": "GET",
             "path": "/mall4cloud_rbac/menu",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 90,
+            "line": 91,
             "handler": "getByMenuId",
-            "signature": "public ServerResponseEntity<MenuVO> getByMenuId(@RequestParam Long menuId) {"
+            "signature": "public ServerResponseEntity<ManagementMenuService.View> getByMenuId(@RequestParam Long menuId, @RequestParam(required = false) Integer sysType) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -96138,9 +96191,9 @@
             "method": "POST",
             "path": "/mall4cloud_rbac/menu",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 98,
+            "line": 108,
             "handler": "save",
-            "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody MenuDTO menuDTO) {"
+            "signature": "public ServerResponseEntity<Void> save(@RequestBody ManagementMenuService.Input menuDTO) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -96579,9 +96632,9 @@
             "method": "PUT",
             "path": "/mall4cloud_rbac/menu",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 120,
+            "line": 115,
             "handler": "update",
-            "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody MenuDTO menuDTO) {"
+            "signature": "public ServerResponseEntity<Void> update(@RequestBody ManagementMenuService.Input menuDTO) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -97030,9 +97083,9 @@
             "method": "DELETE",
             "path": "/mall4cloud_rbac/menu",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 128,
+            "line": 122,
             "handler": "delete",
-            "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"menuId\") Long menuId,@RequestParam(\"sysType\") Integer sysType) {"
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"menuId\") Long menuId, @RequestParam(required = false) Integer sysType, @RequestParam Integer version) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -97422,7 +97475,7 @@
             "method": "GET",
             "path": "/mall4cloud_rbac/menu/route",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 43,
+            "line": 44,
             "handler": "route",
             "signature": "public ServerResponseEntity<List<RouteVO>> route(Integer sysType) {"
           }
@@ -97834,7 +97887,7 @@
             "method": "GET",
             "path": "/mall4cloud_rbac/menu/list_with_permissions",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 137,
+            "line": 130,
             "handler": "listWithPermissions",
             "signature": "public ServerResponseEntity<List<MenuSimpleVO>> listWithPermissions() {"
           }
@@ -114310,8 +114363,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_platform/p/config/page",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SiteSettingsController.java",
+            "line": 13,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<PageVO<SiteSettingsService.View>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) String key) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -114686,7 +114748,7 @@
             "method": "GET",
             "path": "/mall4cloud_platform/sys_config/info/{key}",
             "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysConfigController.java",
-            "line": 27,
+            "line": 25,
             "handler": "info",
             "signature": "public ServerResponseEntity<String> info(@PathVariable(\"key\")String key){"
           }
@@ -115087,9 +115149,9 @@
             "method": "POST",
             "path": "/mall4cloud_platform/sys_config/save",
             "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysConfigController.java",
-            "line": 35,
+            "line": 33,
             "handler": "save",
-            "signature": "public ServerResponseEntity<Void> save(@RequestBody @Valid SysConfig sysConfig){"
+            "signature": "public ServerResponseEntity<SiteSettingsService.View> save(@RequestBody SiteSettingsService.Input sysConfig){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -117454,8 +117516,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/a/notification-preferences",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerNotificationPreferencesController.java",
+            "line": 17,
+            "handler": "get",
+            "signature": "public ServerResponseEntity<ConsumerSettingsService.Preferences> get() {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "put": {
@@ -117843,8 +117914,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_user/a/notification-preferences",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerNotificationPreferencesController.java",
+            "line": 22,
+            "handler": "save",
+            "signature": "public ServerResponseEntity<ConsumerSettingsService.Preferences> save(@RequestBody JsonNode input) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -141909,6 +141989,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "e8e0d6423af4aae45f3d3960dd969e06e2243c12d6d3147d61a9c072554d31fe",
+  "x-source-backend-fingerprint": "92e4449bd07c5c7aa4720c7f0a0e3bbdd648633d5a6f9541c07ce0ab40d66118",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

@@ -4,8 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { publicCommerceApi, validPublicId, type ShopHeader } from '../api/public-commerce'
 import { errorMessage } from '../api/client'
 import type { Product } from '../api/shop'
-import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
+import ConsumerProductCard from '../components/ConsumerProductCard.vue'
 import PageState from '../components/PageState.vue'
 const route = useRoute(),
   router = useRouter()
@@ -107,23 +107,7 @@ onUnmounted(() => controller?.abort())
       <span class="muted">{{ total }} 件商品</span>
     </div>
     <div class="product-grid">
-      <RouterLink
-        v-for="product in products"
-        :key="product.spuId"
-        :to="`/products/${product.spuId}`"
-        class="product-card"
-        ><ProductImage :src="product.mainImgUrl" :alt="product.spuName" />
-        <div class="product-card-body">
-          <h2>{{ product.spuName }}</h2>
-          <div class="product-card-bottom">
-            <strong class="price">{{ money(product.priceFee) }}</strong><span
-              v-if="!product.hasStock"
-              class="muted"
-              >暂时缺货</span
-            >
-          </div>
-        </div></RouterLink
-      >
+      <ConsumerProductCard v-for="product in products" :key="product.spuId" :product="product" />
     </div>
     <PageState v-if="!products.length" title="暂无符合条件的商品" />
     <nav v-if="pages > 1 || page > 1" class="public-pagination" aria-label="店铺商品翻页">

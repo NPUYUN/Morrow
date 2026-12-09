@@ -123,7 +123,7 @@ async function load() {
   try {
     if (reviewId.value) {
       const row = await managementApi.merchantReview(reviewId.value, {
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: controller.signal,
       })
       if (!current(snapshot, version)) return
@@ -138,7 +138,7 @@ async function load() {
         ...(replied.value ? { replied: replied.value === 'true' } : {}),
       }
       const data = await managementApi.merchantReviewPage(query, {
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: controller.signal,
       })
       if (!current(snapshot, version)) return
@@ -219,13 +219,13 @@ async function sendReply(intent: ReviewReplyIntent, row: ReviewMine, snapshot = 
   let accepted = false
   try {
     await managementApi.replyReview(row.reviewId, intent.body, intent.idempotencyKey, {
-      accessToken: snapshot.token,
+      sessionId: snapshot.token,
     })
     accepted = true
     if (!current(snapshot, version)) return
     // The idempotency replay may return the latest projection, which can include a later reply.
     const response = await managementApi.merchantReview(row.reviewId, {
-      accessToken: snapshot.token,
+      sessionId: snapshot.token,
     })
     if (!current(snapshot, version)) return
     selected.value = response
@@ -278,7 +278,7 @@ async function recoverReply(
   try {
     const latest = await managementApi.merchantReview(
       selected.value?.reviewId || intent.path.split('/').at(-2) || '',
-      { accessToken: snapshot.token },
+      { sessionId: snapshot.token },
     )
     if (!current(snapshot, expectedVersion)) return
     selected.value = latest
@@ -316,7 +316,7 @@ async function replayReply() {
   }
   try {
     const latest = await managementApi.merchantReview(selected.value.reviewId, {
-      accessToken: snapshot.token,
+      sessionId: snapshot.token,
     })
     if (!current(snapshot, version)) return
     selected.value = latest
@@ -346,11 +346,11 @@ async function replayReply() {
 }
 
 watch(
-  () => [route.fullPath, context.accessToken.value],
+  () => [route.fullPath, context.sessionId.value],
   () => void load(),
   { immediate: true },
 )
-watch(context.accessToken, invalidateData)
+watch(context.sessionId, invalidateData)
 watch(
   () => {
     const permission = context.permissionSession.value

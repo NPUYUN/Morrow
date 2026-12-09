@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { shopApi, type Cart } from '../api/shop'
-import { tokenKey } from '../lib/site'
+import { readSessionId } from '../lib/session-credentials'
 
 export function cartBadgeLabel(count: number | undefined) {
   if (!Number.isSafeInteger(count) || !count || Number(count) < 0) return ''
@@ -19,7 +19,7 @@ export const useCart = defineStore('cart', () => {
 
   function set(cart: Cart) {
     generation++
-    const token = sessionStorage.getItem(tokenKey)
+    const token = readSessionId()
     if (!token) {
       clear()
       return
@@ -31,20 +31,19 @@ export const useCart = defineStore('cart', () => {
 
   async function refresh() {
     const current = ++generation
-    const token = sessionStorage.getItem(tokenKey)
+    const token = readSessionId()
     if (!token) {
       count.value = undefined
       return
     }
     try {
       const cart = await shopApi.cart()
-      if (generation === current && sessionStorage.getItem(tokenKey) === token)
+      if (generation === current && readSessionId() === token)
         count.value = cart.shopCarts
           .flatMap((shop) => shop.shopCartItem)
           .reduce((total, item) => total + item.count, 0)
     } catch {
-      if (generation === current && sessionStorage.getItem(tokenKey) === token)
-        count.value = undefined
+      if (generation === current && readSessionId() === token) count.value = undefined
     }
   }
 

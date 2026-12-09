@@ -106,16 +106,22 @@ test('expired sessions return to login and do not show a successful cart update'
   await expect(page.getByRole('alert')).toContainText('登录已过期')
 })
 
-test('nested category tree uses first and third level upstream fields', async ({ page }) => {
+test('nested category tree uses all three upstream fields and keeps products visible', async ({
+  page,
+}) => {
   await fixtures(page)
   await page.goto('/search')
   const primary = page.waitForRequest((request) => request.url().includes('primaryCategoryId=1'))
   await page.getByRole('button', { name: '家居生活', exact: true }).click()
   await primary
+  const secondary = page.waitForRequest((request) =>
+    request.url().includes('secondaryCategoryId=3'),
+  )
   await page.getByRole('button', { name: '杯具', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '选择商品分类' })).toBeVisible()
+  await secondary
+  await expect(page.locator('.product-card').first()).toBeVisible()
   const leaf = page.waitForRequest((request) => request.url().includes('categoryId=4'))
-  await page.locator('.category-choices').getByRole('button', { name: '保温杯' }).click()
+  await page.getByRole('button', { name: '保温杯', exact: true }).click()
   await leaf
   await expect(page.getByRole('heading', { name: '保温杯', exact: true })).toBeVisible()
 })

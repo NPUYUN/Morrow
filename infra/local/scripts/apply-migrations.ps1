@@ -102,7 +102,7 @@ function Invoke-MorrowMigrationSql {
     }
     # Keep the entire file in one connection: migrations can contain several USE statements.
     $containerPath = "/morrow-seed/migrations/$Name"
-    Invoke-MorrowCompose -ComposeArgs @('exec','-T','mysql','sh','-c','MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot < "$1"','sh',$containerPath) | Out-Null
+    Invoke-MorrowCompose -ComposeArgs @('exec','-T','mysql','sh','-c','MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot < "$1"','sh',$containerPath) | Out-Null
     if ((Get-MorrowMigrationChecksum -Name $Name) -cne $checksum) { throw 'Migration source changed during execution; preserve the database and investigate.' }
 }
 
@@ -132,7 +132,7 @@ function Set-MorrowMigrationRecord {
     }
     $escapedCommit = ([string]$commit).Replace("'", "''")
     $sql = "INSERT INTO mall4cloud_platform.morrow_schema_history (migration_id,checksum_sha256,applied_at_utc,source_commit) VALUES ('$Name','$checksum',UTC_TIMESTAMP(6),'$escapedCommit');"
-    Invoke-MorrowCompose -ComposeArgs @('exec','-T','mysql','sh','-c','MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "$1"','sh',$sql) | Out-Null
+    Invoke-MorrowCompose -ComposeArgs @('exec','-T','mysql','sh','-c','MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot -e "$1"','sh',$sql) | Out-Null
 }
 
 function Invoke-MorrowRegisteredMigration {

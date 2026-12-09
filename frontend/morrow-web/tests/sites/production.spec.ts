@@ -185,6 +185,172 @@ test('login refuses a token issued for another role', async ({ page }, info) => 
   expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
   await expect(page).toHaveURL(/\/login$/)
 })
+
+test('password challenge keeps the redirect and discards proof after an account change', async ({
+  page,
+}, info) => {
+  const { role, sysType, protectedPath } = identity(info.project.name)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockApi(page, role)
+  const image = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+  const proofs: (string | undefined)[] = []
+  let issued = 0
+  await page.route('**/api/mall4cloud_auth/ua/captcha/get', async (route) => {
+    await route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: {
+          captchaToken: 'puzzle-' + ++issued,
+          backgroundUrl: image,
+          pieceUrl: image,
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        },
+      }),
+    })
+  })
+  await page.route('**/api/mall4cloud_auth/ua/captcha/check', async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ captchaToken: 'puzzle-' + issued })
+    expect(route.request().postDataJSON().encryptedPoint).toMatch(/^[\w-]+$/)
+    await route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: {
+          captchaVerification: 'proof-' + issued,
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        },
+      }),
+    })
+  })
+  await page.route('**/api/mall4cloud_auth/ua/login', async (route) => {
+    const body = route.request().postDataJSON()
+    expect(body.sysType).toBe(sysType)
+    proofs.push(body.captchaVerification)
+    const code =
+      proofs.length < 4
+        ? 'INVALID_CREDENTIALS'
+        : proofs.length === 4 || proofs.length === 6
+          ? 'CAPTCHA_REQUIRED'
+          : proofs.length === 5
+            ? 'CAPTCHA_INVALID'
+            : '00000'
+    await route.fulfill({
+      json: envelope({
+        code,
+        msg: code === 'INVALID_CREDENTIALS' ? '账号或密码错误。' : 'ok',
+        data: code === '00000' ? { accessToken: 'puzzle-login-token', sysType } : null,
+      }),
+    })
+  })
+
+  await page.goto(protectedPath)
+  const submit = page.getByRole('button', { name: '登录', exact: true })
+  await fillLogin(page, role)
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await expect(page.getByText('账号或密码错误。')).toBeVisible()
+    await submit.click()
+  }
+  await expect(submit).toBeDisabled()
+  const slider = page.getByRole('slider', { name: '拼图位置' })
+  await expect(slider).toBeEnabled()
+  await slider.press('ArrowRight')
+  await slider.press('Enter')
+  await expect(page.getByText('图形验证通过。')).toBeVisible()
+  await submit.click()
+  await expect(page.getByText('图形验证失效，请重新验证。')).toBeVisible()
+  await expect(slider).toBeEnabled()
+  await slider.press('Enter')
+  await expect(page.getByText('图形验证通过。')).toBeVisible()
+  await page
+    .getByLabel(role === 'consumer' ? '手机号' : '登录账号', { exact: true })
+    .fill(role === 'consumer' ? '13800000001' : 'other-staff')
+  await submit.click()
+  await expect(slider).toBeEnabled()
+  await slider.press('Enter')
+  await expect(page.getByText('图形验证通过。')).toBeVisible()
+  await submit.click()
+  await expect(page).toHaveURL(
+    (url) => url.pathname === protectedPath && !url.searchParams.has('redirect'),
+  )
+  expect(proofs).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    'proof-1',
+    undefined,
+    'proof-3',
+  ])
+})
+
+test('consumer category deep links and history use the exact hierarchy filter', async ({
+  page,
+}, info) => {
+  test.skip(identity(info.project.name).role !== 'consumer', 'Consumer catalog test')
+  await mockApi(page, 'consumer')
+  const product = (spuId: string, spuName: string) => ({
+    spuId,
+    spuName,
+    priceFee: 9900,
+    hasStock: true,
+  })
+  const search: Record<string, string>[] = []
+  await page.route('**/api/mall4cloud_product/ua/category/shop_category_list?**', (route) =>
+    route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: [
+          {
+            categoryId: '1',
+            name: '一级商品',
+            level: 0,
+            parentId: '0',
+            categories: [
+              {
+                categoryId: '2',
+                name: '二级商品',
+                level: 1,
+                parentId: '1',
+                categories: [
+                  { categoryId: '3', name: '三级商品', level: 2, parentId: '2' },
+                  { categoryId: '4', name: '空分类', level: 2, parentId: '2' },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    }),
+  )
+  await page.route('**/api/mall4cloud_search/ua/search/simple_page?**', async (route) => {
+    const params = Object.fromEntries(new URL(route.request().url()).searchParams)
+    search.push(params)
+    const spus =
+      params.secondaryCategoryId === '2'
+        ? [product('901', '直属商品'), product('902', '后代商品')]
+        : params.categoryId === '3'
+          ? [product('902', '后代商品')]
+          : []
+    await route.fulfill({
+      json: envelope({ code: '00000', data: { list: [{ spus }], total: spus.length, pages: 1 } }),
+    })
+  })
+  await page.goto('/search?category=2&sort=5&page=2')
+  await expect(page.getByText('直属商品')).toBeVisible()
+  await expect(page.getByText('后代商品')).toBeVisible()
+  expect(search).toEqual([{ pageNum: '2', pageSize: '20', sort: '5', secondaryCategoryId: '2' }])
+  await page.getByRole('button', { name: '空分类' }).click()
+  await expect
+    .poll(() => search.at(-1))
+    .toEqual({ pageNum: '1', pageSize: '20', sort: '5', categoryId: '4' })
+  await expect(page.getByText('直属商品')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.getByText('直属商品')).toBeVisible()
+  expect(search.at(-1)?.secondaryCategoryId).toBe('2')
+  await page.getByRole('button', { name: '三级商品' }).click()
+  await expect(page.getByText('后代商品')).toBeVisible()
+  await expect(page.getByText('直属商品')).toHaveCount(0)
+  expect(search.at(-1)?.categoryId).toBe('3')
+})
 test('expired token returns to the same site login and keeps the requested page', async ({
   page,
 }, info) => {

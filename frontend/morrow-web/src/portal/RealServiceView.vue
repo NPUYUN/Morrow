@@ -34,7 +34,10 @@ import {
   updateServiceIntent,
   type ServiceIntent,
 } from '../lib/service-intents'
-import { siteStorageKey, tokenKey } from '../lib/site'
+import { siteStorageKey } from '../lib/site'
+import { readSessionId } from '../lib/session-credentials'
+import { publicCommerceApi } from '../api/public-commerce'
+import type { Address } from '../api/trade'
 
 const route = useRoute()
 const router = useRouter()
@@ -71,6 +74,74 @@ const anonymous = ref(false)
 const content = ref('')
 const returnCarrier = ref('')
 const returnTracking = ref('')
+const pickupChoices = ref<Awaited<ReturnType<typeof serviceApi.pickupSlots>>>([])
+const pickupAddresses = ref<Address[]>([])
+const pickupAddress = ref('')
+const pickupSlot = ref('')
+const pickupOpen = ref(false)
+const platformReason = ref('')
+watch(
+  () => [route.fullPath, readSessionId()],
+  () => {
+    pickupOpen.value = false
+    pickupChoices.value = []
+    pickupAddresses.value = []
+    platformReason.value = ''
+  },
+)
+
+async function openPickup() {
+  const current = aftersale.value
+  if (!current?.availableActions.includes('BOOK_PICKUP') || busy.value) return
+  const owner = readSessionId()
+  busy.value = true
+  notice.value = ''
+  try {
+    const [slots, addresses] = await Promise.all([
+      serviceApi.pickupSlots(current.aftersaleId),
+      publicCommerceApi.addresses(),
+    ])
+    if (readSessionId() !== owner || aftersale.value?.aftersaleId !== current.aftersaleId) return
+    pickupChoices.value = slots.filter((slot) => slot.available)
+    pickupAddresses.value = addresses.filter((address) => !address.unavailableReason)
+    pickupOpen.value = true
+  } catch (reason) {
+    if (readSessionId() === owner) notice.value = errorMessage(reason)
+  } finally {
+    if (readSessionId() === owner) busy.value = false
+  }
+}
+async function bookPickup() {
+  const current = aftersale.value
+  if (
+    !current?.availableActions.includes('BOOK_PICKUP') ||
+    !pickupChoices.value.some((entry) => entry.timeSlotId === pickupSlot.value) ||
+    !pickupAddresses.value.some((entry) => entry.addrId === pickupAddress.value)
+  )
+    return
+  const body = {
+    addressId: pickupAddress.value,
+    timeSlotId: pickupSlot.value,
+    version: current.version,
+  }
+  const result = await runWrite(`aftersale-pickup.${current.aftersaleId}`, body, (data, key) =>
+    serviceApi.pickup(current.aftersaleId, data, key),
+  )
+  if (result) {
+    aftersale.value = result
+    pickupOpen.value = false
+  }
+}
+async function requestPlatform() {
+  const current = aftersale.value
+  if (!current?.availableActions.includes('REQUEST_PLATFORM') || !platformReason.value.trim())
+    return
+  const body = { reason: platformReason.value.trim(), version: current.version }
+  const result = await runWrite(`aftersale-platform.${current.aftersaleId}`, body, (data, key) =>
+    serviceApi.platformReview(current.aftersaleId, data, key),
+  )
+  if (result) aftersale.value = result
+}
 type UploadedFile = {
   fileId: string
   name: string
@@ -156,12 +227,11 @@ async function runWrite<TBody, TResult>(
   call: (data: TBody, key: string) => Promise<TResult>,
 ): Promise<TResult | null> {
   if (busy.value) return null
-  const accessToken = sessionStorage.getItem(tokenKey) || ''
+  const accessToken = readSessionId() || ''
   const viewVersion = pageVersion.value
   const scope = await serviceIntentScope(scopeBase)
   if (!isCurrentLoad(viewVersion, accessToken)) return null
-  if (sessionStorage.getItem(tokenKey) !== accessToken)
-    throw new Error('登录账号已变化，请重新加载页面。')
+  if (readSessionId() !== accessToken) throw new Error('登录账号已变化，请重新加载页面。')
   const pending = readServiceIntent<TBody>(scope)
   if (pending && JSON.stringify(pending.body) !== JSON.stringify(body)) {
     notice.value = '上次请求结果尚未确认；请恢复原内容，不要改动后重复提交。'
@@ -172,12 +242,12 @@ async function runWrite<TBody, TResult>(
   notice.value = ''
   try {
     const result = await call(intent.body, intent.key)
-    if (sessionStorage.getItem(tokenKey) !== accessToken) return null
+    if (readSessionId() !== accessToken) return null
     updateServiceIntent(scope, intent, 'COMPLETED')
     if (!isCurrentLoad(viewVersion, accessToken)) return null
     return result
   } catch (caught) {
-    if (sessionStorage.getItem(tokenKey) !== accessToken) return null
+    if (readSessionId() !== accessToken) return null
     const state = idempotencyState(caught)
     updateServiceIntent(scope, intent, state)
     if (!isCurrentLoad(viewVersion, accessToken)) return null
@@ -201,7 +271,7 @@ async function loadOrder(id: string) {
 }
 
 function isCurrentLoad(version: number, token: string) {
-  return mounted && version === pageVersion.value && sessionStorage.getItem(tokenKey) === token
+  return mounted && version === pageVersion.value && readSessionId() === token
 }
 
 async function loadReviewOrderAssociations(list: ReviewMine[], version: number, token: string) {
@@ -301,7 +371,7 @@ async function restorePendingUploads(
 async function refreshUploadedFile(fileId: string, context: string) {
   if (refreshingFileIds.value.includes(fileId)) return
   const version = pageVersion.value
-  const token = sessionStorage.getItem(tokenKey) || ''
+  const token = readSessionId() || ''
   refreshingFileIds.value = [...refreshingFileIds.value, fileId]
   try {
     const file = await refreshFileStatus(fileId, token)
@@ -340,7 +410,7 @@ async function findMyReview(id: string, version: number, token: string) {
 
 async function load() {
   const version = ++pageVersion.value
-  const token = sessionStorage.getItem(tokenKey) || ''
+  const token = readSessionId() || ''
   loading.value = true
   error.value = ''
   notice.value = ''
@@ -525,7 +595,7 @@ async function load() {
     if (isCurrentLoad(version, token)) error.value = errorMessage(caught)
   } finally {
     if (version === pageVersion.value) {
-      if (sessionStorage.getItem(tokenKey) !== token) {
+      if (readSessionId() !== token) {
         order.value = null
         aftersale.value = null
         logistics.value = null
@@ -557,7 +627,7 @@ function setRefundItem(id: string) {
 async function restoreSelectedReviewFiles() {
   const currentOrder = order.value
   if (!currentOrder || !itemId.value) return
-  const token = sessionStorage.getItem(tokenKey) || ''
+  const token = readSessionId() || ''
   const context = reviewUploadContext(currentOrder.orderId, itemId.value)
   sessionStorage.setItem(
     siteStorageKey(`files.review-selection.${currentOrder.orderId}`),
@@ -568,7 +638,7 @@ async function restoreSelectedReviewFiles() {
 
 async function uploadSelection(event: Event, scene: FileScene) {
   const viewVersion = pageVersion.value
-  const token = sessionStorage.getItem(tokenKey) || ''
+  const token = readSessionId() || ''
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files || [])
   const context = uploadContext(scene)
@@ -1090,15 +1160,50 @@ onBeforeUnmount(() => {
       >
         取消售后申请
       </button>
-      <p
-        v-if="
-          aftersale.availableActions.some((action) =>
-            ['BOOK_PICKUP', 'REQUEST_PLATFORM', 'RETRY_REFUND'].includes(action),
-          )
-        "
-        class="muted"
+      <button
+        v-if="aftersale.availableActions.includes('BOOK_PICKUP')"
+        class="button"
+        :disabled="busy"
+        @click="openPickup"
       >
-        其他售后动作由当前订单服务提供，但暂未开放此页面入口。
+        预约取件
+      </button>
+      <form v-if="pickupOpen" class="trade-section member-form" @submit.prevent="bookPickup">
+        <label
+          >取件地址<select v-model="pickupAddress" required>
+            <option value="" disabled>选择地址</option>
+            <option
+              v-for="address in pickupAddresses"
+              :key="address.addrId"
+              :value="address.addrId"
+            >
+              {{ address.consignee }} {{ address.addr }}
+            </option>
+          </select></label
+        >
+        <label
+          >取件时间<select v-model="pickupSlot" required>
+            <option value="" disabled>选择时间</option>
+            <option v-for="slot in pickupChoices" :key="slot.timeSlotId" :value="slot.timeSlotId">
+              {{ displayTime(slot.startsAt) }} 至 {{ displayTime(slot.endsAt) }}
+            </option>
+          </select></label
+        >
+        <p v-if="!pickupChoices.length">暂无可预约时间。</p>
+        <button class="button primary" type="submit" :disabled="busy || !pickupChoices.length">
+          确认预约
+        </button>
+      </form>
+      <form
+        v-if="aftersale.availableActions.includes('REQUEST_PLATFORM')"
+        class="trade-section member-form"
+        @submit.prevent="requestPlatform"
+      >
+        <label>申请介入原因<textarea v-model="platformReason" maxlength="500" required /></label>
+        <button type="submit" class="button" :disabled="busy">申请平台介入</button>
+      </form>
+      <p v-if="aftersale.availableActions.includes('RETRY_REFUND')" role="status">
+        退款结果可在上方刷新，退款重试由有权限的管理人员处理。
       </p>
       <section v-if="order" class="trade-section">
         <h2>订单商品</h2>

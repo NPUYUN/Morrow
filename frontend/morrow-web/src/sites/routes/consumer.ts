@@ -7,7 +7,7 @@ export const consumerPageRoutes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'home',
-    component: () => import('../../views/CatalogView.vue'),
+    component: () => import('../../views/HomeView.vue'),
     meta: { title: '鑫动商城' },
   },
   {

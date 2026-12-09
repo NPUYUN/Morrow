@@ -250,7 +250,7 @@ const getSimpleInfo = () => {
     data: {}
   }
   http.request(params).then((res) => {
-    Data.simpleInfo = res
+    Data.simpleInfo = { ...res, nickName: res.nickname ?? res.nickName, pic: res.avatarUrl ?? res.pic }
   })
 }
 

@@ -6,8 +6,8 @@
   "boundaryProbes": 29,
   "knownValueProbes": 6,
   "mappedManagementModules": 35,
-  "sourceMatched": 193,
-  "newRoutes": 82,
+  "sourceMatched": 201,
+  "newRoutes": 74,
   "checks": [
     "local refs",
     "unique paths/operationIds",

@@ -1,0 +1,15 @@
+<view class="screen page-payment">
+  <navigation-bar title="收银台" back="{{true}}" color="#20272e" background="#fff" />
+  <scroll-view class="main-scroll" scroll-y><view class="content">
+    <view wx:if="{{loginRequired}}" class="empty"><button class="button primary" bindtap="login">登录后查看</button></view>
+    <view wx:if="{{busy && !group}}" class="loading">正在读取支付状态…</view>
+    <view wx:if="{{error}}" class="panel"><text class="error">{{error}}</text><button size="mini" class="text-link" bindtap="load" disabled="{{busy}}">重试</button></view>
+    <block wx:if="{{group}}">
+      <view class="panel"><view class="row between"><text class="h2">{{group.statusText}}</text><text class="price">{{group.payable}}</text></view><navigator wx:for="{{group.orders}}" wx:key="*this" class="text-link" url="/pages/order/order?id={{item}}">查看订单 {{item}}</navigator></view>
+      <view wx:if="{{mayPay && !pending}}" class="panel"><view class="heading first"><text class="h2">支付方式</text></view><view wx:for="{{group.channels}}" wx:key="code" class="payment-channel"><view><text>{{item.label}}</text><text wx:if="{{item.modeText}}" class="muted">　{{item.modeText}}</text><view wx:if="{{item.reason}}" class="muted">{{item.reason}}</view></view><button size="mini" class="button primary" data-channel="{{item.code}}" bindtap="start" disabled="{{!item.enabled || busy}}">支付</button></view></view>
+      <view wx:if="{{attempt}}" class="panel"><view>付款请求 · {{attempt.statusText}}</view><view wx:if="{{attempt.reason}}" class="muted">{{attempt.reason}}</view><button wx:if="{{attempt.url}}" size="mini" class="text-link" bindtap="copyAction">复制沙箱支付链接</button></view>
+      <view wx:if="{{notice}}" class="footnote">{{notice}}</view>
+      <view class="tag-row"><button size="mini" class="button" bindtap="load" disabled="{{busy}}">刷新支付状态</button><button wx:if="{{mayPay && pending && !attempt}}" size="mini" class="button primary" bindtap="retry" disabled="{{busy}}">恢复支付请求</button><button wx:if="{{mayPay && !pending}}" size="mini" class="button" bindtap="close" disabled="{{busy}}">关闭支付单</button></view>
+    </block>
+  </view></scroll-view>
+</view>

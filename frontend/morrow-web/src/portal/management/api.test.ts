@@ -104,7 +104,8 @@ describe('management boundary projections', () => {
       '/mall4cloud_product/p/reviews/1/review',
       expect.objectContaining({
         data: body,
-        headers: { Authorization: 'test', 'Idempotency-Key': 'original-request-key' },
+        expectedSession: 'test',
+        headers: { 'Idempotency-Key': 'original-request-key' },
       }),
     )
   })
@@ -119,7 +120,7 @@ describe('management boundary projections', () => {
     expect(request).toHaveBeenLastCalledWith(
       'POST',
       '/mall4cloud_product/m/reviews/1/reply',
-      expect.objectContaining({ headers: { Authorization: 'test' } }),
+      expect.objectContaining({ expectedSession: 'test' }),
     )
   })
 })

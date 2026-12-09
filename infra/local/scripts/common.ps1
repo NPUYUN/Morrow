@@ -147,7 +147,7 @@ function Get-MorrowMysqlQueryResult {
     param([string] $Sql)
     $output = Invoke-MorrowCompose -ComposeArgs @(
         'exec', '-T', 'mysql', 'sh', '-c',
-        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -N -uroot -e "$1"',
+        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -N -uroot -e "$1"',
         'sh', $Sql
     )
     return ,((@($output) -join "`n").Trim() -split '\s+')

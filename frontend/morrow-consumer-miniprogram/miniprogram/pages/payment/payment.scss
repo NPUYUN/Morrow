@@ -1,0 +1,16 @@
+.payment-channel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.payment-channel button {
+  flex: none;
+}
+
+.panel { border-color: var(--line); border-radius: 18px; padding: 22px 18px; }
+.payment-channel { border-color: var(--line); }
+.payment-channel text { font-weight: 500; }
+.tag-row { margin-top: 22px; }

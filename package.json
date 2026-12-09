@@ -1,6 +1,6 @@
 {
   "name": "morrow",
-  "version": "0.16.0",
+  "version": "0.18.0",
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "engines": {

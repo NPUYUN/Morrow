@@ -34,7 +34,7 @@ let disposed = false
 let controller: AbortController | undefined
 let confirming = false
 let contextVersion = 0
-const context = () => `${session.accessToken}:${route.params.id}:${contextVersion}`
+const context = () => `${session.sessionId}:${route.params.id}:${contextVersion}`
 const isCurrent = (value: string) => !disposed && value === context()
 async function load() {
   controller?.abort()
@@ -146,7 +146,7 @@ function actionReason(name: string) {
   return order.value?.unavailableReasons?.[name] || '该操作当前不可用。'
 }
 watch(
-  () => [route.params.id, session.accessToken],
+  () => [route.params.id, session.sessionId],
   () => {
     contextVersion++
     if (confirming) {

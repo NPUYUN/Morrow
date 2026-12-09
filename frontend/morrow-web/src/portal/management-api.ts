@@ -16,7 +16,7 @@ export type RefundStatus = 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | '
 export type MarketingCompensationStatus = 'NOT_REQUIRED' | 'PENDING' | 'UNKNOWN' | 'COMPLETED'
 
 export interface ManagementContext {
-  accessToken: string
+  sessionId: string
   signal?: AbortSignal
 }
 
@@ -448,14 +448,15 @@ function parsePermissionSession(value: unknown, expected: AdminSite): Permission
 }
 
 function contextOptions(context: ManagementContext) {
-  return { signal: context.signal, headers: { Authorization: context.accessToken } }
+  return { signal: context.signal, expectedSession: context.sessionId }
 }
 
 function writeOptions(context: ManagementContext, body: unknown, key: string) {
   return {
     ...contextOptions(context),
     data: body,
-    headers: { Authorization: context.accessToken, 'Idempotency-Key': key },
+    expectedSession: context.sessionId,
+    headers: { 'Idempotency-Key': key },
   }
 }
 

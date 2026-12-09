@@ -1,27 +1,50 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { authApi } from '../api/auth'
-import { clearSiteSessionStorage, tokenKey } from '../lib/site'
+import { pendingSessionRefresh } from '../api/client'
+import {
+  readSessionCredentials,
+  readSessionId,
+  saveSessionCredentials,
+} from '../lib/session-credentials'
+import { clearSiteSessionStorage } from '../lib/site'
 
 export const useSession = defineStore('session', () => {
-  const token = ref(sessionStorage.getItem(tokenKey) || '')
-  const loggedIn = computed(() => Boolean(token.value))
+  const identity = ref(readSessionId() || '')
+  const loggedIn = computed(() => Boolean(identity.value))
+  let generation = 0
   function clear() {
-    token.value = ''
+    generation++
     clearSiteSessionStorage(sessionStorage)
+    identity.value = ''
   }
-  async function login(principal: string, credentials: string) {
-    const result = await authApi.login(principal, credentials)
-    if (!result.accessToken) throw new Error('登录响应缺少会话信息，请重试。')
-    token.value = result.accessToken
-    sessionStorage.setItem(tokenKey, token.value)
+  async function login(
+    principal: string,
+    credentials: string,
+    captchaVerification?: string,
+    signal?: AbortSignal,
+  ) {
+    const attempt = ++generation
+    const issuedAt = Date.now()
+    const result = await authApi.login(principal, credentials, captchaVerification, signal)
+    if (attempt !== generation || signal?.aborted) {
+      void authApi.logout(result.accessToken).catch(() => {})
+      throw new Error('登录请求已取消。')
+    }
+    const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), (value) =>
+      value.toString(16).padStart(8, '0'),
+    ).join('')
+    clearSiteSessionStorage(sessionStorage)
+    saveSessionCredentials(result, id, issuedAt)
+    identity.value = id
   }
   async function logout() {
-    try {
-      await authApi.logout()
-    } finally {
-      clear()
-    }
+    const credentials = readSessionCredentials()
+    const rotation = credentials && pendingSessionRefresh(credentials.id)
+    clear()
+    if (!credentials) return
+    const token = (await rotation?.catch(() => undefined)) || credentials.accessToken
+    await authApi.logout(token)
   }
-  return { loggedIn, accessToken: computed(() => token.value), login, logout, clear }
+  return { loggedIn, sessionId: computed(() => identity.value), login, logout, clear }
 })

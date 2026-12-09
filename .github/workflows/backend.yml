@@ -5,11 +5,13 @@ on:
     branches: ['**']
     paths:
       - 'backend/**'
+      - 'infra/local/**'
       - 'database/migrations/**'
       - '.github/workflows/backend.yml'
   pull_request:
     paths:
       - 'backend/**'
+      - 'infra/local/**'
       - 'database/migrations/**'
       - '.github/workflows/backend.yml'
   workflow_dispatch:
@@ -37,6 +39,10 @@ jobs:
       - name: Summarize nested Surefire reports
         if: always()
         run: python docs/api/tools/summarize_surefire.py
+      - name: Verify local recovery and runtime guards
+        run: pwsh -NoProfile -File infra/local/tests/recovery-schema.tests.ps1
+      - name: Check local integration script syntax
+        run: python -m compileall -q infra/local/scripts
       - name: Upload Surefire reports
         if: always()
         uses: actions/upload-artifact@v4
