@@ -20,3 +20,7 @@ SELECT CONCAT('fileAssets=',COUNT(*),';fileBytes=',COALESCE(SUM(file_size),0)) F
 SELECT CONCAT('fileReferences=',COUNT(*)) FROM mall4cloud_biz.morrow_file_reference;
 SELECT CONCAT('aftersaleFileReferences=',COUNT(*)) FROM mall4cloud_order.order_aftersale_file;
 SELECT CONCAT('reviewImageReferences=',COUNT(*)) FROM mall4cloud_product.consumer_review_image;
+SELECT CONCAT('pointsRefundRows=',COUNT(*),';returned=',COALESCE(SUM(returned_points),0),';rewardReversal=',COALESCE(SUM(reversed_reward_points),0)) FROM mall4cloud_user.morrow_points_refund_operation;
+SELECT CONCAT('couponRefundRows=',COUNT(*)) FROM mall4cloud_multishop.morrow_marketing_coupon_refund_operation;
+SELECT CONCAT('marketingRefundOutbox=',COUNT(*),';sent=',COALESCE(SUM(status='SENT'),0),';unresolved=',COALESCE(SUM(status<>'SENT'),0)) FROM mall4cloud_order.order_marketing_refund_outbox;
+SELECT CONCAT('platformArbitrationRows=',COUNT(*)) FROM mall4cloud_order.order_aftersale_platform_arbitration;

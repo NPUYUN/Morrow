@@ -104680,8 +104680,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/p/aftersales/page",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/platform/PlatformAftersaleController.java",
+            "line": 16,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<AftersalePageVO> page(@RequestParam(required=false) Integer pageNum, @RequestParam(required=false) Integer pageSize,@RequestParam(required=false) String keyword, @RequestParam(required=false) String status,@RequestParam(required=false) String shopId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -105100,8 +105109,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/p/aftersales/{aftersaleId}",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/platform/PlatformAftersaleController.java",
+            "line": 22,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<AftersaleVO> detail(@PathVariable String aftersaleId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -105582,8 +105600,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/p/aftersales/{aftersaleId}/arbitrate",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/platform/PlatformAftersaleController.java",
+            "line": 26,
+            "handler": "arbitrate",
+            "signature": "public ServerResponseEntity<AftersaleVO> arbitrate(@PathVariable String aftersaleId, @RequestHeader(value=\"Idempotency-Key\",required=false) String key,@RequestBody ArbitrationInput request){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -128828,38 +128855,59 @@
             ]
           },
           "refundedPoints": {
-            "type": "integer",
-            "description": "非负整数数量",
-            "minimum": 0,
-            "maximum": 2147483647,
-            "examples": [
-              10
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "reversedRewardPoints": {
-            "type": "integer",
-            "description": "非负整数数量",
-            "minimum": 0,
-            "maximum": 2147483647,
-            "examples": [
-              10
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "returnedCouponIds": {
-            "type": "array",
-            "description": "券覆盖全部订单退净才返还",
-            "items": {
-              "type": "string",
-              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
-              "minLength": 1,
-              "maxLength": 19,
-              "examples": [
-                "1001"
-              ],
-              "pattern": "^[1-9][0-9]{0,18}$"
-            },
-            "minItems": 0,
-            "maxItems": 100
+            "anyOf": [
+              {
+                "type": "array",
+                "description": "券覆盖全部订单退净才返还",
+                "items": {
+                  "type": "string",
+                  "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                  "minLength": 1,
+                  "maxLength": 19,
+                  "examples": [
+                    "1001"
+                  ],
+                  "pattern": "^[1-9][0-9]{0,18}$"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -128902,6 +128950,19 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "marketingCompensationStatus": {
+            "type": "string",
+            "description": "权益补偿独立于资金结果；未确认时积分/返券为null，纯现金为NOT_REQUIRED",
+            "enum": [
+              "NOT_REQUIRED",
+              "PENDING",
+              "UNKNOWN",
+              "COMPLETED"
+            ],
+            "examples": [
+              "NOT_REQUIRED"
             ]
           },
           "version": {
@@ -141848,6 +141909,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "78989b9e6fc77a3916faf639cb3ded5c3389cf41b4570457d24d5fb394584815",
+  "x-source-backend-fingerprint": "93f50593d92a2c3a2cb14e0ea72d3384e1b00eb252930d607f0c219ce793acd7",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

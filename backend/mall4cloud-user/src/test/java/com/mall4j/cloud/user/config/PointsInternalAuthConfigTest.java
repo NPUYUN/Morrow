@@ -38,7 +38,7 @@ class PointsInternalAuthConfigTest {
 
     @Test void backgroundPointsOperationsNeedInsideCredentialsButNoBrowserSession() throws Exception {
         for (String operation : List.of("preview", "reserve", "confirm-paid", "release-unpaid",
-                "grant", "review-reward", "query-result")) {
+                "grant", "review-reward", "query-result", "refunds/apply", "refunds/query-result")) {
             MockHttpServletRequest request = request("/feign/points/" + operation, "synthetic-points-test-secret", "127.0.0.1");
             FilterChain chain = mock(FilterChain.class);
 
@@ -53,7 +53,9 @@ class PointsInternalAuthConfigTest {
         for (MockHttpServletRequest request : List.of(
                 request("/feign/points/confirm-paid", null, "127.0.0.1"),
                 request("/feign/points/confirm-paid", "wrong", "127.0.0.1"),
-                request("/feign/points/confirm-paid", "synthetic-points-test-secret", "203.0.113.10"))) {
+                request("/feign/points/confirm-paid", "synthetic-points-test-secret", "203.0.113.10"),
+                request("/feign/points/refunds/apply", null, "127.0.0.1"),
+                request("/feign/points/refunds/query-result", "synthetic-points-test-secret", "203.0.113.10"))) {
             FilterChain chain = mock(FilterChain.class);
 
             filter.doFilter(request, new MockHttpServletResponse(), chain);
@@ -64,7 +66,7 @@ class PointsInternalAuthConfigTest {
     }
 
     @Test void theExemptionDoesNotCoverUnknownPointsPathsOrPublicAdministration() throws Exception {
-        for (String path : List.of("/feign/points/rewrite", "/feign/points/confirm-paid/extra", "/p/points/adjustments")) {
+        for (String path : List.of("/feign/points/rewrite", "/feign/points/confirm-paid/extra", "/feign/points/refunds/rewrite", "/feign/points/refunds/apply/extra", "/p/points/adjustments")) {
             MockHttpServletRequest request = request(path, "synthetic-points-test-secret", "127.0.0.1");
             FilterChain chain = mock(FilterChain.class);
 

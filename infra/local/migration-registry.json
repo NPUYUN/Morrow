@@ -37,6 +37,11 @@
     { "order": 270, "id": "20261203_consumer_review_merchant_reply_idempotency.sql", "phase": "features" },
     { "order": 280, "id": "20261209_marketing_entitlements.sql", "phase": "features" },
     { "order": 290, "id": "20261209_rbac_menu_resource_exact_permissions.sql", "phase": "features" },
-    { "order": 300, "id": "20261209_marketing_exact_permissions.sql", "phase": "features" }
+    { "order": 300, "id": "20261209_marketing_exact_permissions.sql", "phase": "features" },
+    { "order": 310, "id": "20261209_points_refund_compensation.sql", "phase": "features" },
+    { "order": 320, "id": "20261209_coupon_refund_compensation.sql", "phase": "features" },
+    { "order": 330, "id": "20261209_order_marketing_refund_outbox.sql", "phase": "features" },
+    { "order": 340, "id": "20261209_platform_arbitration.sql", "phase": "features" },
+    { "order": 350, "id": "20261209_marketing_leaf_segments.sql", "phase": "features" }
   ]
 }

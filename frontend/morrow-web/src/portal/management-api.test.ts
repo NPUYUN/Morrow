@@ -299,6 +299,126 @@ describe('merchant and platform management API adapters', () => {
     )
   })
 
+  const successfulRefund = {
+    refundId: '9601',
+    aftersaleId: '9101',
+    orderId: '9001',
+    amountFee: 30700,
+    currency: 'CNY',
+    channel: 'ALIPAY',
+    status: 'SUCCEEDED',
+    refundedPoints: 0,
+    reversedRewardPoints: 0,
+    returnedCouponIds: [],
+    createdAt: time,
+    completedAt: time,
+    failureReason: null,
+    version: 3,
+  }
+
+  it.each(['PENDING', 'UNKNOWN'])(
+    'preserves successful cash refunds with explicitly %s marketing compensation as unknown',
+    (marketingCompensationStatus) => {
+      const result = managementApi.parseRefund({
+        ...successfulRefund,
+        marketingCompensationStatus,
+        refundedPoints: null,
+        reversedRewardPoints: null,
+        returnedCouponIds: null,
+      })
+      expect(result).toMatchObject({
+        status: 'SUCCEEDED',
+        amountFee: 30700,
+        marketingCompensationStatus,
+        refundedPoints: null,
+        reversedRewardPoints: null,
+        returnedCouponIds: null,
+      })
+    },
+  )
+
+  it('keeps the real completed compensation values and lossless coupon IDs', () => {
+    expect(
+      managementApi.parseRefund({
+        ...successfulRefund,
+        marketingCompensationStatus: 'COMPLETED',
+        refundedPoints: 200,
+        reversedRewardPoints: 15,
+        returnedCouponIds: ['9007199254740993'],
+      }),
+    ).toMatchObject({
+      status: 'SUCCEEDED',
+      marketingCompensationStatus: 'COMPLETED',
+      refundedPoints: 200,
+      reversedRewardPoints: 15,
+      returnedCouponIds: ['9007199254740993'],
+    })
+  })
+
+  it('keeps old cash-only projections compatible without fabricating a compensation status', () => {
+    const result = managementApi.parseRefund(successfulRefund)
+    expect(result).toMatchObject({
+      refundedPoints: 0,
+      reversedRewardPoints: 0,
+      returnedCouponIds: [],
+    })
+    expect(result).not.toHaveProperty('marketingCompensationStatus')
+    expect(
+      managementApi.parseRefund({
+        ...successfulRefund,
+        marketingCompensationStatus: 'NOT_REQUIRED',
+      }),
+    ).toMatchObject({
+      marketingCompensationStatus: 'NOT_REQUIRED',
+      refundedPoints: 0,
+      returnedCouponIds: [],
+    })
+  })
+
+  it('accepts null compensation fields only while an explicit marketing result is unresolved', () => {
+    for (const marketingCompensationStatus of [undefined, 'NOT_REQUIRED', 'COMPLETED']) {
+      for (const field of ['refundedPoints', 'reversedRewardPoints', 'returnedCouponIds']) {
+        expect(() =>
+          managementApi.parseRefund({
+            ...successfulRefund,
+            marketingCompensationStatus,
+            [field]: null,
+          }),
+        ).toThrow(ApiError)
+      }
+    }
+    expect(() =>
+      managementApi.parseRefund({
+        ...successfulRefund,
+        marketingCompensationStatus: 'PENDING',
+        refundedPoints: undefined,
+      }),
+    ).toThrow(ApiError)
+  })
+
+  it('still rejects unknown marketing states and malformed coupon or refund IDs', () => {
+    for (const marketingCompensationStatus of ['DONE', '', null, ['PENDING'], 1]) {
+      expect(() =>
+        managementApi.parseRefund({ ...successfulRefund, marketingCompensationStatus }),
+      ).toThrow(ApiError)
+    }
+    for (const fields of [
+      { returnedCouponIds: ['9e3'] },
+      { returnedCouponIds: [9007199254740992] },
+      { refundedPoints: -1 },
+      { reversedRewardPoints: 1.5 },
+      { refundId: '9e3' },
+    ]) {
+      expect(() =>
+        managementApi.parseRefund({
+          ...successfulRefund,
+          marketingCompensationStatus: 'PENDING',
+          ...fields,
+        }),
+      ).toThrow(ApiError)
+    }
+  })
+
   it('rejects malformed IDs, unknown states and page count mismatches', () => {
     expect(() => managementApi.parseAftersale({ ...aftersale, aftersaleId: '9e3' })).toThrow(
       ApiError,

@@ -11,5 +11,13 @@ public record AftersaleRefundVO(String refundId, String aftersaleId, String orde
                                String currency, String channel, String status,
                                Long refundedPoints, Long reversedRewardPoints,
                                List<String> returnedCouponIds, Instant createdAt,
-                               Instant completedAt, String failureReason, Long version)
-        implements Serializable { }
+                               Instant completedAt, String failureReason, Long version,
+                               String marketingCompensationStatus)
+        implements Serializable {
+    public AftersaleRefundVO(String refundId,String aftersaleId,String orderId,Long amountFee,String currency,
+            String channel,String status,Long refundedPoints,Long reversedRewardPoints,List<String> returnedCouponIds,
+            Instant createdAt,Instant completedAt,String failureReason,Long version) {
+        this(refundId,aftersaleId,orderId,amountFee,currency,channel,status,refundedPoints,reversedRewardPoints,
+                returnedCouponIds,createdAt,completedAt,failureReason,version,"NOT_REQUIRED");
+    }
+}

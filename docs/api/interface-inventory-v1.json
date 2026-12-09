@@ -8054,8 +8054,17 @@
       ],
       "idempotency": false,
       "permission": "aftersale:arbitrate",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/p/aftersales/page",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/platform/PlatformAftersaleController.java",
+          "line": 16,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<AftersalePageVO> page(@RequestParam(required=false) Integer pageNum, @RequestParam(required=false) Integer pageSize,@RequestParam(required=false) String keyword, @RequestParam(required=false) String status,@RequestParam(required=false) String shopId){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageAftersale"
@@ -8077,8 +8086,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "aftersale:arbitrate",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/p/aftersales/{aftersaleId}",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/platform/PlatformAftersaleController.java",
+          "line": 22,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<AftersaleVO> detail(@PathVariable String aftersaleId){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/Aftersale"
@@ -8104,8 +8122,17 @@
       ],
       "idempotency": true,
       "permission": "aftersale:arbitrate",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_order/p/aftersales/{aftersaleId}/arbitrate",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/platform/PlatformAftersaleController.java",
+          "line": 26,
+          "handler": "arbitrate",
+          "signature": "public ServerResponseEntity<AftersaleVO> arbitrate(@PathVariable String aftersaleId, @RequestHeader(value=\"Idempotency-Key\",required=false) String key,@RequestBody ArbitrationInput request){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/Arbitration"
       },

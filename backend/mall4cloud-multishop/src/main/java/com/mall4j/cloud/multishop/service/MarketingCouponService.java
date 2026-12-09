@@ -9,6 +9,8 @@ import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponLine;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponQuoteRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponReservationRequest;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponRefundRequest;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponRefundCoverageDTO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
@@ -19,8 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -43,7 +48,7 @@ public class MarketingCouponService {
         CouponInput in=readWrite(body,false,endpointScope);
         long id=nextId("mall4cloud-marketing-coupon");
         jdbc.update("INSERT INTO morrow_marketing_coupon(coupon_id,owner_scope,shop_id,name,threshold_fee,discount_fee,total_quantity,claimed_quantity,per_user_limit,starts_at,expires_at,eligible_spu_ids_json,status,version,created_by) VALUES(?,?,?,?,?,?,?,0,?,?,?,CAST(? AS JSON),'DRAFT',1,?)",
-                id,endpointScope,shopId,in.name,in.threshold,in.discount,in.totalQuantity,in.limit,java.sql.Timestamp.from(in.startsAt),java.sql.Timestamp.from(in.expiresAt),writeJson(in.spus),actor);
+                id,endpointScope,shopId,in.name,in.threshold,in.discount,in.totalQuantity,in.limit,LocalDateTime.ofInstant(in.startsAt,ZoneOffset.UTC),LocalDateTime.ofInstant(in.expiresAt,ZoneOffset.UTC),writeJson(in.spus),actor);
         return detail(endpointScope,shopId,id);
     }
 
@@ -55,7 +60,7 @@ public class MarketingCouponService {
         if(!"DRAFT".equals(current.get("status"))||number(current.get("claimed_quantity"))>0)throw ApiV1Exception.rejected("RESOURCE_IN_USE");
         if(in.totalQuantity<number(current.get("claimed_quantity")))throw ApiV1Exception.fieldError("VALIDATION_FAILED","totalQuantity","不能低于已领取数量");
         int changed=jdbc.update("UPDATE morrow_marketing_coupon SET name=?,threshold_fee=?,discount_fee=?,total_quantity=?,per_user_limit=?,starts_at=?,expires_at=?,eligible_spu_ids_json=CAST(? AS JSON),version=version+1,updated_at=UTC_TIMESTAMP(3) WHERE coupon_id=? AND owner_scope=? AND ((shop_id IS NULL AND ? IS NULL) OR shop_id=?) AND version=?",
-                in.name,in.threshold,in.discount,in.totalQuantity,in.limit,java.sql.Timestamp.from(in.startsAt),java.sql.Timestamp.from(in.expiresAt),writeJson(in.spus),id,endpointScope,shopId,shopId,in.version);
+                in.name,in.threshold,in.discount,in.totalQuantity,in.limit,LocalDateTime.ofInstant(in.startsAt,ZoneOffset.UTC),LocalDateTime.ofInstant(in.expiresAt,ZoneOffset.UTC),writeJson(in.spus),id,endpointScope,shopId,shopId,in.version);
         if(changed!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
         return detail(endpointScope,shopId,id);
     }
@@ -306,6 +311,136 @@ public class MarketingCouponService {
         return Map.of("status",states.size()==1?states.iterator().next():"UNKNOWN","paymentGroupId",group,"reservations",reservations);
     }
 
+    /** Applies only confirmed, cumulative refund facts supplied by the order service.
+     * A partial refund records coverage, but never makes a used coupon spendable. */
+    @Transactional(rollbackFor=Exception.class)
+    public Map<String,Object> applyRefund(MarketingCouponRefundRequest request) {
+        List<MarketingCouponRefundCoverageDTO> coverage = validateRefund(request);
+        long userId = request.userId();
+        String group = request.paymentGroupId();
+        Map<String,Object> intent = new LinkedHashMap<>();
+        intent.put("userId", userId); intent.put("businessKey", request.businessKey());
+        intent.put("refundId", request.refundId()); intent.put("paymentGroupId", group);
+        intent.put("coupons", coverage);
+        String requestDigest = digest(canonicalJson(intent));
+        // Intent locks exist before the result row. The second anchor prevents the
+        // same channel refund from being rebound to a new key/body/user/group.
+        lockIntent("coupon-refund-" + digest(request.businessKey()), "REFUND", userId, userId, intent);
+        lockIntent("coupon-refund-event-" + digest(request.refundId()), "REFUND_EVENT", userId, userId, intent);
+        List<Map<String,Object>> old = jdbc.queryForList("SELECT request_digest,response_json FROM morrow_marketing_coupon_refund_operation WHERE business_key=? FOR UPDATE", request.businessKey());
+        if (!old.isEmpty()) {
+            if (!requestDigest.equals(old.get(0).get("request_digest"))) throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+            return parseJsonMap(old.get(0).get("response_json"));
+        }
+
+        if (!coverage.isEmpty()) jdbc.queryForList("SELECT business_key FROM morrow_marketing_idempotent_operation WHERE business_key=? FOR UPDATE", reservationIntentKey(userId, group));
+        // Points-only compensation has no coupon business state to read or mutate.
+        List<Map<String,Object>> reservations = coverage.isEmpty() ? List.of() : jdbc.queryForList("SELECT reservation_id,coupon_instance_id,discount_fee,status FROM morrow_marketing_coupon_reservation WHERE user_id=? AND payment_group_id=? ORDER BY coupon_instance_id FOR UPDATE", userId, group);
+        if (reservations.isEmpty() && !coverage.isEmpty()) return Map.of("status", "NOT_FOUND", "paymentGroupId", group);
+        Map<Long,MarketingCouponRefundCoverageDTO> byInstance = new TreeMap<>();
+        for (MarketingCouponRefundCoverageDTO item : coverage) byInstance.put(parseId(item.couponInstanceId(), "couponInstanceId"), item);
+        Set<Long> originalIds = new TreeSet<>();
+        for (Map<String,Object> row : reservations) originalIds.add(number(row.get("coupon_instance_id")));
+        if (!originalIds.equals(byInstance.keySet())) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "coupons", "必须提供原支付组全部券实例的退款覆盖事实");
+
+        List<Map<String,Object>> results = new ArrayList<>();
+        List<String> returnedCouponIds = new ArrayList<>();
+        int returnedCount = 0;
+        for (Map<String,Object> reservation : reservations) {
+            long reservationId = number(reservation.get("reservation_id"));
+            long instanceId = number(reservation.get("coupon_instance_id"));
+            MarketingCouponRefundCoverageDTO item = byInstance.get(instanceId);
+            String state = Objects.toString(reservation.get("status"));
+            if (!Set.of("USED", "RETURNED").contains(state)) throw ApiV1Exception.rejected("VERSION_CONFLICT");
+            if (item.originalCoveredGoodsFee() < number(reservation.get("discount_fee")))
+                throw ApiV1Exception.fieldError("VALIDATION_FAILED", "coupons", "原覆盖商品金额不能低于原券抵扣金额");
+            List<Map<String,Object>> prior = jdbc.queryForList("SELECT original_covered_goods_fee,refunded_covered_goods_fee,all_covered_items_refunded,returned_at FROM morrow_marketing_coupon_refund_state WHERE reservation_id=? FOR UPDATE", reservationId);
+            if (prior.isEmpty()) {
+                if ("RETURNED".equals(state)) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                jdbc.update("INSERT INTO morrow_marketing_coupon_refund_state(reservation_id,user_id,payment_group_id,coupon_instance_id,original_covered_goods_fee,refunded_covered_goods_fee,all_covered_items_refunded) VALUES(?,?,?,?,?,0,FALSE)", reservationId, userId, group, instanceId, item.originalCoveredGoodsFee());
+            } else if (number(prior.get(0).get("original_covered_goods_fee")) != item.originalCoveredGoodsFee()) {
+                throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+            }
+            long previousFee = prior.isEmpty() ? 0 : number(prior.get(0).get("refunded_covered_goods_fee"));
+            boolean previousFull = !prior.isEmpty() && booleanValue(prior.get(0).get("all_covered_items_refunded"));
+            boolean returned = !prior.isEmpty() && prior.get(0).get("returned_at") != null;
+            if (returned != "RETURNED".equals(state)) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            long cumulativeFee = Math.max(previousFee, item.cumulativeRefundedCoveredGoodsFee());
+            boolean fullyRefunded = previousFull || item.allCoveredItemsRefunded();
+            if (!returned && fullyRefunded) {
+                Map<String,Object> instance = loadInstance(instanceId, userId, true);
+                if (!"USED".equals(instance.get("status")) || !group.equals(instance.get("reserved_trade_id")))
+                    throw ApiV1Exception.rejected("VERSION_CONFLICT");
+                String next = toInstant(snapshot(instance).get("expiresAt")).isAfter(Instant.now()) ? "AVAILABLE" : "EXPIRED";
+                if (jdbc.update("UPDATE morrow_marketing_coupon_reservation SET status='RETURNED' WHERE reservation_id=? AND user_id=? AND payment_group_id=? AND status='USED'", reservationId, userId, group) != 1)
+                    throw ApiV1Exception.rejected("VERSION_CONFLICT");
+                if (jdbc.update("UPDATE morrow_marketing_coupon_instance SET status=?,reserved_trade_id=NULL,used_at=NULL,version=version+1 WHERE coupon_instance_id=? AND user_id=? AND status='USED' AND reserved_trade_id=?", next, instanceId, userId, group) != 1)
+                    throw ApiV1Exception.rejected("VERSION_CONFLICT");
+                String event = "coupon-return-" + digest(group + "|" + instanceId);
+                jdbc.update("INSERT INTO morrow_marketing_coupon_ledger(event_key,coupon_instance_id,user_id,entry_type,payment_group_id) VALUES(?,?,?,'RETURN',?)", event, instanceId, userId, group);
+                if ("EXPIRED".equals(next)) jdbc.update("INSERT INTO morrow_marketing_coupon_ledger(event_key,coupon_instance_id,user_id,entry_type,payment_group_id) VALUES(?,?,?,'EXPIRE',?)", event + "-expired", instanceId, userId, group);
+                jdbc.update("UPDATE morrow_marketing_coupon_refund_state SET returned_at=UTC_TIMESTAMP(3) WHERE reservation_id=? AND returned_at IS NULL", reservationId);
+                returned = true;
+                returnedCount++;
+                returnedCouponIds.add(Long.toString(instanceId));
+            }
+            if (jdbc.update("UPDATE morrow_marketing_coupon_refund_state SET refunded_covered_goods_fee=?,all_covered_items_refunded=? WHERE reservation_id=?", cumulativeFee, fullyRefunded, reservationId) != 1)
+                throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            Map<String,Object> result = new LinkedHashMap<>();
+            result.put("couponInstanceId", Long.toString(instanceId));
+            result.put("originalCoveredGoodsFee", item.originalCoveredGoodsFee());
+            result.put("cumulativeRefundedCoveredGoodsFee", cumulativeFee);
+            result.put("allCoveredItemsRefunded", fullyRefunded);
+            result.put("status", returned ? "RETURNED" : "USED");
+            results.add(result);
+        }
+        Map<String,Object> response = new LinkedHashMap<>();
+        response.put("status", reservations.isEmpty() ? "NOT_REQUIRED" : "SUCCEEDED");
+        response.put("businessKey", request.businessKey()); response.put("refundId", request.refundId());
+        response.put("paymentGroupId", group); response.put("returnedCount", returnedCount);
+        response.put("returnedCouponIds", returnedCouponIds);
+        response.put("coupons", results);
+        String responseJson = writeJson(response);
+        jdbc.update("INSERT INTO morrow_marketing_coupon_refund_operation(business_key,refund_id,user_id,payment_group_id,request_digest,response_json) VALUES(?,?,?,?,?,CAST(? AS JSON))", request.businessKey(), request.refundId(), userId, group, requestDigest, responseJson);
+        return parseJsonMap(responseJson);
+    }
+
+    @Transactional(readOnly=true)
+    public Map<String,Object> queryRefundResult(long userId, String businessKey) {
+        requireUser(userId); requireRefundKey(businessKey, "businessKey", 128);
+        List<Map<String,Object>> rows = jdbc.queryForList("SELECT response_json FROM morrow_marketing_coupon_refund_operation WHERE business_key=? AND user_id=?", businessKey, userId);
+        return rows.isEmpty() ? Map.of("status", "NOT_FOUND", "businessKey", businessKey) : parseJsonMap(rows.get(0).get("response_json"));
+    }
+
+    private List<MarketingCouponRefundCoverageDTO> validateRefund(MarketingCouponRefundRequest request) {
+        if (request == null || request.userId() == null || request.userId() <= 0 || request.coupons() == null || request.coupons().size() > 101)
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "body", "返券参数不完整");
+        requireRefundKey(request.businessKey(), "businessKey", 128);
+        requireRefundKey(request.refundId(), "refundId", 100);
+        if (request.paymentGroupId() == null || !request.paymentGroupId().matches("[A-Za-z0-9_-]{1,100}"))
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "paymentGroupId", "支付组参数无效");
+        TreeMap<Long,MarketingCouponRefundCoverageDTO> ordered = new TreeMap<>();
+        for (MarketingCouponRefundCoverageDTO item : request.coupons()) {
+            if (item == null || item.originalCoveredGoodsFee() == null || item.originalCoveredGoodsFee() <= 0 || item.originalCoveredGoodsFee() > 100_000_000_000_000L
+                    || item.cumulativeRefundedCoveredGoodsFee() == null || item.cumulativeRefundedCoveredGoodsFee() < 0
+                    || item.cumulativeRefundedCoveredGoodsFee() > item.originalCoveredGoodsFee() || item.allCoveredItemsRefunded() == null
+                    || item.allCoveredItemsRefunded() && !item.cumulativeRefundedCoveredGoodsFee().equals(item.originalCoveredGoodsFee()))
+                throw ApiV1Exception.fieldError("VALIDATION_FAILED", "coupons", "券退款累计覆盖事实无效");
+            if (ordered.putIfAbsent(parseId(item.couponInstanceId(), "couponInstanceId"), item) != null)
+                throw ApiV1Exception.fieldError("VALIDATION_FAILED", "coupons", "券实例不能重复");
+        }
+        return List.copyOf(ordered.values());
+    }
+
+    private static void requireRefundKey(String value, String field, int max) {
+        if (value == null || !value.matches("[A-Za-z0-9_:-]{1," + max + "}"))
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "业务标识格式无效");
+    }
+
+    private static boolean booleanValue(Object value) {
+        return Boolean.TRUE.equals(value) || value instanceof Number number && number.longValue() != 0 || "true".equalsIgnoreCase(Objects.toString(value));
+    }
+
     private Map<String,Object> settleReservations(long userId,String group,String eventKey,boolean paid){
         requireUser(userId);
         if(group==null||!group.matches("[A-Za-z0-9_-]{1,100}")||eventKey==null||!eventKey.matches("[A-Za-z0-9_-]{1,128}"))throw ApiV1Exception.fieldError("VALIDATION_FAILED","eventKey","支付结算事件键无效");
@@ -314,7 +449,9 @@ public class MarketingCouponService {
         if(rows.isEmpty())return Map.of("status","NOT_FOUND","count",0);
         int changed=0;
         for(Map<String,Object> row:rows){long reservationId=number(row.get("reservation_id")),instanceId=number(row.get("coupon_instance_id"));String status=Objects.toString(row.get("reservation_status"));
-            if(paid&&"USED".equals(status)||!paid&&"RELEASED".equals(status))continue;
+            // A refunded reservation still proves that its original payment was
+            // consumed; late payment redelivery cannot touch a later use of it.
+            if(paid&&Set.of("USED","RETURNED").contains(status)||!paid&&"RELEASED".equals(status))continue;
             if(!"RESERVED".equals(status))throw ApiV1Exception.rejected("VERSION_CONFLICT");
             Map<String,Object> instance=loadInstance(instanceId,userId,true);
             if(!"RESERVED".equals(instance.get("status"))||!group.equals(instance.get("reserved_trade_id")))throw ApiV1Exception.rejected("VERSION_CONFLICT");
@@ -387,6 +524,23 @@ public class MarketingCouponService {
     private static String digest(String value){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
     private static long number(Object v){return v instanceof Number n?n.longValue():Long.parseLong(v.toString());}
     private static String text(Object v){return v.toString();}
-    private static Instant toInstant(Object v){if(v instanceof java.sql.Timestamp t)return t.toInstant();if(v instanceof java.util.Date d)return d.toInstant();return OffsetDateTime.parse(v.toString().replace(' ','T')).toInstant();}
+    /** MySQL DATETIME is stored as UTC without an offset. Connector/J may expose
+     * it as LocalDateTime, whereas H2 and other JDBC paths expose Timestamp. */
+    static Instant toInstant(Object value) {
+        Objects.requireNonNull(value, "Persisted coupon time is missing");
+        if (value instanceof Instant instant) return instant;
+        if (value instanceof LocalDateTime local) return local.toInstant(ZoneOffset.UTC);
+        if (value instanceof OffsetDateTime offset) return offset.toInstant();
+        // This helper reads DATETIME wall-clock values, not SQL TIMESTAMP instants.
+        if (value instanceof java.sql.Timestamp timestamp) return timestamp.toLocalDateTime().toInstant(ZoneOffset.UTC);
+        // java.sql.Date overrides Date.toInstant() with UnsupportedOperationException.
+        if (value instanceof java.sql.Date date) return date.toLocalDate().atStartOfDay().toInstant(ZoneOffset.UTC);
+        if (value instanceof java.util.Date date) return date.toInstant();
+        String text = value.toString().replace(' ', 'T');
+        try { return OffsetDateTime.parse(text).toInstant(); }
+        catch (DateTimeParseException noOffset) {
+            return LocalDateTime.parse(text).toInstant(ZoneOffset.UTC);
+        }
+    }
     private record CouponInput(String name,long threshold,long discount,int totalQuantity,int limit,Instant startsAt,Instant expiresAt,List<String> spus,long id,long version){}
 }

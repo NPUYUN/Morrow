@@ -48,3 +48,11 @@ SELECT 'mall4cloud_multishop.morrow_marketing_activity',COUNT(*) FROM mall4cloud
 SELECT 'mall4cloud_multishop.morrow_marketing_activity_sku',COUNT(*) FROM mall4cloud_multishop.morrow_marketing_activity_sku;
 SELECT 'mall4cloud_multishop.morrow_marketing_activity_user_quota',COUNT(*) FROM mall4cloud_multishop.morrow_marketing_activity_user_quota;
 SELECT 'mall4cloud_multishop.morrow_marketing_activity_reservation',COUNT(*) FROM mall4cloud_multishop.morrow_marketing_activity_reservation;
+SELECT 'mall4cloud_user.morrow_points_refund_operation',COUNT(*) FROM mall4cloud_user.morrow_points_refund_operation;
+SELECT 'mall4cloud_user.morrow_points_refund_group',COUNT(*) FROM mall4cloud_user.morrow_points_refund_group;
+SELECT 'mall4cloud_user.morrow_points_refund_batch',COUNT(*) FROM mall4cloud_user.morrow_points_refund_batch;
+SELECT 'mall4cloud_multishop.morrow_marketing_coupon_refund_operation',COUNT(*) FROM mall4cloud_multishop.morrow_marketing_coupon_refund_operation;
+SELECT 'mall4cloud_multishop.morrow_marketing_coupon_refund_state',COUNT(*) FROM mall4cloud_multishop.morrow_marketing_coupon_refund_state;
+SELECT 'mall4cloud_order.order_marketing_paid_state',COUNT(*) FROM mall4cloud_order.order_marketing_paid_state;
+SELECT 'mall4cloud_order.order_marketing_refund_outbox',COUNT(*) FROM mall4cloud_order.order_marketing_refund_outbox;
+SELECT 'mall4cloud_order.order_aftersale_platform_arbitration',COUNT(*) FROM mall4cloud_order.order_aftersale_platform_arbitration;

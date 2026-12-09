@@ -4,6 +4,7 @@ import com.mall4j.cloud.api.order.dto.AftersaleRefundAuthorizationQueryDTO;
 import com.mall4j.cloud.api.order.dto.RefundResultEventDTO;
 import com.mall4j.cloud.api.order.vo.AftersaleRefundAuthorizationVO;
 import com.mall4j.cloud.api.order.vo.AftersaleRestockAuthorizationVO;
+import com.mall4j.cloud.api.order.vo.MarketingRefundResultVO;
 import com.mall4j.cloud.common.feign.FeignInsideAuthConfig;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -24,4 +25,7 @@ public interface OrderRefundFeignClient {
 
     @GetMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/aftersales/restock-authorization")
     ServerResponseEntity<AftersaleRestockAuthorizationVO> getRestockAuthorization(@RequestParam("businessId") String businessId);
+
+    @GetMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/aftersales/marketing-refund-result")
+    ServerResponseEntity<MarketingRefundResultVO> getMarketingRefundResult(@RequestParam("refundId") String refundId,@RequestParam("userId") Long userId);
 }

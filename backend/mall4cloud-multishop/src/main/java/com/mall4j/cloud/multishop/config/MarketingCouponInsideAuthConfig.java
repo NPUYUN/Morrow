@@ -21,7 +21,7 @@ public class MarketingCouponInsideAuthConfig {
                 for (String operation : List.of("claim", "mine", "preview", "reserve",
                         "confirm-paid", "release-unpaid", "query-result", "admin/page",
                         "admin/detail", "admin/create", "admin/update", "admin/delete",
-                        "admin/publish", "admin/disable")) {
+                        "admin/publish", "admin/disable", "refunds/apply", "refunds/query-result")) {
                     result.add("/feign/marketing/coupons/" + operation);
                 }
                 return result;

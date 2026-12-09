@@ -1,0 +1,241 @@
+{
+  "validationResult": "PASS",
+  "scope": "POSITIVE_CASH_MIXED_REFUNDS_AND_PLATFORM_ARBITRATION",
+  "recordedAtUtc": "2026-12-09T09:22:50.980569+00:00",
+  "gitBaseline": "6f4305b2c293da80842ccc32c0942789af740ed8",
+  "frontendReference": "a9c0360c4c1801b9918ef644b16dc3b122b3f341",
+  "runtimeFingerprint": "B1F6596ED7F20381701E59094382BA4E1787410162D4418E5F13796C744DF062",
+  "maven": {
+    "tests": 705,
+    "suites": 146,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "web": {
+    "tests": 171,
+    "files": 26,
+    "typecheck": "PASS",
+    "formatCheck": "PASS"
+  },
+  "offline": {
+    "localPython": 93,
+    "contractTools": 7,
+    "backupPython": 12,
+    "migrationRegistryPython": 5,
+    "migrationRunnerPowerShell": 49
+  },
+  "http": {
+    "result": "PASS",
+    "checksPassed": 42,
+    "checks": [
+      {
+        "name": "foreign-consumer-is-distinct",
+        "passed": true
+      },
+      {
+        "name": "dedicated-seed-product",
+        "passed": true
+      },
+      {
+        "name": "fixture-address-confirmed-existing-defaults-preserved",
+        "passed": true
+      },
+      {
+        "name": "mixed-quote-has-real-discounts",
+        "passed": true
+      },
+      {
+        "name": "one-own-shop-order",
+        "passed": true
+      },
+      {
+        "name": "explicit-test-channel-only",
+        "passed": true
+      },
+      {
+        "name": "authoritative-test-payment",
+        "passed": true
+      },
+      {
+        "name": "paid-attempt-is-test",
+        "passed": true
+      },
+      {
+        "name": "paid-marketing-ready",
+        "passed": true
+      },
+      {
+        "name": "paid-order-ready",
+        "passed": true
+      },
+      {
+        "name": "test-carrier-is-explicit",
+        "passed": true
+      },
+      {
+        "name": "two-exact-cash-units",
+        "passed": true
+      },
+      {
+        "name": "foreign-consumer-aftersale-merchant",
+        "passed": true
+      },
+      {
+        "name": "original-refund-created-merchant",
+        "passed": true
+      },
+      {
+        "name": "refund-cash-amount-merchant",
+        "passed": true
+      },
+      {
+        "name": "foreign-consumer-refund-merchant",
+        "passed": true
+      },
+      {
+        "name": "cash-refund-completed-merchant",
+        "passed": true
+      },
+      {
+        "name": "rights-outbox-sent-merchant",
+        "passed": true
+      },
+      {
+        "name": "public-refund-rights-confirmed-merchant",
+        "passed": true
+      },
+      {
+        "name": "coupon-lifecycle-merchant",
+        "passed": true
+      },
+      {
+        "name": "partial-refund-account-exact",
+        "passed": true
+      },
+      {
+        "name": "foreign-consumer-aftersale-arbitration",
+        "passed": true
+      },
+      {
+        "name": "real-deadline-scheduler-transfer",
+        "passed": true
+      },
+      {
+        "name": "restricted-platform-cannot-read-arbitration",
+        "passed": true
+      },
+      {
+        "name": "consumer-cannot-read-arbitration",
+        "passed": true
+      },
+      {
+        "name": "merchant-cannot-read-arbitration",
+        "passed": true
+      },
+      {
+        "name": "platform-queue-contains-own-case",
+        "passed": true
+      },
+      {
+        "name": "platform-detail-shares-original-case",
+        "passed": true
+      },
+      {
+        "name": "restricted-platform-cannot-arbitrate",
+        "passed": true
+      },
+      {
+        "name": "original-refund-created-arbitration",
+        "passed": true
+      },
+      {
+        "name": "refund-cash-amount-arbitration",
+        "passed": true
+      },
+      {
+        "name": "foreign-consumer-refund-arbitration",
+        "passed": true
+      },
+      {
+        "name": "cash-refund-completed-arbitration",
+        "passed": true
+      },
+      {
+        "name": "rights-outbox-sent-arbitration",
+        "passed": true
+      },
+      {
+        "name": "public-refund-rights-confirmed-arbitration",
+        "passed": true
+      },
+      {
+        "name": "coupon-lifecycle-arbitration",
+        "passed": true
+      },
+      {
+        "name": "full-refund-account-restored",
+        "passed": true
+      },
+      {
+        "name": "original-points-batches-and-expiry-preserved",
+        "passed": true
+      },
+      {
+        "name": "original-key-replay-no-new-accounting",
+        "passed": true
+      },
+      {
+        "name": "one-platform-arbitration-audit",
+        "passed": true
+      },
+      {
+        "name": "only-two-synthetic-units-consumed",
+        "passed": true
+      },
+      {
+        "name": "original-inventory-restored",
+        "passed": true
+      }
+    ],
+    "paymentMode": "TEST",
+    "realFunds": false,
+    "testCarrierConfigurationRestored": true,
+    "inventoryRestoreKind": "explicit synthetic inventory adjustment, not refund-only automatic restock"
+  },
+  "restartRecovery": {
+    "result": "PASS",
+    "identicalPayloadAndResult": true,
+    "originalWriteReplayAfterRestart": true,
+    "fundsAndRightsReadsAfterRestart": true,
+    "marketingDisabledDuringRecovery": true,
+    "paymentDisabledAfterRestart": true
+  },
+  "runtime": {
+    "services": 12,
+    "profile": "local",
+    "paymentAdapter": "disabled",
+    "marketingTransactionsEnabled": false,
+    "pidPortsAndJarHashesVerified": true,
+    "schemaHistoryEntries": 36,
+    "allHistoryChecksumsMatchSource": true,
+    "artifactBackupDirectoryExists": false,
+    "originalJarCount": 0
+  },
+  "defaultSmoke": {
+    "managementReads": 24,
+    "permissionGaps": 0,
+    "expectedDenials": 5,
+    "marketingFoundationChecks": 9,
+    "signInWrite": false
+  },
+  "remaining": [
+    "zero-cash dedicated aftersale settlement",
+    "TRD-004 marketing reservation replacement",
+    "complete paid unshipped cancellation",
+    "member pricing, flash activities and exchange orders",
+    "shop admission and remaining operations domains",
+    "frontend platform arbitration pages",
+    "cloud deployment, complete Linux age restore, performance and HA"
+  ]
+}

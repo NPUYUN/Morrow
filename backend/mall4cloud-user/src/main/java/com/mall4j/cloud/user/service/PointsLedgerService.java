@@ -1,6 +1,8 @@
 package com.mall4j.cloud.user.service;
 
 import com.mall4j.cloud.api.user.dto.PointsReservationLineDTO;
+import com.mall4j.cloud.api.user.dto.PointsRefundRequest;
+import com.mall4j.cloud.api.user.dto.PointsRefundLineDTO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,7 +22,7 @@ import java.util.*;
 public class PointsLedgerService {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Shanghai");
     private static final Set<String> LEDGER_TYPES = Set.of("PURCHASE_REWARD", "REVIEW_REWARD", "SIGN_IN",
-            "DEDUCTION", "REFUND_RETURN", "REWARD_REVERSAL", "EXPIRY", "EXCHANGE");
+            "DEDUCTION", "REFUND_RETURN", "REWARD_REVERSAL", "EXPIRY", "EXCHANGE", "ADJUSTMENT");
     private static final DateTimeFormatter UTC = DateTimeFormatter.ISO_INSTANT;
     private final JdbcTemplate jdbc;
     private final Clock clock;
@@ -35,7 +37,7 @@ public class PointsLedgerService {
         Instant now = clock.instant();
         Map<String, Object> account = accountRow(userId);
         List<Map<String, Object>> expiries = jdbc.queryForList("SELECT expires_at,available_points FROM morrow_points_batch " +
-                "WHERE user_id=? AND available_points>0 AND expires_at>? ORDER BY expires_at,batch_id", userId, Timestamp.from(now));
+                "WHERE user_id=? AND available_points>0 AND expires_at>? ORDER BY expires_at,batch_id", userId, utcDateTime(now));
         long expiring = 0;
         Instant nextExpiry = null;
         Instant remindUntil = now.plus(Duration.ofDays(3));
@@ -178,7 +180,7 @@ public class PointsLedgerService {
         int reward = PointsPolicy.rewardForConsecutiveDays(streak);
         String key = "sign-in-" + userId + "-" + today;
         jdbc.update("INSERT INTO morrow_points_sign_in(user_id,beijing_date,idempotency_key,consecutive_days,reward_points,created_at) VALUES(?,?,?,?,?,?)",
-                userId, today, idempotencyKey, streak, reward, Timestamp.from(clock.instant()));
+                userId, today, idempotencyKey, streak, reward, utcDateTime(clock.instant()));
         String grantKey = key;
         long batchId = insertBatch(userId, "SIGN_IN", grantKey, reward, clock.instant().plus(Duration.ofDays(365)));
         updateAccount(userId, reward, 0, reward);
@@ -213,7 +215,7 @@ public class PointsLedgerService {
             long removal = -delta;
             if (number(account.get("available_points")) < removal) throw ApiV1Exception.rejected("POINTS_INSUFFICIENT");
             List<Map<String, Object>> batches = jdbc.queryForList("SELECT batch_id,available_points,expires_at FROM morrow_points_batch WHERE user_id=? AND available_points>0 AND expires_at>? ORDER BY expires_at,batch_id FOR UPDATE",
-                    userId, Timestamp.from(clock.instant()));
+                    userId, utcDateTime(clock.instant()));
             long remaining = removal;
             for (Map<String, Object> row : batches) {
                 long take = Math.min(remaining, number(row.get("available_points")));
@@ -267,7 +269,7 @@ public class PointsLedgerService {
         Map<String, Object> account = accountRowForUpdate(userId);
         if (number(account.get("available_points")) < points) throw ApiV1Exception.rejected("POINTS_INSUFFICIENT");
         List<Map<String, Object>> batches = jdbc.queryForList("SELECT batch_id,available_points FROM morrow_points_batch WHERE user_id=? AND available_points>0 AND expires_at>? ORDER BY expires_at,batch_id FOR UPDATE",
-                userId, Timestamp.from(clock.instant()));
+                userId, utcDateTime(clock.instant()));
         long remaining = points;
         for (Map<String, Object> batch : batches) { long take=Math.min(remaining,number(batch.get("available_points")));remaining-=take;if(remaining==0)break; }
         if (remaining != 0) throw ApiV1Exception.rejected("POINTS_INSUFFICIENT");
@@ -323,13 +325,15 @@ public class PointsLedgerService {
         long reservationId = number(reservation.get("reservation_id"));
         long points = number(reservation.get("points"));
         long returned = 0, expired = 0;
+        long debt = accountDebt(userId);
         List<Map<String, Object>> allocations = settlementAllocations(reservationId, userId, points);
         Instant releasedAt = clock.instant();
         for (Map<String, Object> allocation : allocations) {
             long amount = number(allocation.get("points"));
             int changed;
             if (instant(allocation.get("expires_at")).isAfter(releasedAt)) {
-                changed = jdbc.update("UPDATE morrow_points_batch SET reserved_points=reserved_points-?,available_points=available_points+? WHERE batch_id=? AND user_id=? AND reserved_points>=?", amount, amount, allocation.get("batch_id"), userId, amount);
+                long absorbed = Math.min(amount, debt); debt -= absorbed;
+                changed = jdbc.update("UPDATE morrow_points_batch SET reserved_points=reserved_points-?,available_points=available_points+?,consumed_points=consumed_points+? WHERE batch_id=? AND user_id=? AND reserved_points>=?", amount, amount-absorbed, absorbed, allocation.get("batch_id"), userId, amount);
                 returned += amount;
             } else {
                 changed = jdbc.update("UPDATE morrow_points_batch SET reserved_points=reserved_points-? WHERE batch_id=? AND user_id=? AND reserved_points>=?", amount, allocation.get("batch_id"), userId, amount);
@@ -371,6 +375,158 @@ public class PointsLedgerService {
         Map<String,Object> result=reservationResult(row);result.put("businessKey",businessKey);result.put("paymentGroupId",row.get("payment_group_id"));result.put("requestDigest",row.get("request_digest"));return result;
     }
 
+    /** Cumulative facts make independent refund outboxes safe to deliver in any order. */
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String,Object> applyRefund(PointsRefundRequest input) {
+        if (input == null || input.userId() == null || input.userId() <= 0
+                || input.originalGroupPaidGoodsFee() == null || input.cumulativeRefundedGroupGoodsFee() == null
+                || input.lines() == null || input.lines().size() > 1000)
+            throw field("body", "积分退款事实不完整");
+        requireBusinessKey(input.businessKey()); requireBusinessKey(input.refundId()); requireBusinessKey(input.paymentGroupId());
+        long originalFee = input.originalGroupPaidGoodsFee(), refundedFee = input.cumulativeRefundedGroupGoodsFee();
+        if (originalFee < 0 || originalFee > 100_000_000_000L || refundedFee < 0 || refundedFee > originalFee)
+            throw field("cumulativeRefundedGroupGoodsFee", "累计退款不得超过原商品实付");
+        SortedMap<Long,Long> targets = new TreeMap<>();
+        for (PointsRefundLineDTO line : input.lines()) {
+            if (line == null || line.cumulativeRefundedPoints() == null || line.cumulativeRefundedPoints() < 0
+                    || line.cumulativeRefundedPoints() > Integer.MAX_VALUE)
+                throw field("lines", "累计退还积分无效");
+            if (targets.putIfAbsent(parsePositiveId(line.orderItemId()), line.cumulativeRefundedPoints()) != null)
+                throw field("lines", "退款明细不得重复");
+        }
+        String requestDigest = digest(input.userId()+"|"+input.refundId()+"|"+input.paymentGroupId()+"|"+originalFee+"|"+refundedFee+"|"+targets);
+        long userId = input.userId();
+        lockUser(userId); ensureAccount(userId);
+        jdbc.update("INSERT IGNORE INTO morrow_points_refund_operation(business_key,refund_id,user_id,payment_group_id,request_digest,status) VALUES(?,?,?,?,?,'PENDING')",
+                input.businessKey(),input.refundId(),userId,input.paymentGroupId(),requestDigest);
+        List<Map<String,Object>> operations=jdbc.queryForList("SELECT * FROM morrow_points_refund_operation WHERE business_key=? FOR UPDATE",input.businessKey());
+        if (operations.isEmpty()) throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+        Map<String,Object> operation=operations.get(0);
+        if (number(operation.get("user_id"))!=userId || !Objects.equals(operation.get("refund_id"),input.refundId())
+                || !Objects.equals(operation.get("payment_group_id"),input.paymentGroupId())
+                || !Objects.equals(operation.get("request_digest"),requestDigest))
+            throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+        if ("SUCCEEDED".equals(operation.get("status"))) return refundResult(operation);
+        jdbc.update("INSERT IGNORE INTO morrow_points_refund_group(user_id,payment_group_id,original_paid_goods_fee) VALUES(?,?,?)",userId,input.paymentGroupId(),originalFee);
+        Map<String,Object> group=jdbc.queryForMap("SELECT * FROM morrow_points_refund_group WHERE user_id=? AND payment_group_id=? FOR UPDATE",userId,input.paymentGroupId());
+        if (number(group.get("original_paid_goods_fee"))!=originalFee) throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+        long cumulativeFee=Math.max(refundedFee,number(group.get("refunded_goods_fee")));
+        long rewardTarget=originalFee/100-(originalFee-cumulativeFee)/100;
+        long oldReversal=number(group.get("reversed_reward_points"));
+        long reversal=rewardTarget-oldReversal;
+        if (reversal<0) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        expireDue(userId);
+        Map<String,Object> rewardBatch=null;
+        if (originalFee/100>0) {
+            List<Map<String,Object>> rewards=jdbc.queryForList("SELECT * FROM morrow_points_batch WHERE user_id=? AND grant_type='PURCHASE_REWARD' AND business_key=? FOR UPDATE",userId,"purchase-reward-"+input.paymentGroupId());
+            // Payment reward delivery may legitimately lag the refund event. Roll back, then retry the same intent.
+            if (rewards.size()!=1) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            rewardBatch=rewards.get(0);
+            if (number(rewardBatch.get("granted_points"))!=originalFee/100) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        long[] returned = returnRefundedBatches(userId,input.paymentGroupId(),input.businessKey(),targets);
+        long oldExpiredReward=number(group.get("expired_reward_points"));
+        long alreadyRemoved=rewardBatch==null?0:Math.max(0,number(rewardBatch.get("granted_points"))
+                -number(rewardBatch.get("available_points"))-number(rewardBatch.get("reserved_points"))
+                -number(rewardBatch.get("consumed_points"))-oldExpiredReward);
+        long expiredReward=Math.min(reversal,alreadyRemoved), rewardDebit=reversal-expiredReward;
+        if (rewardDebit>0) reverseReward(userId,number(rewardBatch.get("batch_id")),rewardDebit,input.businessKey());
+        jdbc.update("UPDATE morrow_points_refund_group SET refunded_goods_fee=?,reversed_reward_points=?,expired_reward_points=? WHERE user_id=? AND payment_group_id=?",
+                cumulativeFee,rewardTarget,oldExpiredReward+expiredReward,userId,input.paymentGroupId());
+        if (jdbc.update("UPDATE morrow_points_refund_operation SET status='SUCCEEDED',returned_points=?,expired_points=?,reversed_reward_points=?,reward_debit_points=?,expired_reward_points=? WHERE business_key=? AND status='PENDING'",
+                returned[0],returned[1],reversal,rewardDebit,expiredReward,input.businessKey())!=1)
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        return queryRefundResult(userId,input.businessKey());
+    }
+
+    private long[] returnRefundedBatches(long userId,String groupId,String key,SortedMap<Long,Long> targets) {
+        Map<String,Object> reservation=reservationByGroup(userId,groupId);
+        if (reservation==null) {
+            if (targets.values().stream().anyMatch(v->v>0)) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            return new long[]{0,0};
+        }
+        if (!"CONSUMED".equals(reservation.get("status"))) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        long reservationId=number(reservation.get("reservation_id"));
+        // Validate the complete original allocation, including batches not part of this partial refund.
+        settlementAllocations(reservationId,userId,number(reservation.get("points")));
+        long returned=0,expired=0;
+        for (var target : targets.entrySet()) {
+            List<Map<String,Object>> lots=jdbc.queryForList("SELECT rb.batch_id,rb.points,b.expires_at,COALESCE(rf.refunded_points,0) AS refunded_points FROM morrow_points_reservation_batch rb JOIN morrow_points_batch b ON b.batch_id=rb.batch_id LEFT JOIN morrow_points_refund_batch rf ON rf.reservation_id=rb.reservation_id AND rf.batch_id=rb.batch_id AND rf.order_item_id=rb.order_item_id WHERE rb.reservation_id=? AND rb.order_item_id=? ORDER BY b.expires_at,rb.batch_id FOR UPDATE",reservationId,target.getKey());
+            long limit=0,oldReturned=0;
+            for (Map<String,Object> lot : lots) {
+                long amount=number(lot.get("points")),old=number(lot.get("refunded_points"));
+                if (old<0||old>amount) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                limit=Math.addExact(limit,amount); oldReturned=Math.addExact(oldReturned,old);
+            }
+            if (target.getValue()>limit) throw field("lines.cumulativeRefundedPoints","退还积分超过原明细抵扣积分");
+            if (target.getValue()<=oldReturned) continue; // Older snapshots never reduce a committed watermark.
+            long remaining=target.getValue();
+            for (Map<String,Object> lot : lots) {
+                long desired=Math.min(remaining,number(lot.get("points"))); remaining-=desired;
+                long amount=desired-number(lot.get("refunded_points"));
+                if(amount<0) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                if(amount==0) continue;
+                long batchId=number(lot.get("batch_id")); Instant expiry=instant(lot.get("expires_at"));
+                boolean due=!expiry.isAfter(clock.instant());
+                long absorbed=due?0:Math.min(amount,accountDebt(userId));
+                if(jdbc.update("UPDATE morrow_points_batch SET consumed_points=consumed_points-?+?,available_points=available_points+? WHERE batch_id=? AND user_id=? AND consumed_points>=?",
+                        amount,absorbed,due?0:amount-absorbed,batchId,userId,amount)!=1)
+                    throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                jdbc.update("INSERT IGNORE INTO morrow_points_refund_batch(reservation_id,batch_id,order_item_id,refunded_points) VALUES(?,?,?,0)",reservationId,batchId,target.getKey());
+                jdbc.update("UPDATE morrow_points_refund_batch SET refunded_points=? WHERE reservation_id=? AND batch_id=? AND order_item_id=?",desired,reservationId,batchId,target.getKey());
+                String suffix=digest(key+"|"+batchId+"|"+target.getKey());
+                updateAccount(userId,due?0:amount-absorbed,0,amount);
+                insertLedger(userId,batchId,"REFUND_RETURN","pts-ref-ret-"+suffix,amount,"退款退回原积分批次",expiry);
+                if(due) {
+                    updateAccount(userId,0,0,-amount);
+                    insertLedger(userId,batchId,"EXPIRY","pts-ref-exp-"+suffix,-amount,"退款返还时原批次已到期",expiry);
+                    expired=Math.addExact(expired,amount);
+                }
+                returned=Math.addExact(returned,amount);
+            }
+        }
+        return new long[]{returned,expired};
+    }
+
+    private void reverseReward(long userId,long rewardBatchId,long points,String key) {
+        long remaining=points;
+        List<Map<String,Object>> spendable=jdbc.queryForList("SELECT batch_id,available_points FROM morrow_points_batch WHERE user_id=? AND available_points>0 ORDER BY CASE WHEN batch_id=? THEN 0 ELSE 1 END,expires_at,batch_id FOR UPDATE",userId,rewardBatchId);
+        for(Map<String,Object> lot:spendable) {
+            long take=Math.min(remaining,number(lot.get("available_points")));
+            if(take==0)continue;
+            if(jdbc.update("UPDATE morrow_points_batch SET available_points=available_points-?,consumed_points=consumed_points+? WHERE batch_id=? AND user_id=? AND available_points>=?",take,take,lot.get("batch_id"),userId,take)!=1)
+                throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            remaining-=take;if(remaining==0)break;
+        }
+        updateAccount(userId,-(points-remaining),0,-points);
+        insertLedger(userId,rewardBatchId,"REWARD_REVERSAL","pts-ref-rev-"+digest(key),-points,"退款撤销消费赠分；已用部分形成账面负余额",null);
+    }
+
+    @Transactional(readOnly=true)
+    public Map<String,Object> queryRefundResult(long userId,String businessKey) {
+        requireBusinessKey(businessKey);
+        List<Map<String,Object>> rows=jdbc.queryForList("SELECT * FROM morrow_points_refund_operation WHERE business_key=?",businessKey);
+        if(rows.isEmpty())return Map.of("status","NOT_FOUND","businessKey",businessKey);
+        if(number(rows.get(0).get("user_id"))!=userId)throw ApiV1Exception.rejected("NOT_FOUND");
+        return refundResult(rows.get(0));
+    }
+
+    private Map<String,Object> refundResult(Map<String,Object> row) {
+        Map<String,Object> result=new LinkedHashMap<>();
+        for(String field:List.of("business_key","refund_id","payment_group_id","request_digest","status")) {
+            String name=switch(field){case "business_key"->"businessKey";case "refund_id"->"refundId";case "payment_group_id"->"paymentGroupId";case "request_digest"->"requestDigest";default->field;};
+            result.put(name,row.get(field));
+        }
+        result.put("refundedPoints",number(row.get("returned_points"))); result.put("returnedPoints",number(row.get("returned_points"))); result.put("expiredPoints",number(row.get("expired_points")));
+        result.put("reversedRewardPoints",number(row.get("reversed_reward_points")));result.put("rewardDebitPoints",number(row.get("reward_debit_points")));
+        result.put("expiredRewardPoints",number(row.get("expired_reward_points")));return result;
+    }
+
+    private long accountDebt(long userId) {
+        Map<String,Object> row=accountRowForUpdate(userId);
+        return Math.max(0,number(row.get("reserved_points"))-number(row.get("ledger_balance")));
+    }
+
     private Map<String, Object> signResult(boolean already, int reward, Map<String, Object> account) {
         Map<String, Object> result = new LinkedHashMap<>(); result.put("alreadySigned", already); result.put("rewardPoints", reward); result.put("account", account); return result;
     }
@@ -388,7 +544,7 @@ public class PointsLedgerService {
     private void expireDue(long userId) {
         // Locking the parent user row serializes expiry against grant, reserve and adjustment.
         lockUser(userId); ensureAccount(userId);
-        List<Map<String,Object>> due=jdbc.queryForList("SELECT batch_id,available_points,expires_at FROM morrow_points_batch WHERE user_id=? AND available_points>0 AND expires_at<=? ORDER BY expires_at,batch_id FOR UPDATE",userId,Timestamp.from(clock.instant()));
+        List<Map<String,Object>> due=jdbc.queryForList("SELECT batch_id,available_points,expires_at FROM morrow_points_batch WHERE user_id=? AND available_points>0 AND expires_at<=? ORDER BY expires_at,batch_id FOR UPDATE",userId,utcDateTime(clock.instant()));
         for(Map<String,Object> row:due) {
             long available=number(row.get("available_points")); long batchId=number(row.get("batch_id"));
             if(available<=0) continue;
@@ -399,22 +555,30 @@ public class PointsLedgerService {
     }
     private void ensureAccount(long userId) { jdbc.update("INSERT IGNORE INTO morrow_points_account(user_id) VALUES(?)", userId); }
     private void updateAccount(long userId, long availableDelta, long reservedDelta, long balanceDelta) {
-        int changed = jdbc.update("UPDATE morrow_points_account SET available_points=available_points+?,reserved_points=reserved_points+?,ledger_balance=ledger_balance+?,version=version+1 WHERE user_id=? AND available_points+?>=0 AND available_points+?<=2147483647 AND reserved_points+?>=0 AND reserved_points+?<=2147483647 AND ledger_balance+? BETWEEN -9007199254740991 AND 9007199254740991",
-                availableDelta, reservedDelta, balanceDelta, userId, availableDelta, availableDelta, reservedDelta, reservedDelta, balanceDelta);
+        Map<String,Object> current=accountRowForUpdate(userId);
+        long balance=Math.addExact(number(current.get("ledger_balance")),balanceDelta);
+        long reserved=Math.addExact(number(current.get("reserved_points")),reservedDelta);
+        // Reward reversal may create debt without cancelling an unrelated checkout's reservation.
+        long available=Math.max(0,Math.subtractExact(balance,reserved));
+        if(available>Integer.MAX_VALUE||reserved<0||reserved>Integer.MAX_VALUE||balance< -9007199254740991L||balance>9007199254740991L)
+            throw ApiV1Exception.rejected("POINTS_INSUFFICIENT");
+        int changed = jdbc.update("UPDATE morrow_points_account SET available_points=?,reserved_points=?,ledger_balance=?,version=version+1 WHERE user_id=?",
+                available,reserved,balance,userId);
         if (changed != 1) throw ApiV1Exception.rejected("POINTS_INSUFFICIENT");
     }
     private long insertBatch(long userId, String type, String key, long points, Instant expires) {
         if (points <= 0) throw new IllegalArgumentException("points must be positive");
+        long absorbed=Math.min(points,accountDebt(userId));
         GeneratedKeyHolder holder = new GeneratedKeyHolder();
         jdbc.update(connection -> {
-            var ps = connection.prepareStatement("INSERT INTO morrow_points_batch(user_id,grant_type,business_key,granted_points,available_points,expires_at,created_at) VALUES(?,?,?,?,?,?,?)", new String[]{"batch_id"});
-            ps.setLong(1, userId); ps.setString(2, type); ps.setString(3, key); ps.setLong(4, points); ps.setLong(5, points); ps.setTimestamp(6, Timestamp.from(expires)); ps.setTimestamp(7, Timestamp.from(clock.instant())); return ps;
+            var ps = connection.prepareStatement("INSERT INTO morrow_points_batch(user_id,grant_type,business_key,granted_points,available_points,consumed_points,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?)", new String[]{"batch_id"});
+            ps.setLong(1, userId); ps.setString(2, type); ps.setString(3, key); ps.setLong(4, points); ps.setLong(5, points-absorbed); ps.setLong(6,absorbed); ps.setObject(7, utcDateTime(expires)); ps.setObject(8, utcDateTime(clock.instant())); return ps;
         }, holder);
         long batchId=Objects.requireNonNull(holder.getKey()).longValue();
         Instant notifyAt=expires.minus(Duration.ofDays(3));
         if(notifyAt.isBefore(clock.instant())) notifyAt=clock.instant();
-        jdbc.update("INSERT INTO morrow_points_expiry_notice_outbox(user_id,batch_id,notice_key,points,expires_at,notify_at,status) VALUES(?,?,?,?,?,?,'PENDING')",
-                userId,batchId,"points-expiry:"+batchId,points,Timestamp.from(expires),Timestamp.from(notifyAt));
+        if(points>absorbed)jdbc.update("INSERT INTO morrow_points_expiry_notice_outbox(user_id,batch_id,notice_key,points,expires_at,notify_at,status) VALUES(?,?,?,?,?,?,'PENDING')",
+                userId,batchId,"points-expiry:"+batchId,points-absorbed,utcDateTime(expires),utcDateTime(notifyAt));
         return batchId;
     }
     private Map<String, Object> insertLedger(long userId, Long batchId, String type, String key, long delta, String remark, Instant expiry) {
@@ -423,8 +587,8 @@ public class PointsLedgerService {
         jdbc.update(connection -> {
             var ps = connection.prepareStatement("INSERT INTO morrow_points_ledger(user_id,batch_id,entry_type,business_key,delta,balance_after,batch_expires_at,remark,created_at) VALUES(?,?,?,?,?,?,?,?,?)", new String[]{"ledger_id"});
             ps.setLong(1, userId); if (batchId == null) ps.setNull(2, java.sql.Types.BIGINT); else ps.setLong(2, batchId);
-            ps.setString(3, type); ps.setString(4, key); ps.setLong(5, delta); ps.setLong(6, balance); if (expiry == null) ps.setNull(7, java.sql.Types.TIMESTAMP); else ps.setTimestamp(7, Timestamp.from(expiry));
-            ps.setString(8, remark == null ? "" : remark); ps.setTimestamp(9, Timestamp.from(clock.instant())); return ps;
+            ps.setString(3, type); ps.setString(4, key); ps.setLong(5, delta); ps.setLong(6, balance); if (expiry == null) ps.setNull(7, java.sql.Types.TIMESTAMP); else ps.setObject(7, utcDateTime(expiry));
+            ps.setString(8, remark == null ? "" : remark); ps.setObject(9, utcDateTime(clock.instant())); return ps;
         }, holder);
         Map<String, Object> result = new LinkedHashMap<>(); result.put("entryId", Long.toString(Objects.requireNonNull(holder.getKey()).longValue()));
         result.put("type", type); result.put("delta", delta); result.put("balanceAfter", balance); result.put("businessId", key);
@@ -453,6 +617,22 @@ public class PointsLedgerService {
     private static long parsePositiveId(String value){try{if(value==null||!value.matches("[1-9][0-9]{0,18}"))throw new NumberFormatException();return Long.parseLong(value);}catch(RuntimeException ex){throw field("lines.orderItemId","必须为Long范围正十进制字符串");}}
     private static String digest(String value){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
     private static String text(Object n) { return n.toString(); }
-    private static Instant instant(Object value) { if (value instanceof Timestamp ts) return ts.toInstant(); if (value instanceof java.util.Date d) return d.toInstant(); if (value instanceof Instant i) return i; return LocalDateTime.parse(value.toString().replace(' ','T')).toInstant(ZoneOffset.UTC); }
+    /** DATETIME columns contain UTC wall-clock values; a JDBC/session zone must never shift their meaning. */
+    private static LocalDateTime utcDateTime(Instant value) { return LocalDateTime.ofInstant(value,ZoneOffset.UTC); }
+    private static Instant instant(Object value) {
+        if(value instanceof Instant i)return i;
+        if(value instanceof LocalDateTime local)return local.toInstant(ZoneOffset.UTC);
+        if(value instanceof OffsetDateTime offset)return offset.toInstant();
+        if(value instanceof Timestamp timestamp)return timestamp.toLocalDateTime().toInstant(ZoneOffset.UTC);
+        if(value instanceof java.sql.Date date)return date.toLocalDate().atStartOfDay().toInstant(ZoneOffset.UTC);
+        if(value instanceof LocalDate date)return date.atStartOfDay().toInstant(ZoneOffset.UTC);
+        if(value instanceof java.util.Date date)return date.toInstant();
+        String text=value.toString().replace(' ','T');
+        try{return OffsetDateTime.parse(text).toInstant();}
+        catch(java.time.format.DateTimeParseException ignored){
+            try{return LocalDateTime.parse(text).toInstant(ZoneOffset.UTC);}
+            catch(java.time.format.DateTimeParseException noTime){return LocalDate.parse(text).atStartOfDay().toInstant(ZoneOffset.UTC);}
+        }
+    }
     private static LocalDate asDate(Object value) { return value instanceof LocalDate d ? d : LocalDate.parse(value.toString()); }
 }

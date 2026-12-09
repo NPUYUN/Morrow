@@ -13,6 +13,7 @@ export type AftersaleStatus =
   | 'CLOSED'
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 export type RefundStatus = 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'UNKNOWN'
+export type MarketingCompensationStatus = 'NOT_REQUIRED' | 'PENDING' | 'UNKNOWN' | 'COMPLETED'
 
 export interface ManagementContext {
   accessToken: string
@@ -151,9 +152,10 @@ export interface RefundProjection {
   currency: 'CNY'
   channel: 'ALIPAY' | 'WECHAT' | 'PAYPAL' | 'BALANCE'
   status: RefundStatus
-  refundedPoints: number
-  reversedRewardPoints: number
-  returnedCouponIds: string[]
+  refundedPoints: number | null
+  reversedRewardPoints: number | null
+  returnedCouponIds: string[] | null
+  marketingCompensationStatus?: MarketingCompensationStatus
   createdAt: string
   completedAt: string | null
   failureReason: string | null
@@ -483,8 +485,27 @@ function parseRefund(value: unknown): RefundProjection {
   if (!refundStatuses.includes(row.status as RefundStatus)) return invalid('退款状态')
   if (!['ALIPAY', 'WECHAT', 'PAYPAL', 'BALANCE'].includes(String(row.channel)))
     return invalid('退款渠道')
-  if (row.currency !== 'CNY' || !Array.isArray(row.returnedCouponIds))
-    return invalid('退款金额信息')
+  if (row.currency !== 'CNY') return invalid('退款金额信息')
+  const marketingStatus = row.marketingCompensationStatus
+  if (
+    marketingStatus !== undefined &&
+    (typeof marketingStatus !== 'string' ||
+      !['NOT_REQUIRED', 'PENDING', 'UNKNOWN', 'COMPLETED'].includes(marketingStatus))
+  )
+    return invalid('退款权益补偿状态')
+  const marketingPending = marketingStatus === 'PENDING' || marketingStatus === 'UNKNOWN'
+  const refundedPoints =
+    marketingPending && row.refundedPoints === null ? null : integer(row.refundedPoints, '返还积分')
+  const reversedRewardPoints =
+    marketingPending && row.reversedRewardPoints === null
+      ? null
+      : integer(row.reversedRewardPoints, '撤销奖励积分')
+  const returnedCouponIds =
+    marketingPending && row.returnedCouponIds === null
+      ? null
+      : Array.isArray(row.returnedCouponIds)
+        ? row.returnedCouponIds.map((coupon) => id(coupon, '返还券ID'))
+        : invalid('返还券信息')
   return {
     refundId: id(row.refundId, '退款ID'),
     aftersaleId: row.aftersaleId == null ? null : id(row.aftersaleId, '售后ID'),
@@ -493,9 +514,12 @@ function parseRefund(value: unknown): RefundProjection {
     currency: 'CNY',
     channel: row.channel as RefundProjection['channel'],
     status: row.status as RefundStatus,
-    refundedPoints: integer(row.refundedPoints, '返还积分'),
-    reversedRewardPoints: integer(row.reversedRewardPoints, '撤销奖励积分'),
-    returnedCouponIds: row.returnedCouponIds.map((coupon) => id(coupon, '返还券ID')),
+    refundedPoints,
+    reversedRewardPoints,
+    returnedCouponIds,
+    ...(marketingStatus === undefined
+      ? {}
+      : { marketingCompensationStatus: marketingStatus as MarketingCompensationStatus }),
     createdAt: timestamp(row.createdAt, '退款创建时间')!,
     completedAt: timestamp(row.completedAt, '退款完成时间', true),
     failureReason: nullableText(row.failureReason, '退款失败原因'),

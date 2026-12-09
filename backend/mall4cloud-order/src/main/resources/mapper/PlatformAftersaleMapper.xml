@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.order.mapper.PlatformAftersaleMapper">
+    <sql id="accessible">
+        (a.status='PLATFORM_PENDING' OR EXISTS(SELECT 1 FROM order_aftersale_platform_arbitration p
+          WHERE p.aftersale_id=a.aftersale_id))
+    </sql>
+    <sql id="filters">
+        <if test="status != null">AND a.status=#{status}</if>
+        <if test="shopId != null">AND a.shop_id=#{shopId}</if>
+        <if test="keyword != null">AND (CAST(a.aftersale_id AS CHAR)=#{keyword} OR CAST(a.order_id AS CHAR)=#{keyword}
+          OR a.reason_code=#{keyword} OR a.description LIKE CONCAT('%',#{keyword},'%'))</if>
+    </sql>
+    <select id="getAccessible" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="com.mall4j.cloud.order.mapper.AftersaleMapper.applicationColumns"/>
+        FROM order_aftersale a WHERE a.aftersale_id=#{aftersaleId} AND <include refid="accessible"/>
+    </select>
+    <select id="lockAccessible" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="com.mall4j.cloud.order.mapper.AftersaleMapper.applicationColumns"/>
+        FROM order_aftersale a WHERE a.aftersale_id=#{aftersaleId} AND <include refid="accessible"/> FOR UPDATE
+    </select>
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM order_aftersale a WHERE <include refid="accessible"/><include refid="filters"/>
+    </select>
+    <select id="page" resultType="com.mall4j.cloud.order.model.AftersaleEntity">
+        SELECT <include refid="com.mall4j.cloud.order.mapper.AftersaleMapper.applicationColumns"/>
+        FROM order_aftersale a WHERE <include refid="accessible"/><include refid="filters"/>
+        ORDER BY a.create_time DESC,a.aftersale_id DESC LIMIT #{offset},#{pageSize}
+    </select>
+    <insert id="insertDecision">
+        INSERT INTO order_aftersale_platform_arbitration(aftersale_id,actor_id,approval_version,decision,reason,
+          refund_goods_fee,refund_freight_fee,idempotency_key,request_digest)
+        VALUES(#{aftersaleId},#{actorId},#{approvalVersion},#{decision},#{reason},#{refundGoodsFee},
+          #{refundFreightFee},#{idempotencyKey},#{requestDigest})
+    </insert>
+</mapper>

@@ -7,6 +7,8 @@ import com.mall4j.cloud.api.multishop.dto.MarketingCouponQuoteRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponReservationRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponSettlementRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponQueryRequest;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponRefundRequest;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponRefundQueryRequest;
 import com.mall4j.cloud.common.feign.FeignInsideAuthConfig;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -47,4 +49,9 @@ public interface CouponFeignClient {
     ServerResponseEntity<Map<String,Object>> releaseUnpaid(@RequestBody MarketingCouponSettlementRequest request);
     @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/marketing/coupons/query-result")
     ServerResponseEntity<Map<String,Object>> queryResult(@RequestBody MarketingCouponQueryRequest request);
+
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/marketing/coupons/refunds/apply")
+    ServerResponseEntity<Map<String,Object>> applyRefund(@RequestBody MarketingCouponRefundRequest request);
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/marketing/coupons/refunds/query-result")
+    ServerResponseEntity<Map<String,Object>> queryRefundResult(@RequestBody MarketingCouponRefundQueryRequest request);
 }

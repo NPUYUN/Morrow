@@ -7,6 +7,9 @@ import com.mall4j.cloud.api.order.vo.AftersaleRestockAuthorizationVO;
 import com.mall4j.cloud.common.feign.FeignInsideAuthConfig;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.order.service.MerchantAftersaleService;
+import com.mall4j.cloud.order.service.MarketingRefundOutboxService;
+import com.mall4j.cloud.api.order.vo.MarketingRefundResultVO;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/insider/aftersales")
 public class AftersaleRefundFeignController {
     private final MerchantAftersaleService service;
+    @Autowired private MarketingRefundOutboxService marketingRefunds;
     public AftersaleRefundFeignController(MerchantAftersaleService service){this.service=service;}
     @PostMapping("/refund-authorization")
     public ServerResponseEntity<AftersaleRefundAuthorizationVO> authorization(@RequestBody AftersaleRefundAuthorizationQueryDTO query){
@@ -31,5 +35,9 @@ public class AftersaleRefundFeignController {
     @GetMapping("/restock-authorization")
     public ServerResponseEntity<AftersaleRestockAuthorizationVO> restock(@RequestParam("businessId") String businessId){
         return ServerResponseEntity.success(service.restockAuthorization(businessId));
+    }
+    @GetMapping("/marketing-refund-result")
+    public ServerResponseEntity<MarketingRefundResultVO> marketingResult(@RequestParam("refundId") String refundId,@RequestParam("userId") Long userId){
+        return ServerResponseEntity.success(marketingRefunds.result(refundId,userId));
     }
 }

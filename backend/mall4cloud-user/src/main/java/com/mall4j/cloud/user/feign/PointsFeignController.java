@@ -6,6 +6,8 @@ import com.mall4j.cloud.api.user.dto.PointsPreviewRequest;
 import com.mall4j.cloud.api.user.dto.PointsSettlementRequest;
 import com.mall4j.cloud.api.user.dto.PointsReviewRewardRequest;
 import com.mall4j.cloud.api.user.dto.PointsReservationQueryRequest;
+import com.mall4j.cloud.api.user.dto.PointsRefundRequest;
+import com.mall4j.cloud.api.user.dto.PointsRefundQueryRequest;
 import com.mall4j.cloud.api.user.feign.PointsFeignClient;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
@@ -53,5 +55,13 @@ public class PointsFeignController implements PointsFeignClient {
     @Override public ServerResponseEntity<Map<String,Object>> queryResult(PointsReservationQueryRequest request) {
         if(request==null||request.userId()==null||request.businessKey()==null)throw ApiV1Exception.fieldError("VALIDATION_FAILED","body","积分恢复查询参数不完整");
         return ServerResponseEntity.success(points.queryResult(request.userId(),request.businessKey()));
+    }
+    @Override public ServerResponseEntity<Map<String,Object>> applyRefund(PointsRefundRequest request) {
+        return ServerResponseEntity.success(points.applyRefund(request));
+    }
+    @Override public ServerResponseEntity<Map<String,Object>> queryRefundResult(PointsRefundQueryRequest request) {
+        if(request==null||request.userId()==null||request.businessKey()==null)
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED","body","积分退款恢复查询参数不完整");
+        return ServerResponseEntity.success(points.queryRefundResult(request.userId(),request.businessKey()));
     }
 }

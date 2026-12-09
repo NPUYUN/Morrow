@@ -25,7 +25,7 @@ class MarketingCouponInsideAuthConfigTest {
     private static final String SECRET="synthetic-coupon-test-secret";
     private static final List<String> OPERATIONS=List.of("claim","mine","preview","reserve","confirm-paid",
             "release-unpaid","query-result","admin/page","admin/detail","admin/create","admin/update",
-            "admin/delete","admin/publish","admin/disable");
+            "admin/delete","admin/publish","admin/disable","refunds/apply","refunds/query-result");
     private AuthFilter filter;
     private TokenFeignClient tokens;
     private PermissionFeignClient permissions;

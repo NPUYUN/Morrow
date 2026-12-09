@@ -40,7 +40,7 @@ class PointsLedgerServiceTest {
         jdbc.execute("CREATE TABLE morrow_points_reservation_batch(reservation_id BIGINT NOT NULL,batch_id BIGINT NOT NULL,order_item_id BIGINT NOT NULL,points BIGINT NOT NULL,PRIMARY KEY(reservation_id,batch_id,order_item_id))");
         jdbc.update("INSERT INTO user(user_id) VALUES(1)");
         jdbc.update("INSERT INTO morrow_points_account(user_id,ledger_balance,available_points,reserved_points,version) VALUES(1,100,100,0,1)");
-        jdbc.update("INSERT INTO morrow_points_batch(user_id,grant_type,business_key,granted_points,available_points,reserved_points,consumed_points,expires_at) VALUES(1,'PURCHASE_REWARD','grant-1',100,100,0,0,?)",java.sql.Timestamp.from(now.plusSeconds(86400)));
+        jdbc.update("INSERT INTO morrow_points_batch(user_id,grant_type,business_key,granted_points,available_points,reserved_points,consumed_points,expires_at) VALUES(1,'PURCHASE_REWARD','grant-1',100,100,0,0,?)",java.time.LocalDateTime.ofInstant(now.plusSeconds(86400),ZoneOffset.UTC));
         points=new PointsLedgerService(jdbc,Clock.fixed(now,ZoneOffset.UTC));
     }
 
@@ -122,7 +122,7 @@ class PointsLedgerServiceTest {
     @Test void failedBatchUpdateRollsBackTheOtherAllocationsAndAccount() {
         jdbc.update("UPDATE morrow_points_batch SET available_points=40,granted_points=40");
         jdbc.update("INSERT INTO morrow_points_batch(user_id,grant_type,business_key,granted_points,available_points,reserved_points,consumed_points,expires_at) VALUES(1,'PURCHASE_REWARD','grant-2',60,60,0,0,?)",
-                java.sql.Timestamp.from(now.plusSeconds(172800)));
+                java.time.LocalDateTime.ofInstant(now.plusSeconds(172800),ZoneOffset.UTC));
         assertEquals("RESERVED", reserve("intent_one", "group_one", "a".repeat(64)));
         jdbc.update("UPDATE morrow_points_batch SET reserved_points=0 WHERE business_key='grant-2'");
 

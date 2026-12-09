@@ -299,6 +299,37 @@ class FileAssetServiceTest {
     }
 
     @Test
+    void platformInspectionReadRequiresOrderArbitrationAuthorizationAndTheExactStoredReference() {
+        FileAsset source=inspectionAsset("READY","private-inspection","900",99L,80L);
+        when(mapper.find(1L,false)).thenReturn(source);
+        when(mapper.hasReference(1L,"ORDER_AFTERSALE_INSPECTION","900")).thenReturn(true);
+        when(aftersaleContext.authorize(any())).thenReturn(ServerResponseEntity.success(true));
+        when(storage.getPresignedGetUrl("private","private-inspection",300)).thenReturn("platform-private-url");
+        FileReferenceAccessRequest access=new FileReferenceAccessRequest();access.setFileId(1L);
+        access.setReferenceType("ORDER_AFTERSALE_INSPECTION");access.setReferenceId("900");access.setContextId("900");
+        access.setOperatorSysType(2);access.setOperatorUserId(88L);
+        assertEquals("platform-private-url",service.privateReferenceUrl(access));
+        verify(aftersaleContext).authorize(argThat(r->r.getOperatorSysType()==2&&r.getOperatorUserId()==88L
+                &&r.getOperatorTenantId()==null&&"READ".equals(r.getAction())&&"900".equals(r.getAftersaleId())&&"1".equals(r.getFileId())));
+        when(mapper.hasReference(1L,"ORDER_AFTERSALE_INSPECTION","900")).thenReturn(false);
+        assertEquals("NOT_FOUND",assertThrows(ApiV1Exception.class,()->service.privateReferenceUrl(access)).getCode());
+        verify(storage,times(1)).getPresignedGetUrl(anyString(),anyString(),anyInt());
+    }
+
+    @Test
+    void platformPrivateReadCannotBorrowAShopIdentityOrIgnoreADeniedCase() {
+        FileReferenceAccessRequest access=new FileReferenceAccessRequest();access.setFileId(1L);
+        access.setReferenceType("ORDER_AFTERSALE_INSPECTION");access.setReferenceId("900");access.setContextId("900");
+        access.setOperatorSysType(2);access.setOperatorUserId(88L);access.setOperatorTenantId(99L);
+        assertEquals("NOT_FOUND",assertThrows(ApiV1Exception.class,()->service.privateReferenceUrl(access)).getCode());
+        verifyNoInteractions(aftersaleContext);
+        access.setOperatorTenantId(null);
+        when(aftersaleContext.authorize(any())).thenReturn(ServerResponseEntity.fail("FORBIDDEN","无仲裁权限"));
+        assertThrows(ApiV1Exception.class,()->service.privateReferenceUrl(access));
+        verify(storage,never()).getPresignedGetUrl(anyString(),anyString(),anyInt());
+    }
+
+    @Test
     void referencesLockFilesInStableOrderAndRejectNullIdsBeforeDatabaseWork() {
         FileReferenceRequest request = reference(List.of(2L, 1L));
         when(mapper.find(1L, true)).thenReturn(asset("READY", "image1", EXPIRY));

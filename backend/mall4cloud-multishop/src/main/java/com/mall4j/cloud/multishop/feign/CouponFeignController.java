@@ -7,6 +7,8 @@ import com.mall4j.cloud.api.multishop.dto.MarketingCouponQuoteRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponReservationRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponSettlementRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponQueryRequest;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponRefundRequest;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponRefundQueryRequest;
 import com.mall4j.cloud.api.multishop.feign.CouponFeignClient;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
@@ -39,6 +41,13 @@ public class CouponFeignController implements CouponFeignClient {
     @Override public ServerResponseEntity<Map<String,Object>> confirmPaid(MarketingCouponSettlementRequest r){if(r==null||r.userId()==null)throw ApiV1Exception.fieldError("VALIDATION_FAILED","body","支付确认参数缺失");return ServerResponseEntity.success(coupons.confirmPaid(r.userId(),r.paymentGroupId(),r.eventKey()));}
     @Override public ServerResponseEntity<Map<String,Object>> releaseUnpaid(MarketingCouponSettlementRequest r){if(r==null||r.userId()==null)throw ApiV1Exception.fieldError("VALIDATION_FAILED","body","关单释放参数缺失");return ServerResponseEntity.success(coupons.releaseUnpaid(r.userId(),r.paymentGroupId(),r.eventKey()));}
     @Override public ServerResponseEntity<Map<String,Object>> queryResult(MarketingCouponQueryRequest r){if(r==null||r.userId()==null||r.paymentGroupId()==null)throw ApiV1Exception.fieldError("VALIDATION_FAILED","body","优惠券恢复查询参数不完整");return ServerResponseEntity.success(coupons.queryResult(r.userId(),r.paymentGroupId()));}
+    @Override public ServerResponseEntity<Map<String,Object>> applyRefund(MarketingCouponRefundRequest request) {
+        return ServerResponseEntity.success(coupons.applyRefund(request));
+    }
+    @Override public ServerResponseEntity<Map<String,Object>> queryRefundResult(MarketingCouponRefundQueryRequest request) {
+        if (request == null || request.userId() == null) throw ApiV1Exception.fieldError("VALIDATION_FAILED", "body", "返券查询参数不完整");
+        return ServerResponseEntity.success(coupons.queryRefundResult(request.userId(), request.businessKey()));
+    }
     private void check(CouponAdminRequest r){if(r==null||r.actorId()==null||r.actorId()<=0)throw ApiV1Exception.rejected("FORBIDDEN");}
     private long id(String raw){try{if(raw==null||!raw.matches("[1-9][0-9]{0,18}"))throw new NumberFormatException();return Long.parseLong(raw);}catch(RuntimeException e){throw ApiV1Exception.fieldError("VALIDATION_FAILED","couponId","必须为Long范围内正十进制字符串");}}
     private int value(Integer v,int fallback){return v==null?fallback:v;}

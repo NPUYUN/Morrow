@@ -6,6 +6,8 @@ import com.mall4j.cloud.api.user.dto.PointsPreviewRequest;
 import com.mall4j.cloud.api.user.dto.PointsSettlementRequest;
 import com.mall4j.cloud.api.user.dto.PointsReviewRewardRequest;
 import com.mall4j.cloud.api.user.dto.PointsReservationQueryRequest;
+import com.mall4j.cloud.api.user.dto.PointsRefundRequest;
+import com.mall4j.cloud.api.user.dto.PointsRefundQueryRequest;
 import com.mall4j.cloud.common.feign.FeignInsideAuthConfig;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -37,4 +39,10 @@ public interface PointsFeignClient {
 
     @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/points/query-result")
     ServerResponseEntity<Map<String,Object>> queryResult(@RequestBody PointsReservationQueryRequest request);
+
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/points/refunds/apply")
+    ServerResponseEntity<Map<String,Object>> applyRefund(@RequestBody PointsRefundRequest request);
+
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/points/refunds/query-result")
+    ServerResponseEntity<Map<String,Object>> queryRefundResult(@RequestBody PointsRefundQueryRequest request);
 }
