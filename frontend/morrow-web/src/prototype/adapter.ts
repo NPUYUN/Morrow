@@ -8,6 +8,7 @@ import {
 } from './order-state'
 import { platformData } from './platform-data'
 import type { AxiosAdapter } from 'axios'
+import type { Category } from '../api/shop'
 import { merchantData } from './merchant-data'
 import { merchantAction } from '../portal/resource-ux'
 import { createState, pictures, prototypeMarker } from './data'
@@ -263,6 +264,13 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
       items = items.filter(
         (item: any) => item.primaryCategoryId === String(params.primaryCategoryId),
       )
+    if (params.secondaryCategoryId) {
+      const category = (state.categories as Category[])
+        .flatMap((root) => root.categories || [])
+        .find((entry) => entry.categoryId === String(params.secondaryCategoryId))
+      const descendants = new Set(category?.categories?.map((entry) => String(entry.categoryId)))
+      items = items.filter((item: { categoryId: string }) => descendants.has(item.categoryId))
+    }
     if (params.categoryId)
       items = items.filter((item: any) => item.categoryId === String(params.categoryId))
     if (params.minPrice)

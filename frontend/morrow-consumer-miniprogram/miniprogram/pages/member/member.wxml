@@ -1,0 +1,10 @@
+<view class="screen"><navigation-bar title="会员中心" back="{{true}}" color="#20272e" background="#fff"/><scroll-view class="main-scroll" scroll-y><view class="content">
+<text wx:if="{{error}}" class="error">{{error}}</text><text wx:if="{{notice}}">{{notice}}</text>
+<view wx:if="{{account}}" class="panel"><text class="h2">可用积分 {{account.availablePoints}}</text><view>连续签到 {{account.consecutiveDays}}天</view><button class="button primary" disabled="{{busy || account.signedToday}}" bindtap="sign">{{account.signedToday?'今日已签到':'签到'}}</button></view>
+<view wx:for="{{list}}" wx:key="index" class="panel">
+ <block wx:if="{{kind==='points'}}"><text>{{item.remark || item.type}}　{{item.delta}}</text><view>余额 {{item.balanceAfter}}</view></block>
+ <block wx:if="{{kind==='coupons'}}"><text>{{item.name}}</text><view>{{item.instanceStatus}}</view><view>{{item.unavailableReason}}</view><view>有效期至 {{item.expiresAt}}</view></block>
+ <block wx:if="{{kind==='messages'}}"><text class="h2">{{item.title}}</text><view>{{item.content}}</view><button wx:if="{{!item.readAt}}" data-id="{{item.messageId}}" bindtap="read" class="text-link">标为已读</button></block>
+</view>
+<view wx:if="{{!list.length && !error && !busy}}">暂无记录</view><view class="tag-row"><button class="button" bindtap="previous" disabled="{{busy || page<=1}}">上一页</button><button class="button" bindtap="next" disabled="{{busy || page>=pages}}">下一页</button></view><button class="text-link" bindtap="load" disabled="{{busy}}">刷新</button>
+</view></scroll-view></view>

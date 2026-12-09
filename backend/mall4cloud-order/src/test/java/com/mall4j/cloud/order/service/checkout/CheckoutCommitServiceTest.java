@@ -59,6 +59,22 @@ class CheckoutCommitServiceTest {
     }
 
     @Test
+    void cachedMarketingQuoteCannotBypassTheDefaultOffTransactionBoundary() {
+        CheckoutQuoteEntity quote = quote(Instant.now().plusSeconds(60).toEpochMilli());
+        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote);
+        when(quoteFactory.readSnapshot(any())).thenReturn(new CheckoutQuoteSnapshot(
+                "q", "token", "9", List.of("11"), List.of(), 100, 10, 0, 0, 90,
+                List.of(), 0, Map.of(), Map.of(), "CART", null, null, null));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.commit(7L, "q", "token-1234567890123456"));
+
+        assertEquals("COUPON_UNAVAILABLE", error.getReason());
+        verifyNoInteractions(orderService, pricingService, settlementAllocationService, skuStockLockFeignClient);
+        verify(checkoutMapper, never()).insertPaymentGroup(any());
+    }
+
+    @Test
     void changedPriceReturnsBeforeAnyChildOrderIsCreated() {
         CheckoutQuoteEntity quote = quote(Instant.now().plusSeconds(60).toEpochMilli());
         CheckoutQuoteSnapshot stored = snapshot(500L);

@@ -388,7 +388,7 @@ async function loadAddress(snapshot: ReturnType<typeof context.capture>, version
   addressError.value = ''
   try {
     const result = await managementApi.returnAddress({
-      accessToken: snapshot.token,
+      sessionId: snapshot.token,
       signal: controller?.signal,
     })
     if (!current(snapshot, version)) return
@@ -460,7 +460,7 @@ async function load() {
   try {
     if (selectedId.value) {
       const detail = await managementApi.aftersale(selectedId.value, {
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: controller.signal,
       })
       if (!current(snapshot, version)) return
@@ -485,7 +485,7 @@ async function load() {
         ...(status.value ? { status: status.value } : {}),
       }
       const data = await managementApi.aftersalePage(query, {
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: controller.signal,
       })
       if (!current(snapshot, version)) return
@@ -631,7 +631,7 @@ async function saveAddress() {
   addressError.value = ''
   addressNotice.value = ''
   try {
-    const result = await managementApi.saveReturnAddress(body, { accessToken: snapshot.token })
+    const result = await managementApi.saveReturnAddress(body, { sessionId: snapshot.token })
     if (!current(snapshot, version)) return
     address.value = result
     addressForm.value.version = result.version
@@ -676,7 +676,7 @@ async function loadRefund(snapshot = context.capture(), version = requestVersion
   refundError.value = ''
   try {
     const result = await managementApi.merchantRefund(detail.refundId, {
-      accessToken: snapshot.token,
+      sessionId: snapshot.token,
       signal: controller?.signal,
     })
     if (!current(snapshot, version) || sequence !== refundRequestVersion) return
@@ -721,7 +721,7 @@ async function retryRefund() {
       return
     }
     const latest = await managementApi.merchantRefund(detail.refundId!, {
-      accessToken: snapshot.token,
+      sessionId: snapshot.token,
     })
     if (!current(snapshot, version)) return
     refund.value = validateRefund(latest, detail)
@@ -751,7 +751,7 @@ async function retryRefund() {
       latest.refundId,
       intent.body.version as number,
       intent.idempotencyKey,
-      { accessToken: snapshot.token },
+      { sessionId: snapshot.token },
     )
     if (!current(snapshot, version)) return
     refund.value = validateRefund(result, detail)
@@ -825,7 +825,7 @@ async function sendAftersaleDecision(
       currentDetail.aftersaleId,
       intent.body as { version: number; decision: 'APPROVE' | 'REJECT'; reason: string },
       intent.idempotencyKey,
-      { accessToken: snapshot.token },
+      { sessionId: snapshot.token },
     )
     if (!current(snapshot, version)) return
     if (!validateShop(response)) return
@@ -938,7 +938,7 @@ async function sendInspection(
       currentDetail.aftersaleId,
       intent.body as Parameters<typeof managementApi.inspectAftersale>[1],
       intent.idempotencyKey,
-      { accessToken: snapshot.token },
+      { sessionId: snapshot.token },
     )
     if (!current(snapshot, version)) return
     if (!validateShop(response)) return
@@ -990,7 +990,7 @@ watch(
   },
   { immediate: true },
 )
-watch(context.accessToken, () => {
+watch(context.sessionId, () => {
   invalidateData()
   actionError.value = ''
   notice.value = ''
@@ -1256,6 +1256,17 @@ onBeforeUnmount(() => {
           <template v-if="refund">
             <p>退款状态：{{ refund.status }} · {{ formatCnyFee(refund.amountFee) }}</p>
             <p v-if="refund.failureReason">渠道原因：{{ refund.failureReason }}</p>
+            <p
+              v-if="['PENDING', 'UNKNOWN'].includes(refund.marketingCompensationStatus || '')"
+              role="status"
+            >
+              积分和优惠券权益正在恢复，请查询原退款结果。
+            </p>
+            <p v-else-if="refund.marketingCompensationStatus === 'COMPLETED'">
+              已返还积分 {{ refund.refundedPoints }}，撤销奖励积分
+              {{ refund.reversedRewardPoints }}，返还优惠券
+              {{ refund.returnedCouponIds?.length }} 张。
+            </p>
             <p v-if="refund.completedAt">完成时间：{{ formatChinaTime(refund.completedAt) }}</p>
             <p v-if="['UNKNOWN', 'PENDING', 'PROCESSING'].includes(refund.status)" role="status">
               原退款结果尚未确认，请继续查询；当前不能再次发起退款。

@@ -22,7 +22,8 @@ class AftersaleRefundSerializationTest {
 
         var json = mapper.readTree(mapper.writeValueAsString(refund));
 
-        assertEquals(14, json.size());
+        assertEquals(15, json.size());
+        assertEquals("NOT_REQUIRED",json.get("marketingCompensationStatus").asText());
         assertTrue(json.has("completedAt"));
         assertTrue(json.get("completedAt").isNull());
         assertTrue(json.has("failureReason"));
@@ -32,5 +33,18 @@ class AftersaleRefundSerializationTest {
         assertEquals(0, json.get("returnedCouponIds").size());
         assertEquals(0, json.get("refundedPoints").longValue());
         assertFalse(json.has("mode"));
+    }
+
+    @Test
+    void pendingRightsRemainExplicitlyNullUnderGlobalNonEmptySerialization() throws Exception {
+        ObjectMapper mapper=new ObjectMapper().registerModule(new JavaTimeModule());
+        mapper.setSerializationInclusion(JsonInclude.Include.NON_EMPTY);
+        var refund=new AftersaleRefundVO("9301","9201","9001",125L,"CNY","ALIPAY","SUCCEEDED",null,null,null,
+                Instant.parse("2026-12-09T02:00:00Z"),null,null,2L,"UNKNOWN");
+        var body=mapper.readTree(mapper.writeValueAsString(refund));
+        assertEquals("SUCCEEDED",body.path("status").asText());assertEquals("UNKNOWN",body.path("marketingCompensationStatus").asText());
+        for(String field:List.of("refundedPoints","reversedRewardPoints","returnedCouponIds")){
+            assertTrue(body.has(field));assertTrue(body.get(field).isNull());
+        }
     }
 }

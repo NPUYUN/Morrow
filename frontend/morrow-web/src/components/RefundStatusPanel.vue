@@ -48,7 +48,7 @@ watch(
     props.application.aftersaleId,
     props.application.orderId,
     props.application.refundTotalFee,
-    session.accessToken,
+    session.sessionId,
   ],
   load,
   { immediate: true },
@@ -83,7 +83,34 @@ onUnmounted(() => {
         </div>
       </dl>
       <p v-if="result.failureReason" class="muted">{{ result.failureReason }}</p>
-      <button v-if="result.status !== 'SUCCEEDED'" class="button" @click="load">
+      <p
+        v-if="['PENDING', 'UNKNOWN'].includes(result.marketingCompensationStatus || '')"
+        role="status"
+      >
+        积分和优惠券权益正在恢复。
+      </p>
+      <dl v-else-if="result.marketingCompensationStatus === 'COMPLETED'" class="payment-meta">
+        <div>
+          <dt>返还积分</dt>
+          <dd>{{ result.refundedPoints }}</dd>
+        </div>
+        <div>
+          <dt>撤销奖励积分</dt>
+          <dd>{{ result.reversedRewardPoints }}</dd>
+        </div>
+        <div>
+          <dt>返还优惠券</dt>
+          <dd>{{ result.returnedCouponIds?.length }} 张</dd>
+        </div>
+      </dl>
+      <button
+        v-if="
+          result.status !== 'SUCCEEDED' ||
+          ['PENDING', 'UNKNOWN'].includes(result.marketingCompensationStatus || '')
+        "
+        class="button"
+        @click="load"
+      >
         查询最新结果
       </button>
     </template>

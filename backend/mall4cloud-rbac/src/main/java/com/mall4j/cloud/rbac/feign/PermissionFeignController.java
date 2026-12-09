@@ -37,6 +37,12 @@ public class PermissionFeignController implements PermissionFeignClient {
 		if (platformManagement && !Integer.valueOf(2).equals(sysType)) {
 			return forbidden();
 		}
+		// Consumer order routes share the /p namespace with platform APIs. Keep
+		// their exact family available only to consumer identities.
+		if (isConsumerOrderRoute(uri)) {
+			return Integer.valueOf(0).equals(sysType)
+					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
 		// This endpoint reads only the authenticated platform user's own profile.
 		// Other staff/account/configuration reads need an explicit resource grant.
 		if (Integer.valueOf(2).equals(sysType) && Integer.valueOf(1).equals(method)
@@ -52,10 +58,16 @@ public class PermissionFeignController implements PermissionFeignClient {
 		List<String> userPermissions = menuPermissionService.listUserPermissions(userId,
 				sysType, tenantId, BooleanUtil.isTrue(isAdmin));
 		if (userPermissions == null) userPermissions = List.of();
+		// The menu route and permission list are authenticated self-reads. The route
+		// controller binds the requested sysType to the token and filters menu nodes
+		// by these same permissions; these reads must not require a management menu.
+		if (isRbacSelfRead(uri, method, sysType)) {
+			return ServerResponseEntity.success(Boolean.TRUE);
+		}
 
 		// Role routes have different read/list/write/delete grants. Resolve this
 		// family before generic URI mappings so the role-list grant cannot authorize edits.
-		RoleRouteGrant roleGrant = rbacRouteGrant(uri, method);
+		RoleRouteGrant roleGrant = rbacRouteGrant(uri, method, sysType);
 		if (roleGrant.matched()) {
 			return roleGrant.permission() != null && userPermissions.contains(roleGrant.permission())
 					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
@@ -71,6 +83,13 @@ public class PermissionFeignController implements PermissionFeignClient {
 		RoleRouteGrant aftersaleGrant = aftersaleAndReviewGrant(uri, method, sysType);
 		if (aftersaleGrant.matched()) {
 			return aftersaleGrant.permission() != null && userPermissions.contains(aftersaleGrant.permission())
+					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
+
+		RoleRouteGrant marketingGrant = marketingRouteGrant(uri, method, sysType, tenantId);
+		if (marketingGrant.matched()) {
+			return userId != null && userId > 0 && marketingGrant.permission() != null
+					&& userPermissions.contains(marketingGrant.permission())
 					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
 		}
 
@@ -97,7 +116,24 @@ public class PermissionFeignController implements PermissionFeignClient {
 		if (isProductManagementUri(uri) || platformManagement) {
 			return forbidden();
 		}
+		// Management route families are deny-by-default. Existing mapped resources
+		// and exact grants above remain usable; a new endpoint must be registered
+		// with its method, identity and permission before it can be reached.
+		if (isManagementNamespaceUri(uri)) return forbidden();
 		return ServerResponseEntity.success(Boolean.TRUE);
+	}
+
+	private String localPath(String uri) {
+		return uri.replaceFirst("^/mall4cloud_[^/]+(?=/)", "");
+	}
+
+	private boolean isConsumerOrderRoute(String uri) {
+		return localPath(uri).matches("^/p/myOrder(?:/.*)?$");
+	}
+
+	private boolean isManagementNamespaceUri(String uri) {
+		String path = localPath(uri);
+		return path.matches("^/(m|admin|platform|p)(?:/.*)?$");
 	}
 
 	private boolean isPlatformManagementUri(String uri) {
@@ -137,10 +173,36 @@ public class PermissionFeignController implements PermissionFeignClient {
 		return new RoleRouteGrant(true, permission);
 	}
 
-	private RoleRouteGrant rbacRouteGrant(String uri, Integer method) {
+	private RoleRouteGrant rbacRouteGrant(String uri, Integer method, Integer sysType) {
 		String path = uri.startsWith("/mall4cloud_rbac/") ? uri.substring("/mall4cloud_rbac".length()) : uri;
-		if (path.equals("/menu") || path.startsWith("/menu/")
-				|| path.equals("/menu_permission") || path.startsWith("/menu_permission/")) {
+		boolean platform = Integer.valueOf(2).equals(sysType);
+		boolean merchant = Integer.valueOf(1).equals(sysType);
+		if (path.equals("/menu") || path.startsWith("/menu/")) {
+			if (Integer.valueOf(1).equals(method)) {
+				if (("/menu".equals(path) || "/menu/page".equals(path)) && platform)
+					return new RoleRouteGrant(true, "p-menu:read");
+				if ("/menu/list_with_permissions".equals(path) && (platform || merchant))
+					return new RoleRouteGrant(true, "role:write");
+			}
+			if ((Integer.valueOf(2).equals(method) || Integer.valueOf(3).equals(method))
+					&& "/menu".equals(path) && platform)
+				return new RoleRouteGrant(true, "p-menu:write");
+			if (Integer.valueOf(4).equals(method) && "/menu".equals(path) && platform)
+				return new RoleRouteGrant(true, "p-menu:delete");
+			return new RoleRouteGrant(true, null);
+		}
+		if (path.equals("/menu_permission") || path.startsWith("/menu_permission/")) {
+			if (Integer.valueOf(1).equals(method)) {
+				if (("/menu_permission".equals(path) || "/menu_permission/page".equals(path)) && platform)
+					return new RoleRouteGrant(true, "p-resource:read");
+				if ("/menu_permission/list_by_menu".equals(path) && (platform || merchant))
+					return new RoleRouteGrant(true, "role:write");
+			}
+			if ((Integer.valueOf(2).equals(method) || Integer.valueOf(3).equals(method))
+					&& "/menu_permission".equals(path) && platform)
+				return new RoleRouteGrant(true, "p-resource:write");
+			if (Integer.valueOf(4).equals(method) && "/menu_permission".equals(path) && platform)
+				return new RoleRouteGrant(true, "p-resource:delete");
 			return new RoleRouteGrant(true, null);
 		}
 		if (!path.equals("/role") && !path.startsWith("/role/")) return new RoleRouteGrant(false, null);
@@ -155,7 +217,51 @@ public class PermissionFeignController implements PermissionFeignClient {
 		return new RoleRouteGrant(true, null);
 	}
 
+	private boolean isRbacSelfRead(String uri, Integer method, Integer sysType) {
+		if (!Integer.valueOf(1).equals(method)
+				|| (!Integer.valueOf(1).equals(sysType) && !Integer.valueOf(2).equals(sysType))) return false;
+		String path = uri.startsWith("/mall4cloud_rbac/") ? uri.substring("/mall4cloud_rbac".length()) : uri;
+		return "/menu/route".equals(path) || "/menu/list_menu_ids".equals(path)
+				|| "/menu_permission/list".equals(path);
+	}
+
 	private record RoleRouteGrant(boolean matched, String permission) { }
+
+	/** Public coupon facades have distinct service owners; a wrong service prefix never falls back. */
+	private RoleRouteGrant marketingRouteGrant(String uri, Integer method, Integer sysType, Long tenantId) {
+		String path = localPath(uri);
+		boolean merchantCoupons = path.equals("/m/coupons") || path.startsWith("/m/coupons/");
+		boolean platformCoupons = path.equals("/p/coupons") || path.startsWith("/p/coupons/");
+		boolean points = path.equals("/p/points") || path.startsWith("/p/points/");
+		if (!merchantCoupons && !platformCoupons && !points) return new RoleRouteGrant(false, null);
+		boolean merchant = Integer.valueOf(1).equals(sysType) && tenantId != null && tenantId > 0;
+		boolean platform = Integer.valueOf(2).equals(sysType) && (tenantId == null || tenantId == 0L);
+		if (points) {
+			return new RoleRouteGrant(true, platform && servicePathMatches(uri, path, "user")
+					&& Integer.valueOf(2).equals(method) && path.equals("/p/points/adjustments")
+					? "points:adjust" : null);
+		}
+		if (merchantCoupons && (!merchant || !servicePathMatches(uri, path, "multishop"))
+				|| platformCoupons && (!platform || !servicePathMatches(uri, path, "platform")))
+			return new RoleRouteGrant(true, null);
+		String base = merchantCoupons ? "/m/coupons" : "/p/coupons";
+		String prefix = merchantCoupons ? "m-coupon" : "p-coupon";
+		String permission = null;
+		if (Integer.valueOf(1).equals(method) && (path.equals(base) || path.equals(base + "/page")))
+			permission = prefix + ":read";
+		else if ((Integer.valueOf(2).equals(method) || Integer.valueOf(3).equals(method)) && path.equals(base))
+			permission = prefix + ":write";
+		else if (Integer.valueOf(4).equals(method) && path.equals(base)) permission = prefix + ":delete";
+		else if (Integer.valueOf(2).equals(method) && path.matches(base + "/[1-9][0-9]{0,18}/publish"))
+			permission = "promotion:publish";
+		else if (Integer.valueOf(2).equals(method) && path.matches(base + "/[1-9][0-9]{0,18}/disable"))
+			permission = "promotion:disable";
+		return new RoleRouteGrant(true, permission);
+	}
+
+	private boolean servicePathMatches(String uri, String localPath, String service) {
+		return uri.equals(localPath) || uri.equals("/mall4cloud_" + service + localPath);
+	}
 
 	/** These new management families never fall through to legacy unmapped-route access. */
 	private RoleRouteGrant aftersaleAndReviewGrant(String uri, Integer method, Integer sysType) {
@@ -182,9 +288,19 @@ public class PermissionFeignController implements PermissionFeignClient {
 		} else if (path.equals("/p/reviews") || path.startsWith("/p/reviews/")) {
 			if (platform && (get && (path.equals("/p/reviews/page") || path.matches("/p/reviews/" + id))
 					|| post && path.matches("/p/reviews/" + id + "/review"))) permission = "review:audit";
-		} else if (path.equals("/p/aftersales") || path.startsWith("/p/aftersales/")
-				|| path.equals("/p/review-reports") || path.startsWith("/p/review-reports/")) {
-			// Future arbitration/report handlers must explicitly register their own grants.
+		} else if (path.equals("/p/aftersales") || path.startsWith("/p/aftersales/")) {
+			if (platform && get && (path.equals("/p/aftersales/page") || path.matches("/p/aftersales/" + id)))
+				permission = "aftersale:arbitrate";
+			if (platform && post && path.matches("/p/aftersales/" + id + "/arbitrate"))
+				permission = "aftersale:arbitrate";
+		} else if (path.equals("/p/review-reports") || path.startsWith("/p/review-reports/")) {
+			if (platform && get && path.equals("/p/review-reports/page")) permission = "review:audit";
+			if (platform && post && path.matches("/p/review-reports/" + id + "/resolve")) permission = "review:audit";
+		} else if (path.equals("/p/shop_applications") || path.startsWith("/p/shop_applications/")) {
+			if (platform && get && (path.equals("/p/shop_applications/page")
+					|| path.matches("/p/shop_applications/" + id))) permission = "application:review";
+			if (platform && post && path.matches("/p/shop_applications/" + id + "/review"))
+				permission = "application:review";
 		} else return new RoleRouteGrant(false, null);
 		return new RoleRouteGrant(true, permission);
 	}

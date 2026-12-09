@@ -13,7 +13,11 @@ vi.mock('./client', async (importOriginal) => {
     http: { request: mocks.httpRequest },
   }
 })
-vi.mock('../lib/site', () => ({ sessionType: 0, siteRole: 'consumer' }))
+vi.mock('../lib/site', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/site')>()),
+  sessionType: 0,
+  siteRole: 'consumer',
+}))
 
 import { allowsLocalSmsTestLink, authApi, encryptCaptchaPoint } from './auth'
 

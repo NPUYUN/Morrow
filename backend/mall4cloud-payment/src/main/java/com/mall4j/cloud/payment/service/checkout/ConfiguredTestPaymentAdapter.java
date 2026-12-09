@@ -18,6 +18,7 @@ public class ConfiguredTestPaymentAdapter implements PaymentAdapter {
     @Value("${morrow.payment.adapter:disabled}") private String configuredAdapter;
     @Value("${morrow.payment.test-outcome:PENDING}") private String configuredOutcome;
     @Value("${morrow.payment.test-refund-outcome:UNKNOWN}") private String configuredRefundOutcome;
+    @Value("${morrow.payment.test-refund-retry-outcome:}") private String configuredRefundRetryOutcome;
     private final ConcurrentMap<String, PartialRefund> partialRefunds = new ConcurrentHashMap<>();
 
     @Override public boolean enabled() { return "test".equalsIgnoreCase(configuredAdapter); }
@@ -76,8 +77,10 @@ public class ConfiguredTestPaymentAdapter implements PaymentAdapter {
                 throw new IllegalStateException("同一退款编号不能更改支付尝试、金额或币种");
             }
             if (previous != null && !"FAILED".equals(previous.result().status())) return previous;
+            String outcome = previous != null && configuredRefundRetryOutcome != null
+                    && !configuredRefundRetryOutcome.isBlank() ? configuredRefundRetryOutcome : configuredRefundOutcome;
             return new PartialRefund(attempt.getAttemptId(), amountFee, currency,
-                    partialRefundOutcome(stableRefundId, amountFee, currency));
+                    partialRefundOutcome(stableRefundId, amountFee, currency, outcome));
         }).result();
     }
 
@@ -113,7 +116,11 @@ public class ConfiguredTestPaymentAdapter implements PaymentAdapter {
     }
 
     private PaymentProviderResult partialRefundOutcome(String stableRefundId, long amountFee, String currency) {
-        String outcome = normalize(configuredRefundOutcome);
+        return partialRefundOutcome(stableRefundId, amountFee, currency, configuredRefundOutcome);
+    }
+
+    private PaymentProviderResult partialRefundOutcome(String stableRefundId, long amountFee, String currency, String configured) {
+        String outcome = normalize(configured);
         if (!Set.of("PROCESSING", "SUCCEEDED", "FAILED", "UNKNOWN").contains(outcome)) outcome = "UNKNOWN";
         return new PaymentProviderResult(outcome, currency, amountFee, stableRefundId, null,
                 "SUCCEEDED".equals(outcome) ? null : "退款结果尚未确认成功");

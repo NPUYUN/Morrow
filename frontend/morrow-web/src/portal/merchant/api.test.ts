@@ -126,10 +126,10 @@ describe('merchant v1 API adapters', () => {
 
   it('loads product details with the query spuId on the frozen path', async () => {
     vi.mocked(request).mockResolvedValue(product)
-    const context = { accessToken: 'merchant-token' }
+    const context = { sessionId: 'merchant-token' }
     await expect(merchantApi.product('1001', context)).resolves.toEqual(product)
     expect(request).toHaveBeenCalledWith('GET', '/mall4cloud_product/admin/spu', {
-      headers: { Authorization: 'merchant-token' },
+      expectedSession: 'merchant-token',
       params: { spuId: '1001' },
       signal: undefined,
     })
@@ -145,7 +145,7 @@ describe('merchant v1 API adapters', () => {
     })
     const page = await merchantApi.productPage(
       { pageNum: 1, pageSize: 20, spuId: '1001', spuStatus: 2 },
-      { accessToken: 'merchant-token' },
+      { sessionId: 'merchant-token' },
     )
     expect(page.list[0]).toMatchObject({
       spuId: '1001',
@@ -167,7 +167,7 @@ describe('merchant v1 API adapters', () => {
   })
 
   it('uses the exact status, inventory, ledger, order, carrier and shipping routes', async () => {
-    const context = { accessToken: 'merchant-token' }
+    const context = { sessionId: 'merchant-token' }
     vi.mocked(request)
       .mockResolvedValueOnce(product)
       .mockResolvedValueOnce(inventory)
@@ -211,16 +211,19 @@ describe('merchant v1 API adapters', () => {
     ])
     expect(calls[0][2]).toMatchObject({
       data: { spuId: '1001', version: 2, status: 1, reason: '资料已核验' },
-      headers: { Authorization: 'merchant-token', 'Idempotency-Key': 'op-product-123456789' },
+      expectedSession: 'merchant-token',
+      headers: { 'Idempotency-Key': 'op-product-123456789' },
     })
     expect(calls[1][2]).toMatchObject({
       data: { skuId: '4001', delta: 5, kind: 'REPLENISH', reason: '到货', version: 3 },
-      headers: { Authorization: 'merchant-token', 'Idempotency-Key': 'op-stock-123456789' },
+      expectedSession: 'merchant-token',
+      headers: { 'Idempotency-Key': 'op-stock-123456789' },
     })
     expect(calls[3][2]).toMatchObject({ params: { pageNum: 1, pageSize: 20, status: 2 } })
     expect(calls[6][2]).toMatchObject({
       data: { orderId: '5001', carrierCode: 'YTO', trackingNumber: 'TEST20261130001', version: 5 },
-      headers: { Authorization: 'merchant-token', 'Idempotency-Key': 'op-delivery-123456789' },
+      expectedSession: 'merchant-token',
+      headers: { 'Idempotency-Key': 'op-delivery-123456789' },
     })
   })
 
@@ -256,7 +259,7 @@ describe('merchant v1 API adapters', () => {
       pageSize: 20,
     })
     await expect(
-      merchantApi.inventoryLedger('4001', { pageNum: 1, pageSize: 20 }, { accessToken: 'token' }),
+      merchantApi.inventoryLedger('4001', { pageNum: 1, pageSize: 20 }, { sessionId: 'token' }),
     ).resolves.toMatchObject({ list: [row] })
     expect(isMerchantV1.inventoryLedger({ ...row, businessId: '' })).toBe(false)
     expect(isMerchantV1.inventoryLedger({ ...row, businessId: 9001 })).toBe(false)
@@ -280,7 +283,7 @@ describe('merchant v1 API adapters', () => {
       ],
     }
     vi.mocked(request).mockResolvedValue(javaOrder)
-    const normalized = await merchantApi.order('5001', { accessToken: 'merchant-token' })
+    const normalized = await merchantApi.order('5001', { sessionId: 'merchant-token' })
     expect(normalized.orderId).toBe('5001')
     expect(normalized.paymentGroupId).toBe('pg-550e8400-e29b-41d4-a716-446655440000')
     expect(normalized.orderItems[0]).toMatchObject({
@@ -314,7 +317,7 @@ describe('merchant v1 API adapters', () => {
 
     vi.mocked(request).mockResolvedValue({ ...product, spuId: 'bad-id' })
     await expect(
-      merchantApi.product('1001', { accessToken: 'merchant-token' }),
+      merchantApi.product('1001', { sessionId: 'merchant-token' }),
     ).rejects.toMatchObject({
       code: 'INVALID_RESPONSE',
       details: { operationState: 'UNKNOWN' },

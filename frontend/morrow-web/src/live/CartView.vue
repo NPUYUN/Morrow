@@ -11,7 +11,8 @@ import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
 import { useCart } from '../stores/cart'
 import { useSession } from '../stores/session'
-import { siteStorageKey, tokenKey } from '../lib/site'
+import { siteStorageKey } from '../lib/site'
+import { readSessionId } from '../lib/session-credentials'
 const cart = ref<Cart>({ shopCarts: [], totalMoney: 0 }),
   loading = ref(true),
   busy = ref(false),
@@ -37,18 +38,18 @@ const checkoutBlocked = computed(
 )
 async function load() {
   const generation = ++requestGeneration
-  const token = sessionStorage.getItem(tokenKey)
+  const token = readSessionId()
   loading.value = true
   error.value = ''
   try {
     const result = await shopApi.cart()
-    if (generation === requestGeneration && sessionStorage.getItem(tokenKey) === token) {
+    if (generation === requestGeneration && readSessionId() === token) {
       cart.value = result
       badge.set(result)
       sessionStorage.removeItem(siteStorageKey('pendingCartUnknown'))
     }
   } catch (reason) {
-    if (generation === requestGeneration && sessionStorage.getItem(tokenKey) === token) {
+    if (generation === requestGeneration && readSessionId() === token) {
       error.value = errorMessage(reason)
       badge.clear()
     }
@@ -60,18 +61,18 @@ async function mutate(action: () => Promise<void>) {
   if (busy.value) return
   busy.value = true
   actionError.value = ''
-  const token = sessionStorage.getItem(tokenKey)
+  const token = readSessionId()
   const generation = ++requestGeneration
   try {
     await action()
     const result = await shopApi.cart()
-    if (generation === requestGeneration && sessionStorage.getItem(tokenKey) === token) {
+    if (generation === requestGeneration && readSessionId() === token) {
       cart.value = result
       badge.set(result)
       sessionStorage.removeItem(siteStorageKey('pendingCartUnknown'))
     }
   } catch (reason) {
-    if (generation === requestGeneration && sessionStorage.getItem(tokenKey) === token) {
+    if (generation === requestGeneration && readSessionId() === token) {
       actionError.value =
         operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING'
           ? `${errorMessage(reason)} 已刷新购物车状态，请核对数量后再决定下一步。`
@@ -107,11 +108,11 @@ async function remove(rows: CartItem[], bulk = false) {
     if (busy.value) return
     busy.value = true
     actionError.value = ''
-    const token = sessionStorage.getItem(tokenKey) || ''
+    const token = readSessionId() || ''
     try {
       await shopApi.deleteCart([item.cartItemId])
       await load()
-      if (sessionStorage.getItem(tokenKey) === token) {
+      if (readSessionId() === token) {
         undoItem.value = { ...item }
         undoChecked.value = item.isChecked === 1
         undoToken = token
@@ -150,7 +151,7 @@ function clearUndo() {
 async function undoDelete() {
   const item = undoItem.value
   if (!item || busy.value) return
-  if (!undoToken || sessionStorage.getItem(tokenKey) !== undoToken) {
+  if (!undoToken || readSessionId() !== undoToken) {
     clearUndo()
     return
   }
@@ -159,8 +160,7 @@ async function undoDelete() {
   const token = undoToken
   const generation = ++requestGeneration
   const checked = undoChecked.value
-  const current = () =>
-    !disposed && generation === requestGeneration && sessionStorage.getItem(tokenKey) === token
+  const current = () => !disposed && generation === requestGeneration && readSessionId() === token
   try {
     await shopApi.changeCart({ spuId: item.spuId, skuId: item.skuId, count: item.count })
     if (!current()) return
@@ -189,7 +189,7 @@ async function undoDelete() {
   }
 }
 watch(
-  () => session.accessToken,
+  () => session.sessionId,
   (token) => {
     requestGeneration++
     clearUndo()

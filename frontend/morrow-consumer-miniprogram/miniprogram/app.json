@@ -8,7 +8,15 @@
     "pages/product/product",
     "pages/checkout/checkout",
     "pages/orders/orders",
-    "pages/login/login"
+    "pages/login/login",
+    "pages/addresses/addresses",
+    "pages/order/order",
+    "pages/payment/payment",
+    "pages/after-sales/after-sales",
+    "pages/review/review",
+    "pages/shop/shop",
+    "pages/member/member",
+    "pages/profile/profile"
   ],
   "window": {
     "navigationBarTextStyle": "black",

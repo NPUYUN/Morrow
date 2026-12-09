@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { request, type ApiError } from './client'
-import { siteStorageKey, tokenKey } from '../lib/site'
+import { siteStorageKey } from '../lib/site'
+import { readSessionId } from '../lib/session-credentials'
 
 export type FileScene =
   | 'AVATAR'
@@ -127,7 +128,7 @@ function validTicket(ticket: UploadTicket, file: File): boolean {
 }
 
 function currentToken() {
-  return sessionStorage.getItem(tokenKey) || ''
+  return readSessionId() || ''
 }
 
 async function loadIntent(key: string): Promise<UploadIntent | null> {

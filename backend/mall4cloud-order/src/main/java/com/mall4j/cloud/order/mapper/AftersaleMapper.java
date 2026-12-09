@@ -57,8 +57,8 @@ public interface AftersaleMapper {
     int insertFulfillmentGuard(@Param("orderId") Long orderId);
     Long lockFulfillmentGuard(@Param("orderId") Long orderId);
     boolean hasBlockingAftersale(@Param("orderId") Long orderId);
-    List<Long> overdueMerchantReviews(@Param("limit") int limit);
-    int moveOverdueToPlatform(@Param("aftersaleId") Long aftersaleId);
+    List<Long> overdueMerchantReviews(@Param("limit") int limit, @Param("now") java.util.Date now);
+    int moveOverdueToPlatform(@Param("aftersaleId") Long aftersaleId, @Param("now") java.util.Date now);
     int insertRefundAuthorization(@Param("authorization") AftersaleRefundAuthorization authorization);
     AftersaleRefundAuthorization getRefundAuthorization(@Param("businessKey") String businessKey,
                                                          @Param("authorizationId") String authorizationId);

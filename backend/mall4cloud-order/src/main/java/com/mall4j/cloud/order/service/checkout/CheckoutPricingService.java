@@ -8,6 +8,11 @@ import com.mall4j.cloud.api.product.bo.EsProductBO;
 import com.mall4j.cloud.api.product.vo.ProductAvailabilityVO;
 import com.mall4j.cloud.api.product.vo.SkuVO;
 import com.mall4j.cloud.api.user.feign.UserAddrFeignClient;
+import com.mall4j.cloud.api.user.feign.PointsFeignClient;
+import com.mall4j.cloud.api.user.dto.PointsPreviewRequest;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponLine;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponQuoteRequest;
+import com.mall4j.cloud.api.multishop.feign.CouponFeignClient;
 import com.mall4j.cloud.common.order.vo.ShopCartItemVO;
 import com.mall4j.cloud.common.order.vo.ShopCartOrderMergerVO;
 import com.mall4j.cloud.common.order.vo.ShopCartOrderVO;
@@ -19,6 +24,7 @@ import com.mall4j.cloud.order.dto.app.BuyNowQuoteRequest;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot;
 import com.mall4j.cloud.order.vo.app.CheckoutErrorData;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -31,12 +37,17 @@ public class CheckoutPricingService {
     @Autowired private ProductFeignClient productFeignClient;
     @Autowired private SkuFeignClient skuFeignClient;
     @Autowired private UserAddrFeignClient userAddrFeignClient;
+    @Autowired private PointsFeignClient pointsFeignClient;
+    @Autowired private CouponFeignClient couponFeignClient;
+    // Marketing refund/replacement compensation is not integrated yet. Keep cash checkout independent.
+    @Value("${morrow.marketing.transactions-enabled:false}") private boolean marketingTransactionsEnabled;
 
     public CheckoutPricingResult priceBuyNow(Long userId, BuyNowQuoteRequest request, String quoteId, String submitToken) {
         CheckoutRequestValidation.validateBuyNow(request);
         CheckoutQuoteRequest options = request.pricingOptions();
         validateCouponSelection(options);
         validatePoints(options.getPoints());
+        requireMarketingCapability(options);
         Map<String, Object> invoiceSnapshot = validateAndSnapshotInvoice(options.getInvoice());
 
         Long skuId = parsePositiveId(request.getSkuId(), "skuId");
@@ -128,20 +139,21 @@ public class CheckoutPricingService {
         shopOrder.setTotal(itemTotal);
         shopOrder.setTotalCount(count);
         shopOrder.setShopCartItemVO(List.of(line));
-        ShopCartOrderMergerVO merger = new ShopCartOrderMergerVO();
-        merger.setDvyType(com.mall4j.cloud.api.order.constant.DeliveryType.EXPRESS.value());
-        merger.setTotal(itemTotal);
-        merger.setTotalCount(count);
-        merger.setShopCartOrders(List.of(shopOrder));
-        merger.setUserAddr(addressResult.getData());
-
         CheckoutQuoteSnapshot.Item item = new CheckoutQuoteSnapshot.Item(null, String.valueOf(sku.getSpuId()),
                 String.valueOf(skuId), detail.getSpuName(), sku.getSkuName(), line.getImgUrl(), count,
                 priceFee, itemTotal, product.getAvailableStock(), "BASE");
         CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop(String.valueOf(product.getShopId()),
                 detail.getShopName(), List.of(item), itemTotal, 0, 0, 0, itemTotal);
+        CouponQuote couponQuote=applyCoupons(userId,options,List.of(shop));
+        PointsQuote pointsQuote=applyPoints(userId,options.getPoints(),couponQuote,List.of(shopOrder));
+        ShopCartOrderMergerVO merger = new ShopCartOrderMergerVO();
+        merger.setDvyType(com.mall4j.cloud.api.order.constant.DeliveryType.EXPRESS.value());
+        merger.setTotal(pointsQuote.payableFee());
+        merger.setTotalCount(count);
+        merger.setShopCartOrders(pointsQuote.orders());
+        merger.setUserAddr(addressResult.getData());
         CheckoutQuoteSnapshot snapshot = new CheckoutQuoteSnapshot(quoteId, submitToken, String.valueOf(addressId),
-                List.of(), List.of(shop), itemTotal, 0, 0, 0, itemTotal, List.of(), 0, remarks,
+                List.of(), pointsQuote.shops(), itemTotal, couponQuote.discountFee(), pointsQuote.pointsFee(), 0, pointsQuote.payableFee(), couponQuote.availableCoupons(), pointsQuote.availablePoints(), remarks,
                 invoiceSnapshot, "BUY_NOW", null, List.of(), null);
         return new CheckoutPricingResult(snapshot, merger);
     }
@@ -150,6 +162,7 @@ public class CheckoutPricingService {
         validateCouponSelection(request);
         Map<String, Object> invoiceSnapshot = validateAndSnapshotInvoice(request.getInvoice());
         validatePoints(request.getPoints());
+        requireMarketingCapability(request);
         List<Long> cartItemIds = parseCartIds(request.getCartItemIds());
         Long addressId = parseAddressId(request.getAddressId());
         ServerResponseEntity<UserAddrVO> addressResult = userAddrFeignClient.getUserAddrByAddrId(addressId);
@@ -238,16 +251,20 @@ public class CheckoutPricingService {
             shopOrders.add(orderShop);
         }
 
+        CouponQuote couponQuote=applyCoupons(userId,request,shopSnapshots);
+        shopSnapshots=new ArrayList<>(couponQuote.shops());
+        PointsQuote pointsQuote=applyPoints(userId,request.getPoints(),couponQuote,shopOrders);
+        shopSnapshots=new ArrayList<>(pointsQuote.shops());
         ShopCartOrderMergerVO merger = new ShopCartOrderMergerVO();
         merger.setDvyType(com.mall4j.cloud.api.order.constant.DeliveryType.EXPRESS.value());
-        merger.setTotal(goodsFee);
+        merger.setTotal(pointsQuote.payableFee());
         merger.setTotalCount(itemCount);
-        merger.setShopCartOrders(shopOrders);
+        merger.setShopCartOrders(pointsQuote.orders());
         merger.setUserAddr(addressResult.getData());
 
         CheckoutQuoteSnapshot snapshot = new CheckoutQuoteSnapshot(quoteId, submitToken, String.valueOf(addressId),
-                cartItemIds.stream().map(String::valueOf).toList(), shopSnapshots, goodsFee, 0, 0, 0, goodsFee,
-                List.of(), 0, request.getRemarksByShop() == null ? Map.of() : request.getRemarksByShop(),
+                cartItemIds.stream().map(String::valueOf).toList(), pointsQuote.shops(), goodsFee, couponQuote.discountFee(), pointsQuote.pointsFee(), 0, pointsQuote.payableFee(),
+                couponQuote.availableCoupons(), pointsQuote.availablePoints(), request.getRemarksByShop() == null ? Map.of() : request.getRemarksByShop(),
                 invoiceSnapshot, "CART", null, List.of(), null);
         return new CheckoutPricingResult(snapshot, merger);
     }
@@ -265,6 +282,8 @@ public class CheckoutPricingService {
         if (shopCoupons != null) {
             if (shopCoupons.size() > 100) fieldErrors.put("shopCouponIds", "最多支持 100 个店铺键");
             shopCoupons.forEach((shopId, couponInstanceId) -> {
+                if(shopId==null||shopId.isBlank())fieldErrors.put("shopCouponIds", "店铺键不能为空");
+                if(couponInstanceId==null||couponInstanceId.isBlank())fieldErrors.put("shopCouponIds."+shopId, "券实例ID不能为空");
                 validateOptionalId(shopId, "shopCouponIds." + shopId, fieldErrors);
                 validateOptionalId(couponInstanceId, "shopCouponIds." + shopId, fieldErrors);
             });
@@ -279,9 +298,6 @@ public class CheckoutPricingService {
             throw new CheckoutException("VALIDATION_FAILED", "couponIds 不属于 v1 请求，请改用 platformCouponId 和 shopCouponIds",
                     new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
                             Map.of("fieldErrors", Map.of("couponIds", "v1 不接受 couponIds"))));
-        }
-        if (hasSingle || hasV1) {
-            throw new CheckoutException("COUPON_UNAVAILABLE", "优惠券服务尚未接入，请移除优惠券后重新报价");
         }
     }
 
@@ -308,10 +324,150 @@ public class CheckoutPricingService {
                     new CheckoutErrorData("VALIDATION_FAILED", null, null, null, null,
                             Map.of("fieldErrors", Map.of("points", "积分数量超出允许范围"))));
         }
-        if (points != null && points > 0) {
-            throw new CheckoutException("POINTS_INSUFFICIENT", "积分服务尚未接入，当前不可使用积分抵扣");
+    }
+
+    private void requireMarketingCapability(CheckoutQuoteRequest request) {
+        if (marketingTransactionsEnabled) return;
+        if (request.getCouponId() != null && !request.getCouponId().isBlank()
+                || request.getPlatformCouponId() != null && !request.getPlatformCouponId().isBlank()
+                || request.getShopCouponIds() != null && !request.getShopCouponIds().isEmpty()) {
+            throw new CheckoutException("COUPON_UNAVAILABLE", "优惠券交易暂未开放，营销退款及重组补偿接通后再启用");
+        }
+        if (request.getPoints() != null && request.getPoints() > 0) {
+            throw new CheckoutException("POINTS_INSUFFICIENT", "积分抵扣暂未开放，营销退款及重组补偿接通后再启用");
         }
     }
+
+    private CouponQuote applyCoupons(Long userId, CheckoutQuoteRequest request, List<CheckoutQuoteSnapshot.Shop> sourceShops) {
+        if (!marketingTransactionsEnabled) {
+            return new CouponQuote(List.copyOf(sourceShops), 0, List.of(), Map.of(), Map.of(), Map.of());
+        }
+        List<CheckoutQuoteSnapshot.Item> items=sourceShops.stream().flatMap(s->s.items().stream()).toList();
+        List<MarketingCouponLine> lines=new ArrayList<>(items.size());
+        for(int i=0;i<sourceShops.size();i++) {
+            CheckoutQuoteSnapshot.Shop shop=sourceShops.get(i);
+            for(CheckoutQuoteSnapshot.Item item:shop.items()) lines.add(new MarketingCouponLine(
+                    parsePositiveId(shop.shopId(),"shopId"),parsePositiveId(item.spuId(),"spuId"),parsePositiveId(item.skuId(),"skuId"),item.count(),item.itemTotalFee()));
+        }
+        ServerResponseEntity<Map<String,Object>> response;
+        try { response=couponFeignClient.preview(new MarketingCouponQuoteRequest(
+                userId,request.getCouponId(),request.getPlatformCouponId(),request.getShopCouponIds(),lines)); }
+        catch(RuntimeException ex) { throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验优惠券，请保留原请求稍后重试"); }
+        if(response==null) throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验优惠券，请稍后重试");
+        if(!response.isSuccess()) {
+            String code=response.getCode();
+            if(code==null||code.isBlank()||"00000".equals(code))code="SERVICE_UNAVAILABLE";
+            throw new CheckoutException(code,"优惠券服务拒绝了当前报价，请检查选择后重试");
+        }
+        if(response.getData()==null) throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券服务未返回报价，请稍后重试");
+        Map<String,Object> data=response.getData(); long discount=number(data.get("discountFee"));
+        if(discount<0||discount>sourceShops.stream().mapToLong(CheckoutQuoteSnapshot.Shop::goodsFee).sum())
+            throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券服务返回了无效金额");
+        Map<String,Long> shopDiscount=longMap(data.get("discountByShop"));
+        Map<String,Long> shopCouponFee=longMap(data.get("shopCouponFeeByShop"));
+        Map<String,Long> platformCouponFee=longMap(data.get("platformCouponFeeByShop"));
+        Map<String,Long> shopByLine=longMap(data.get("shopCouponDiscountByLine"));
+        Map<String,Long> platformByLine=longMap(data.get("platformCouponDiscountByLine"));
+        Map<String,Long> shopEligible=longMap(data.get("shopEligibleByLine"));
+        Map<String,Long> platformEligible=longMap(data.get("platformEligibleByLine"));
+        Map<String,String> shopCouponIds=new HashMap<>(); String platformCouponId=request.getPlatformCouponId();
+        Object selectedRaw=data.get("selectedCoupons");
+        Set<String> expectedIds=new HashSet<>();
+        if(request.getCouponId()!=null&&!request.getCouponId().isBlank())expectedIds.add(request.getCouponId());
+        if(request.getPlatformCouponId()!=null&&!request.getPlatformCouponId().isBlank())expectedIds.add(request.getPlatformCouponId());
+        if(request.getShopCouponIds()!=null)expectedIds.addAll(request.getShopCouponIds().values());
+        Set<String> returnedIds=new HashSet<>();
+        if(selectedRaw instanceof List<?> selected) for(Object raw:selected) if(raw instanceof Map<?,?> coupon) {
+            String instance=Objects.toString(coupon.get("couponInstanceId"),null);
+            if(instance==null||!returnedIds.add(instance))throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券服务返回了重复或无ID的券");
+            if("PLATFORM".equals(coupon.get("scope"))) platformCouponId=instance;
+            else if("SHOP".equals(coupon.get("scope"))&&coupon.get("shopId")!=null) shopCouponIds.put(coupon.get("shopId").toString(),instance);
+            else throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券服务返回了未知范围");
+        }
+        if(!returnedIds.equals(expectedIds))throw new CheckoutException("COUPON_UNAVAILABLE","所选优惠券未能按当前请求确认，请刷新后重试");
+        Map<String,Long> byCoupon=longMap(data.get("discountByCouponInstance"));
+        if(!byCoupon.keySet().equals(returnedIds)||byCoupon.values().stream().anyMatch(v->v<0)
+                ||byCoupon.values().stream().mapToLong(Long::longValue).sum()!=discount)
+            throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券金额与券实例分摊不一致");
+        List<CheckoutQuoteSnapshot.Shop> updated=new ArrayList<>(); int lineIndex=0;
+        for(CheckoutQuoteSnapshot.Shop shop:sourceShops) {
+            List<CheckoutQuoteSnapshot.Item> updatedItems=new ArrayList<>();
+            for(CheckoutQuoteSnapshot.Item item:shop.items()) {
+                long gross=item.itemTotalFee(); long shopFee=shopByLine.getOrDefault(Integer.toString(lineIndex),0L);
+                long platformFee=platformByLine.getOrDefault(Integer.toString(lineIndex),0L);
+                if(shopFee<0||platformFee<0||shopFee+platformFee>gross) throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券分摊超出商品金额");
+                updatedItems.add(new CheckoutQuoteSnapshot.Item(item.cartItemId(),item.spuId(),item.skuId(),item.name(),item.skuName(),
+                        item.imageUrl(),item.count(),item.unitPriceFee(),gross,item.availableStock(),item.priceSource(),
+                        shopEligible.getOrDefault(Integer.toString(lineIndex),0L),platformEligible.getOrDefault(Integer.toString(lineIndex),0L),
+                        shopCouponIds.get(shop.shopId()),platformCouponId,shopFee,platformFee));
+                lineIndex++;
+            }
+            long shopFee=shopDiscount.getOrDefault(shop.shopId(),0L);
+            long shopOnly=shopCouponFee.getOrDefault(shop.shopId(),0L), platformOnly=platformCouponFee.getOrDefault(shop.shopId(),0L);
+            if(shopFee!=shopOnly+platformOnly||shopFee>shop.goodsFee()) throw new CheckoutException("SERVICE_UNAVAILABLE","店铺优惠金额分摊不一致");
+            updated.add(new CheckoutQuoteSnapshot.Shop(shop.shopId(),shop.shopName(),updatedItems,shop.goodsFee(),shopFee,0,
+                    shop.freightFee(),shop.goodsFee()-shopFee+shop.freightFee(),shopOnly,platformOnly));
+        }
+        Object available=data.get("availableCoupons"); List<Object> availableCoupons=available instanceof List<?> list?new ArrayList<>(list):List.of();
+        if(shopDiscount.values().stream().mapToLong(Long::longValue).sum()!=discount)
+            throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券店铺分摊不守恒");
+        if(shopByLine.values().stream().mapToLong(Long::longValue).sum()!=shopCouponFee.values().stream().mapToLong(Long::longValue).sum()
+                ||platformByLine.values().stream().mapToLong(Long::longValue).sum()!=platformCouponFee.values().stream().mapToLong(Long::longValue).sum())
+            throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券订单行分摊不守恒");
+        return new CouponQuote(List.copyOf(updated),discount,List.copyOf(availableCoupons),Map.copyOf(shopDiscount),Map.copyOf(shopCouponFee),Map.copyOf(platformCouponFee));
+    }
+
+    private PointsQuote applyPoints(Long userId,Long requested,CouponQuote coupon,List<ShopCartOrderVO> orders) {
+        List<CheckoutQuoteSnapshot.Shop> shops=coupon.shops(); long goodsFee=shops.stream().mapToLong(CheckoutQuoteSnapshot.Shop::goodsFee).reduce(0L,Math::addExact);
+        long points=requested==null?0:requested;
+        long postCouponGoods=Math.subtractExact(goodsFee,coupon.discountFee());
+        if (!marketingTransactionsEnabled) {
+            long total = Math.addExact(postCouponGoods,
+                    shops.stream().mapToLong(CheckoutQuoteSnapshot.Shop::freightFee).reduce(0L, Math::addExact));
+            return new PointsQuote(List.copyOf(shops), List.copyOf(orders), 0, 0, total);
+        }
+        ServerResponseEntity<Map<String,Object>> result;
+        try { result=pointsFeignClient.preview(new PointsPreviewRequest(userId,points,postCouponGoods)); }
+        catch(RuntimeException ex) { throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验积分，请保留原报价请求稍后重试"); }
+        if(result==null||!result.isSuccess()||result.getData()==null) throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验积分，请稍后重试");
+        Map<String,Object> data=result.getData();
+        long fee=number(data.get("pointsFee")); long available=number(data.get("availablePoints"));
+        if(fee!=points||fee<0||fee>postCouponGoods/2) throw new CheckoutException("SERVICE_UNAVAILABLE","积分服务返回了无效金额");
+        if(shops.size()!=orders.size()) throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","积分分摊基础金额不一致");
+        if(fee==0) return new PointsQuote(List.copyOf(shops),List.copyOf(orders),0,available,postCouponGoods+shops.stream().mapToLong(CheckoutQuoteSnapshot.Shop::freightFee).sum());
+        Map<String,Long> allocations=allocateShopPoints(fee,shops);
+        List<CheckoutQuoteSnapshot.Shop> updatedShops=new ArrayList<>(shops.size());
+        List<ShopCartOrderVO> updatedOrders=new ArrayList<>(orders.size());
+        long payable=0;
+        for(int i=0;i<shops.size();i++) {
+            CheckoutQuoteSnapshot.Shop shop=shops.get(i); long shopPoints=allocations.get(shop.shopId());
+            long shopPayable=Math.addExact(Math.subtractExact(Math.subtractExact(shop.goodsFee(),shop.discountFee()),shopPoints),shop.freightFee());
+            updatedShops.add(new CheckoutQuoteSnapshot.Shop(shop.shopId(),shop.shopName(),shop.items(),shop.goodsFee(),shop.discountFee(),shopPoints,shop.freightFee(),shopPayable,shop.shopCouponFee(),shop.platformCouponFee()));
+            ShopCartOrderVO order=orders.get(i); order.setTotal(shopPayable); updatedOrders.add(order); payable=Math.addExact(payable,shopPayable);
+        }
+        return new PointsQuote(List.copyOf(updatedShops),List.copyOf(updatedOrders),fee,available,payable);
+    }
+
+    private Map<String,Long> allocateShopPoints(long points,List<CheckoutQuoteSnapshot.Shop> shops) {
+        long gross=shops.stream().mapToLong(s->Math.subtractExact(s.goodsFee(),s.discountFee())).reduce(0L,Math::addExact);
+        Map<String,Long> result=new HashMap<>(); List<ShopRemainder> remainders=new ArrayList<>(); long allocated=0;
+        java.math.BigInteger divisor=java.math.BigInteger.valueOf(gross);
+        for(CheckoutQuoteSnapshot.Shop shop:shops) {
+            var split=java.math.BigInteger.valueOf(points).multiply(java.math.BigInteger.valueOf(shop.goodsFee()-shop.discountFee())).divideAndRemainder(divisor);
+            long floor=split[0].longValueExact(); result.put(shop.shopId(),floor); allocated=Math.addExact(allocated,floor);
+            remainders.add(new ShopRemainder(shop.shopId(),split[1]));
+        }
+        remainders.sort(java.util.Comparator.comparing(ShopRemainder::remainder).reversed().thenComparingLong(x->Long.parseLong(x.shopId())));
+        for(int i=0;i<points-allocated;i++) { String id=remainders.get(i).shopId(); result.put(id,result.get(id)+1); }
+        return result;
+    }
+
+    private long number(Object value) { if(value instanceof Number n) return n.longValue(); throw new CheckoutException("SERVICE_UNAVAILABLE","积分服务返回了无效数据"); }
+    private Map<String,Long> longMap(Object value) { if(!(value instanceof Map<?,?> map)) return Map.of(); Map<String,Long> out=new HashMap<>(); map.forEach((k,v)->{if(v instanceof Number n)out.put(Objects.toString(k),n.longValue());}); return out; }
+    private record CouponQuote(List<CheckoutQuoteSnapshot.Shop> shops,long discountFee,List<Object> availableCoupons,
+            Map<String,Long> discountByShop,Map<String,Long> shopCouponFeeByShop,Map<String,Long> platformCouponFeeByShop) { }
+    private record PointsQuote(List<CheckoutQuoteSnapshot.Shop> shops,List<ShopCartOrderVO> orders,long pointsFee,long availablePoints,long payableFee) { }
+    private record ShopRemainder(String shopId,java.math.BigInteger remainder) { }
 
     private Map<String, String> validateRemarks(Map<String, String> remarks, Long shopId) {
         if (remarks == null || remarks.isEmpty()) return Map.of();

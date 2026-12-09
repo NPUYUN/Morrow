@@ -1,5 +1,6 @@
 import { ApiError, request } from './client'
 import type { Aftersale } from './services'
+import { validPublicId } from './public-commerce'
 
 export interface RefundResult {
   refundId: string
@@ -12,6 +13,10 @@ export interface RefundResult {
   completedAt: string | null
   failureReason: string | null
   version: number
+  marketingCompensationStatus?: 'NOT_REQUIRED' | 'PENDING' | 'UNKNOWN' | 'COMPLETED'
+  refundedPoints?: number | null
+  reversedRewardPoints?: number | null
+  returnedCouponIds?: string[] | null
 }
 export function parseRefund(value: unknown, application: Aftersale): RefundResult {
   const row = value as RefundResult | null
@@ -34,6 +39,24 @@ export function parseRefund(value: unknown, application: Aftersale): RefundResul
       (typeof row.completedAt !== 'string' || !Number.isFinite(Date.parse(row.completedAt))))
   )
     throw new ApiError('退款信息尚未确认，请重新查询。', 'INVALID_RESPONSE', 502)
+  const state = row.marketingCompensationStatus
+  if (state !== undefined) {
+    const pending = state === 'PENDING' || state === 'UNKNOWN'
+    const points = (value: unknown) =>
+      (pending && value === null) ||
+      (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0)
+    if (
+      !['NOT_REQUIRED', 'PENDING', 'UNKNOWN', 'COMPLETED'].includes(state) ||
+      !points(row.refundedPoints) ||
+      !points(row.reversedRewardPoints) ||
+      !(
+        (pending && row.returnedCouponIds === null) ||
+        (Array.isArray(row.returnedCouponIds) &&
+          row.returnedCouponIds.every((id) => typeof id === 'string' && validPublicId(id)))
+      )
+    )
+      throw new ApiError('退款权益结果尚未确认，请重新查询。', 'INVALID_RESPONSE', 502)
+  }
   return {
     refundId: row.refundId,
     aftersaleId: row.aftersaleId,
@@ -45,6 +68,14 @@ export function parseRefund(value: unknown, application: Aftersale): RefundResul
     completedAt: row.completedAt,
     failureReason: row.failureReason,
     version: row.version,
+    ...(state === undefined
+      ? {}
+      : {
+          marketingCompensationStatus: state,
+          refundedPoints: row.refundedPoints,
+          reversedRewardPoints: row.reversedRewardPoints,
+          returnedCouponIds: row.returnedCouponIds,
+        }),
   }
 }
 export async function readRefund(application: Aftersale, signal?: AbortSignal) {

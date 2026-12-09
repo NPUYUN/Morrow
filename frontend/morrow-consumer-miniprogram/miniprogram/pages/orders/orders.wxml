@@ -1,5 +1,15 @@
 <view class="screen">
   <navigation-bar title="我的订单" back="{{true}}" color="#20272e" background="#fff" />
   <view class="order-tabs"><button size="mini" wx:for="{{tabs}}" wx:key="id" class="order-tab {{selected === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="select" aria-pressed="{{selected === item.id}}">{{item.name}}</button></view>
-  <scroll-view class="main-scroll" scroll-y><view class="content"><view class="empty"><image class="empty-icon" src="/assets/icons/order.png" /><text class="empty-title">暂时没有订单</text><text class="muted">当前为离线体验，尚未读取账号订单。</text><navigator class="button primary" open-type="switchTab" url="/pages/index/index">继续逛逛</navigator></view></view></scroll-view>
+  <scroll-view class="main-scroll" scroll-y bindscrolltolower="more"><view class="content">
+    <view wx:if="{{loginRequired}}" class="empty"><button class="button primary" bindtap="login">登录后查看</button></view>
+    <view wx:elif="{{error}}" class="empty"><text class="error">{{error}}</text><button class="button" bindtap="load">重试</button></view>
+    <view wx:elif="{{!list.length && !loading}}" class="empty"><image class="empty-icon" src="/assets/icons/order.png" /><text class="empty-title">{{remoteMode ? '暂时没有订单' : '离线订单预览'}}</text><navigator class="button primary" open-type="switchTab" url="/pages/index/index">继续逛逛</navigator></view>
+    <navigator wx:for="{{list}}" wx:for-item="order" wx:key="id" class="panel" url="/pages/order/order?id={{order.id}}">
+      <view class="row between"><text class="h2">{{order.shop}}</text><text>{{order.statusText}}</text></view>
+      <view wx:for="{{order.items}}" wx:key="id" class="order-line row"><image wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFit" /><view><text>{{item.title}}</text><view class="muted">{{item.skuName}} × {{item.count}}</view></view></view>
+      <view class="row between"><text class="muted">{{order.createdAt}}</text><text>{{order.payable}}</text></view>
+    </navigator>
+    <view wx:if="{{loading}}" class="loading">正在加载订单…</view>
+  </view></scroll-view>
 </view>

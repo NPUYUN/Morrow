@@ -17,6 +17,10 @@ export interface Product {
   description: string
   attributes: { label: string; value: string }[]
   skus: Sku[]
+  gallery?: string[]
+  saleStatus?: string
+  unavailableReason?: string
+  hasStock?: boolean
 }
 export const money = (value: number) =>
   Number.isSafeInteger(value) && value >= 0
@@ -96,6 +100,9 @@ export function localSku(id: string) {
 export interface CatalogQuery {
   keyword?: string
   categoryId?: string
+  categoryLevel?: number
+  shopId?: string
+  pageNum?: number
   sort?: 'default' | 'price-asc' | 'price-desc'
 }
 export interface CatalogGateway {

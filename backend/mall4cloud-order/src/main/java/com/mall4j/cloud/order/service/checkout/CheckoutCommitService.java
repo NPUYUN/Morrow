@@ -5,6 +5,11 @@ import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.api.product.feign.SkuStockLockFeignClient;
 import com.mall4j.cloud.api.product.feign.StockConsumptionResult;
 import com.mall4j.cloud.api.user.feign.UserAddrFeignClient;
+import com.mall4j.cloud.api.user.feign.PointsFeignClient;
+import com.mall4j.cloud.api.user.dto.PointsReservationRequest;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponReservationRequest;
+import com.mall4j.cloud.api.multishop.feign.CouponFeignClient;
+import com.mall4j.cloud.order.service.MarketingSettlementService;
 import com.mall4j.cloud.common.order.vo.UserAddrVO;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.util.BeanUtil;
@@ -23,13 +28,16 @@ import com.mall4j.cloud.order.service.CartCleanupPolicy;
 import com.mall4j.cloud.order.vo.app.CheckoutSubmitVO;
 import io.seata.spring.annotation.GlobalTransactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -44,8 +52,12 @@ public class CheckoutCommitService {
     @Autowired private CheckoutSettlementAllocationService settlementAllocationService;
     @Autowired private OrderAddrService orderAddrService;
     @Autowired private UserAddrFeignClient userAddrFeignClient;
+    @Autowired private PointsFeignClient pointsFeignClient;
+    @Autowired private CouponFeignClient couponFeignClient;
+    @Autowired private MarketingSettlementService marketingSettlementService;
     @Autowired private SkuStockLockFeignClient skuStockLockFeignClient;
     @Autowired private ObjectMapper objectMapper;
+    @Value("${morrow.marketing.transactions-enabled:false}") private boolean marketingTransactionsEnabled;
 
     @GlobalTransactional(name = "morrow-checkout-submit", rollbackFor = Exception.class)
     @Transactional(rollbackFor = Exception.class)
@@ -57,6 +69,9 @@ public class CheckoutCommitService {
             throw new CheckoutException("QUOTE_EXPIRED", "报价已过期，请重新确认价格后提交");
         }
         CheckoutQuoteSnapshot oldSnapshot = quoteFactory.readSnapshot(quote.getSnapshotJson());
+        if (!marketingTransactionsEnabled && (oldSnapshot.discountFee() != 0 || oldSnapshot.pointsFee() != 0)) {
+            throw new CheckoutException("COUPON_UNAVAILABLE", "营销交易暂未开放，请重新确认不含券和积分的报价");
+        }
         if ("REPLACEMENT".equals(oldSnapshot.quoteType())) {
             CheckoutQuoteRequest request = quoteFactory.readRequest(quote.getRequestJson());
             return commitReplacement(userId, quote, idempotencyKey, request, oldSnapshot);
@@ -74,7 +89,7 @@ public class CheckoutCommitService {
         } else {
             throw new CheckoutException("INVALID_QUOTE_TYPE", "报价来源无效，请重新报价");
         }
-        if (!oldSnapshot.equals(current.snapshot())) {
+        if (!oldSnapshot.samePricing(current.snapshot())) {
             throw new CheckoutException("PRICE_CHANGED", "商品、价格或可售状态已变化，请确认最新报价后再提交");
         }
 
@@ -87,7 +102,7 @@ public class CheckoutCommitService {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "订单拆分结果异常，提交已回滚");
         }
 
-        String groupId = UUID.randomUUID().toString();
+        String groupId = stablePaymentGroupId(quoteId);
         Instant expiresAt = Instant.now().plus(30, ChronoUnit.MINUTES);
         CheckoutTrade trade = new CheckoutTrade();
         trade.setUserId(userId);
@@ -111,9 +126,12 @@ public class CheckoutCommitService {
             allocations.add(new CheckoutPaymentGroupOrder(orderIds.get(i), oldSnapshot.shops().get(i).payableFee()));
         }
         checkoutMapper.insertPaymentGroupOrders(groupId, allocations);
-        settlementAllocationService.persist(userId, oldSnapshot, orderIds);
+        reserveCoupons(userId,groupId,oldSnapshot);
+        List<com.mall4j.cloud.api.user.dto.PointsReservationLineDTO> pointLines=settlementAllocationService.persist(userId, oldSnapshot, orderIds);
+        reservePoints(userId,quoteId,groupId,oldSnapshot,pointLines);
         String status = settleFreePayment(userId, group, orderIds);
         checkoutMapper.setTradeActiveGroup(trade.getTradeId(), groupId, status);
+        if (marketingTransactionsEnabled && "SUCCEEDED".equals(status)) marketingSettlementService.confirmPaid(orderIds);
 
         List<CheckoutSubmitVO.ShopOrder> shopOrders = new ArrayList<>();
         for (int i = 0; i < orderIds.size(); i++) {
@@ -133,6 +151,82 @@ public class CheckoutCommitService {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "提交结果保存失败，请通过提交令牌查询");
         }
         return result;
+    }
+
+    private void reserveCoupons(Long userId,String paymentGroupId,CheckoutQuoteSnapshot snapshot) {
+        Map<String,Long> byCoupon=new java.util.LinkedHashMap<>();
+        Map<String,Long> byShop=new java.util.LinkedHashMap<>();
+        Map<String,String> shopCouponIds=new java.util.LinkedHashMap<>();
+        String platformCouponId=null;
+        boolean selected=false;
+        for(CheckoutQuoteSnapshot.Shop shop:snapshot.shops()) {
+            byShop.put(shop.shopId(),shop.discountFee());
+            for(CheckoutQuoteSnapshot.Item item:shop.items()) {
+                if(item.shopCouponInstanceId()!=null&&!item.shopCouponInstanceId().isBlank()) {
+                    selected=true;
+                    String previous=shopCouponIds.putIfAbsent(shop.shopId(),item.shopCouponInstanceId());
+                    if(previous!=null&&!previous.equals(item.shopCouponInstanceId()))
+                        throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","报价快照为同一店铺选择了多张店铺券");
+                    byCoupon.merge(item.shopCouponInstanceId(),item.shopCouponFee(),Math::addExact);
+                }
+                if(item.platformCouponInstanceId()!=null&&!item.platformCouponInstanceId().isBlank()) {
+                    selected=true;
+                    if(platformCouponId!=null&&!platformCouponId.equals(item.platformCouponInstanceId()))
+                        throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","报价快照为支付组选择了多张平台券");
+                    platformCouponId=item.platformCouponInstanceId();
+                    byCoupon.merge(item.platformCouponInstanceId(),item.platformCouponFee(),Math::addExact);
+                }
+            }
+        }
+        if(!selected) return;
+        List<com.mall4j.cloud.api.multishop.dto.MarketingCouponLine> couponLines = new ArrayList<>();
+        for (CheckoutQuoteSnapshot.Shop shop : snapshot.shops()) {
+            for (CheckoutQuoteSnapshot.Item item : shop.items()) {
+                couponLines.add(new com.mall4j.cloud.api.multishop.dto.MarketingCouponLine(
+                        Long.valueOf(shop.shopId()), Long.valueOf(item.spuId()), Long.valueOf(item.skuId()),
+                        item.count(), item.itemTotalFee()));
+            }
+        }
+        try {
+            byte[] serialized=objectMapper.writeValueAsBytes(snapshot);
+            String digest=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(serialized));
+            var response=couponFeignClient.reserve(new MarketingCouponReservationRequest(userId,
+                    "coupon-checkout-"+snapshot.quoteId(),paymentGroupId,null,
+                    platformCouponId,shopCouponIds,byShop,byCoupon,digest,List.copyOf(couponLines)));
+            if(response==null)throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券预占结果未知，请查询原提交意图");
+            if(!response.isSuccess()) {
+                String code=response.getCode();
+                if("COUPON_UNAVAILABLE".equals(code)||"NOT_FOUND".equals(code))throw new CheckoutException(code,"优惠券当前不可用，订单提交已回滚");
+                throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券预占结果未知，请查询原提交意图");
+            }
+            if(response.getData()==null||!"RESERVED".equals(response.getData().get("status")))
+                throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券预占结果未知，请查询原提交意图");
+        } catch(CheckoutException ex) { throw ex; }
+        catch(Exception ex) { throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券预占结果未知，请查询原提交意图"); }
+    }
+
+    private void reservePoints(Long userId,String quoteId,String paymentGroupId,CheckoutQuoteSnapshot snapshot,
+                               List<com.mall4j.cloud.api.user.dto.PointsReservationLineDTO> lines) {
+        if(snapshot.pointsFee()<=0) return;
+        try {
+            byte[] serialized=objectMapper.writeValueAsBytes(snapshot);
+            String digest=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(serialized));
+            long postCouponGoods=Math.subtractExact(snapshot.goodsFee(),snapshot.discountFee());
+            var response=pointsFeignClient.reserve(new PointsReservationRequest(userId,"checkout-"+quoteId,
+                    paymentGroupId,snapshot.pointsFee(),postCouponGoods,digest,lines));
+            if(response==null)throw new CheckoutException("SERVICE_UNAVAILABLE","积分预占结果未知，请查询原提交意图");
+            if(!response.isSuccess()) {
+                String code=response.getCode();
+                if("POINTS_INSUFFICIENT".equals(code)||"POINTS_LIMIT_EXCEEDED".equals(code))throw new CheckoutException(code,"积分预占被明确拒绝，订单提交已回滚");
+                throw new CheckoutException("SERVICE_UNAVAILABLE","积分预占结果未知，请查询原提交意图");
+            }
+            if(response.getData()==null||!"RESERVED".equals(response.getData().get("status")))throw new CheckoutException("SERVICE_UNAVAILABLE","积分预占结果未知，请查询原提交意图");
+        } catch(CheckoutException ex) { throw ex; }
+        catch(Exception ex) { throw new CheckoutException("SERVICE_UNAVAILABLE","积分预占结果未知，请查询原提交意图"); }
+    }
+
+    static String stablePaymentGroupId(String quoteId) {
+        return UUID.nameUUIDFromBytes(("morrow-payment-group:"+quoteId).getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     private CheckoutSubmitVO commitReplacement(Long userId, CheckoutQuoteEntity quote, String idempotencyKey,
@@ -189,7 +283,7 @@ public class CheckoutCommitService {
             orderService.update(order);
         }
 
-        String groupId = UUID.randomUUID().toString();
+        String groupId = stablePaymentGroupId(quote.getQuoteId());
         CheckoutPaymentGroupVO group = new CheckoutPaymentGroupVO();
         group.setPaymentGroupId(groupId);
         group.setTradeId(oldGroup.getTradeId());

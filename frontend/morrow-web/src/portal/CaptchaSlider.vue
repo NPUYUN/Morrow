@@ -4,7 +4,8 @@ import { DArrowRight } from '@element-plus/icons-vue'
 import { authApi, type CaptchaChallenge } from '../api/auth'
 import { errorMessage } from '../api/client'
 
-const emit = defineEmits<{ verified: [proof: string] }>()
+const props = defineProps<{ cancellable?: boolean }>()
+const emit = defineEmits<{ verified: [proof: string, expiresAt: string]; cancel: [] }>()
 const challenge = ref<CaptchaChallenge>()
 const busy = ref(false)
 const notice = ref('')
@@ -147,8 +148,8 @@ async function verify() {
     })
     if (!mounted || revision !== challengeRevision) return
     proofReady.value = true
-    notice.value = '验证通过，正在申请短信…'
-    emit('verified', result.captchaVerification)
+    notice.value = '验证通过。'
+    emit('verified', result.captchaVerification, result.expiresAt)
   } catch (error) {
     if (!mounted || revision !== challengeRevision) return
     const message = errorMessage(error)
@@ -189,7 +190,10 @@ onBeforeUnmount(() => {
   <section class="captcha-box" aria-label="图形验证">
     <header>
       <strong>完成拼图验证</strong>
-      <button type="button" :disabled="busy" @click="load">刷新</button>
+      <div class="captcha-controls">
+        <button type="button" :disabled="busy" @click="load">刷新</button>
+        <button v-if="props.cancellable" type="button" @click="emit('cancel')">取消</button>
+      </div>
     </header>
     <div v-if="challenge" ref="slider" class="captcha-stage">
       <img
@@ -260,6 +264,10 @@ onBeforeUnmount(() => {
 }
 .captcha-box header button {
   color: #8d3e28;
+}
+.captcha-controls {
+  display: flex;
+  gap: 12px;
 }
 .captcha-stage {
   position: relative;

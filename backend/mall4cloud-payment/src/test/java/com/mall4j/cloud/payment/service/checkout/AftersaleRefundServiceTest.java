@@ -349,6 +349,41 @@ class AftersaleRefundServiceTest {
         return attempt;
     }
 
+    @Test
+    void marketingRefundKeepsConfirmedCashVisibleWhileRightsAreUnknown() {
+        UserInfoInTokenBO merchant=new UserInfoInTokenBO();merchant.setUserId(88L);merchant.setTenantId(77L);merchant.setSysType(1);
+        AftersaleRefund current=refund("SUCCEEDED",2L);current.setPureCashOnly(false);
+        when(ledger.get("9301")).thenReturn(current);
+        when(orderRefundFeignClient.getMarketingRefundResult("9301",7001L)).thenThrow(new RuntimeException("network"));
+        var result=service.getMerchant(merchant,"9301");
+        assertEquals("SUCCEEDED",result.status());assertEquals("UNKNOWN",result.marketingCompensationStatus());
+        org.junit.jupiter.api.Assertions.assertNull(result.refundedPoints());
+        org.junit.jupiter.api.Assertions.assertNull(result.reversedRewardPoints());
+        org.junit.jupiter.api.Assertions.assertNull(result.returnedCouponIds());
+        verify(paymentAdapter,never()).refund(any(),anyString(),anyLong(),anyString());
+    }
+
+    @Test
+    void marketingRefundReadsActualCompensationInsteadOfInventingZeroTotals() {
+        UserInfoInTokenBO merchant=new UserInfoInTokenBO();merchant.setUserId(88L);merchant.setTenantId(77L);merchant.setSysType(1);
+        AftersaleRefund current=refund("SUCCEEDED",2L);current.setPureCashOnly(false);
+        when(ledger.get("9301")).thenReturn(current);
+        when(orderRefundFeignClient.getMarketingRefundResult("9301",7001L)).thenReturn(ServerResponseEntity.success(
+                new com.mall4j.cloud.api.order.vo.MarketingRefundResultVO("COMPLETED",20L,2L,List.of("5001"))));
+        var result=service.getMerchant(merchant,"9301");assertEquals(20L,result.refundedPoints());
+        assertEquals(2L,result.reversedRewardPoints());assertEquals(List.of("5001"),result.returnedCouponIds());
+        assertEquals("COMPLETED",result.marketingCompensationStatus());
+    }
+
+    @Test
+    void mixedRefundRequiresExplicitOrderOwnedCompensationCapability() {
+        var legacy=new AftersaleRefundAuthorizationVO("auth-1","aftersale:9201","APPROVED","9201",1L,7001L,77L,9001L,
+                "group-1","attempt-1",500L,List.of(new AftersaleRefundAuthorizationVO.Line(9002L,1,125L)),0L,125L,"CNY",true,false,Instant.now());
+        assertThrows(CheckoutPaymentException.class,()->ReflectionTestUtils.invokeMethod(service,"validateAuthorization",legacy,"aftersale:9201","auth-1",9201L));
+        var supported=new AftersaleRefundAuthorizationVO(legacy.authorizationId(),legacy.businessKey(),legacy.status(),legacy.aftersaleId(),legacy.approvalVersion(),legacy.userId(),legacy.shopId(),legacy.orderId(),legacy.paymentGroupId(),legacy.paymentAttemptId(),legacy.orderPayableFee(),legacy.items(),legacy.refundFreightFee(),legacy.amountFee(),legacy.currency(),true,false,legacy.authorizedAt(),true);
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(()->ReflectionTestUtils.invokeMethod(service,"validateAuthorization",supported,"aftersale:9201","auth-1",9201L));
+    }
+
     private AftersaleRefund refund(String status, long version) {
         AftersaleRefund refund = new AftersaleRefund();
         refund.setRefundId("9301"); refund.setAftersaleId("9201"); refund.setOrderId(9001L);

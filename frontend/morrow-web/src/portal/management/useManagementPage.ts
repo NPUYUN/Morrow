@@ -11,7 +11,7 @@ import {
 
 export function useManagementPage<T>(
   role: ManagementRole,
-  readPermission: string,
+  readPermission: string | string[],
   loader: (session: ManagementSession, context: RequestContext) => Promise<T>,
   reset: () => void = () => {},
 ) {
@@ -25,11 +25,11 @@ export function useManagementPage<T>(
     requestVersion = 0,
     disposed = false
   let controller: AbortController | undefined
-  const capture = () => ({ token: account.accessToken, epoch })
+  const capture = () => ({ token: account.sessionId, epoch })
   const isCurrent = (snapshot: ReturnType<typeof capture>) =>
     !disposed &&
     Boolean(snapshot.token) &&
-    snapshot.token === account.accessToken &&
+    snapshot.token === account.sessionId &&
     snapshot.epoch === epoch
   const can = (permission: string) =>
     permissionSession.value?.permissions.includes(permission) === true
@@ -47,7 +47,11 @@ export function useManagementPage<T>(
     }
     if (!isCurrent(snapshot)) return null
     permissionSession.value = value
-    if (!value.permissions.includes(readPermission)) {
+    if (
+      !(Array.isArray(readPermission) ? readPermission : [readPermission]).some((key) =>
+        value.permissions.includes(key),
+      )
+    ) {
       data.value = null
       error.value = '当前账号没有查看权限，请联系管理员。'
       throw new ApiError('当前账号没有查看权限，请联系管理员。', 'FORBIDDEN', 403, {
@@ -101,7 +105,7 @@ export function useManagementPage<T>(
     return true
   }
   watch(
-    () => [route.fullPath, account.accessToken],
+    () => [route.fullPath, account.sessionId],
     () => {
       epoch++
       controller?.abort()

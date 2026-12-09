@@ -4,6 +4,10 @@ import com.mall4j.cloud.api.order.feign.CheckoutPaymentFeignClient;
 import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.api.order.vo.PaymentGroupFreezeVO;
 import com.mall4j.cloud.api.user.feign.UserAddrFeignClient;
+import com.mall4j.cloud.api.user.feign.PointsFeignClient;
+import com.mall4j.cloud.api.user.dto.PointsSettlementRequest;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponSettlementRequest;
+import com.mall4j.cloud.api.multishop.feign.CouponFeignClient;
 import com.mall4j.cloud.common.order.vo.UserAddrVO;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteRequest;
@@ -20,6 +24,7 @@ import com.mall4j.cloud.order.vo.app.CheckoutCancellationVO;
 import com.mall4j.cloud.api.order.constant.OrderStatus;
 import io.seata.spring.annotation.GlobalTransactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +36,9 @@ public class CheckoutReplacementService {
     @Autowired private CheckoutMapper checkoutMapper;
     @Autowired private CheckoutPaymentFeignClient paymentFeignClient;
     @Autowired private UserAddrFeignClient userAddrFeignClient;
+    @Autowired private PointsFeignClient pointsFeignClient;
+    @Autowired private CouponFeignClient couponFeignClient;
+    @Value("${morrow.marketing.transactions-enabled:false}") private boolean marketingTransactionsEnabled;
     @Autowired private OrderService orderService;
     @Autowired private OrderItemService orderItemService;
     @Autowired private CheckoutQuoteFactory quoteFactory;
@@ -62,6 +70,8 @@ public class CheckoutReplacementService {
                     List.of(), false, null);
         }
         verifyFrozenUnpaid(userId, group.getPaymentGroupId());
+        releasePointsAfterConfirmedClose(userId,group);
+        releaseCouponsAfterConfirmedClose(userId,group);
 
         List<Long> activeIds = checkoutMapper.getPaymentGroupOrderIds(group.getPaymentGroupId());
         if (activeIds == null || !activeIds.contains(orderId)) {
@@ -105,6 +115,25 @@ public class CheckoutReplacementService {
         String replacementGroupId = null;
         return new CheckoutCancellationVO(String.valueOf(orderId), group.getPaymentGroupId(), "REPLACED",
                 replacementGroupId, remainingIds.stream().map(String::valueOf).toList(), !remainingIds.isEmpty(), null);
+    }
+
+    private void releasePointsAfterConfirmedClose(Long userId,CheckoutPaymentGroupVO group) {
+        if (!marketingTransactionsEnabled) return;
+        String closeId="unpaid-close-"+group.getPaymentGroupId()+"-"+Objects.toString(group.getVersion(),"0");
+        ServerResponseEntity<Map<String,Object>> response=pointsFeignClient.releaseUnpaid(new PointsSettlementRequest(userId,group.getPaymentGroupId(),closeId));
+        if(response==null||!response.isSuccess()||response.getData()==null) {
+            throw new CheckoutException("SERVICE_UNAVAILABLE","未付款关单后的积分释放未确认；请使用原取消意图恢复");
+        }
+    }
+
+    private void releaseCouponsAfterConfirmedClose(Long userId,CheckoutPaymentGroupVO group) {
+        if (!marketingTransactionsEnabled) return;
+        String closeId="coupon-unpaid-close-"+group.getPaymentGroupId()+"-"+Objects.toString(group.getVersion(),"0");
+        ServerResponseEntity<Map<String,Object>> response=couponFeignClient.releaseUnpaid(
+                new MarketingCouponSettlementRequest(userId,group.getPaymentGroupId(),closeId));
+        if(response==null||!response.isSuccess()||response.getData()==null) {
+            throw new CheckoutException("SERVICE_UNAVAILABLE","未付款关单后的优惠券释放未确认；请使用原取消意图恢复");
+        }
     }
 
     public CheckoutQuoteVO replacementQuote(Long userId, String paymentGroupId, CheckoutReplacementQuoteRequest request) {

@@ -101,11 +101,12 @@ public class MerchantOrderQueryService {
     }
 
     @Transactional(readOnly = true)
-    public List<CarrierVO> carriers(UserInfoInTokenBO identity) {
-        requireMerchantOrConsumer(identity);
+    public List<CarrierVO> carriers() {
+        // ORD-010 is a public dictionary under /ua; it contains no order or tenant data.
         List<LogisticsCarrier> configured = shippingMapper.listEnabledCarriers();
         if (configured == null) return List.of();
-        return configured.stream().map(c -> new CarrierVO(c.getCarrierCode(), c.getName(), c.getTrackingPattern(), c.isEnabled())).toList();
+        return configured.stream().filter(LogisticsCarrier::isEnabled)
+                .map(c -> new CarrierVO(c.getCarrierCode(), c.getName(), c.getTrackingPattern(), true)).toList();
     }
 
     public long requireMerchantShop(UserInfoInTokenBO identity) {
@@ -117,14 +118,6 @@ public class MerchantOrderQueryService {
             throw ApiV1Exception.rejected("FORBIDDEN");
         }
         return identity.getTenantId();
-    }
-
-    private void requireMerchantOrConsumer(UserInfoInTokenBO identity) {
-        if (identity == null || identity.getUserId() == null || identity.getUserId() <= 0) {
-            throw ApiV1Exception.rejected("A00004");
-        }
-        if (!Set.of(SysTypeEnum.ORDINARY.value(), SysTypeEnum.MULTISHOP.value(), SysTypeEnum.PLATFORM.value())
-                .contains(identity.getSysType())) throw ApiV1Exception.rejected("FORBIDDEN");
     }
 
     private MerchantOrderSummaryVO toSummary(Order order, List<OrderItem> items) {

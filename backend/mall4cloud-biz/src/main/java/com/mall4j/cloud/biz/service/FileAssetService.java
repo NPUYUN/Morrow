@@ -250,9 +250,12 @@ public class FileAssetService {
             throw ApiV1Exception.rejected("VALIDATION_FAILED");
         if (!"ORDER_AFTERSALE_INSPECTION".equals(request.getReferenceType()))
             return privateReferenceUrl(request.getFileId(), request.getReferenceType(), request.getReferenceId());
-        if (request.getOperatorSysType() == null || request.getOperatorSysType() != 1
+        boolean merchant = Integer.valueOf(1).equals(request.getOperatorSysType());
+        boolean platform = Integer.valueOf(2).equals(request.getOperatorSysType());
+        if ((!merchant && !platform)
                 || request.getOperatorUserId() == null || request.getOperatorUserId() <= 0
-                || request.getOperatorTenantId() == null || request.getOperatorTenantId() <= 0
+                || (merchant && (request.getOperatorTenantId() == null || request.getOperatorTenantId() <= 0))
+                || (platform && request.getOperatorTenantId() != null && request.getOperatorTenantId() != 0)
                 || request.getContextId() == null || !request.getContextId().equals(request.getReferenceId()))
             throw ApiV1Exception.rejected("NOT_FOUND");
         authorizeInspectionContext(request.getOperatorSysType(), request.getOperatorUserId(), request.getOperatorTenantId(),
@@ -261,7 +264,7 @@ public class FileAssetService {
         if (asset == null || !Boolean.TRUE.equals(asset.privateFile()) || !"READY".equals(asset.status())
                 || !"CLEAN".equals(asset.scanState()) || !"AFTERSALE_INSPECTION".equals(asset.scene())
                 || !request.getContextId().equals(asset.contextId())
-                || !java.util.Objects.equals(request.getOperatorTenantId(), asset.tenantId())
+                || (merchant && !java.util.Objects.equals(request.getOperatorTenantId(), asset.tenantId()))
                 || !mapper.hasReference(request.getFileId(), request.getReferenceType(), request.getReferenceId()))
             throw ApiV1Exception.rejected("NOT_FOUND");
         return storage.getPresignedGetUrl(asset.bucketName(), asset.objectKey(), PRIVATE_READ_TTL_SECONDS);
@@ -416,6 +419,7 @@ public class FileAssetService {
             case "ORDER_AFTERSALE" -> "AFTERSALE".equals(scene);
             case "ORDER_AFTERSALE_INSPECTION" -> "AFTERSALE_INSPECTION".equals(scene);
             case "PRODUCT_REVIEW" -> "REVIEW".equals(scene);
+            case "USER_AVATAR" -> "AVATAR".equals(scene);
             case "SHOP_APPLICATION" -> "SHOP_QUALIFICATION".equals(scene);
             case "PRODUCT_IMAGE" -> "PRODUCT".equals(scene);
             case "SHOP_BANNER" -> "SHOP_BANNER".equals(scene);

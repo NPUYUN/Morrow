@@ -1,7 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { prototypeMode } from '../lib/mode'
 
-const notMigrated = () => import('./UnavailableFeatureView.vue')
 const consumerAuthRoute = () => import('./ConsumerAuthView.vue')
 const productionReviewRoute: RouteRecordRaw[] = prototypeMode
   ? []
@@ -40,25 +39,33 @@ export const portalRoutes: RouteRecordRaw[] = [
   {
     path: '/promotions',
     name: 'promotions',
-    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ExploreView.vue')
+      : () => import('../live/ConsumerActivities.vue'),
     meta: { title: '限时活动' },
   },
   {
     path: '/promotions/:id',
     name: 'promotion',
-    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ExploreView.vue')
+      : () => import('../live/ConsumerActivities.vue'),
     meta: { title: '活动详情' },
   },
   {
     path: '/coupons',
     name: 'coupons',
-    component: prototypeMode ? () => import('./ExploreView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./ExploreView.vue')
+      : () => import('../live/ConsumerCoupons.vue'),
     meta: { title: '领券中心' },
   },
   {
     path: '/account/:section?',
     name: 'account',
-    component: prototypeMode ? () => import('./AccountView.vue') : notMigrated,
+    component: prototypeMode
+      ? () => import('./AccountView.vue')
+      : () => import('../live/ConsumerAccountView.vue'),
     meta: { title: '会员中心', auth: true },
   },
   {
@@ -116,8 +123,10 @@ export const portalRoutes: RouteRecordRaw[] = [
   {
     path: '/open-shop',
     name: 'open-shop',
-    component: prototypeMode ? () => import('./ServiceView.vue') : notMigrated,
-    meta: { title: '申请开店' },
+    component: prototypeMode
+      ? () => import('./ServiceView.vue')
+      : () => import('../live/ShopApplicationView.vue'),
+    meta: { title: '申请开店', auth: true },
   },
   {
     path: '/errors/:code',

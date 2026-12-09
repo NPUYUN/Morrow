@@ -108,7 +108,7 @@ describe('merchant and platform management API adapters', () => {
   it('checks the live role session and rejects a mismatched sysType', async () => {
     vi.mocked(request).mockResolvedValueOnce(permissions)
     await expect(
-      managementApi.permissions('merchant', { accessToken: 'merchant-token' }),
+      managementApi.permissions('merchant', { sessionId: 'merchant-token' }),
     ).resolves.toMatchObject({
       sysType: 1,
       tenantId: '2001',
@@ -116,7 +116,7 @@ describe('merchant and platform management API adapters', () => {
     })
     vi.mocked(request).mockResolvedValueOnce({ ...permissions, sysType: 2, tenantId: '0' })
     await expect(
-      managementApi.permissions('merchant', { accessToken: 'platform-token' }),
+      managementApi.permissions('merchant', { sessionId: 'platform-token' }),
     ).rejects.toMatchObject({
       code: 'INVALID_RESPONSE',
     } satisfies Partial<ApiError>)
@@ -128,7 +128,7 @@ describe('merchant and platform management API adapters', () => {
       .mockResolvedValueOnce(aftersale)
       .mockResolvedValueOnce({ ...aftersale, status: 'WAIT_RETURN', version: 3 })
       .mockResolvedValueOnce({ ...aftersale, status: 'REFUNDING', version: 4 })
-    const context = { accessToken: 'merchant-token' }
+    const context = { sessionId: 'merchant-token' }
     const page = await managementApi.aftersalePage(
       { pageNum: 1, pageSize: 20, keyword: '9001', status: 'PENDING_REVIEW' },
       context,
@@ -168,14 +168,16 @@ describe('merchant and platform management API adapters', () => {
     ])
     expect(vi.mocked(request).mock.calls[2][2]).toMatchObject({
       data: { version: 2, decision: 'APPROVE', reason: '' },
-      headers: { Authorization: 'merchant-token', 'Idempotency-Key': 'review-key-123456789' },
+      expectedSession: 'merchant-token',
+      headers: { 'Idempotency-Key': 'review-key-123456789' },
     })
     expect(vi.mocked(request).mock.calls[3][2]).toMatchObject({
       data: {
         version: 3,
         receivedQuantities: [{ orderItemId: '9201', quantity: 2, resellableQuantity: 1 }],
       },
-      headers: { Authorization: 'merchant-token', 'Idempotency-Key': 'inspect-key-123456' },
+      expectedSession: 'merchant-token',
+      headers: { 'Idempotency-Key': 'inspect-key-123456' },
     })
   })
 
@@ -196,7 +198,7 @@ describe('merchant and platform management API adapters', () => {
       postCode: '710000',
     }
     vi.mocked(request).mockResolvedValueOnce(address).mockResolvedValueOnce(address)
-    const context = { accessToken: 'merchant-token' }
+    const context = { sessionId: 'merchant-token' }
     await expect(managementApi.returnAddress(context)).resolves.toMatchObject({
       addrId: '7101',
       version: 3,
@@ -209,9 +211,9 @@ describe('merchant and platform management API adapters', () => {
     ])
     expect(vi.mocked(request).mock.calls[1][2]).toMatchObject({
       data: { version: 3, provinceId: '1001', cityId: '1002', areaId: '1003' },
-      headers: { Authorization: 'merchant-token' },
+      expectedSession: 'merchant-token',
     })
-    expect(vi.mocked(request).mock.calls[1][2]?.headers).not.toHaveProperty('Idempotency-Key')
+    expect(vi.mocked(request).mock.calls[1][2]?.headers?.['Idempotency-Key']).toBeUndefined()
   })
 
   it('adapts merchant and platform review endpoints and sends the merchant reply idempotency key', async () => {
@@ -228,7 +230,7 @@ describe('merchant and platform management API adapters', () => {
       })
       .mockResolvedValueOnce({ ...review, status: 'PENDING' })
       .mockResolvedValueOnce({ ...review, status: 'APPROVED', version: 4 })
-    const context = { accessToken: 'admin-token' }
+    const context = { sessionId: 'admin-token' }
     await managementApi.merchantReviewPage({ pageNum: 1, pageSize: 20, replied: false }, context)
     await managementApi.merchantReview('9401', context)
     await managementApi.replyReview(
@@ -286,7 +288,7 @@ describe('merchant and platform management API adapters', () => {
     vi.mocked(request).mockResolvedValueOnce(refund)
     await expect(
       managementApi.retryRefund('9601', 2, 'refund-key-123456789', {
-        accessToken: 'merchant-token',
+        sessionId: 'merchant-token',
       }),
     ).resolves.toMatchObject({ refundId: '9601', status: 'PROCESSING', amountFee: 30700 })
     expect(vi.mocked(request)).toHaveBeenCalledWith(
@@ -294,9 +296,130 @@ describe('merchant and platform management API adapters', () => {
       '/mall4cloud_payment/m/refunds/9601/retry',
       expect.objectContaining({
         data: { version: 2 },
-        headers: { Authorization: 'merchant-token', 'Idempotency-Key': 'refund-key-123456789' },
+        expectedSession: 'merchant-token',
+        headers: { 'Idempotency-Key': 'refund-key-123456789' },
       }),
     )
+  })
+
+  const successfulRefund = {
+    refundId: '9601',
+    aftersaleId: '9101',
+    orderId: '9001',
+    amountFee: 30700,
+    currency: 'CNY',
+    channel: 'ALIPAY',
+    status: 'SUCCEEDED',
+    refundedPoints: 0,
+    reversedRewardPoints: 0,
+    returnedCouponIds: [],
+    createdAt: time,
+    completedAt: time,
+    failureReason: null,
+    version: 3,
+  }
+
+  it.each(['PENDING', 'UNKNOWN'])(
+    'preserves successful cash refunds with explicitly %s marketing compensation as unknown',
+    (marketingCompensationStatus) => {
+      const result = managementApi.parseRefund({
+        ...successfulRefund,
+        marketingCompensationStatus,
+        refundedPoints: null,
+        reversedRewardPoints: null,
+        returnedCouponIds: null,
+      })
+      expect(result).toMatchObject({
+        status: 'SUCCEEDED',
+        amountFee: 30700,
+        marketingCompensationStatus,
+        refundedPoints: null,
+        reversedRewardPoints: null,
+        returnedCouponIds: null,
+      })
+    },
+  )
+
+  it('keeps the real completed compensation values and lossless coupon IDs', () => {
+    expect(
+      managementApi.parseRefund({
+        ...successfulRefund,
+        marketingCompensationStatus: 'COMPLETED',
+        refundedPoints: 200,
+        reversedRewardPoints: 15,
+        returnedCouponIds: ['9007199254740993'],
+      }),
+    ).toMatchObject({
+      status: 'SUCCEEDED',
+      marketingCompensationStatus: 'COMPLETED',
+      refundedPoints: 200,
+      reversedRewardPoints: 15,
+      returnedCouponIds: ['9007199254740993'],
+    })
+  })
+
+  it('keeps old cash-only projections compatible without fabricating a compensation status', () => {
+    const result = managementApi.parseRefund(successfulRefund)
+    expect(result).toMatchObject({
+      refundedPoints: 0,
+      reversedRewardPoints: 0,
+      returnedCouponIds: [],
+    })
+    expect(result).not.toHaveProperty('marketingCompensationStatus')
+    expect(
+      managementApi.parseRefund({
+        ...successfulRefund,
+        marketingCompensationStatus: 'NOT_REQUIRED',
+      }),
+    ).toMatchObject({
+      marketingCompensationStatus: 'NOT_REQUIRED',
+      refundedPoints: 0,
+      returnedCouponIds: [],
+    })
+  })
+
+  it('accepts null compensation fields only while an explicit marketing result is unresolved', () => {
+    for (const marketingCompensationStatus of [undefined, 'NOT_REQUIRED', 'COMPLETED']) {
+      for (const field of ['refundedPoints', 'reversedRewardPoints', 'returnedCouponIds']) {
+        expect(() =>
+          managementApi.parseRefund({
+            ...successfulRefund,
+            marketingCompensationStatus,
+            [field]: null,
+          }),
+        ).toThrow(ApiError)
+      }
+    }
+    expect(() =>
+      managementApi.parseRefund({
+        ...successfulRefund,
+        marketingCompensationStatus: 'PENDING',
+        refundedPoints: undefined,
+      }),
+    ).toThrow(ApiError)
+  })
+
+  it('still rejects unknown marketing states and malformed coupon or refund IDs', () => {
+    for (const marketingCompensationStatus of ['DONE', '', null, ['PENDING'], 1]) {
+      expect(() =>
+        managementApi.parseRefund({ ...successfulRefund, marketingCompensationStatus }),
+      ).toThrow(ApiError)
+    }
+    for (const fields of [
+      { returnedCouponIds: ['9e3'] },
+      { returnedCouponIds: [9007199254740992] },
+      { refundedPoints: -1 },
+      { reversedRewardPoints: 1.5 },
+      { refundId: '9e3' },
+    ]) {
+      expect(() =>
+        managementApi.parseRefund({
+          ...successfulRefund,
+          marketingCompensationStatus: 'PENDING',
+          ...fields,
+        }),
+      ).toThrow(ApiError)
+    }
   })
 
   it('rejects malformed IDs, unknown states and page count mismatches', () => {
@@ -332,20 +455,20 @@ describe('merchant and platform management API adapters', () => {
     }
     vi.mocked(request).mockResolvedValueOnce(refund)
     await expect(
-      managementApi.merchantRefund('9601', { accessToken: 'merchant-one' }),
+      managementApi.merchantRefund('9601', { sessionId: 'merchant-one' }),
     ).resolves.toMatchObject({ refundId: '9601', status: 'UNKNOWN' })
     expect(vi.mocked(request)).toHaveBeenCalledWith(
       'GET',
       '/mall4cloud_payment/m/refunds/9601',
-      expect.objectContaining({ headers: { Authorization: 'merchant-one' } }),
+      expect.objectContaining({ expectedSession: 'merchant-one' }),
     )
     vi.mocked(request).mockResolvedValueOnce({ ...refund, refundId: '9602' })
     await expect(
-      managementApi.merchantRefund('9601', { accessToken: 'merchant-one' }),
+      managementApi.merchantRefund('9601', { sessionId: 'merchant-one' }),
     ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
     vi.mocked(request).mockResolvedValueOnce({ ...refund, refundId: '9602' })
     await expect(
-      managementApi.retryRefund('9601', 2, 'refund-key-123456789', { accessToken: 'merchant-one' }),
+      managementApi.retryRefund('9601', 2, 'refund-key-123456789', { sessionId: 'merchant-one' }),
     ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
 })

@@ -9,6 +9,8 @@ export type MerchantWriteKind =
   | 'review-audit'
   | 'review-reply'
   | 'return-address'
+  | 'coupon-publish'
+  | 'coupon-disable'
 
 export interface MerchantWriteIntent {
   operationId: string

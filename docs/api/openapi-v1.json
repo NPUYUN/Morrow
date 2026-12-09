@@ -17735,8 +17735,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/a/points/account",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/PointsController.java",
+            "line": 23,
+            "handler": "account",
+            "signature": "public ServerResponseEntity<Map<String,Object>> account() {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -17792,7 +17801,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "description": "流水类型",
+              "description": "流水类型；ADJUSTMENT表示有原因及审计的管理员纠错",
               "enum": [
                 "PURCHASE_REWARD",
                 "REVIEW_REWARD",
@@ -17801,13 +17810,14 @@
                 "REFUND_RETURN",
                 "REWARD_REVERSAL",
                 "EXPIRY",
-                "EXCHANGE"
+                "EXCHANGE",
+                "ADJUSTMENT"
               ],
               "examples": [
                 "PURCHASE_REWARD"
               ]
             },
-            "description": "流水类型"
+            "description": "流水类型；ADJUSTMENT表示有原因及审计的管理员纠错"
           }
         ],
         "responses": {
@@ -18159,8 +18169,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/a/points/ledger",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/PointsController.java",
+            "line": 24,
+            "handler": "ledger",
+            "signature": "public ServerResponseEntity<Map<String,Object>> ledger(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String type) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -18578,8 +18597,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_user/a/points/sign-in",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/PointsController.java",
+            "line": 28,
+            "handler": "signIn",
+            "signature": "public ServerResponseEntity<Map<String,Object>> signIn(@RequestHeader(\"Idempotency-Key\") String key) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -21735,8 +21763,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/ua/coupons/page",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+            "line": 17,
+            "handler": "publicPage",
+            "signature": "public ServerResponseEntity<Map<String,Object>> publicPage(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String shopId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -22164,8 +22201,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/a/coupons/page",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerCouponController.java",
+            "line": 17,
+            "handler": "mine",
+            "signature": "public ServerResponseEntity<Map<String,Object>> mine(@RequestParam(defaultValue=\"1\")int pageNum, @RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String instanceStatus){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -22609,8 +22655,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_user/a/coupons/{couponId}/claim",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerCouponController.java",
+            "line": 26,
+            "handler": "claim",
+            "signature": "public ServerResponseEntity<Map<String,Object>> claim(@PathVariable String couponId,@RequestHeader(\"Idempotency-Key\")String key){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -33949,7 +34004,7 @@
             "method": "GET",
             "path": "/mall4cloud_order/ua/logistics/carriers",
             "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/LogisticsCarrierController.java",
-            "line": 22,
+            "line": 21,
             "handler": "carriers",
             "signature": "public ServerResponseEntity<List<CarrierVO>> carriers() {"
           }
@@ -73815,8 +73870,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/m/coupons/page",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+            "line": 23,
+            "handler": "merchantPage",
+            "signature": "public ServerResponseEntity<Map<String,Object>> merchantPage(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword, @RequestParam(required=false) String status){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -74196,8 +74260,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/m/coupons",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+            "line": 29,
+            "handler": "merchantDetail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> merchantDetail(@RequestParam String couponId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "post": {
@@ -74594,8 +74667,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/m/coupons",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+            "line": 31,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -75015,8 +75097,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_multishop/m/coupons",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+            "line": 33,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -75459,8 +75550,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "DELETE",
+            "path": "/mall4cloud_multishop/m/coupons",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+            "line": 35,
+            "handler": "delete",
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam String couponId,@RequestParam int version){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -75899,8 +75999,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_platform/p/coupons/page",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+            "line": 20,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\")int pageNum,@RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String keyword,@RequestParam(required=false)String status){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -76280,8 +76389,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_platform/p/coupons",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+            "line": 21,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@RequestParam String couponId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "post": {
@@ -76678,8 +76796,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_platform/p/coupons",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+            "line": 22,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -77099,8 +77226,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_platform/p/coupons",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+            "line": 23,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -77543,8 +77679,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "DELETE",
+            "path": "/mall4cloud_platform/p/coupons",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+            "line": 24,
+            "handler": "delete",
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam String couponId,@RequestParam int version){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -82365,8 +82510,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/m/coupons/{id}/publish",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+            "line": 37,
+            "handler": "publish",
+            "signature": "public ServerResponseEntity<Map<String,Object>> publish(@PathVariable String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -82813,8 +82967,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/m/coupons/{id}/disable",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+            "line": 41,
+            "handler": "disable",
+            "signature": "public ServerResponseEntity<Map<String,Object>> disable(@PathVariable String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -83267,8 +83430,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_platform/p/coupons/{id}/publish",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+            "line": 25,
+            "handler": "publish",
+            "signature": "public ServerResponseEntity<Map<String,Object>> publish(@PathVariable String id,@RequestHeader(\"Idempotency-Key\")String key,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -83715,8 +83887,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_platform/p/coupons/{id}/disable",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+            "line": 26,
+            "handler": "disable",
+            "signature": "public ServerResponseEntity<Map<String,Object>> disable(@PathVariable String id,@RequestHeader(\"Idempotency-Key\")String key,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -95540,7 +95721,7 @@
             "method": "GET",
             "path": "/mall4cloud_rbac/menu",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 75,
+            "line": 90,
             "handler": "getByMenuId",
             "signature": "public ServerResponseEntity<MenuVO> getByMenuId(@RequestParam Long menuId) {"
           }
@@ -95957,7 +96138,7 @@
             "method": "POST",
             "path": "/mall4cloud_rbac/menu",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 81,
+            "line": 98,
             "handler": "save",
             "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody MenuDTO menuDTO) {"
           }
@@ -96398,7 +96579,7 @@
             "method": "PUT",
             "path": "/mall4cloud_rbac/menu",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 103,
+            "line": 120,
             "handler": "update",
             "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody MenuDTO menuDTO) {"
           }
@@ -96849,7 +97030,7 @@
             "method": "DELETE",
             "path": "/mall4cloud_rbac/menu",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 111,
+            "line": 128,
             "handler": "delete",
             "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"menuId\") Long menuId,@RequestParam(\"sysType\") Integer sysType) {"
           }
@@ -97241,7 +97422,7 @@
             "method": "GET",
             "path": "/mall4cloud_rbac/menu/route",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 39,
+            "line": 43,
             "handler": "route",
             "signature": "public ServerResponseEntity<List<RouteVO>> route(Integer sysType) {"
           }
@@ -97653,7 +97834,7 @@
             "method": "GET",
             "path": "/mall4cloud_rbac/menu/list_with_permissions",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-            "line": 123,
+            "line": 137,
             "handler": "listWithPermissions",
             "signature": "public ServerResponseEntity<List<MenuSimpleVO>> listWithPermissions() {"
           }
@@ -98094,7 +98275,7 @@
             "method": "GET",
             "path": "/mall4cloud_rbac/menu_permission/page",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-            "line": 83,
+            "line": 93,
             "handler": "pagePermissions",
             "signature": "public ServerResponseEntity<PageVO<MenuPermissionVO>> pagePermissions(PageDTO pageDTO) {"
           }
@@ -98477,7 +98658,7 @@
             "method": "GET",
             "path": "/mall4cloud_rbac/menu_permission",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-            "line": 41,
+            "line": 44,
             "handler": "getByMenuPermissionId",
             "signature": "public ServerResponseEntity<MenuPermissionVO> getByMenuPermissionId(@RequestParam Long menuPermissionId) {"
           }
@@ -98877,7 +99058,7 @@
             "method": "POST",
             "path": "/mall4cloud_rbac/menu_permission",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-            "line": 47,
+            "line": 52,
             "handler": "save",
             "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody MenuPermissionDTO menuPermissionDTO) {"
           }
@@ -99297,7 +99478,7 @@
             "method": "PUT",
             "path": "/mall4cloud_rbac/menu_permission",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-            "line": 57,
+            "line": 63,
             "handler": "update",
             "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody MenuPermissionDTO menuPermissionDTO) {"
           }
@@ -99744,7 +99925,7 @@
             "method": "DELETE",
             "path": "/mall4cloud_rbac/menu_permission",
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-            "line": 66,
+            "line": 73,
             "handler": "delete",
             "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long menuPermissionId) {"
           }
@@ -104499,8 +104680,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/p/aftersales/page",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/platform/PlatformAftersaleController.java",
+            "line": 16,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<AftersalePageVO> page(@RequestParam(required=false) Integer pageNum, @RequestParam(required=false) Integer pageSize,@RequestParam(required=false) String keyword, @RequestParam(required=false) String status,@RequestParam(required=false) String shopId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -104919,8 +105109,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/p/aftersales/{aftersaleId}",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/platform/PlatformAftersaleController.java",
+            "line": 22,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<AftersaleVO> detail(@PathVariable String aftersaleId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -105401,8 +105600,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/p/aftersales/{aftersaleId}/arbitrate",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/platform/PlatformAftersaleController.java",
+            "line": 26,
+            "handler": "arbitrate",
+            "signature": "public ServerResponseEntity<AftersaleVO> arbitrate(@PathVariable String aftersaleId, @RequestHeader(value=\"Idempotency-Key\",required=false) String key,@RequestBody ArbitrationInput request){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -118430,8 +118638,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_user/p/points/adjustments",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/PointsAdminController.java",
+            "line": 21,
+            "handler": "adjust",
+            "signature": "public ServerResponseEntity<Map<String,Object>> adjust(@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -123192,7 +123409,7 @@
           },
           "type": {
             "type": "string",
-            "description": "流水类型",
+            "description": "流水类型；ADJUSTMENT表示有原因及审计的管理员纠错",
             "enum": [
               "PURCHASE_REWARD",
               "REVIEW_REWARD",
@@ -123201,7 +123418,8 @@
               "REFUND_RETURN",
               "REWARD_REVERSAL",
               "EXPIRY",
-              "EXCHANGE"
+              "EXCHANGE",
+              "ADJUSTMENT"
             ],
             "examples": [
               "PURCHASE_REWARD"
@@ -128637,38 +128855,59 @@
             ]
           },
           "refundedPoints": {
-            "type": "integer",
-            "description": "非负整数数量",
-            "minimum": 0,
-            "maximum": 2147483647,
-            "examples": [
-              10
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "reversedRewardPoints": {
-            "type": "integer",
-            "description": "非负整数数量",
-            "minimum": 0,
-            "maximum": 2147483647,
-            "examples": [
-              10
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "returnedCouponIds": {
-            "type": "array",
-            "description": "券覆盖全部订单退净才返还",
-            "items": {
-              "type": "string",
-              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
-              "minLength": 1,
-              "maxLength": 19,
-              "examples": [
-                "1001"
-              ],
-              "pattern": "^[1-9][0-9]{0,18}$"
-            },
-            "minItems": 0,
-            "maxItems": 100
+            "anyOf": [
+              {
+                "type": "array",
+                "description": "券覆盖全部订单退净才返还",
+                "items": {
+                  "type": "string",
+                  "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                  "minLength": 1,
+                  "maxLength": 19,
+                  "examples": [
+                    "1001"
+                  ],
+                  "pattern": "^[1-9][0-9]{0,18}$"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string",
@@ -128711,6 +128950,19 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "marketingCompensationStatus": {
+            "type": "string",
+            "description": "权益补偿独立于资金结果；未确认时积分/返券为null，纯现金为NOT_REQUIRED",
+            "enum": [
+              "NOT_REQUIRED",
+              "PENDING",
+              "UNKNOWN",
+              "COMPLETED"
+            ],
+            "examples": [
+              "NOT_REQUIRED"
             ]
           },
           "version": {
@@ -141657,6 +141909,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "0668bbd1d883c463c62b1da76a3c30d6c07e5fb93b7cc633de6dac08463cdf0b",
+  "x-source-backend-fingerprint": "e8e0d6423af4aae45f3d3960dd969e06e2243c12d6d3147d61a9c072554d31fe",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

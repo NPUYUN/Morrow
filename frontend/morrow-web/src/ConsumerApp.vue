@@ -18,9 +18,9 @@ const notice = ref(''),
   accountMenu = ref<HTMLDetailsElement>()
 const authPage = computed(() => /\/(login|register|forgot-password)$/.test(route.path))
 watch(
-  () => session.loggedIn,
-  (loggedIn) => {
-    if (loggedIn) void cart.refresh()
+  () => session.sessionId,
+  (sessionId) => {
+    if (sessionId) void cart.refresh()
     else cart.clear()
   },
   { immediate: true },

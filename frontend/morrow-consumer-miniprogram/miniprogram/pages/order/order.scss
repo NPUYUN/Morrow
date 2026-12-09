@@ -1,0 +1,11 @@
+.order-line {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.order-line image {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  background: var(--page);
+  border-radius: 10px;
+}

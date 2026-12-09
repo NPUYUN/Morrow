@@ -4,6 +4,8 @@
 
 轻量真实检查：`pwsh -File infra/local/scripts/smoke-readonly.ps1`。只登录合成账号并读取业务，报告在infra/local/.runtime/smoke-readonly.json；权限不足单列gaps，不自动扩大角色或运行TEST支付/故障注入。完整验收脚本仍保留按需使用。
 
+独立管理演示用 `prepare-management-demo.py`、`prepare-management-aftersale-demo.py` 和 `prepare-management-review-demo.py`。先使用默认计划模式检查本机配置。已有上下文使用 `smoke-readonly.ps1 -Context management-demo` 和对应验证脚本的 `--read-only`。本地 TEST 退款场景可以通过 `-PaymentTestOutcome SUCCEEDED -PaymentTestRefundOutcome FAILED -PaymentTestRefundRetryOutcome SUCCEEDED` 启动；正常启动会恢复默认支付配置。
+
 本配置用于本机开发和集成验收：中间件运行在 Docker Desktop，Mall4Cloud Java 服务运行在 Windows 主机，所有对外映射端口限制在 `127.0.0.1`。使用 Docker 是为了在本地复现 MySQL、Redis、Nacos、Elasticsearch、RocketMQ、Canal、Seata、MinIO 依赖，不代表生产上线必须使用 Docker。生产部署方式由项目部署方案决定。
 
 ## 环境要求

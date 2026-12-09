@@ -219,7 +219,7 @@ export interface ShipInput {
 }
 
 export interface RequestContext {
-  accessToken: string
+  sessionId: string
   signal?: AbortSignal
 }
 
@@ -704,7 +704,7 @@ function isPermissionSession(value: unknown): value is MerchantPermissionSession
 function contextOptions(context: RequestContext) {
   return {
     signal: context.signal,
-    headers: { Authorization: context.accessToken },
+    expectedSession: context.sessionId,
   }
 }
 
@@ -760,7 +760,8 @@ export const merchantApi = {
     const value = await request<unknown>('PUT', '/mall4cloud_product/admin/spu/prod_status', {
       ...contextOptions(context),
       data: body,
-      headers: { Authorization: context.accessToken, 'Idempotency-Key': idempotencyKey },
+      expectedSession: context.sessionId,
+      headers: { 'Idempotency-Key': idempotencyKey },
     })
     if (!isProduct(value)) invalidResponse('商品状态更新')
     return value
@@ -780,7 +781,8 @@ export const merchantApi = {
     const value = await request<unknown>('POST', '/mall4cloud_product/m/inventory/adjustments', {
       ...contextOptions(context),
       data: body,
-      headers: { Authorization: context.accessToken, 'Idempotency-Key': idempotencyKey },
+      expectedSession: context.sessionId,
+      headers: { 'Idempotency-Key': idempotencyKey },
     })
     if (!isInventory(value)) invalidResponse('库存补充')
     return value
@@ -844,7 +846,8 @@ export const merchantApi = {
     const value = await request<unknown>('POST', '/mall4cloud_order/m/order/delivery', {
       ...contextOptions(context),
       data: body,
-      headers: { Authorization: context.accessToken, 'Idempotency-Key': idempotencyKey },
+      expectedSession: context.sessionId,
+      headers: { 'Idempotency-Key': idempotencyKey },
     })
     const detail = normalizeOrderDetail(value)
     if (!detail) invalidResponse('订单发货')

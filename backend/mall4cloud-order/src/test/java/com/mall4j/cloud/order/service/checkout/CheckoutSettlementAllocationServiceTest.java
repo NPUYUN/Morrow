@@ -37,7 +37,29 @@ class CheckoutSettlementAllocationServiceTest {
                 List.of(new CheckoutSettlementAllocationService.LineBasis(item(4L), 100))));
     }
 
+    @Test
+    void couponAndPointsSplitsUseEligibleBasesAndPersistedItemIdTieBreak() {
+        var first=item(10L);var second=item(20L);var excluded=item(30L);
+        var lines=List.of(new CheckoutSettlementAllocationService.LineBasis(first,quoteLine(100,80),100),
+                new CheckoutSettlementAllocationService.LineBasis(second,quoteLine(50,50),50),
+                new CheckoutSettlementAllocationService.LineBasis(excluded,quoteLine(0,0),0));
+
+        Map<Long,Long> shopCoupon=CheckoutSettlementAllocationService.allocateByBasis(5,lines,
+                CheckoutSettlementAllocationService.LineBasis::shopCouponBasis);
+        Map<Long,Long> points=CheckoutSettlementAllocationService.allocateByBasis(3,lines,
+                line->line.grossFee()-shopCoupon.get(line.orderItem().getOrderItemId()));
+
+        assertEquals(Map.of(10L,3L,20L,2L,30L,0L),shopCoupon);
+        assertEquals(3L,points.values().stream().mapToLong(Long::longValue).sum());
+        assertEquals(0L,shopCoupon.get(30L));
+    }
+
     private OrderItem item(Long id) {
         OrderItem item = new OrderItem(); item.setOrderItemId(id); return item;
+    }
+
+    private com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot.Item quoteLine(long shopEligible,long platformEligible) {
+        return new com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot.Item(null,"1","1","name","sku","https://test.invalid/item",1,100,100,null,"BASE",
+                shopEligible,platformEligible,null,null,0,0);
     }
 }

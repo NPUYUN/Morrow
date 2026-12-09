@@ -1,0 +1,15 @@
+.panel {
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid #e1e6eb;
+  border-radius: 12px;
+}
+.shop-logo {
+  width: 64px;
+  height: 64px;
+}
+.products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}

@@ -1787,7 +1787,7 @@
               "key": "type",
               "value": "PURCHASE_REWARD",
               "disabled": true,
-              "description": "流水类型"
+              "description": "流水类型；ADJUSTMENT表示有原因及审计的管理员纠错"
             }
           ]
         }

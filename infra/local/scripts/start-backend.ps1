@@ -5,12 +5,20 @@ param(
     [ValidateRange(1, 3)][int] $StartupConcurrency = 1,
     [ValidateRange(128, 2048)][int] $JavaMaxHeapMb = 256,
     [ValidateSet('PENDING', 'SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestOutcome,
+    [ValidateSet('PENDING', 'SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestRefundOutcome = 'UNKNOWN',
+    [ValidateSet('SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestRefundRetryOutcome,
     [switch] $AuthTestSink
 )
 
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'artifact-backup.ps1')
+if ($SkipBuild) {
+    Write-Warning 'SkipBuild skips Maven only; infrastructure initialization, database migrations, Nacos/search setup, and demo seeding still run. This is not a read-only command.'
+}
 Import-MorrowEnv
+if (($PSBoundParameters.ContainsKey('PaymentTestRefundOutcome') -or $PSBoundParameters.ContainsKey('PaymentTestRefundRetryOutcome')) -and -not $PaymentTestOutcome) {
+    throw 'PaymentTestRefundOutcome requires an explicit PaymentTestOutcome; the normal baseline remains disabled.'
+}
 $javaCommand = Get-Command java -ErrorAction Stop
 $script:MorrowJavaExecutable = $javaCommand.Source
 $javaVersionLine = [string](& $script:MorrowJavaExecutable -version 2>&1 | Select-Object -First 1)
@@ -245,6 +253,12 @@ try {
         $jar = Join-Path $script:MorrowRepoRoot "backend\$name\target\$name.jar"
         $jarHash = Get-MorrowJarHash $name
         $desiredProfile = if ($name -eq 'mall4cloud-payment' -and $PaymentTestOutcome) { "payment-test-$PaymentTestOutcome" } else { 'local' }
+        if ($name -eq 'mall4cloud-payment' -and $PaymentTestOutcome -and $PaymentTestRefundOutcome -ne 'UNKNOWN') {
+            $desiredProfile += "-refund-$PaymentTestRefundOutcome"
+        }
+        if ($name -eq 'mall4cloud-payment' -and $PaymentTestOutcome -and $PaymentTestRefundRetryOutcome) {
+            $desiredProfile += "-retry-$PaymentTestRefundRetryOutcome"
+        }
         if ($name -eq 'mall4cloud-auth' -and $AuthTestSink) { $desiredProfile = 'auth-test-sink' }
         $existingListener = Get-MorrowPortListener $port
 
@@ -302,7 +316,7 @@ try {
             '--spring.cloud.nacos.discovery.ip=127.0.0.1'
         )
         if ($name -eq 'mall4cloud-payment' -and $PaymentTestOutcome) {
-            $javaArguments += @('--morrow.payment.adapter=test', "--morrow.payment.test-outcome=$PaymentTestOutcome", '--morrow.payment.test-refund-outcome=UNKNOWN')
+            $javaArguments += @(Get-MorrowPaymentTestArguments $desiredProfile)
         }
         if ($name -eq 'mall4cloud-auth' -and $AuthTestSink) {
             $javaArguments += '--morrow.auth.sms.test-sink.enabled=true'
@@ -377,8 +391,8 @@ try {
                 '--spring.profiles.active=local', '--server.address=127.0.0.1',
                 '--spring.cloud.nacos.discovery.ip=127.0.0.1'
             )
-            if ($record.runtimeProfile -match '^payment-test-(PENDING|SUCCEEDED|FAILED|UNKNOWN)$') {
-                $restoreArguments += @('--morrow.payment.adapter=test', "--morrow.payment.test-outcome=$($Matches[1])", '--morrow.payment.test-refund-outcome=UNKNOWN')
+            if ($record.runtimeProfile.StartsWith('payment-test-')) {
+                $restoreArguments += @(Get-MorrowPaymentTestArguments $record.runtimeProfile)
             } elseif ($record.runtimeProfile -eq 'auth-test-sink') {
                 $restoreArguments += '--morrow.auth.sms.test-sink.enabled=true'
             } elseif ($record.runtimeProfile -ne 'local') { throw "Unknown rollback runtime profile for $name." }

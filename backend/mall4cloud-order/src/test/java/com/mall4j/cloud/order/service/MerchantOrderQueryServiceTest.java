@@ -6,6 +6,8 @@ import com.mall4j.cloud.order.dto.merchant.MerchantOrderQueryCriteria;
 import com.mall4j.cloud.order.dto.merchant.MerchantOrderQueryRequest;
 import com.mall4j.cloud.order.mapper.MerchantOrderQueryMapper;
 import com.mall4j.cloud.order.mapper.OrderShippingMapper;
+import com.mall4j.cloud.order.model.LogisticsCarrier;
+import com.mall4j.cloud.order.controller.app.LogisticsCarrierController;
 import com.mall4j.cloud.order.vo.app.ConsumerOrderPageVO;
 import com.mall4j.cloud.order.vo.merchant.MerchantOrderSummaryVO;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,26 @@ class MerchantOrderQueryServiceTest {
     @Mock private MerchantOrderQueryMapper mapper;
     @Mock private OrderShippingMapper shippingMapper;
     @Mock private OrderTransactionProjectionService projection;
+
+    @Test
+    void publicCarrierDictionaryWorksWithoutIdentityAndExposesOnlyEnabledCarriers() throws Exception {
+        MerchantOrderQueryService service = new MerchantOrderQueryService(mapper, shippingMapper, projection);
+        LogisticsCarrier enabled = new LogisticsCarrier();
+        enabled.setCarrierCode("TEST_CARRIER"); enabled.setName("测试承运商");
+        enabled.setTrackingPattern("TEST[0-9]+"); enabled.setEnabled(true);
+        LogisticsCarrier disabled = new LogisticsCarrier();
+        disabled.setCarrierCode("DISABLED"); disabled.setEnabled(false);
+        when(shippingMapper.listEnabledCarriers()).thenReturn(List.of(enabled, disabled));
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
+                .standaloneSetup(new LogisticsCarrierController(service)).build();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/ua/logistics/carriers"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("00000"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].carrierCode").value("TEST_CARRIER"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].enabled").value(true));
+        verifyNoInteractions(mapper, projection);
+    }
 
     @Test
     void merchantListUsesTokenShopAndOneFilterForCountAndRows() {

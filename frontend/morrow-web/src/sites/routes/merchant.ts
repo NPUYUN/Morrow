@@ -1,9 +1,19 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { adminRoutes } from './admin'
 import { prototypeMode } from '../../lib/mode'
-const pendingFeature = () => import('../../portal/UnavailableFeatureView.vue')
+const productEditor = () => import('../../portal/merchant/MerchantProductEditor.vue')
+const resourceWorkspace = () => import('../../portal/management/ResourceWorkspace.vue')
 const productionComponents = {
   products: () => import('../../portal/merchant/MerchantProductsView.vue'),
+  categories: resourceWorkspace,
+  attributes: resourceWorkspace,
+  'hot-search': resourceWorkspace,
+  banners: resourceWorkspace,
+  employees: resourceWorkspace,
+  roles: resourceWorkspace,
+  settings: () => import('../../portal/merchant/MerchantShopSettingsView.vue'),
+  coupons: () => import('../../portal/management/CouponWorkspace.vue'),
+  activities: () => import('../../portal/management/ActivityWorkspace.vue'),
   inventory: () => import('../../portal/merchant/MerchantInventoryView.vue'),
   orders: () => import('../../portal/merchant/MerchantOrdersView.vue'),
   aftersales: () => import('../../portal/merchant/MerchantAftersalesView.vue'),
@@ -18,12 +28,12 @@ export const routes = adminRoutes(
   [
     {
       path: '/products/new',
-      component: prototypeMode ? () => import('../../portal/ProductEditor.vue') : pendingFeature,
+      component: prototypeMode ? () => import('../../portal/ProductEditor.vue') : productEditor,
       meta: { title: '发布商品', auth: true, role: 'merchant' },
     },
     {
       path: '/products/:id/edit',
-      component: prototypeMode ? () => import('../../portal/ProductEditor.vue') : pendingFeature,
+      component: prototypeMode ? () => import('../../portal/ProductEditor.vue') : productEditor,
       meta: { title: '编辑商品', auth: true, role: 'merchant' },
     },
   ],

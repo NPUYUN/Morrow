@@ -13,6 +13,12 @@ public class ConsumerPublicReadConfig {
             @Override public List<String> excludePathPatterns(String... paths) {
                 List<String> result=new ArrayList<>(super.excludePathPatterns(paths));
                 result.add("/area/list_by_pid");
+                // AuthFilter checks the internal secret and socket peer before these exact routes.
+                // Trusted MQ settlement has no browser session, even after its original token expires.
+                for (String operation : List.of("preview", "reserve", "confirm-paid", "release-unpaid",
+                        "grant", "review-reward", "query-result", "refunds/apply", "refunds/query-result")) {
+                    result.add("/feign/points/" + operation);
+                }
                 return result;
             }
         };

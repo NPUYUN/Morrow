@@ -77,14 +77,14 @@ function isCurrentLoad(generation: number, owner: string, path: string) {
   return (
     !disposed &&
     generation === loadGeneration &&
-    owner === session.accessToken &&
+    owner === session.sessionId &&
     path === route.fullPath
   )
 }
 
 function captureContext() {
   const generation = loadGeneration
-  const owner = session.accessToken
+  const owner = session.sessionId
   const path = route.fullPath
   return () => isCurrentLoad(generation, owner, path)
 }
@@ -341,7 +341,7 @@ async function recoverQuote(quoteId: string, isCurrent?: () => boolean) {
 
 async function load(
   generation = ++loadGeneration,
-  owner = session.accessToken,
+  owner = session.sessionId,
   path = route.fullPath,
 ) {
   if (!owner) {
@@ -636,7 +636,7 @@ async function recoverSubmit() {
 }
 
 watch(
-  () => [session.accessToken, route.fullPath] as const,
+  () => [session.sessionId, route.fullPath] as const,
   ([owner, path], previous) => {
     const generation = ++loadGeneration
     const previousOwner = previous?.[0]

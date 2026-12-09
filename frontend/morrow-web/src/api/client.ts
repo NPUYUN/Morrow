@@ -1,6 +1,25 @@
-import axios, { type AxiosResponse } from 'axios'
+import axios, {
+  type AxiosRequestConfig,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios'
 import { parseResponse } from '../lib/json'
-import { clearSiteSessionStorage, tokenKey } from '../lib/site'
+import {
+  hasRefreshCredentials,
+  readSessionCredentials,
+  readSessionId,
+  saveSessionCredentials,
+  type TokenInfo,
+} from '../lib/session-credentials'
+import { clearSiteSessionStorage } from '../lib/site'
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    expectedSession?: string | null
+    detached?: boolean
+    sessionRetried?: boolean
+  }
+}
 
 export type OperationState = 'REJECTED' | 'PROCESSING' | 'UNKNOWN'
 export interface FieldError {
@@ -93,17 +112,86 @@ export function mayStartCorrectedIntent(error: unknown): boolean {
   return operationState(error) === 'REJECTED'
 }
 
-function clearExpiredSession(error: ApiError, requestToken: unknown) {
-  if (error.status === 403) return
-  if (error.status !== 401 && !['A00004', 'A00008', 'A00009'].includes(error.code)) return
-  if (
-    typeof requestToken !== 'string' ||
-    !requestToken ||
-    requestToken !== sessionStorage.getItem(tokenKey)
-  )
-    return
+function expireSession(id: string) {
+  if (id !== readSessionId()) return
   clearSiteSessionStorage(sessionStorage)
   window.dispatchEvent(new Event('morrow:session-expired'))
+}
+
+const refreshes = new Map<string, Promise<string>>()
+export const pendingSessionRefresh = (id: string) => refreshes.get(id)
+
+function refreshSession(credentials: NonNullable<ReturnType<typeof readSessionCredentials>>) {
+  const { id, refreshToken, refreshExpiresAt } = credentials
+  if (refreshes.has(id)) return refreshes.get(id)
+  const issuedAt = Date.now()
+  if (!refreshToken || !refreshExpiresAt || refreshExpiresAt <= issuedAt) return
+  const pending = request<TokenInfo>('POST', '/mall4cloud_auth/ua/token/refresh', {
+    detached: true,
+    data: { refreshToken },
+  })
+    .then((result) => {
+      if (!hasRefreshCredentials(result))
+        throw new ApiError('商城服务返回的会话信息不完整。', 'INVALID_RESPONSE', 502)
+      if (readSessionId() === id) saveSessionCredentials(result, id, issuedAt)
+      return result.accessToken
+    })
+    .finally(() => refreshes.delete(id))
+  refreshes.set(id, pending)
+  return pending
+}
+
+function detachedRequest(config: AxiosRequestConfig) {
+  return (
+    config.detached ||
+    (config.expectedSession === undefined && /^\/mall4cloud_[^/]+\/ua\//.test(config.url || ''))
+  )
+}
+
+function checkSession(expected: string | null | undefined) {
+  if (expected !== undefined && expected !== readSessionId()) {
+    throw new axios.CanceledError('会话已切换。')
+  }
+}
+
+function expiredError() {
+  return new ApiError('登录已过期，请重新登录。', 'A00004', 401, {
+    operationState: 'REJECTED',
+    retryable: false,
+  })
+}
+
+async function handleRequestError(error: ApiError, config?: InternalAxiosRequestConfig) {
+  if (!config || detachedRequest(config)) throw error
+  checkSession(config.expectedSession)
+  const current = readSessionCredentials()
+  if (!current || error.status === 403) throw error
+  if (error.code === 'A00008') {
+    if (current.accessToken === config.headers.get('Authorization')) expireSession(current.id)
+    throw error
+  }
+  if (error.status !== 401 && error.code !== 'A00004') throw error
+
+  const usedCurrentToken = current.accessToken === config.headers.get('Authorization')
+  if (usedCurrentToken) {
+    const refresh = config.sessionRetried ? undefined : refreshSession(current)
+    if (!refresh) {
+      expireSession(current.id)
+      throw error
+    }
+    try {
+      await refresh
+    } catch {
+      expireSession(current.id)
+      throw error
+    }
+    checkSession(current.id)
+  }
+  // A request that reached the network keeps its original write result and recovery path.
+  if (!config.sessionRetried && ['get', 'head'].includes(config.method?.toLowerCase() || 'get')) {
+    return http.request({ ...config, sessionRetried: true })
+  }
+  throw error
 }
 
 export const http = axios.create({
@@ -120,17 +208,43 @@ export const http = axios.create({
   ],
 })
 
-http.interceptors.request.use((config) => {
+http.interceptors.request.use(async (config) => {
   config.headers.locale = 'zh_CN'
-  if (!config.headers.Authorization) {
-    const token = sessionStorage.getItem(tokenKey)
-    if (token) config.headers.Authorization = token
+  if (detachedRequest(config)) return config
+
+  const credentials = readSessionCredentials()
+  if (config.expectedSession === undefined) config.expectedSession = credentials?.id ?? null
+  checkSession(config.expectedSession)
+  if (!credentials) return config
+
+  let accessToken = credentials.accessToken
+  const refresh =
+    pendingSessionRefresh(credentials.id) ||
+    (credentials.accessExpiresAt !== undefined && credentials.accessExpiresAt <= Date.now()
+      ? refreshSession(credentials)
+      : undefined)
+  if (refresh) {
+    try {
+      accessToken = await refresh
+    } catch {
+      expireSession(credentials.id)
+      throw expiredError()
+    }
+    checkSession(credentials.id)
+  } else if (
+    credentials.accessExpiresAt !== undefined &&
+    credentials.accessExpiresAt <= Date.now()
+  ) {
+    expireSession(credentials.id)
+    throw expiredError()
   }
+  config.headers.set('Authorization', accessToken)
   return config
 })
 
 http.interceptors.response.use(
   (response: AxiosResponse) => {
+    if (!detachedRequest(response.config)) checkSession(response.config.expectedSession)
     const body = response.data
     // Error envelopes do not carry the success-only serverTime field.
     if (
@@ -139,9 +253,7 @@ http.interceptors.response.use(
       typeof body.code === 'string' &&
       body.code !== '00000'
     ) {
-      const error = apiErrorFrom(response.status, body)
-      clearExpiredSession(error, response.config.headers.get('Authorization'))
-      throw error
+      return handleRequestError(apiErrorFrom(response.status, body), response.config)
     }
     if (
       !body ||
@@ -171,8 +283,7 @@ http.interceptors.response.use(
             ? '请求未完成。'
             : '商城服务暂不可用，请查询本次操作状态。',
     )
-    clearExpiredSession(apiError, error.config?.headers?.get?.('Authorization'))
-    return Promise.reject(apiError)
+    return handleRequestError(apiError, error.config)
   },
 )
 
@@ -184,9 +295,14 @@ export async function request<T>(
     data?: unknown
     signal?: AbortSignal
     headers?: Record<string, string>
+    expectedSession?: string | null
+    detached?: boolean
   } = {},
 ): Promise<T> {
-  const response = await http.request<ApiEnvelope<T>>({ method, url, ...options })
+  const config = { method, url, ...options }
+  if (!detachedRequest(config) && config.expectedSession === undefined)
+    config.expectedSession = readSessionId()
+  const response = await http.request<ApiEnvelope<T>>(config)
   return response.data.data
 }
 

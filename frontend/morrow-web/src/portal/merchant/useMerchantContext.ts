@@ -24,7 +24,7 @@ export function merchantSnapshotMatches(
 
 export function useMerchantContext() {
   const session = useSession()
-  const accessToken = computed(() => session.accessToken)
+  const sessionId = computed(() => session.sessionId)
   const permissionSession = ref<MerchantPermissionSession | null>(null)
   const permissionError = ref('')
   const permissionLoading = ref(false)
@@ -33,11 +33,11 @@ export function useMerchantContext() {
   let permissionController: AbortController | undefined
 
   function capture(): MerchantSnapshot {
-    return { token: accessToken.value, generation }
+    return { token: sessionId.value, generation }
   }
 
   function isCurrent(snapshot: MerchantSnapshot) {
-    return merchantSnapshotMatches(snapshot, accessToken.value, generation, !disposed)
+    return merchantSnapshotMatches(snapshot, sessionId.value, generation, !disposed)
   }
 
   async function refreshPermissions(snapshot = capture()) {
@@ -49,7 +49,7 @@ export function useMerchantContext() {
     permissionError.value = ''
     try {
       const result = await merchantApi.permissions({
-        accessToken: snapshot.token,
+        sessionId: snapshot.token,
         signal: controller.signal,
       })
       if (!isCurrent(snapshot) || controller.signal.aborted) return null
@@ -71,13 +71,13 @@ export function useMerchantContext() {
     return permissionSession.value?.permissions.includes(permission) === true
   }
 
-  watch(accessToken, () => {
+  watch(sessionId, () => {
     generation++
     permissionController?.abort()
     permissionSession.value = null
     permissionError.value = ''
     permissionLoading.value = false
-    if (accessToken.value) void refreshPermissions(capture())
+    if (sessionId.value) void refreshPermissions(capture())
   })
 
   onMounted(() => {
@@ -89,7 +89,7 @@ export function useMerchantContext() {
   })
 
   return {
-    accessToken,
+    sessionId,
     permissionSession,
     permissionError,
     permissionLoading,

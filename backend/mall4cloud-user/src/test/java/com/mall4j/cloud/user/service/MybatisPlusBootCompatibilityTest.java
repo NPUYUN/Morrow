@@ -16,12 +16,17 @@ import org.apache.ibatis.annotations.Insert;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.AnnotatedBeanDefinitionReader;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.util.ClassUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import javax.sql.DataSource;
 import java.nio.file.Files;
@@ -37,6 +42,25 @@ import static org.mockito.Mockito.*;
 
 /** Real Boot autoconfiguration and production mapper scan, without external services. */
 class MybatisPlusBootCompatibilityTest {
+    @Test void bootCanRegisterPersistenceAutoConfigurationsWithoutTheOldMybatisClass() {
+        var loader=getClass().getClassLoader();
+        assertThat(ClassUtils.isPresent("org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration",loader)).isFalse();
+        var registry=new DefaultListableBeanFactory();
+        var reader=new AnnotatedBeanDefinitionReader(registry);
+        boolean mpFound=false;
+        for(String candidate:ImportCandidates.load(AutoConfiguration.class,loader)) {
+            if(candidate.startsWith("com.baomidou.mybatisplus.autoconfigure.")
+                    || candidate.startsWith("com.github.pagehelper.autoconfigure.")) {
+                // Match full Boot registration, which reads annotation class values.
+                // PageHelper's old starter throws here even though the narrowed runner passed.
+                reader.register(ClassUtils.resolveClassName(candidate,loader));
+                if(candidate.equals(MybatisPlusAutoConfiguration.class.getName()))mpFound=true;
+            }
+        }
+        assertThat(mpFound).isTrue();
+        assertThat(ClassUtils.isPresent("com.github.pagehelper.autoconfigure.PageHelperAutoConfiguration",loader)).isFalse();
+    }
+
     @Test void bootRegistersOneMpFactoryWithLegacyXmlAndBothExistingInterceptors() {
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,

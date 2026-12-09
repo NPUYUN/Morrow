@@ -171,12 +171,14 @@
           LIMIT 1 FOR UPDATE)
     </select>
     <select id="overdueMerchantReviews" resultType="long">
-        SELECT aftersale_id FROM order_aftersale WHERE status='PENDING_REVIEW' AND review_deadline&lt;=UTC_TIMESTAMP(3)
+        SELECT aftersale_id FROM order_aftersale WHERE status='PENDING_REVIEW'
+          AND review_deadline&lt;=#{now,javaType=java.util.Date,jdbcType=TIMESTAMP}
         ORDER BY review_deadline,aftersale_id LIMIT #{limit}
     </select>
     <update id="moveOverdueToPlatform">
         UPDATE order_aftersale SET status='PLATFORM_PENDING',version=version+1,update_time=UTC_TIMESTAMP(3)
-        WHERE aftersale_id=#{aftersaleId} AND status='PENDING_REVIEW' AND review_deadline&lt;=UTC_TIMESTAMP(3)
+        WHERE aftersale_id=#{aftersaleId} AND status='PENDING_REVIEW'
+          AND review_deadline&lt;=#{now,javaType=java.util.Date,jdbcType=TIMESTAMP}
           AND version&lt;2147483647
     </update>
     <insert id="insertRefundAuthorization">

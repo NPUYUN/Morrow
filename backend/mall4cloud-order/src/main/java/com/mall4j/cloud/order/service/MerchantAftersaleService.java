@@ -73,6 +73,7 @@ public class MerchantAftersaleService {
     private final MerchantOrderQueryService merchantQuery;
     private final MerchantOrderQueryMapper orderMapper;
     @Autowired private com.mall4j.cloud.order.mapper.OrderMapper orderWriteMapper;
+    @Autowired private MarketingRefundOutboxService marketingRefundOutbox;
     private final ConsumerOrderQueryMapper consumerOrderMapper;
     private final CheckoutMapper checkoutMapper;
     private final OrderShippingMapper shippingMapper;
@@ -131,7 +132,7 @@ public class MerchantAftersaleService {
         if(!"PENDING_REVIEW".equals(after.getStatus()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
         Instant now=Instant.now(clock);
         if(after.getReviewDeadline()==null||!now.isBefore(after.getReviewDeadline().toInstant())){
-            if(aftersaleMapper.moveOverdueToPlatform(afterId)!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+            if(aftersaleMapper.moveOverdueToPlatform(afterId,Date.from(now))!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
             addEvent(afterId,"REVIEW_DEADLINE_EXPIRED","审核超时，已转平台处理","商家未在48小时内完成审核","SYSTEM");
         }else if("REJECT".equals(input.getDecision())&&requiresPolicyEvidenceEscalation(after,shop,now)){
             if(aftersaleMapper.changeStatus(afterId,shop,input.getVersion(),"PENDING_REVIEW","PLATFORM_PENDING",null,null,null)!=1)
@@ -212,7 +213,7 @@ public class MerchantAftersaleService {
             boolean pureCash=Boolean.TRUE.equals(source.get("pureCashOnly"));
             return new AftersaleRefundAuthorizationVO(auth.getAuthorizationId(),auth.getBusinessKey(),"APPROVED",Long.toString(auth.getAftersaleId()),
                     auth.getApprovalVersion().longValue(),auth.getUserId(),auth.getShopId(),auth.getOrderId(),auth.getPaymentGroupId(),auth.getPaymentAttemptId(),
-                    auth.getOrderPayableFee(),lines,auth.getRefundFreightFee(),auth.getAmountFee(),auth.getCurrency(),complete,pureCash,auth.getAuthorizedAt().toInstant());
+                    auth.getOrderPayableFee(),lines,auth.getRefundFreightFee(),auth.getAmountFee(),auth.getCurrency(),complete,pureCash,auth.getAuthorizedAt().toInstant(),Boolean.TRUE.equals(source.get("marketingRefundSupported")));
         }catch(Exception ex){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
     }
 
@@ -299,6 +300,8 @@ public class MerchantAftersaleService {
                 throw ApiV1Exception.rejected("VERSION_CONFLICT");
             if(aftersaleMapper.countHeldRefundLedger(after.getAftersaleId())<1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
             aftersaleMapper.setRefundLedgerOutcome(after.getAftersaleId(),"SUCCEEDED");
+            // Production injection is mandatory. Legacy isolated unit constructors do not wire this collaborator.
+            if(marketingRefundOutbox!=null)marketingRefundOutbox.enqueue(auth,input.refundId());
             createRestockOutbox(after);
             closeFullyRefundedUnshippedOrder(after);
             addEvent(after.getAftersaleId(),"REFUND_SUCCEEDED","退款已确认成功","支付服务已返回可信成功结果","SYSTEM");
@@ -329,7 +332,7 @@ public class MerchantAftersaleService {
         return false;
     }
 
-    private AftersaleRefundAuthorization createAuthorization(AftersaleEntity after,long shop,int approvalVersion){
+    AftersaleRefundAuthorization createAuthorization(AftersaleEntity after,long shop,int approvalVersion){
         Order order=orderMapper.selectOrder(after.getOrderId(),shop);
         if(order==null||!Objects.equals(order.getUserId(),after.getUserId()))throw ApiV1Exception.rejected("NOT_FOUND");
         lockOrder(order.getOrderId());
@@ -349,8 +352,12 @@ public class MerchantAftersaleService {
                 ||snapshot==null||!"SERVER_CHECKOUT_SNAPSHOT".equals(snapshot.getSource())||snapshot.getPayableFee()==null
                 ||!Objects.equals(group.getOrderPayableFee(),snapshot.getPayableFee())||snapshot.getPointsFee()==null||snapshot.getDiscountFee()==null)
             throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
-        // This slice has no authoritative coupon/points refund allocation adapter yet.
-        if(snapshot.getPointsFee()!=0||snapshot.getDiscountFee()!=0)throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+        boolean marketing=marketingRefundOutbox!=null&&marketingRefundOutbox.hasPaidMarketing(after.getUserId(),group.getPaymentGroupId());
+        if(snapshot.getPointsFee()!=0||snapshot.getDiscountFee()!=0||marketing){
+            if(marketingRefundOutbox==null)throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+            marketingRefundOutbox.requireRefundSnapshot(after.getUserId(),group.getPaymentGroupId(),order.getOrderId(),snapshot.getQuoteId());
+            marketing=true;
+        }
         List<AftersaleItemEntity> items=aftersaleMapper.listMerchantItems(List.of(after.getAftersaleId()),shop);
         if(items==null||items.isEmpty())throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
         for(AftersaleItemEntity item:items)if(item==null||item.getOrderItemId()==null||item.getOrderItemId()<=0
@@ -365,7 +372,7 @@ public class MerchantAftersaleService {
         try{amount=Math.addExact(goods,after.getRefundFreightFee());}catch(ArithmeticException ex){throw ApiV1Exception.rejected("REFUND_EXCEEDS_PAID");}
         if(amount<=0||amount>group.getOrderPayableFee())throw ApiV1Exception.rejected("REFUND_EXCEEDS_PAID");
         List<Map<String,Object>> lines=new ArrayList<>();for(AftersaleItemEntity item:items){Map<String,Object> line=new HashMap<>();line.put("orderItemId",item.getOrderItemId());line.put("quantity",item.getQuantity());line.put("amountFee",item.getRefundGoodsFee());lines.add(line);}
-        Map<String,Object> source=new HashMap<>();source.put("quoteId",snapshot.getQuoteId());source.put("source",snapshot.getSource());source.put("goodsFee",snapshot.getGoodsFee());source.put("discountFee",snapshot.getDiscountFee());source.put("pointsFee",snapshot.getPointsFee());source.put("freightFee",snapshot.getFreightFee());source.put("payableFee",snapshot.getPayableFee());source.put("financialSnapshotComplete",true);source.put("pureCashOnly",true);
+        Map<String,Object> source=new HashMap<>();source.put("quoteId",snapshot.getQuoteId());source.put("source",snapshot.getSource());source.put("goodsFee",snapshot.getGoodsFee());source.put("discountFee",snapshot.getDiscountFee());source.put("pointsFee",snapshot.getPointsFee());source.put("freightFee",snapshot.getFreightFee());source.put("payableFee",snapshot.getPayableFee());source.put("financialSnapshotComplete",true);source.put("pureCashOnly",!marketing);source.put("marketingRefundSupported",marketing);
         AftersaleRefundAuthorization auth=new AftersaleRefundAuthorization();auth.setAuthorizationId(UUID.randomUUID().toString());auth.setBusinessKey("aftersale:"+after.getAftersaleId());auth.setAftersaleId(after.getAftersaleId());auth.setApprovalVersion(approvalVersion);
         auth.setOrderId(order.getOrderId());auth.setUserId(after.getUserId());auth.setShopId(shop);auth.setPaymentGroupId(group.getPaymentGroupId());auth.setPaymentAttemptId(group.getSettlementAttemptId());
         auth.setOrderPayableFee(group.getOrderPayableFee());auth.setRefundGoodsFee(goods);auth.setRefundFreightFee(after.getRefundFreightFee());auth.setAmountFee(amount);auth.setCurrency("CNY");

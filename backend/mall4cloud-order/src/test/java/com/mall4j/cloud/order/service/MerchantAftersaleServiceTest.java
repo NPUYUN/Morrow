@@ -135,7 +135,7 @@ class MerchantAftersaleServiceTest {
         ReviewDecisionInput request=review("APPROVE",1,null);String path=reviewPath();stubOperation(path,KEY,digest("1\nAPPROVE\nnull"));
         AftersaleEntity row=after("PENDING_REVIEW","REFUND_ONLY");row.setReviewDeadline(Date.from(NOW));
         when(aftersaleMapper.lockMerchant(AFTER,SHOP)).thenReturn(row);
-        when(aftersaleMapper.moveOverdueToPlatform(AFTER)).thenReturn(1);
+        when(aftersaleMapper.moveOverdueToPlatform(AFTER,Date.from(NOW))).thenReturn(1);
         when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
         AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
@@ -143,7 +143,7 @@ class MerchantAftersaleServiceTest {
         AftersaleVO result=service.review(identity,Long.toString(AFTER),request,KEY);
 
         assertEquals("PLATFORM_PENDING",result.getStatus());
-        verify(aftersaleMapper).moveOverdueToPlatform(AFTER);
+        verify(aftersaleMapper).moveOverdueToPlatform(AFTER,Date.from(NOW));
         verify(aftersaleMapper,never()).insertRefundAuthorization(any());
         verify(aftersaleMapper,never()).insertRefundOutbox(any());
         verify(aftersaleMapper,never()).changeStatus(anyLong(),anyLong(),anyInt(),anyString(),anyString(),any(),any(),any());

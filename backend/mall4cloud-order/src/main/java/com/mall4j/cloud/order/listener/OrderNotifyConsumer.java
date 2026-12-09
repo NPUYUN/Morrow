@@ -6,6 +6,7 @@ import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.rocketmq.config.RocketMqConstant;
 import com.mall4j.cloud.common.util.Json;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.order.service.MarketingSettlementService;
 import org.apache.rocketmq.client.producer.SendStatus;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.spring.core.RocketMQListener;
@@ -29,6 +30,8 @@ public class OrderNotifyConsumer implements RocketMQListener<PayNotifyBO> {
     @Autowired
     private OrderService orderService;
     @Autowired
+    private MarketingSettlementService marketingSettlementService;
+    @Autowired
     private RocketMQTemplate orderNotifyStockTemplate;
 
     private static final Logger LOG = LoggerFactory.getLogger(OrderNotifyConsumer.class);
@@ -37,6 +40,7 @@ public class OrderNotifyConsumer implements RocketMQListener<PayNotifyBO> {
     public void onMessage(PayNotifyBO message) {
         LOG.info("订单回调开始... message: " + Json.toJsonString(message));
         orderService.updateByToPaySuccess(message.getOrderIds());
+        marketingSettlementService.confirmPaid(message.getOrderIds());
         // 发送消息，订单支付成功 通知库存扣减
         SendStatus sendStockStatus = orderNotifyStockTemplate.syncSend(RocketMqConstant.ORDER_NOTIFY_STOCK_TOPIC, new GenericMessage<>(message)).getSendStatus();
         if (!Objects.equals(sendStockStatus,SendStatus.SEND_OK)) {

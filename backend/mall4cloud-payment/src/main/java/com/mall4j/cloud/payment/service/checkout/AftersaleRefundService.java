@@ -9,6 +9,7 @@ import com.mall4j.cloud.api.order.feign.OrderFeignClient;
 import com.mall4j.cloud.api.order.feign.OrderRefundFeignClient;
 import com.mall4j.cloud.api.order.vo.AftersaleRefundAuthorizationVO;
 import com.mall4j.cloud.api.order.vo.AftersaleRefundVO;
+import com.mall4j.cloud.api.order.vo.MarketingRefundResultVO;
 import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.payment.dto.NormalizedRefundEvent;
@@ -336,7 +337,7 @@ public class AftersaleRefundService {
                 || a.orderPayableFee() == null || a.orderPayableFee() <= 0 || a.orderPayableFee() > MAX_FEE
                 || a.refundFreightFee() == null || a.refundFreightFee() < 0 || a.refundFreightFee() > MAX_FEE
                 || a.amountFee() == null || a.amountFee() <= 0 || a.amountFee() > MAX_FEE
-                || !"CNY".equals(a.currency()) || !a.financialSnapshotComplete() || !a.pureCashOnly()
+                || !"CNY".equals(a.currency()) || !a.financialSnapshotComplete() || (!a.pureCashOnly()&&!a.marketingRefundSupported())
                 || a.authorizedAt() == null || a.items() == null) {
             throw unavailable("售后授权状态、版本或财务快照不完整，当前无法安全退款");
         }
@@ -399,19 +400,27 @@ public class AftersaleRefundService {
                     .append(a.authorizedAt());
             for (var line : lines) canonical.append('|').append(line.orderItemId()).append(':')
                     .append(line.quantity()).append(':').append(line.amountFee());
+            // Preserve the old pure-cash digest byte-for-byte; bind the explicit new capability when present.
+            if(a.marketingRefundSupported())canonical.append("|marketing-refund-supported");
             return sha256(canonical.toString());
         } catch (RuntimeException ex) { throw unavailable("退款授权摘要计算失败"); }
     }
 
     private AftersaleRefundVO toView(AftersaleRefund r) {
-        if (r == null || !Boolean.TRUE.equals(r.getPureCashOnly())) {
-            throw unavailable("该退款单缺少可公开表达的纯现金资金快照");
+        if (r == null) throw unavailable("退款资金快照不可用");
+        MarketingRefundResultVO marketing=new MarketingRefundResultVO("NOT_REQUIRED",0L,0L,List.of());
+        if(!Boolean.TRUE.equals(r.getPureCashOnly())) {
+            marketing=new MarketingRefundResultVO("UNKNOWN",null,null,null);
+            try {
+                ServerResponseEntity<MarketingRefundResultVO> response=orderRefundFeignClient.getMarketingRefundResult(r.getRefundId(),r.getUserId());
+                if(response!=null&&response.isSuccess()&&response.getData()!=null)marketing=response.getData();
+            }catch(RuntimeException ignored){ /* Cash result stays visible while rights recovery is unavailable. */ }
         }
         return new AftersaleRefundVO(r.getRefundId(), r.getAftersaleId(), String.valueOf(r.getOrderId()),
-                r.getAmountFee(), r.getCurrency(), r.getChannel(), publicStatus(r.getStatus()), 0L, 0L,
-                List.of(), r.getCreatedAt() == null ? null : r.getCreatedAt().toInstant(ZoneOffset.UTC),
+                r.getAmountFee(), r.getCurrency(), r.getChannel(), publicStatus(r.getStatus()), marketing.refundedPoints(), marketing.reversedRewardPoints(),
+                marketing.returnedCouponIds(), r.getCreatedAt() == null ? null : r.getCreatedAt().toInstant(ZoneOffset.UTC),
                 r.getCompletedAt() == null ? null : r.getCompletedAt().toInstant(ZoneOffset.UTC),
-                r.getFailureReason(), r.getVersion());
+                r.getFailureReason(), r.getVersion(),marketing.status());
     }
 
     private AftersaleRefundVO completeOperation(UserInfoInTokenBO identity, String path, String key, AftersaleRefundVO result) {

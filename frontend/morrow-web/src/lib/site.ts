@@ -38,6 +38,7 @@ export function isSiteRecoveryKey(key: string, role: BuildSiteRole) {
 /** Clear only this site's token and checkout/payment recovery markers. */
 export function clearSiteSessionStorage(storage: Storage, role: BuildSiteRole = siteRole) {
   storage.removeItem(siteStorageKeyFor(role, 'accessToken'))
+  storage.removeItem(siteStorageKeyFor(role, 'sessionCredentials'))
   const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
     (key): key is string => key !== null && isSiteRecoveryKey(key, role),
   )

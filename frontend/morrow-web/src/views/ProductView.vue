@@ -5,6 +5,7 @@ import { ElInputNumber } from 'element-plus'
 import 'element-plus/es/components/input-number/style/css'
 import { shopApi, type ProductDetail, type Sku } from '../api/shop'
 import { errorMessage, operationState } from '../api/client'
+import { consumerCenter } from '../api/consumer-center'
 import { siteStorageKey } from '../lib/site'
 import { prototypeMode } from '../lib/mode'
 import { portalApi } from '../portal/api'
@@ -50,6 +51,7 @@ const images = computed(() => [
 const marketPrice = computed(() => sku.value?.marketPriceFee ?? product.value?.marketPriceFee)
 let disposed = false
 let controller: AbortController | undefined
+let favoriteRequest: AbortController | undefined
 async function load() {
   controller?.abort()
   const current = new AbortController()
@@ -66,22 +68,6 @@ async function load() {
     if (current.signal.aborted) return
     if (!result?.spuId) throw new Error('商品不存在或已下架。')
     product.value = result
-    favoriteKnown.value = false
-    favoriteNotice.value = ''
-    favoriteError.value = ''
-    if (prototypeMode && session.loggedIn)
-      portalApi
-        .member('favorites')
-        .then((data) => {
-          if (current.signal.aborted) return
-          favoriteSelected.value = (data.favorites || []).some(
-            (id: string | number) => String(id) === String(result.spuId),
-          )
-          favoriteKnown.value = true
-        })
-        .catch(() => {
-          if (!current.signal.aborted) favoriteError.value = '收藏状态暂时无法加载，请稍后重试。'
-        })
     picture.value = result.mainImgUrl
     const available = result.skus?.filter((item) => item.stock > 0) || []
     if (available.length === 1) choose(available[0])
@@ -89,6 +75,31 @@ async function load() {
     if (!current.signal.aborted) error.value = errorMessage(reason)
   } finally {
     if (!current.signal.aborted) loading.value = false
+  }
+}
+async function loadFavorite() {
+  favoriteRequest?.abort()
+  favoriteKnown.value = false
+  favoriteSelected.value = false
+  favoriteNotice.value = ''
+  favoriteError.value = ''
+  const id = String(product.value?.spuId || '')
+  const owner = session.sessionId
+  if (!owner || !id || id !== String(route.params.id)) return
+  const current = new AbortController()
+  favoriteRequest = current
+  try {
+    const selected = prototypeMode
+      ? ((await portalApi.member('favorites')).favorites?.some(
+          (entry: string | number) => String(entry) === id,
+        ) ?? false)
+      : (await consumerCenter.favorite(id, current.signal)).selected
+    if (current.signal.aborted || session.sessionId !== owner) return
+    favoriteSelected.value = selected
+    favoriteKnown.value = true
+  } catch (reason) {
+    if (!current.signal.aborted && session.sessionId === owner)
+      favoriteError.value = errorMessage(reason)
   }
 }
 async function share() {
@@ -104,17 +115,35 @@ async function favorite() {
     await router.push({ name: 'login', query: { redirect: route.fullPath } })
     return
   }
-  if (!favoriteKnown.value || favoriteBusy.value) return
+  if (favoriteBusy.value) return
+  if (!favoriteKnown.value) {
+    await loadFavorite()
+    return
+  }
+  const id = String(product.value?.spuId || '')
+  const owner = session.sessionId
+  const stillCurrent = () =>
+    !disposed && session.sessionId === owner && String(route.params.id) === id
+  if (!id || (!favoriteSelected.value && !prototypeMode && product.value?.saleStatus !== 'ON_SALE'))
+    return
   favoriteBusy.value = true
   favoriteNotice.value = ''
   favoriteError.value = ''
   const selected = !favoriteSelected.value
   try {
-    await portalApi.updateMember('favorites', { id: String(product.value?.spuId), selected })
-    favoriteSelected.value = selected
-    favoriteNotice.value = selected ? '已收藏此商品' : '已取消收藏此商品'
+    const result = prototypeMode
+      ? (await portalApi.updateMember('favorites', { id, selected }), selected)
+      : (await consumerCenter.setFavorite(id, selected)).selected
+    if (!stillCurrent()) return
+    favoriteSelected.value = result
+    favoriteNotice.value = result ? '已收藏此商品' : '已取消收藏此商品'
   } catch (e) {
-    favoriteError.value = errorMessage(e)
+    if (!stillCurrent()) return
+    if (!prototypeMode && operationState(e) !== 'REJECTED') {
+      await loadFavorite()
+      if (stillCurrent() && favoriteKnown.value)
+        favoriteNotice.value = favoriteSelected.value ? '此商品已收藏' : '此商品未收藏'
+    } else favoriteError.value = errorMessage(e)
   } finally {
     favoriteBusy.value = false
   }
@@ -172,7 +201,7 @@ async function add() {
     await router.push({ name: 'login', query: { redirect: route.fullPath } })
     return
   }
-  const owner = session.accessToken
+  const owner = session.sessionId
   const input = { spuId: product.value.spuId, skuId: sku.value.skuId, count: quantity.value }
   const confirmation = { name: sku.value.skuName, count: quantity.value, image: picture.value }
   saving.value = true
@@ -180,12 +209,12 @@ async function add() {
   success.value = false
   try {
     await shopApi.changeCart(input)
-    if (disposed || session.accessToken !== owner) return
+    if (disposed || session.sessionId !== owner) return
     added.value = confirmation
     success.value = true
     await cartStore.refresh()
   } catch (reason) {
-    if (disposed || session.accessToken !== owner) return
+    if (disposed || session.sessionId !== owner) return
     if (!prototypeMode && operationState(reason) !== 'REJECTED') {
       cartUncertain.value = true
       sessionStorage.setItem(cartUncertainKey, '1')
@@ -196,9 +225,11 @@ async function add() {
   }
 }
 watch(() => route.params.id, load, { immediate: true })
+watch(() => [route.params.id, product.value?.spuId, session.sessionId], loadFavorite)
 onUnmounted(() => {
   disposed = true
   controller?.abort()
+  favoriteRequest?.abort()
 })
 watch(product, () => {
   const pending = sessionStorage.getItem(pendingCartKey)
@@ -335,8 +366,13 @@ watch(product, () => {
           class="button icon-action favorite-action"
           :aria-label="favoriteBusy ? '正在保存…' : favoriteSelected ? '取消收藏' : '收藏商品'"
           :aria-pressed="favoriteKnown ? favoriteSelected : undefined"
-          :disabled="!prototypeMode || favoriteBusy || (session.loggedIn && !favoriteKnown)"
-          :title="!prototypeMode ? '收藏暂未开放' : undefined"
+          :disabled="
+            favoriteBusy ||
+            (!prototypeMode &&
+              favoriteKnown &&
+              !favoriteSelected &&
+              product.saleStatus !== 'ON_SALE')
+          "
           @click="favorite"
         >
           <ShopIcon name="heart" />
