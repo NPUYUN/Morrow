@@ -33,7 +33,9 @@ class PointsRefundCompensationTest {
     private final Instant now=Instant.parse("2026-12-09T12:00:00Z");
 
     @BeforeEach void database() {
-        var source=new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000","sa","");
+        // H2 can cache its default zone before a test changes the JVM default. Pin every connection's session.
+        String sessionZone=TimeZone.getDefault().toZoneId().getId();
+        var source=new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000;INIT=SET TIME ZONE '"+sessionZone+"'","sa","");
         jdbc=new JdbcTemplate(source);tx=new TransactionTemplate(new DataSourceTransactionManager(source));
         jdbc.execute("CREATE TABLE user(user_id BIGINT PRIMARY KEY)");
         jdbc.execute("CREATE TABLE morrow_points_account(user_id BIGINT PRIMARY KEY,ledger_balance BIGINT NOT NULL DEFAULT 0,available_points BIGINT NOT NULL DEFAULT 0,reserved_points BIGINT NOT NULL DEFAULT 0,version INT NOT NULL DEFAULT 1)");
@@ -179,6 +181,8 @@ class PointsRefundCompensationTest {
         TimeZone previous=TimeZone.getDefault();
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"));
+            // Rebuild this isolated fixture after switching zones; do not reuse @BeforeEach's UTC sessions.
+            database();
             Instant expiry=Instant.parse("2026-12-11T08:47:50.904Z");
             var written=tx.execute(s->points.grant(1,"PURCHASE_REWARD","utc-datetime-fixture",100,"UTC fixture",expiry));
             assertEquals(LocalDateTime.ofInstant(expiry,ZoneOffset.UTC),jdbc.queryForObject(

@@ -1,16 +1,18 @@
 {
   "validationResult": "PASS",
   "scope": "POSITIVE_CASH_MIXED_REFUNDS_AND_PLATFORM_ARBITRATION",
-  "recordedAtUtc": "2026-12-09T09:22:50.980569+00:00",
+  "recordedAtUtc": "2026-12-09T09:35:28.936015+00:00",
   "gitBaseline": "6f4305b2c293da80842ccc32c0942789af740ed8",
   "frontendReference": "a9c0360c4c1801b9918ef644b16dc3b122b3f341",
-  "runtimeFingerprint": "B1F6596ED7F20381701E59094382BA4E1787410162D4418E5F13796C744DF062",
+  "runtimeFingerprint": "B5FF61C67640070D13145CEFBC5E57C50237EAACD906FAC1175D7247A031EC41",
   "maven": {
     "tests": 705,
     "suites": 146,
     "failures": 0,
     "errors": 0,
-    "skipped": 0
+    "skipped": 0,
+    "initialUtcFullReactor": "PASS",
+    "initialShanghaiTargetedCase": "PASS"
   },
   "web": {
     "tests": 171,
@@ -201,7 +203,8 @@
     "paymentMode": "TEST",
     "realFunds": false,
     "testCarrierConfigurationRestored": true,
-    "inventoryRestoreKind": "explicit synthetic inventory adjustment, not refund-only automatic restock"
+    "inventoryRestoreKind": "explicit synthetic inventory adjustment, not refund-only automatic restock",
+    "testedRuntimeFingerprint": "B1F6596ED7F20381701E59094382BA4E1787410162D4418E5F13796C744DF062"
   },
   "restartRecovery": {
     "result": "PASS",
@@ -209,7 +212,8 @@
     "originalWriteReplayAfterRestart": true,
     "fundsAndRightsReadsAfterRestart": true,
     "marketingDisabledDuringRecovery": true,
-    "paymentDisabledAfterRestart": true
+    "paymentDisabledAfterRestart": true,
+    "testedRuntimeFingerprint": "B1F6596ED7F20381701E59094382BA4E1787410162D4418E5F13796C744DF062"
   },
   "runtime": {
     "services": 12,
@@ -220,7 +224,9 @@
     "schemaHistoryEntries": 36,
     "allHistoryChecksumsMatchSource": true,
     "artifactBackupDirectoryExists": false,
-    "originalJarCount": 0
+    "originalJarCount": 0,
+    "productionClassContentMatchesTestedBuild": true,
+    "finalReadsAndAccountingRechecked": true
   },
   "defaultSmoke": {
     "managementReads": 24,
