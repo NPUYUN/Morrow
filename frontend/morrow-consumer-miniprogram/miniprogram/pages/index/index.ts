@@ -47,7 +47,7 @@ Page({
               .filter((item) => item.level === undefined || item.level === 0)
               .slice(0, 8)
           : [],
-      banners: banners.status === 'fulfilled' ? banners.value : [],
+      banners: banners.status === 'fulfilled' ? banners.value.filter(item => item.url) : [],
       products: products.status === 'fulfilled' ? products.value.products : [],
       page: 1,
       pages: products.status === 'fulfilled' ? products.value.pages : 0,

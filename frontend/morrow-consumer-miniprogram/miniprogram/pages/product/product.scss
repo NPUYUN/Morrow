@@ -95,3 +95,17 @@
 .product-actions .button {
   white-space: nowrap;
 }
+
+.product-photo { position: relative; margin: 12px 16px 0; width: auto; height: 82vw; max-height: 380px; border-radius: 20px; overflow: hidden; background: #fff; }
+.product-photo swiper { width: 100%; height: 100%; }
+.gallery-count { position: absolute; right: 14px; bottom: 14px; background: rgba(22,29,38,.7); color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+.detail-block { border-radius: 18px; padding: 22px 18px; }
+.detail-block:first-of-type { background: #fffaf5; }
+.detail-price { font-size: 34px; font-weight: 600; }
+.selected-sku { font-size: 13px; margin-top: 16px; }
+.shop-line { background: #f3f6f2; padding: 12px; border-radius: 10px; }
+.shop-line text:last-child { margin-left: auto; }
+.product-feedback { padding: 10px 16px; background: #fff7e8; color: #70420b; font-size: 13px; }
+.product-feedback .text-link { font-size: 12px; padding: 0 12px; }
+.product-review { padding: 16px 0; border-top: 1px solid var(--line); line-height: 1.8; }
+@media (max-width:350px) { .product-photo,.detail-block { margin-left: 12px; margin-right: 12px; } .product-actions { gap: 5px; padding-left: 8px; padding-right: 8px; } }

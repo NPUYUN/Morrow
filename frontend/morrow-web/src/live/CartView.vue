@@ -206,7 +206,7 @@ onUnmounted(() => {
 <template>
   <div class="results-heading">
     <h1>购物车</h1>
-    <span v-if="!loading && !error">{{ items.length }} 件商品</span>
+    <span v-if="!loading && !error">{{ items.reduce((sum, item) => sum + item.count, 0) }} 件商品</span>
   </div>
   <div v-if="loading" class="detail-loading" role="status">正在加载购物车…</div>
   <PageState v-else-if="error" title="购物车暂时无法加载" :message="error" error @retry="load" />
@@ -278,7 +278,7 @@ onUnmounted(() => {
       >
         删除所选</button
       ><span class="cart-total"
-        >已选 {{ selected.length }} 件
+        >已选 {{ selected.reduce((sum, item) => sum + item.count, 0) }} 件
         <strong class="price">{{ money(cart.totalMoney) }}</strong></span
       ><button
         class="button primary"

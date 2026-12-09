@@ -2,10 +2,10 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { consumerCenter, type Activity } from '../api/consumer-center'
-import { money } from '../lib/money'
 import { displayTime } from '../lib/trade'
 import PageState from '../components/PageState.vue'
 import ProductImage from '../components/ProductImage.vue'
+import ConsumerProductCard from '../components/ConsumerProductCard.vue'
 import ConsumerPager from './ConsumerPager.vue'
 import { useConsumerPagination, useConsumerProjection } from './useConsumerProjection'
 
@@ -31,9 +31,9 @@ const status = { SCHEDULED: '待开始', ACTIVE: '进行中', ENDED: '已结束'
   <nav v-if="id" class="breadcrumb" aria-label="当前位置">
     <RouterLink to="/promotions">限时活动</RouterLink><span>/</span><span>活动详情</span>
   </nav>
-  <h1 v-else>限时活动</h1>
+  <header v-else class="activity-heading"><h1>限时活动</h1><RouterLink to="/search" class="button">浏览全部商品</RouterLink></header>
   <p v-if="loading" role="status">正在加载活动…</p>
-  <PageState v-else-if="error" title="活动加载失败" :message="error" error @retry="load" />
+  <PageState v-else-if="error" title="活动加载失败" :message="error" error @retry="load" ><RouterLink class="button" to="/search">浏览商品</RouterLink></PageState>
   <PageState v-else-if="!activities.length" title="暂无限时活动"
     ><RouterLink class="button" to="/search">浏览商品</RouterLink></PageState
   >
@@ -47,20 +47,7 @@ const status = { SCHEDULED: '待开始', ACTIVE: '进行中', ENDED: '已结束'
       <ProductImage :src="selected.bannerUrl" alt="" class="activity-banner" />
     </article>
     <PageState v-if="!selected.products?.length" title="暂时没有活动商品" />
-    <div v-else class="product-grid">
-      <RouterLink
-        v-for="product in selected.products"
-        :key="product.spuId"
-        :to="`/products/${product.spuId}`"
-        class="product-card"
-      >
-        <ProductImage :src="product.mainImgUrl" :alt="product.spuName" />
-        <div class="product-card-body">
-          <h2>{{ product.spuName }}</h2>
-          <strong class="price">{{ money(product.priceFee) }}</strong>
-        </div>
-      </RouterLink>
-    </div>
+    <div v-else class="product-grid"><ConsumerProductCard v-for="product in selected.products" :key="product.spuId" :product="product" /></div>
   </template>
   <div v-else class="activity-grid">
     <RouterLink

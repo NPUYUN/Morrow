@@ -1,4 +1,4 @@
-<view class="screen">
+<view class="screen page-addresses">
   <navigation-bar title="收货地址" back="{{true}}" color="#20272e" background="#fff" />
   <scroll-view class="main-scroll" scroll-y><view class="content">
     <text wx:if="{{error}}" class="error">{{error}}</text>

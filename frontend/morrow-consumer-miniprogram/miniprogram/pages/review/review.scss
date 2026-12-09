@@ -14,3 +14,6 @@ textarea {
 .choice {
   margin: 8px 0;
 }
+
+.panel { border-radius: 18px; border-color: var(--line); padding: 22px 18px; }
+.panel > view { line-height: 1.8; }

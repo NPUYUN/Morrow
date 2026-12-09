@@ -1,4 +1,4 @@
-<view class="screen">
+<view class="screen page-orders">
   <navigation-bar title="我的订单" back="{{true}}" color="#20272e" background="#fff" />
   <view class="order-tabs"><button size="mini" wx:for="{{tabs}}" wx:key="id" class="order-tab {{selected === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="select" aria-pressed="{{selected === item.id}}">{{item.name}}</button></view>
   <scroll-view class="main-scroll" scroll-y bindscrolltolower="more"><view class="content">

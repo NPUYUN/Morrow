@@ -14,3 +14,7 @@ textarea {
 .choice {
   margin: 8px 0;
 }
+
+.panel { border-color: var(--line); border-radius: 18px; padding: 22px 18px; }
+input,textarea { box-sizing: border-box; width: 100%; border-color: #d5cdc3; border-radius: 12px; }
+.tag-row { margin: 16px 0; }

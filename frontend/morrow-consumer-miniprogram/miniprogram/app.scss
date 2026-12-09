@@ -1,11 +1,14 @@
 page {
   --brand: #ed573e;
   --action: #bd3d26;
-  --ink: #20272e;
-  --muted: #606b76;
-  --line: #e1e6eb;
-  --page: #f4f6f8;
+  --ink: #161d26;
+  --muted: #656c73;
+  --line: #e8e3dc;
+  --page: #f6f4f1;
   --surface: #fff;
+  --gold: #e8971f;
+  --jade: #0f5c4a;
+  --soft: #faf8f5;
   --brand-soft: #fff1eb;
   height: 100%;
   background: var(--page);
@@ -339,3 +342,44 @@ button[disabled] {
   border-radius: 12px;
   background: #f7f8fa;
 }
+
+/* Consumer-only foundation shared by all seventeen native pages. */
+.content { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+.panel { border-color: var(--line); border-radius: 18px; box-shadow: 0 3px 14px rgba(49,37,25,.035); }
+.heading { margin-top: 26px; }
+.h2 { color: var(--ink); font-size: 19px; }
+.search-link, .search-box { background: #f4f1ed; border-radius: 999px; }
+.empty { padding: 38px 20px; min-height: 210px; }
+.empty .empty-icon { width: 48px; height: 48px; margin-bottom: 4px; }
+.button { border-color: #d5cdc3; border-radius: 12px; min-height: 46px; }
+.bottom-bar { box-shadow: 0 -3px 18px rgba(44,32,20,.04); }
+.bottom-bar .button { border-radius: 999px; }
+.content input { width: 100%; min-height: 44px; }
+.content textarea { box-sizing: border-box; width: 100%; min-height: 120px; border: 1px solid #d5cdc3; border-radius: 12px; padding: 12px; }
+.content picker { min-height: 44px; }
+.content .panel > .button + .button { margin-top: 10px; }
+.content .panel > .row { padding: 10px 0; }
+.content .panel > .row > view { min-width: 0; }
+.content .panel > .row > text:last-child { flex: none; font-variant-numeric: tabular-nums; }
+.order-line image { border-radius: 10px; }
+.page-orders .panel .row.between:first-child { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 14px; }
+.page-order .panel:first-of-type { border-top: 3px solid var(--jade); }
+.page-payment .panel .price { font-size: 32px; }
+.page-payment .payment-channel { padding: 16px 0; }
+.page-after-sales .content > .button, .page-review .content > .button { margin-top: 16px; }
+.page-after-sales .panel > picker { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.page-review .panel > .tag-row button { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff6e5; }
+.page-review .panel textarea { margin: 18px 0; }
+.page-addresses .panel { padding: 22px 18px; }
+.page-addresses .panel .tag-row { margin-top: 16px; }
+.page-profile .profile-field { margin: 22px 0; }
+.page-shop .shop-logo { border-radius: 14px; margin-right: 14px; }
+.page-shop .panel:first-child { border-top: 3px solid var(--jade); }
+.page-checkout .panel:first-child { border-top: 3px solid var(--jade); }
+.page-member .member-points { color: #fff; background: var(--jade); padding: 26px 22px; }
+.page-member .member-points .h2 { color: #fff; font-size: 26px; }
+.page-member .member-points .button { background: #f5dfb1; border: 0; color: #594016; margin-top: 20px; }
+.page-member .member-ticket { border-left: 6px solid var(--gold); }
+.page-member .member-message { border-top: 2px solid var(--jade); }
+@media (max-width:350px) { .content { padding-left: 12px; padding-right: 12px; } .row { gap: 8px; } .bottom-bar { padding-left: 12px; padding-right: 12px; gap: 8px; } }
+@media (prefers-reduced-motion:reduce) { button, navigator, view { transition: none; animation: none; } }

@@ -118,7 +118,7 @@ async function save() {
       <ProductImage v-if="value.avatarUrl" class="member-avatar" :src="value.avatarUrl" alt="" />
       <div>
         <h2>{{ value.nickname }}</h2>
-        <p v-if="value.memberLevel">{{ value.memberLevel }}</p>
+        <p v-if="value.memberLevel && value.memberLevel !== '未设置'">{{ value.memberLevel }}</p>
       </div>
       <RouterLink to="/account/profile" class="button">个人资料</RouterLink>
     </header>

@@ -1,4 +1,4 @@
-<view class="screen">
+<view class="screen page-payment">
   <navigation-bar title="收银台" back="{{true}}" color="#20272e" background="#fff" />
   <scroll-view class="main-scroll" scroll-y><view class="content">
     <view wx:if="{{loginRequired}}" class="empty"><button class="button primary" bindtap="login">登录后查看</button></view>

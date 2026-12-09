@@ -60,3 +60,9 @@
   line-height: 1.8;
   font-size: 13px;
 }
+
+.panel { border-radius: 18px; border-color: var(--line); }
+.panel .row.between { padding: 10px 0; }
+.panel .row.between:last-child .price { font-size: 25px; }
+.bottom-bar { flex-wrap: wrap; }
+.bottom-bar .button { flex: 1; white-space: nowrap; }

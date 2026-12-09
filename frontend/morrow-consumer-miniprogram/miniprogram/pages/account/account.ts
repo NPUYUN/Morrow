@@ -1,8 +1,8 @@
 import { remoteMode } from '../../services/config'
 import { profile, readCart, updateBadge } from '../../services/customer'
-import { accountEra, sameAccount, signOut, signedIn } from '../../services/session'
+import { accountEra, sameAccount, signOut, signedIn, protectedRequest } from '../../services/session'
 import { favoritePage } from '../../services/storefront'
-import { message } from '../../services/transport'
+import { message, row, integer } from '../../services/transport'
 
 Page({
   data: {
@@ -10,8 +10,9 @@ Page({
     loggedIn: false,
     nickname: '未登录',
     avatar: '',
-    cartCount: 0,
-    favoriteCount: 0,
+    cartCount: null as number | null,
+    favoriteCount: null as number | null,
+    couponCount: null as number | null,
     busy: false,
     error: '',
   },
@@ -28,8 +29,9 @@ Page({
     this.setData({
       loggedIn,
       nickname: loggedIn ? '商城会员' : '未登录',
-      cartCount: 0,
-      favoriteCount: 0,
+      cartCount: null,
+      favoriteCount: null,
+      couponCount: null,
       avatar: '',
       error: '',
     })
@@ -37,10 +39,11 @@ Page({
       updateBadge(0)
       return
     }
-    const [user, basket, favorites] = await Promise.allSettled([
+    const [user, basket, favorites, coupons] = await Promise.allSettled([
       remoteMode ? profile() : Promise.resolve(null),
       readCart(),
       favoritePage(),
+      remoteMode ? protectedRequest('GET', '/mall4cloud_user/a/coupons/page', { query: { pageNum: 1, pageSize: 1, instanceStatus: 'AVAILABLE' } }).then(value => integer(row(value).total)) : Promise.resolve(null),
     ])
     if (!this.alive || !sameAccount(expected)) {
       if (this.alive && remoteMode && !signedIn()) {
@@ -54,15 +57,16 @@ Page({
         ? basket.value.shops
             .flatMap((shop) => shop.lines)
             .reduce((sum, item) => sum + item.count, 0)
-        : 0
+        : null
     if (user.status === 'fulfilled' && user.value)
       this.setData({ nickname: user.value.nickname || '商城会员', avatar: user.value.avatar })
     else if (user.status === 'rejected') this.setData({ error: message(user.reason) })
     this.setData({
       cartCount,
-      favoriteCount: favorites.status === 'fulfilled' ? favorites.value.total : 0,
+      favoriteCount: favorites.status === 'fulfilled' ? favorites.value.total : null,
+      couponCount: coupons.status === 'fulfilled' ? coupons.value : null,
     })
-    if (basket.status === 'fulfilled') updateBadge(cartCount)
+    if (basket.status === 'fulfilled' && cartCount !== null) updateBadge(cartCount)
   },
   async logout() {
     if (this.data.busy) return

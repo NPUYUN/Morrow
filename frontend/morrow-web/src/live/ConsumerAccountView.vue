@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { memberLinks } from '../portal/schema'
 import ConsumerProfile from './ConsumerProfile.vue'
+import ConsumerMemberStats from './ConsumerMemberStats.vue'
 import ConsumerFavorites from './ConsumerFavorites.vue'
 import ConsumerCoupons from './ConsumerCoupons.vue'
 import ConsumerPoints from './ConsumerPoints.vue'
@@ -43,6 +44,7 @@ const title = computed(
       <h1>{{ title }}</h1>
       <template v-if="section === 'overview'">
         <ConsumerProfile overview />
+        <ConsumerMemberStats />
         <nav class="consumer-account-actions">
           <RouterLink
             v-for="[key, label, path] in memberLinks.filter(([key]) =>

@@ -9,6 +9,7 @@ import ProductSearch from './components/ProductSearch.vue'
 import { useCart } from './stores/cart'
 import ConsumerNav from './components/ConsumerNav.vue'
 import { prototypeMode } from './lib/mode'
+import './consumer.scss'
 const route = useRoute(),
   router = useRouter(),
   session = useSession(),
@@ -68,6 +69,7 @@ window.addEventListener('morrow:session-expired', expired)
 onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
 </script>
 <template>
+  <div class="consumer-storefront" :class="{ 'consumer-auth-page': authPage }">
   <a class="skip-link" href="#main">跳到主要内容</a>
   <header class="site-header">
     <div v-if="!authPage" class="utility container">
@@ -124,10 +126,6 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
       ></Transition>
     </RouterView>
   </main>
-  <footer class="site-footer">
-    <div class="container">
-      <span class="footer-brand">鑫动商城</span><RouterLink to="/">全部商品</RouterLink
-      ><RouterLink to="/cart">购物车</RouterLink><RouterLink to="/orders">我的订单</RouterLink>
-    </div>
-  </footer>
+  <footer class="site-footer"><div class="container"><RouterLink to="/" class="footer-brand">鑫动商城</RouterLink><nav aria-label="商品与发现"><RouterLink to="/search">全部商品</RouterLink><RouterLink to="/categories">商品分类</RouterLink><RouterLink to="/coupons">领券中心</RouterLink></nav><nav aria-label="购物服务"><RouterLink to="/cart">购物车</RouterLink><RouterLink to="/orders">我的订单</RouterLink><RouterLink to="/aftersales">售后服务</RouterLink></nav><nav aria-label="我的账户"><RouterLink to="/account">会员中心</RouterLink><RouterLink to="/account/addresses">收货地址</RouterLink><RouterLink to="/open-shop">申请开店</RouterLink></nav></div></footer>
+  </div>
 </template>

@@ -9,3 +9,8 @@
   background: var(--page);
   border-radius: 10px;
 }
+
+.panel { border-color: var(--line); border-radius: 18px; }
+.order-line { padding: 16px 0; border-color: var(--line); line-height: 1.7; }
+.order-line .row > view { min-width: 0; }
+.tag-row { justify-content: flex-end; margin-top: 20px; }

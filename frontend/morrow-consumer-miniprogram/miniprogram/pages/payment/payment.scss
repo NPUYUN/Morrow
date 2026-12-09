@@ -9,3 +9,8 @@
 .payment-channel button {
   flex: none;
 }
+
+.panel { border-color: var(--line); border-radius: 18px; padding: 22px 18px; }
+.payment-channel { border-color: var(--line); }
+.payment-channel text { font-weight: 500; }
+.tag-row { margin-top: 22px; }

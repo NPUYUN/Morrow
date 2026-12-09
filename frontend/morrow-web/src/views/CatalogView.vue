@@ -1,21 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Filter } from '@element-plus/icons-vue'
-import { shopApi, type Category, type Product, type Banner } from '../api/shop'
+import { Filter } from '@element-plus/icons-vue'
+import { shopApi, type Category, type Product } from '../api/shop'
 import { errorMessage } from '../api/client'
 import { prototypeMode } from '../lib/mode'
-import { money, toCents } from '../lib/money'
-import ProductImage from '../components/ProductImage.vue'
+import { toCents } from '../lib/money'
 import PageState from '../components/PageState.vue'
-import ShopIcon from '../components/ShopIcon.vue'
 import ShopSearchResults from '../live/ShopSearchResults.vue'
+import ConsumerProductCard from '../components/ConsumerProductCard.vue'
 
 const route = useRoute(),
   router = useRouter()
 const products = ref<Product[]>([]),
   categories = ref<Category[]>([]),
-  banners = ref<Banner[]>([]),
   hot = ref<{ content: string }[]>([])
 const loading = ref(true),
   error = ref(''),
@@ -26,9 +24,8 @@ const minimum = ref(''),
   maximum = ref(''),
   priceError = ref(''),
   showFilters = ref(false)
-const isHome = computed(() => route.name === 'home')
 const shopSearch = computed(
-  () => !prototypeMode && route.name === 'search' && route.query.kind === 'shops',
+  () => !prototypeMode && ['search', 'home'].includes(String(route.name)) && route.query.kind === 'shops',
 )
 const searchKeyword = computed(() =>
   typeof route.query.keyword === 'string' ? route.query.keyword : undefined,
@@ -43,7 +40,17 @@ const chosenCategory = computed(() =>
 const children = computed(() =>
   categories.value.filter((item) => String(item.parentId) === String(route.query.category)),
 )
-const shownCategories = computed(() => (children.value.length ? children.value : roots.value))
+const shownCategories = computed(() => children.value.length ? children.value : chosenCategory.value ? categories.value.filter(item => item.parentId === chosenCategory.value?.parentId) : roots.value)
+function directoryChildren(id: string) { return categories.value.filter(item => String(item.parentId) === id) }
+const ancestors = computed(() => {
+  const chain: Category[] = [], visited = new Set<string>()
+  let node = chosenCategory.value
+  while (node && !visited.has(String(node.categoryId))) {
+    visited.add(String(node.categoryId)); chain.unshift(node)
+    node = categories.value.find(item => String(item.categoryId) === String(node?.parentId))
+  }
+  return chain
+})
 const heading = computed(() =>
   route.query.keyword
     ? `“${route.query.keyword}”的搜索结果`
@@ -80,6 +87,7 @@ function filterPrice() {
 async function load() {
   controller?.abort()
   if (shopSearch.value) return
+  if (route.name === 'categories' && !route.query.category && !route.query.keyword) { const path = route.fullPath; loading.value = true; await loadCategories(); if (path === route.fullPath) loading.value = false; return }
   const current = new AbortController()
   controller = current
   loading.value = true
@@ -151,16 +159,13 @@ watch(
 )
 onMounted(async () => {
   void loadCategories()
-  const results = await Promise.allSettled([shopApi.banners(), shopApi.hotSearch()])
-  if (results[0].status === 'fulfilled')
-    banners.value = results[0].value.filter((item) => item.imgUrl && item.spuId)
-  if (results[1].status === 'fulfilled') hot.value = results[1].value
+  try { hot.value = await shopApi.hotSearch() } catch { hot.value = [] }
 })
 onUnmounted(() => controller?.abort())
 </script>
 <template>
   <nav
-    v-if="!prototypeMode && route.name === 'search'"
+    v-if="!prototypeMode && ['search', 'home'].includes(String(route.name))"
     class="sort-bar search-kind"
     aria-label="搜索范围"
   >
@@ -186,37 +191,13 @@ onUnmounted(() => controller?.abort())
         >{{ item.content }}</RouterLink
       >
     </nav>
-    <section v-if="isHome && banners.length" class="banner-grid" aria-label="商城活动">
-      <RouterLink
-        v-for="item in banners.slice(0, 3)"
-        :key="item.imgUrl"
-        :to="`/products/${item.spuId}`"
-        ><ProductImage :src="item.imgUrl" :alt="item.title || '查看活动商品'" eager /><span
-          v-if="item.title"
-          class="banner-caption"
-          ><strong>{{ item.title }}</strong
-          ><ArrowRight aria-hidden="true" /></span
-      ></RouterLink>
+    <section v-if="route.name === 'categories' && !route.query.category" class="category-directory" aria-label="商品分类目录">
+      <div class="results-heading"><h1>全部分类</h1><RouterLink to="/search" class="text-button">浏览全部商品</RouterLink></div>
+      <div v-if="roots.length" class="category-directory-grid"><article v-for="root in roots" :key="root.categoryId" class="category-directory-group"><h2><RouterLink :to="{ name: 'search', query: { category: root.categoryId } }">{{ root.name }} <span aria-hidden="true">›</span></RouterLink></h2><div v-for="child in directoryChildren(String(root.categoryId))" :key="child.categoryId"><h3><RouterLink :to="{ name: 'search', query: { category: child.categoryId } }">{{ child.name }}</RouterLink></h3><nav v-if="directoryChildren(String(child.categoryId)).length" :aria-label="child.name"><RouterLink v-for="leaf in directoryChildren(String(child.categoryId))" :key="leaf.categoryId" :to="{ name: 'search', query: { category: leaf.categoryId } }">{{ leaf.name }}</RouterLink></nav></div></article></div>
+      <p v-else-if="categoryError" class="field-error">{{ categoryError }} <button class="text-button" @click="retryCategories">重新读取</button></p><p v-else-if="!loading" class="muted">暂时没有可浏览的分类。</p>
     </section>
-    <nav v-if="isHome && prototypeMode" class="home-shortcuts" aria-label="快捷入口">
-      <RouterLink
-        v-for="item in [
-          { label: '全部分类', path: '/categories', icon: 'category' },
-          { label: '精选店铺', path: '/shops/1', icon: 'shop' },
-          { label: '领券中心', path: '/coupons', icon: 'coupon' },
-          { label: '限时活动', path: '/promotions', icon: 'activity' },
-          { label: '积分好物', path: '/account/points', icon: 'gift' },
-          { label: '每日签到', path: '/account/points', icon: 'calendar' },
-          { label: '我的收藏', path: '/account/favorites', icon: 'heart' },
-          { label: '会员中心', path: '/account', icon: 'user' },
-        ]"
-        :key="item.label"
-        :to="item.path"
-        ><span class="shortcut-icon"><ShopIcon :name="item.icon" /></span
-        ><span>{{ item.label }}</span></RouterLink
-      >
-    </nav>
-    <div class="catalog-layout">
+    <nav v-if="ancestors.length" class="breadcrumb" aria-label="分类路径"><RouterLink to="/categories">全部分类</RouterLink><template v-for="item in ancestors" :key="item.categoryId"><span aria-hidden="true">/</span><RouterLink :to="{ name: 'search', query: { category: item.categoryId } }">{{ item.name }}</RouterLink></template></nav>
+    <div v-if="route.name !== 'categories' || route.query.category || route.query.keyword" class="catalog-layout">
       <aside class="filters" :class="{ 'filters-open': showFilters }" aria-label="商品筛选">
         <h2><Filter aria-hidden="true" />商品筛选</h2>
         <section>
@@ -275,19 +256,6 @@ onUnmounted(() => controller?.abort())
       <section class="catalog-results" :aria-busy="loading">
         <div class="results-heading">
           <h1>{{ heading }}</h1>
-          <nav v-if="isHome && roots.length" class="category-strip" aria-label="商品分类">
-            <button
-              v-for="item in roots.slice(0, 3)"
-              :key="item.categoryId"
-              :title="item.name"
-              @click="category(item)"
-            >
-              <span>{{ item.name }}</span><ArrowRight aria-hidden="true" />
-            </button>
-            <RouterLink v-if="roots.length > 3" to="/categories" class="text-button"
-              >全部分类</RouterLink
-            >
-          </nav>
           <span v-if="!loading && !error">{{ total }} 件商品</span
           ><button
             class="button mobile-filter"
@@ -342,27 +310,7 @@ onUnmounted(() => controller?.abort())
           message="试试其他关键词，或调整筛选条件。"
           ><RouterLink to="/search" class="button">查看全部商品</RouterLink></PageState
         >
-        <div v-else class="product-grid">
-          <RouterLink
-            v-for="item in products"
-            :key="item.spuId"
-            :to="`/products/${item.spuId}`"
-            class="product-card"
-            ><ProductImage :src="item.mainImgUrl" :alt="item.spuName" />
-            <div class="product-card-body">
-              <h2>{{ item.spuName }}</h2>
-              <div class="product-card-bottom">
-                <strong class="price">{{ money(item.priceFee) }}</strong><span
-                  v-if="item.hasStock === false"
-                  class="stock-out"
-                  >暂时缺货</span
-                ><span v-else-if="item.saleNum !== undefined" class="sales"
-                  >已售 {{ item.saleNum }}</span
-                >
-              </div>
-            </div></RouterLink
-          >
-        </div>
+        <div v-else class="product-grid"><ConsumerProductCard v-for="item in products" :key="item.spuId" :product="item" /></div>
         <nav v-if="pages > 1 && !error && !loading" class="pagination" aria-label="商品分页">
           <button class="button" :disabled="page <= 1" @click="change({ page: String(page - 1) })">
             上一页</button

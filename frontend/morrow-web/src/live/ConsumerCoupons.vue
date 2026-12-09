@@ -71,7 +71,7 @@ async function claim(coupon: Coupon) {
 }
 </script>
 <template>
-  <header v-if="!owned" class="surface-heading">
+  <header v-if="!owned" class="coupon-heading">
     <h1>领券中心</h1>
     <RouterLink class="button" to="/account/coupons">我的优惠券</RouterLink>
   </header>
@@ -106,13 +106,11 @@ async function claim(coupon: Coupon) {
     <article
       v-for="coupon in value.list"
       :key="coupon.couponInstanceId || coupon.couponId"
-      class="trade-section"
+      class="coupon-ticket"
+      :class="{ inactive: owned ? coupon.instanceStatus !== 'AVAILABLE' : coupon.status !== 'ACTIVE' || coupon.remainingQuantity < 1 }"
     >
-      <h2>{{ coupon.name }}</h2>
-      <p>
-        <strong class="price">{{ money(coupon.discountFee) }}</strong>
-        <span>满 {{ money(coupon.thresholdFee) }} 可用</span>
-      </p>
+      <div class="coupon-ticket-amount"><strong class="price">{{ money(coupon.discountFee) }}</strong><span>{{ coupon.thresholdFee === 0 ? '无门槛' : `满${money(coupon.thresholdFee)}可用` }}</span></div>
+      <div class="coupon-ticket-body"><h2>{{ coupon.name }}</h2>
       <p class="muted">
         {{ coupon.scope === 'SHOP' ? '店铺券' : '平台券' }} ·
         {{ displayTime(coupon.expiresAt) }}到期
@@ -131,6 +129,7 @@ async function claim(coupon: Coupon) {
         {{ key === coupon.couponId ? '正在领取…' : '领取' }}
       </button>
       <span v-else>{{ coupon.status === 'ACTIVE' ? '已领完' : statuses[coupon.status] }}</span>
+      </div>
     </article>
   </div>
   <ConsumerPager v-if="value" :page="page" :pages="value.pages" @change="changePage" />
@@ -138,7 +137,7 @@ async function claim(coupon: Coupon) {
 <style scoped>
 .consumer-coupons {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 16px;
 }
 .consumer-coupons article {

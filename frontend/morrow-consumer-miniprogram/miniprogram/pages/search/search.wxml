@@ -1,4 +1,4 @@
-<view class="screen">
+<view class="screen page-search">
   <navigation-bar title="{{favoriteMode ? '我的收藏' : '搜索'}}" back="{{true}}" color="#20272e" background="#fff" />
   <view wx:if="{{!favoriteMode}}" class="search-area">
     <view class="search-box"><icon type="search" size="17" color="#606b76" /><input value="{{keyword}}" placeholder="搜索商品或店铺" maxlength="40" confirm-type="search" bindinput="input" bindconfirm="search" /><button size="mini" class="search-submit" bindtap="search">搜索</button></view>
@@ -8,7 +8,7 @@
     </view>
   </view>
   <scroll-view class="main-scroll" scroll-y bindscrolltolower="more">
-    <view class="content">
+    <view class="content search-content">
       <block wx:if="{{!searched}}">
         <block wx:if="{{hotWords.length}}"><view class="heading first"><text class="h2">热门搜索</text></view><view class="tag-row"><button size="mini" wx:for="{{hotWords}}" wx:key="*this" class="chip" data-word="{{item}}" bindtap="chooseWord">{{item}}</button></view></block>
         <block wx:if="{{history.length}}"><view class="heading"><text class="h2">搜索记录</text></view><view class="tag-row"><button size="mini" wx:for="{{history}}" wx:key="*this" class="chip" data-word="{{item}}" bindtap="chooseWord">{{item}}</button></view></block>

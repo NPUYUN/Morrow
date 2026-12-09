@@ -1,7 +1,7 @@
-<view class="screen"><navigation-bar title="会员中心" back="{{true}}" color="#20272e" background="#fff"/><scroll-view class="main-scroll" scroll-y><view class="content">
+<view class="screen page-member"><navigation-bar title="{{kind==='points'?'积分与签到':kind==='coupons'?'我的优惠券':'消息通知'}}" back="{{true}}" color="#20272e" background="#fff"/><scroll-view class="main-scroll" scroll-y><view class="content">
 <text wx:if="{{error}}" class="error">{{error}}</text><text wx:if="{{notice}}">{{notice}}</text>
-<view wx:if="{{account}}" class="panel"><text class="h2">可用积分 {{account.availablePoints}}</text><view>连续签到 {{account.consecutiveDays}}天</view><button class="button primary" disabled="{{busy || account.signedToday}}" bindtap="sign">{{account.signedToday?'今日已签到':'签到'}}</button></view>
-<view wx:for="{{list}}" wx:key="index" class="panel">
+<view wx:if="{{account}}" class="panel member-points"><text class="h2">可用积分 {{account.availablePoints}}</text><view>连续签到 {{account.consecutiveDays}}天</view><button class="button primary" disabled="{{busy || account.signedToday}}" bindtap="sign">{{account.signedToday?'今日已签到':'签到'}}</button></view>
+<view wx:for="{{list}}" wx:key="index" class="panel {{kind==='coupons'?'member-ticket':kind==='messages'?'member-message':''}}">
  <block wx:if="{{kind==='points'}}"><text>{{item.remark || item.type}}　{{item.delta}}</text><view>余额 {{item.balanceAfter}}</view></block>
  <block wx:if="{{kind==='coupons'}}"><text>{{item.name}}</text><view>{{item.instanceStatus}}</view><view>{{item.unavailableReason}}</view><view>有效期至 {{item.expiresAt}}</view></block>
  <block wx:if="{{kind==='messages'}}"><text class="h2">{{item.title}}</text><view>{{item.content}}</view><button wx:if="{{!item.readAt}}" data-id="{{item.messageId}}" bindtap="read" class="text-link">标为已读</button></block>

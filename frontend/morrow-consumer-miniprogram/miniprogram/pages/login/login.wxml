@@ -1,4 +1,4 @@
-<view class="screen white">
+<view class="screen page-login white">
   <navigation-bar title="账号登录" back="{{true}}" color="#20272e" background="#fff" />
   <scroll-view class="main-scroll" scroll-y>
     <view class="login-content">

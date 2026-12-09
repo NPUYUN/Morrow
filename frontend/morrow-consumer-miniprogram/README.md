@@ -1,6 +1,8 @@
 # Morrow Consumer
 
-消费者原生微信小程序，v0.3.0。采用微信开发者工具的 TypeScript + Sass 编译插件。miniprogram/services/config.ts 默认 remote 模式，开发工具连接本机 http://127.0.0.1:8000。真机需配置已登记的 HTTPS 网关。切换 prototype 可使用离线目录和本机购物车。
+消费者原生微信小程序，v0.4.0。采用微信开发者工具的 TypeScript + Sass 编译插件。miniprogram/services/config.ts 默认 remote 模式，开发工具连接本机 http://127.0.0.1:8000。真机需配置已登记的 HTTPS 网关。切换 prototype 可使用离线目录和本机购物车。
+
+本轮按消费者优化参考调整17页，详情及购物车接线修正见[交付记录](../../docs/design/消费者改版交付-2026-12-09.md)。本轮未运行类型检查、构建、巡检或业务测试；下列检查命令仅供后续恢复验证时使用。
 
 ## 打开与检查
 

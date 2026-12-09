@@ -17,7 +17,7 @@ import {
 const productsPath = '/mall4cloud_product'
 const shopPath = '/mall4cloud_multishop'
 const favoritesPath = productsPath + '/a/favorites'
-export type Category = { id: string; name: string; image: string; level?: number }
+export type Category = { id: string; name: string; image: string; level?: number; parentId?: string }
 export interface Shop {
   id: string
   name: string
@@ -39,16 +39,17 @@ export interface PublicReview {
   appendContent: string
 }
 
-function categoriesFrom(values: unknown): Category[] {
+function categoriesFrom(values: unknown, parentId = '0'): Category[] {
   return rows(values).flatMap((value) => {
     const item = row(value)
     const category = {
       id: id(item.categoryId),
+      parentId: item.parentId == null ? parentId : String(item.parentId) === '0' ? '0' : id(item.parentId),
       name: string(item.name),
       image: publicImage(item.imgUrl),
       level: integer(item.level),
     }
-    return [category, ...categoriesFrom(item.categories ?? [])]
+    return [category, ...categoriesFrom(item.categories ?? [], category.id)]
   })
 }
 

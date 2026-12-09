@@ -14,6 +14,7 @@ import { saveBuyNow } from '../lib/buy-now'
 import { useCart } from '../stores/cart'
 import { useSession } from '../stores/session'
 import ProductImage from '../components/ProductImage.vue'
+import ConsumerShopSummary from '../components/ConsumerShopSummary.vue'
 import PageState from '../components/PageState.vue'
 import ShopIcon from '../components/ShopIcon.vue'
 import PublicReviews from '../components/PublicReviews.vue'
@@ -251,7 +252,7 @@ watch(product, () => {
 </script>
 <template>
   <nav class="breadcrumb" aria-label="当前位置">
-    <RouterLink to="/">全部商品</RouterLink><span>/</span><span>商品详情</span>
+    <RouterLink to="/search">全部商品</RouterLink><span>/</span><span>商品详情</span>
   </nav>
   <div v-if="loading" class="detail-loading" role="status">正在加载商品…</div>
   <PageState v-else-if="error" title="商品暂时无法查看" :message="error" error @retry="load" />
@@ -350,6 +351,7 @@ watch(product, () => {
         </div>
       </div>
     </section>
+    <ConsumerShopSummary v-if="product.shopId && !prototypeMode" :shop-id="product.shopId" />
     <p v-if="!prototypeMode && product.saleStatus !== 'ON_SALE'" class="field-error">
       {{ product.unavailableReason || '该商品暂不可购买。' }}
     </p>
