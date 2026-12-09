@@ -11,6 +11,9 @@ param(
 
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'artifact-backup.ps1')
+if ($SkipBuild) {
+    Write-Warning 'SkipBuild skips Maven only; infrastructure initialization, database migrations, Nacos/search setup, and demo seeding still run. This is not a read-only command.'
+}
 Import-MorrowEnv
 if (($PSBoundParameters.ContainsKey('PaymentTestRefundOutcome') -or $PSBoundParameters.ContainsKey('PaymentTestRefundRetryOutcome')) -and -not $PaymentTestOutcome) {
     throw 'PaymentTestRefundOutcome requires an explicit PaymentTestOutcome; the normal baseline remains disabled.'

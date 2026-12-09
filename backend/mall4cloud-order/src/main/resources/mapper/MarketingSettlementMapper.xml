@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.order.mapper.MarketingSettlementMapper">
+    <select id="getPaidGroupForOrders" resultType="com.mall4j.cloud.order.model.MarketingPaymentFacts">
+        SELECT pg.payment_group_id AS paymentGroupId,pg.user_id AS userId,pg.settlement_attempt_id AS settlementAttemptId
+        FROM checkout_payment_group pg
+        JOIN checkout_payment_group_order pgo ON pgo.payment_group_id=pg.payment_group_id AND pgo.active=1
+        WHERE pg.status='PAID' AND pgo.order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" close=")" separator=",">#{orderId}</foreach>
+        GROUP BY pg.payment_group_id,pg.user_id,pg.settlement_attempt_id
+        HAVING COUNT(DISTINCT pgo.order_id)=#{orderCount}
+        ORDER BY pg.update_time DESC LIMIT 1
+    </select>
+    <select id="sumPaidGoodsFee" resultType="long">
+        SELECT COALESCE(SUM(paid_goods_fee),0) FROM order_item_settlement_snapshot WHERE order_id IN
+        <foreach collection="orderIds" item="orderId" open="(" close=")" separator=",">#{orderId}</foreach>
+    </select>
+</mapper>

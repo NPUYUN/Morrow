@@ -7,6 +7,9 @@ import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.model.OrderItem;
 import com.mall4j.cloud.order.model.OrderItemSettlementSnapshot;
 import com.mall4j.cloud.order.model.OrderSettlementSnapshot;
+import com.mall4j.cloud.order.model.OrderItemMarketingAllocation;
+import com.mall4j.cloud.order.mapper.OrderItemMarketingAllocationMapper;
+import com.mall4j.cloud.api.user.dto.PointsReservationLineDTO;
 import com.mall4j.cloud.order.service.OrderItemService;
 import com.mall4j.cloud.order.service.OrderService;
 import org.springframework.stereotype.Service;
@@ -20,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
+import java.util.function.ToLongFunction;
+import java.util.stream.Collectors;
 
 /** Persists the quote-backed fee split alongside the committed child orders. */
 @Service
@@ -29,25 +34,28 @@ public class CheckoutSettlementAllocationService {
     private final CheckoutMapper checkoutMapper;
     private final OrderService orderService;
     private final OrderItemService orderItemService;
+    private final OrderItemMarketingAllocationMapper marketingAllocationMapper;
 
     public CheckoutSettlementAllocationService(CheckoutMapper checkoutMapper, OrderService orderService,
-                                                OrderItemService orderItemService) {
+                                                OrderItemService orderItemService,
+                                                OrderItemMarketingAllocationMapper marketingAllocationMapper) {
         this.checkoutMapper = checkoutMapper;
         this.orderService = orderService;
         this.orderItemService = orderItemService;
+        this.marketingAllocationMapper=marketingAllocationMapper;
     }
 
-    public void persist(Long userId, CheckoutQuoteSnapshot quote, List<Long> orderIds) {
+    public List<PointsReservationLineDTO> persist(Long userId, CheckoutQuoteSnapshot quote, List<Long> orderIds) {
         if (userId == null || quote == null || quote.quoteId() == null || orderIds == null
                 || orderIds.size() != quote.shops().size()) {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "订单费用分摊与报价子单数量不一致");
         }
-        for (int i = 0; i < orderIds.size(); i++) {
-            persistShop(userId, quote.quoteId(), quote.shops().get(i), orderIds.get(i));
-        }
+        List<PointsReservationLineDTO> points=new ArrayList<>();
+        for (int i = 0; i < orderIds.size(); i++) points.addAll(persistShop(userId, quote.quoteId(), quote.shops().get(i), orderIds.get(i)));
+        return List.copyOf(points);
     }
 
-    private void persistShop(Long userId, String quoteId, CheckoutQuoteSnapshot.Shop shop, Long orderId) {
+    private List<PointsReservationLineDTO> persistShop(Long userId, String quoteId, CheckoutQuoteSnapshot.Shop shop, Long orderId) {
         Order order = orderService.getOrderByOrderIdAndUserId(orderId, userId);
         long shopId = parseId(shop.shopId());
         if (!Objects.equals(order.getShopId(), shopId)) {
@@ -72,7 +80,7 @@ public class CheckoutSettlementAllocationService {
                 throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "订单明细价格无法关联到服务器报价快照");
             }
             CheckoutQuoteSnapshot.Item quoteItem = candidates.remove();
-            basis.add(new LineBasis(item, quoteItem.itemTotalFee()));
+            basis.add(new LineBasis(item, quoteItem, quoteItem.itemTotalFee()));
         }
         if (quoteItemsByKey.values().stream().anyMatch(items -> !items.isEmpty())) {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "服务器报价快照存在未落入订单的商品明细");
@@ -89,8 +97,27 @@ public class CheckoutSettlementAllocationService {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "服务器报价的费用分项不守恒，订单提交已回滚");
         }
 
+        if(Math.addExact(shop.shopCouponFee(),shop.platformCouponFee())!=discountFee)
+            throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","店铺券和平台券分摊金额不一致");
+        Map<Long,Long> shopCoupons=allocateByBasis(shop.shopCouponFee(),basis,LineBasis::shopCouponBasis);
+        Map<Long,Long> platformCoupons=allocateByBasis(shop.platformCouponFee(),basis,LineBasis::platformCouponBasis);
+        Map<Long,Long> postCoupon=new HashMap<>();
+        for(LineBasis line:basis) {
+            long used=Math.addExact(shopCoupons.get(line.orderItem().getOrderItemId()),platformCoupons.get(line.orderItem().getOrderItemId()));
+            if(used>line.grossFee())throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","营销优惠超过商品实付基数");
+            postCoupon.put(line.orderItem().getOrderItemId(),line.grossFee()-used);
+        }
+        long postCouponGoods=postCoupon.values().stream().mapToLong(Long::longValue).reduce(0L,Math::addExact);
+        if(pointsFee>postCouponGoods/2)throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","积分抵扣超过券后商品金额的50%");
+        Map<Long,Long> points=allocateByBasis(pointsFee,basis,line->postCoupon.get(line.orderItem().getOrderItemId()));
+        Map<Long,Long> paidGoods=new HashMap<>();
+        for(LineBasis line:basis) {
+            long id=line.orderItem().getOrderItemId();
+            paidGoods.put(id,Math.subtractExact(postCoupon.get(id),points.get(id)));
+        }
         long netGoodsFee = goodsFee - discountFee - pointsFee;
-        Map<Long, Long> allocations = allocateGoodsFee(netGoodsFee, basis);
+        if(paidGoods.values().stream().mapToLong(Long::longValue).reduce(0L,Math::addExact)!=netGoodsFee)
+            throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","商品权益分摊未守恒");
         OrderSettlementSnapshot snapshot = new OrderSettlementSnapshot();
         snapshot.setOrderId(orderId); snapshot.setUserId(userId); snapshot.setShopId(shopId); snapshot.setQuoteId(quoteId);
         snapshot.setGoodsFee(goodsFee); snapshot.setDiscountFee(discountFee); snapshot.setPointsFee(pointsFee);
@@ -104,14 +131,38 @@ public class CheckoutSettlementAllocationService {
             OrderItem item = line.orderItem();
             OrderItemSettlementSnapshot allocation = new OrderItemSettlementSnapshot();
             allocation.setOrderItemId(item.getOrderItemId()); allocation.setOrderId(orderId);
+            Long itemId=item.getOrderItemId();
             allocation.setUserId(userId); allocation.setShopId(shopId); allocation.setQuantity(item.getCount());
-            allocation.setGrossGoodsFee(line.grossFee()); allocation.setPaidGoodsFee(allocations.get(item.getOrderItemId()));
+            allocation.setGrossGoodsFee(line.grossFee()); allocation.setPaidGoodsFee(paidGoods.get(itemId));
             allocation.setQuoteId(quoteId); allocation.setSource(SOURCE);
             rows.add(allocation);
         }
         if (checkoutMapper.insertOrderItemSettlementSnapshots(rows) != rows.size()) {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "订单行成交分摊保存失败，提交已回滚");
         }
+        List<OrderItemMarketingAllocation> marketingRows=new ArrayList<>(basis.size());
+        for(LineBasis line:basis) {
+            OrderItem item=line.orderItem();long itemId=item.getOrderItemId();CheckoutQuoteSnapshot.Item quoted=line.quoteItem();
+            OrderItemMarketingAllocation row=new OrderItemMarketingAllocation();row.setOrderItemId(itemId);row.setOrderId(orderId);row.setUserId(userId);row.setShopId(shopId);row.setQuoteId(quoteId);
+            row.setGoodsFee(line.grossFee());row.setShopCouponFee(shopCoupons.get(itemId));row.setPlatformCouponFee(platformCoupons.get(itemId));row.setPointsFee(points.get(itemId));row.setPaidGoodsFee(paidGoods.get(itemId));
+            row.setShopCouponInstanceId(quoted.shopCouponInstanceId());row.setPlatformCouponInstanceId(quoted.platformCouponInstanceId());marketingRows.add(row);
+        }
+        if(marketingAllocationMapper.insertBatch(marketingRows)!=marketingRows.size())throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","商品营销明细快照保存失败");
+        return basis.stream().map(line->{long itemId=line.orderItem().getOrderItemId();return new PointsReservationLineDTO(Long.toString(itemId),points.get(itemId));})
+                .filter(line->line.points()!=null&&line.points()>0).toList();
+    }
+
+    static Map<Long,Long> allocateByBasis(long amount,List<LineBasis> lines,ToLongFunction<LineBasis> basisFn) {
+        if(amount<0||lines==null||lines.isEmpty())throw new IllegalArgumentException("invalid allocation input");
+        long total=lines.stream().mapToLong(basisFn).reduce(0L,Math::addExact);
+        if(total==0){if(amount!=0)throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","优惠分摊没有符合条件的商品");return lines.stream().collect(Collectors.toUnmodifiableMap(l->l.orderItem().getOrderItemId(),l->0L));}
+        if(amount>total)throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","优惠分摊超过符合条件商品金额");
+        Map<Long,Long> out=new HashMap<>();List<Remainder> remainders=new ArrayList<>();long allocated=0;
+        BigInteger divisor=BigInteger.valueOf(total);
+        for(LineBasis line:lines){long weight=basisFn.applyAsLong(line);var split=BigInteger.valueOf(amount).multiply(BigInteger.valueOf(weight)).divideAndRemainder(divisor);long floor=split[0].longValueExact();long id=line.orderItem().getOrderItemId();out.put(id,floor);allocated=Math.addExact(allocated,floor);remainders.add(new Remainder(id,split[1]));}
+        remainders.sort(Comparator.comparing(Remainder::remainder).reversed().thenComparing(Remainder::orderItemId));
+        for(int i=0;i<amount-allocated;i++){Long id=remainders.get(i).orderItemId();out.put(id,out.get(id)+1);}
+        return Map.copyOf(out);
     }
 
     /** R05 largest-remainder allocation. Ties are stable on the persisted order item ID. */
@@ -165,6 +216,12 @@ public class CheckoutSettlementAllocationService {
         return String.valueOf(spuId) + ':' + skuId + ':' + count + ':' + amount;
     }
 
-    record LineBasis(OrderItem orderItem, long grossFee) { }
+    record LineBasis(OrderItem orderItem, CheckoutQuoteSnapshot.Item quoteItem, long grossFee) {
+        LineBasis(OrderItem orderItem,long grossFee) {
+            this(orderItem,new CheckoutQuoteSnapshot.Item(null,"1","1","test","test","https://test.invalid/item",1,grossFee,grossFee,null,"BASE"),grossFee);
+        }
+        long shopCouponBasis(){return quoteItem.shopCouponEligibleFee();}
+        long platformCouponBasis(){return quoteItem.platformCouponEligibleFee();}
+    }
     private record Remainder(Long orderItemId, BigInteger remainder) { }
 }

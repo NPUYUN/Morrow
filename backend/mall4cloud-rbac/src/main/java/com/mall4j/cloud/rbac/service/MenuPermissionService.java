@@ -31,7 +31,7 @@ public interface MenuPermissionService {
 	 * @param menuPermissionId 菜单资源id
 	 * @return 菜单资源
 	 */
-	MenuPermissionVO getByMenuPermissionId(Long menuPermissionId);
+	MenuPermissionVO getByMenuPermissionId(Long menuPermissionId, Integer sysType);
 
 	/**
 	 * 保存菜单资源
@@ -82,6 +82,6 @@ public interface MenuPermissionService {
 	 * @param menuId 菜单id
 	 * @return 菜单资源列表数据
 	 */
-	List<MenuPermissionVO> listByMenuId(Long menuId);
+    List<MenuPermissionVO> listByMenuId(Long menuId, Integer sysType);
 
 }

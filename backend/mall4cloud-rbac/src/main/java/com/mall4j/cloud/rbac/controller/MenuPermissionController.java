@@ -1,6 +1,7 @@
 package com.mall4j.cloud.rbac.controller;
 
 import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.database.dto.PageDTO;
 import com.mall4j.cloud.common.database.vo.PageVO;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
@@ -34,14 +35,18 @@ public class MenuPermissionController {
 	@GetMapping("/list_by_menu")
 	@Operation(summary = "获取菜单资源列表" , description = "分页获取菜单资源列表")
 	public ServerResponseEntity<List<MenuPermissionVO>> listByMenuId(Long menuId) {
-		List<MenuPermissionVO> menuPermissionVOList = menuPermissionService.listByMenuId(menuId);
+		UserInfoInTokenBO identity = AuthUserContext.get();
+		if (!isManagementIdentity(identity)) throw ApiV1Exception.rejected("FORBIDDEN");
+		List<MenuPermissionVO> menuPermissionVOList = menuPermissionService.listByMenuId(menuId, identity.getSysType());
 		return ServerResponseEntity.success(menuPermissionVOList);
 	}
 
 	@GetMapping
 	@Operation(summary = "获取菜单资源" , description = "根据menuPermissionId获取菜单资源")
 	public ServerResponseEntity<MenuPermissionVO> getByMenuPermissionId(@RequestParam Long menuPermissionId) {
-		return ServerResponseEntity.success(menuPermissionService.getByMenuPermissionId(menuPermissionId));
+		UserInfoInTokenBO identity = AuthUserContext.get();
+		if (!isPlatform(identity)) throw ApiV1Exception.rejected("FORBIDDEN");
+		return ServerResponseEntity.success(menuPermissionService.getByMenuPermissionId(menuPermissionId, identity.getSysType()));
 	}
 
 	@PostMapping
@@ -49,6 +54,7 @@ public class MenuPermissionController {
 	public ServerResponseEntity<Void> save(@Valid @RequestBody MenuPermissionDTO menuPermissionDTO) {
 		MenuPermission menuPermission = BeanUtil.map(menuPermissionDTO, MenuPermission.class);
 		UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
+		if (!isPlatform(userInfoInTokenBO)) throw ApiV1Exception.rejected("FORBIDDEN");
 		menuPermission.setMenuPermissionId(null);
 		menuPermission.setBizType(userInfoInTokenBO.getSysType());
 		return menuPermissionService.save(menuPermission);
@@ -59,6 +65,7 @@ public class MenuPermissionController {
 	public ServerResponseEntity<Void> update(@Valid @RequestBody MenuPermissionDTO menuPermissionDTO) {
 		MenuPermission menuPermission = BeanUtil.map(menuPermissionDTO, MenuPermission.class);
 		UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
+		if (!isPlatform(userInfoInTokenBO)) throw ApiV1Exception.rejected("FORBIDDEN");
 		menuPermission.setBizType(userInfoInTokenBO.getSysType());
 		return menuPermissionService.update(menuPermission);
 	}
@@ -67,6 +74,7 @@ public class MenuPermissionController {
 	@Operation(summary = "删除菜单资源" , description = "根据菜单资源id删除菜单资源")
 	public ServerResponseEntity<Void> delete(@RequestParam Long menuPermissionId) {
 		UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
+		if (!isPlatform(userInfoInTokenBO)) throw ApiV1Exception.rejected("FORBIDDEN");
 		menuPermissionService.deleteById(menuPermissionId,userInfoInTokenBO.getSysType());
 		return ServerResponseEntity.success();
 	}
@@ -75,6 +83,8 @@ public class MenuPermissionController {
 	@Operation(summary = "获取当前用户拥有的权限" , description = "当前用户所拥有的所有权限，精确到按钮，实际上element admin里面的roles就可以理解成权限")
 	public ServerResponseEntity<List<String>> permissions() {
 		UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
+		if (!isManagementIdentity(userInfoInTokenBO) || userInfoInTokenBO.getUserId() == null)
+			throw ApiV1Exception.rejected("FORBIDDEN");
 		return ServerResponseEntity.success(menuPermissionService.listUserPermissions(userInfoInTokenBO.getUserId(),
 				userInfoInTokenBO.getSysType(), userInfoInTokenBO.getTenantId(),
 				BooleanUtil.isTrue(userInfoInTokenBO.getIsAdmin())));
@@ -84,8 +94,19 @@ public class MenuPermissionController {
 	@Operation(summary = "获取当前用户拥有的权限" , description = "当前用户所拥有的所有权限，精确到按钮，实际上element admin里面的roles就可以理解成权限")
 	public ServerResponseEntity<PageVO<MenuPermissionVO>> pagePermissions(PageDTO pageDTO) {
 		UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
+		if (!isPlatform(userInfoInTokenBO)) throw ApiV1Exception.rejected("FORBIDDEN");
 		PageVO<MenuPermissionVO> permissionPage = menuPermissionService.page(pageDTO, userInfoInTokenBO.getSysType());
 		return ServerResponseEntity.success(permissionPage);
+	}
+
+	private boolean isManagementIdentity(UserInfoInTokenBO identity) {
+		return identity != null && (Integer.valueOf(1).equals(identity.getSysType())
+				|| Integer.valueOf(2).equals(identity.getSysType()));
+	}
+
+	private boolean isPlatform(UserInfoInTokenBO identity) {
+		return identity != null && Integer.valueOf(2).equals(identity.getSysType())
+				&& (identity.getTenantId() == null || Long.valueOf(0L).equals(identity.getTenantId()));
 	}
 
 }

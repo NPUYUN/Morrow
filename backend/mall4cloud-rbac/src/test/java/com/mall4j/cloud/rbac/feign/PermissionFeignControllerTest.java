@@ -68,6 +68,35 @@ class PermissionFeignControllerTest {
     }
 
     @Test
+    void platformArbitrationReviewReportAndApplicationUseTheirExactPermissions() {
+        record Action(String path, int method, String permission) { }
+        List<Action> actions = List.of(
+                new Action("/mall4cloud_order/p/aftersales/page", 1, "aftersale:arbitrate"),
+                new Action("/p/aftersales/123", 1, "aftersale:arbitrate"),
+                new Action("/p/aftersales/123/arbitrate", 2, "aftersale:arbitrate"),
+                new Action("/mall4cloud_product/p/review-reports/page", 1, "review:audit"),
+                new Action("/p/review-reports/123/resolve", 2, "review:audit"),
+                new Action("/mall4cloud_multishop/p/shop_applications/page", 1, "application:review"),
+                new Action("/p/shop_applications/123", 1, "application:review"),
+                new Action("/p/shop_applications/123/review", 2, "application:review"));
+        for (Action action : actions) {
+            when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of());
+            assertEquals("FORBIDDEN", controller.checkPermission(8L, 2, action.path(), 0, null,
+                    action.method()).getCode(), action.toString());
+            when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of(action.permission()));
+            assertTrue(controller.checkPermission(8L, 2, action.path(), 0, null,
+                    action.method()).isSuccess(), action.toString());
+            when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of(action.permission()));
+            assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, action.path(), 0, 77L,
+                    action.method()).getCode(), action.toString());
+        }
+        when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("application:review", "aftersale:arbitrate", "review:audit"));
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 2, "/p/shop_applications/123/delete", 0, null, 2).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 2, "/p/aftersales/123/review", 0, null, 2).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 2, "/p/review-reports/123", 0, null, 2).getCode());
+    }
+
+    @Test
     void managementFamiliesDenyUnknownMethodsAndUnimplementedActions() {
         when(service.listUserPermissions(8L,1,77L,false)).thenReturn(List.of("aftersale:read","aftersale:review","review:read","review:reply","shop:write","refund:retry"));
         for(String path:List.of("/m/aftersales/123/review","/m/aftersales/123/delete","/m/reviews/123/review","/m/refunds/123/retry","/m/return-address/123"))
@@ -132,6 +161,76 @@ class PermissionFeignControllerTest {
         assertTrue(update.isSuccess());
         assertEquals("FORBIDDEN", delete.getCode());
         assertEquals("FORBIDDEN", menu.getCode());
+    }
+
+    @Test
+    void menuAndResourceAdministrationUseExactPlatformPermissionsAndScopedRolePickers() {
+        when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("p-menu:read"));
+        assertTrue(controller.checkPermission(8L, 2, "/mall4cloud_rbac/menu/page", 0, null, 1).isSuccess());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 2, "/menu", 0, null, 2).getCode());
+        when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("p-menu:write"));
+        assertTrue(controller.checkPermission(8L, 2, "/menu", 0, null, 2).isSuccess());
+        assertTrue(controller.checkPermission(8L, 2, "/menu", 0, null, 3).isSuccess());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 2, "/menu", 0, null, 4).getCode());
+        when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("p-menu:delete"));
+        assertTrue(controller.checkPermission(8L, 2, "/menu", 0, null, 4).isSuccess());
+
+        when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("p-resource:read"));
+        assertTrue(controller.checkPermission(8L, 2, "/menu_permission/page", 0, null, 1).isSuccess());
+        when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("p-resource:write"));
+        assertTrue(controller.checkPermission(8L, 2, "/menu_permission", 0, null, 2).isSuccess());
+        assertTrue(controller.checkPermission(8L, 2, "/menu_permission", 0, null, 3).isSuccess());
+        when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("p-resource:delete"));
+        assertTrue(controller.checkPermission(8L, 2, "/menu_permission", 0, null, 4).isSuccess());
+
+        when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of("role:write"));
+        assertTrue(controller.checkPermission(8L, 1, "/menu/list_with_permissions", 0, 77L, 1).isSuccess());
+        assertTrue(controller.checkPermission(8L, 1, "/menu_permission/list_by_menu", 0, 77L, 1).isSuccess());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, "/menu/page", 0, 77L, 1).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, "/menu_permission/page", 0, 77L, 1).getCode());
+    }
+
+    @Test
+    void menuSelfReadsAreAuthenticatedAndUnknownRbacRoutesStayClosed() {
+        when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of());
+        for (String path : List.of("/menu/route", "/mall4cloud_rbac/menu/list_menu_ids", "/menu_permission/list")) {
+            assertTrue(controller.checkPermission(8L, 1, path, 0, 77L, 1).isSuccess(), path);
+        }
+        when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of("p-menu:read", "p-menu:write",
+                "p-menu:delete", "p-resource:read", "p-resource:write", "p-resource:delete", "role:write"));
+        for (var action : List.of(
+                new Object[]{"/menu/route/another", 1}, new Object[]{"/menu/page", 5},
+                new Object[]{"/menu_permission/list_by_menu", 2}, new Object[]{"/menu_permission/999", 1})) {
+            assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, (String) action[0], 0, 77L,
+                    (Integer) action[1]).getCode());
+        }
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 0, "/menu/route", 0, null, 1).getCode());
+    }
+
+    @Test
+    void consumerOrdersAreTheOnlyConsumerExceptionUnderPlatformPrefix() {
+        assertTrue(controller.checkPermission(80L, 0,
+                "/mall4cloud_order/p/myOrder/search_order", 0, null, 1).isSuccess());
+        assertEquals("FORBIDDEN", controller.checkPermission(81L, 1,
+                "/mall4cloud_order/p/myOrder/search_order", 0, 77L, 1).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(82L, 2,
+                "/mall4cloud_order/p/myOrder/search_order", 0, null, 1).getCode());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void unmappedManagementNamespacesAreDeniedByDefault() {
+        when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of());
+        when(service.listUriPermissionInfo(1)).thenReturn(List.of());
+        when(service.listUserPermissions(9L, 2, null, false)).thenReturn(List.of());
+        when(service.listUriPermissionInfo(2)).thenReturn(List.of());
+
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 1,
+                "/mall4cloud_multishop/m/unregistered", 0, 77L, 1).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(9L, 2,
+                "/mall4cloud_platform/p/unregistered", 0, null, 1).getCode());
+        assertEquals("FORBIDDEN", controller.checkPermission(9L, 2,
+                "/mall4cloud_user/admin/unregistered", 0, null, 2).getCode());
     }
 
     @Test

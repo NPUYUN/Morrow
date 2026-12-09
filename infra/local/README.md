@@ -17,6 +17,8 @@
 
 ## 首次启动
 
+> **操作提示：`start-backend.ps1 -SkipBuild` 不是只读启动。** 无论是否跳过构建，它都会执行本地基础设施初始化、迁移、Nacos/ES/MinIO 初始化和合成 seed。共享环境上必须由当轮唯一操作负责人持有独占窗口；执行前先记录环境基线并备份。不要把它用作状态探测命令。
+
 在仓库根目录运行：
 
 ```powershell
@@ -34,7 +36,7 @@ mvn -version
 `start-backend.ps1` 会：
 
 1. 准备忽略目录 `infra/local/.runtime`，检查 Docker/JDK/Maven/端口，然后启动或复用本地 Compose 中间件。
-2. 在新卷导入本仓库数据库结构和上游中间件 SQL；对已有卷执行 auth 唯一索引检查及 BE-06、BE-06/07、BE-06/08 order/payment migration。BE-06/08 仅从完整 BE-06/07 表结构升级；已完整应用时按列、生成列和唯一索引形状识别并跳过，部分存在或定义冲突时停止，不重复执行 `ALTER`，不清空已有数据。
+2. 在新卷导入本仓库数据库结构和上游中间件 SQL；`infra/local/migration-registry.json`是唯一迁移文件和执行顺序登记，未登记 SQL 会阻止初始化。迁移历史写入`mall4cloud_platform.morrow_schema_history`并保存 SHA-256；已登记文件被改写时停止。对已有卷执行 auth 唯一索引检查及 BE-06、BE-06/07、BE-06/08 order/payment migration。BE-06/08 仅从完整 BE-06/07 表结构升级；已完整应用时按列、生成列和唯一索引形状识别并跳过，部分存在或定义冲突时停止，不重复执行 `ALTER`，不清空已有数据。首次引入迁移历史时会对现有幂等/受形状保护的迁移做一次核验登记；不可恢复的部分 DDL 状态需人工检查。
 3. 幂等确保 MinIO 的公开下载桶 `mall4cloud` 与私有桶 `morrow-private`，读取策略确认公开桶只允许下载、私有桶禁止匿名访问，再用真实 OPTIONS 请求核对消费者/商家/平台三个 origin（`127.0.0.1:5180/5181/5182`）、对应 `localhost` 地址、旧版开发入口 `127.0.0.1:5173` / `localhost:5173` 和未知 origin 拒绝。桶名与 Nacos 使用相同的 `MINIO_PUBLIC_BUCKET` / `MINIO_PRIVATE_BUCKET` 环境变量。当前镜像的 `mc` 无 `cors set` 命令，使用 Compose 的 `MINIO_API_CORS_ALLOW_ORIGIN` 精确 origin 列表，不调用不受支持的 S3 BucketCors；只处理这两个桶，保留已有对象与额外桶。可单独运行 `initialize-minio.ps1` 修复策略，或加 `-VerifyOnly` 只读核验；CORS 配置改变后须由 Compose 重建 MinIO 进程后再核验。随后发布本机 Nacos 配置，创建/检查 Elasticsearch `product`、`order` 索引。订单 `orderItems` 使用 `nested` mapping。已有索引不兼容时脚本给出版本化索引、重建和 alias 切换提示，不会静默删索引。
 4. 对后端 POM、`src` 源码和资源计算 SHA-256 指纹；与 `.runtime/backend-build.json` 中的源码和十二个 JAR 指纹比较。启动要求 Maven 与 Java 命令都使用 JDK 17，并记录 Java 可执行路径和版本；源码、JAR 或运行时 JDK 改变时不运行 `clean`，先临时备份并停止本脚本登记且命令行确认为本项目 JAR 的服务，再构建和逐个启动。构建、启动或种子初始化失败时保留备份，并尝试以原Java及运行配置恢复本次停掉的受管服务。全部服务的端口/PID检查及种子初始化成功、源码指纹仍匹配后，自动删除整个`infra/local/.runtime/artifact-backup`中的历史备份；只保留当前可运行JAR和最新构建/进程记录，不永久累积旧包。备份清理失败仅告警保留，不回滚已正常启动的新服务；清理拒绝越界路径和链接目录。构建结束后移除Boot重打包的`.jar.original`。构建阶段跳过测试编译，测试由单独Maven验收命令运行。进程清单保存PID、JAR路径、JAR SHA-256、源码指纹和Java运行时；仅当前源码、JAR与运行时都匹配且PID仍运行本项目JAR的服务才复用。未登记的端口占用不会被停止。
 5. 服务可用后导入三端合成账号、两家商户、两名手机号消费者、各自独立地址及商品分类和课程商品种子，使商品改动产生的 binlog 可被 Canal/RocketMQ/Search 消费。商家账号仅得到各自 tenant_id 下的库存测试权限；平台账号关联无菜单授权的本机测试角色。
@@ -44,6 +46,16 @@ mvn -version
 需要单独生成一套随机本机 `.env` 时，可在尚未创建 `.env` 的前提下运行 `./infra/local/scripts/new-env.ps1`。`.env`、Nacos 运行时文件、PID 和日志均留在本机或被忽略的 `.runtime`。
 
 ## 重复启动、种子和停止
+
+### 迁移历史与旧库接管
+
+`migration-registry.json` 固定迁移顺序；每份 SQL（包含多次 `USE` 的跨库迁移）均按原始文件在同一个 MySQL 连接中执行。执行前核对全部既有 history 行的文件名、SHA-256 和连续前缀，拒绝未知版本、历史缺行、摘要变更及暂存副本与源码不符。已记录的迁移不重放，history 的摘要只允许首次插入，不覆盖旧值。
+
+现有旧库若已经有增量结构而没有可信 history，启动器会在创建 history 和重放历史 SQL 之前拒绝。集成负责人须先只读核对旧提交/验收记录、原 SQL 摘要和实际 schema，再提供绝对路径环境变量 `MORROW_LEGACY_MIGRATION_BASELINE_FILE`。该 JSON 格式为 `formatVersion: 1`、`reviewedAppliedMigrations: true`、非空 `reviewEvidence` 和有序 `migrations: [{id, checksumSha256}]`；它只登记经证实已执行的连续前缀，不执行这些 SQL。不要只凭表存在推断旧权限搬迁或数据回填已经执行。
+
+本次旧库接管上限固定为 registry 的 `legacyAdoptionMaxOrder=270`：旧 12 月 7 日版本完整前缀是 order10—270 共27份，末项 `20261203_consumer_review_merchant_reply_idempotency.sql`；order280/290/300的三个12月9日新迁移不得纳入基线。三个原有 guarded 结构仍须通过 order `(2,2,1)`、payment `(1,1,1)` 和 `Get-MorrowRecoverySchemaState` 的完整18项判断，不以基线代替结构核验。新建空库不需要旧库基线。
+
+离线回归：`pwsh -NoProfile -File infra/local/tests/migration-registry.tests.ps1` 只在系统临时目录中使用模拟 Compose、Git、查询和SQL文件，不访问本机 `.env`、数据库或共享 `.runtime`。这些 fixture 不能替代集成负责人在隔离 MySQL 上执行完整迁移及旧库只读核验。
 
 可重复执行 `./infra/local/scripts/start-backend.ps1`。普通 seed 只补缺少的合成数据，不重置现有 SKU 的 `stock`、`actual_stock`、`lock_stock`，也不清理订单或库存预占。
 
@@ -76,6 +88,10 @@ mvn -version
 ## 支付配置
 
 `MORROW_PAYMENT_ADAPTER` 默认为 `disabled`，旧支付入口保持服务端禁用。只有本机明确将 adapter 设为 `test` 才启用本地测试支付适配器；`MORROW_PAYMENT_TEST_OUTCOME` 可设为 `PENDING`、`SUCCEEDED`、`FAILED` 或 `UNKNOWN`。不能通过公开 simulate-payment 接口触发。联调期间未启用测试支付时，不会对外产生支付行为。
+
+营销交易另由`MORROW_MARKETING_TRANSACTIONS_ENABLED`控制，默认false。退款权益补偿和支付组权益重组尚未接通，正常环境必须保持关闭；现有现金报价/付款/取消不会调用未完成的营销链路，也不产生尚无退款撤销能力的消费赠分。积分账户、签到和券基础接口分开验收，不代表已经开放券/积分成交。
+
+独立管理演示身份就绪后，可运行`python infra/local/scripts/verify-marketing-foundation.py`检查读取、权限和成交门禁。加`--apply-sign-in`会对专属消费者执行一次真实日签到并验证并发/原键重放，状态与原意图保留在忽略目录；不要删除state来重造结果。所有共用账号的实机脚本应串行，避免logout互相撤销会话。最新证据见[12月9日收尾](../../docs/testing/积分券基础与迁移备份统一收尾-2026-12-09.md)。
 
 ## 本机地址
 

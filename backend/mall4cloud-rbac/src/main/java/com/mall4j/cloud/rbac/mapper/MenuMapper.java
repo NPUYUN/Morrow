@@ -18,7 +18,7 @@ public interface MenuMapper {
 	 * @param menuId 菜单管理id
 	 * @return 菜单管理
 	 */
-	MenuVO getByMenuId(@Param("menuId") Long menuId);
+	MenuVO getByMenuId(@Param("menuId") Long menuId, @Param("sysType") Integer sysType);
 
 	/**
 	 * 保存菜单管理
@@ -32,7 +32,7 @@ public interface MenuMapper {
 	 *
 	 * @param menu 菜单管理
 	 */
-	void update(@Param("menu") Menu menu);
+	int update(@Param("menu") Menu menu);
 
 	/**
 	 * 根据菜单管理id删除菜单管理
@@ -40,7 +40,7 @@ public interface MenuMapper {
 	 * @param menuId
 	 * @param sysType
 	 */
-	void deleteById(@Param("menuId") Long menuId, @Param("sysType") Integer sysType);
+	int deleteById(@Param("menuId") Long menuId, @Param("sysType") Integer sysType);
 
 	/**
 	 * 根据系统类型获取该系统的菜单列表
@@ -72,6 +72,7 @@ public interface MenuMapper {
 	 * @param userId  用户id
 	 * @return 菜单列表
 	 */
-	List<Long> listMenuIds(@Param("userId") Long userId);
+	List<Long> listMenuIds(@Param("userId") Long userId, @Param("sysType") Integer sysType,
+			@Param("tenantId") Long tenantId);
 	long countByIdsInScope(@Param("menuIds") List<Long> menuIds, @Param("sysType") Integer sysType);
 }

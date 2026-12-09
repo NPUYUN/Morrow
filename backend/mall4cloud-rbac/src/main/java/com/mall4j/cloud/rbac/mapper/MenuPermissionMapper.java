@@ -27,7 +27,7 @@ public interface MenuPermissionMapper {
 	 * @param menuPermissionId 菜单资源id
 	 * @return 菜单资源
 	 */
-	MenuPermissionVO getByMenuPermissionId(@Param("menuPermissionId") Long menuPermissionId);
+	MenuPermissionVO getByMenuPermissionId(@Param("menuPermissionId") Long menuPermissionId, @Param("sysType") Integer sysType);
 
 	/**
 	 * 保存菜单资源
@@ -41,7 +41,7 @@ public interface MenuPermissionMapper {
 	 *
 	 * @param menuPermission 菜单资源
 	 */
-	void update(@Param("menuPermission") MenuPermission menuPermission);
+	int update(@Param("menuPermission") MenuPermission menuPermission);
 
 	/**
 	 * 根据菜单资源id删除菜单资源
@@ -49,7 +49,7 @@ public interface MenuPermissionMapper {
 	 * @param menuPermissionId
 	 * @param sysType
 	 */
-	void deleteById(@Param("menuPermissionId") Long menuPermissionId, @Param("sysType") Integer sysType);
+	int deleteById(@Param("menuPermissionId") Long menuPermissionId, @Param("sysType") Integer sysType);
 
 	/**
 	 * 获取某个类型用户的所有权限列表
@@ -83,7 +83,7 @@ public interface MenuPermissionMapper {
 	 * @param menuId 菜单id
 	 * @return 菜单资源列表数据
 	 */
-    List<MenuPermissionVO> listByMenuId(@Param("menuId") Long menuId);
+    List<MenuPermissionVO> listByMenuId(@Param("menuId") Long menuId, @Param("sysType") Integer sysType);
 
 	/**
 	 * 通过权限对应的编码获取权限信息

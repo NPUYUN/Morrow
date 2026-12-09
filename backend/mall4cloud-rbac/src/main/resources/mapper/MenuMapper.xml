@@ -43,7 +43,7 @@
 
     select
         <include refid="Vo_Column_List"/>
-         from menu where menu_id = #{menuId}
+         from menu where menu_id = #{menuId} and biz_type = #{sysType}
 
     </select>
     <insert id="save">
@@ -106,7 +106,7 @@
                 seq = #{menu.seq},
             </if>
         </set>
-        where menu_id = #{menu.menuId}
+        where menu_id = #{menu.menuId} and biz_type = #{menu.bizType}
 
     </update>
     <delete id="deleteById">
@@ -133,8 +133,13 @@
 
     <select id="listMenuIds" resultType="java.lang.Long">
 
-    SELECT menu_id FROM user_role ur
-    JOIN role_menu rm ON  ur.`user_id` = #{userId} AND ur.`role_id` = rm.`role_id` AND menu_id IS NOT NULL
+        SELECT DISTINCT rm.menu_id
+        FROM user_role ur
+        JOIN role r ON r.role_id=ur.role_id AND r.biz_type=#{sysType}
+        JOIN role_menu rm ON ur.role_id=rm.role_id AND rm.menu_id IS NOT NULL
+        WHERE ur.user_id=#{userId}
+          AND ((#{sysType}=1 AND r.tenant_id=#{tenantId})
+               OR (#{sysType}=2 AND r.tenant_id IS NULL))
     </select>
     <select id="countByIdsInScope" resultType="long">
         SELECT COUNT(DISTINCT menu_id) FROM menu WHERE biz_type=#{sysType} AND menu_id IN

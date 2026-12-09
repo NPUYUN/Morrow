@@ -40,6 +40,15 @@ AGENTS.md
 *.p12
 *.pfx
 
+# Real database/configuration archives and scheduler secrets stay outside Git.
+**/morrow-db-*.sql.gz.age
+**/morrow-config-*.tar.gz.age
+**/morrow-db-*.json
+**/morrow-restore-*.json
+**/morrow-age-identity
+**/backup-settings
+**/restore-settings
+
 # Reproducible verification keeps source; generated reports stay local.
 **/coverage/
 **/__pycache__/

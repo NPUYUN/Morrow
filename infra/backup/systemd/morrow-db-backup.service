@@ -1,0 +1,26 @@
+[Unit]
+Description=Morrow encrypted database backup with application quiescence
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/morrow/backup-settings
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+EnvironmentFile=/etc/morrow/backup-settings
+WorkingDirectory=/opt/morrow
+ExecStart=/usr/bin/bash /opt/morrow/infra/backup/backup-db.sh
+TimeoutStartSec=30min
+TimeoutStopSec=20min
+KillSignal=SIGINT
+UMask=0077
+NoNewPrivileges=true
+ProtectHome=read-only
+ProtectSystem=strict
+ReadWritePaths=/srv/morrow/database-backups /run/lock /run/docker.sock
+PrivateTmp=true
+PrivateDevices=true
+StandardOutput=journal
+StandardError=journal

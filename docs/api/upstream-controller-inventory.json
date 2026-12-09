@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "e33e2fd5b97bec5ff7c349a10eaa23d7214bee4fbde16fec979b85992bd85077",
+  "backendFingerprint": "78989b9e6fc77a3916faf639cb3ded5c3389cf41b4570457d24d5fb394584815",
   "operations": [
     {
       "method": "POST",
@@ -233,6 +233,70 @@
       "line": 60,
       "handler": "delete",
       "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long attachFileGroupId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/ua/coupons/page",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+      "line": 17,
+      "handler": "publicPage",
+      "signature": "public ServerResponseEntity<Map<String,Object>> publicPage(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String shopId){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/coupons/page",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+      "line": 23,
+      "handler": "merchantPage",
+      "signature": "public ServerResponseEntity<Map<String,Object>> merchantPage(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword, @RequestParam(required=false) String status){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/coupons",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+      "line": 29,
+      "handler": "merchantDetail",
+      "signature": "public ServerResponseEntity<Map<String,Object>> merchantDetail(@RequestParam String couponId){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/coupons",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+      "line": 31,
+      "handler": "create",
+      "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/m/coupons",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+      "line": 33,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_multishop/m/coupons",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+      "line": 35,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam String couponId,@RequestParam int version){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/coupons/{id}/publish",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+      "line": 37,
+      "handler": "publish",
+      "signature": "public ServerResponseEntity<Map<String,Object>> publish(@PathVariable String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/coupons/{id}/disable",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+      "line": 41,
+      "handler": "disable",
+      "signature": "public ServerResponseEntity<Map<String,Object>> disable(@PathVariable String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
     },
     {
       "method": "GET",
@@ -972,6 +1036,62 @@
     },
     {
       "method": "GET",
+      "path": "/mall4cloud_platform/p/coupons/page",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+      "line": 20,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\")int pageNum,@RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String keyword,@RequestParam(required=false)String status){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_platform/p/coupons",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+      "line": 21,
+      "handler": "detail",
+      "signature": "public ServerResponseEntity<Map<String,Object>> detail(@RequestParam String couponId){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_platform/p/coupons",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+      "line": 22,
+      "handler": "create",
+      "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_platform/p/coupons",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+      "line": 23,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_platform/p/coupons",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+      "line": 24,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam String couponId,@RequestParam int version){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_platform/p/coupons/{id}/publish",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+      "line": 25,
+      "handler": "publish",
+      "signature": "public ServerResponseEntity<Map<String,Object>> publish(@PathVariable String id,@RequestHeader(\"Idempotency-Key\")String key,@RequestBody JsonNode body){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_platform/p/coupons/{id}/disable",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MarketingCouponAdminController.java",
+      "line": 26,
+      "handler": "disable",
+      "signature": "public ServerResponseEntity<Map<String,Object>> disable(@PathVariable String id,@RequestHeader(\"Idempotency-Key\")String key,@RequestBody JsonNode body){"
+    },
+    {
+      "method": "GET",
       "path": "/mall4cloud_platform/sys_config/info/{key}",
       "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysConfigController.java",
       "line": 27,
@@ -1582,7 +1702,7 @@
       "method": "GET",
       "path": "/mall4cloud_rbac/menu/route",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-      "line": 39,
+      "line": 43,
       "handler": "route",
       "signature": "public ServerResponseEntity<List<RouteVO>> route(Integer sysType) {"
     },
@@ -1590,7 +1710,7 @@
       "method": "GET",
       "path": "/mall4cloud_rbac/menu",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-      "line": 75,
+      "line": 90,
       "handler": "getByMenuId",
       "signature": "public ServerResponseEntity<MenuVO> getByMenuId(@RequestParam Long menuId) {"
     },
@@ -1598,7 +1718,7 @@
       "method": "POST",
       "path": "/mall4cloud_rbac/menu",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-      "line": 81,
+      "line": 98,
       "handler": "save",
       "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody MenuDTO menuDTO) {"
     },
@@ -1606,7 +1726,7 @@
       "method": "PUT",
       "path": "/mall4cloud_rbac/menu",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-      "line": 103,
+      "line": 120,
       "handler": "update",
       "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody MenuDTO menuDTO) {"
     },
@@ -1614,7 +1734,7 @@
       "method": "DELETE",
       "path": "/mall4cloud_rbac/menu",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-      "line": 111,
+      "line": 128,
       "handler": "delete",
       "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"menuId\") Long menuId,@RequestParam(\"sysType\") Integer sysType) {"
     },
@@ -1622,7 +1742,7 @@
       "method": "GET",
       "path": "/mall4cloud_rbac/menu/list_with_permissions",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-      "line": 123,
+      "line": 137,
       "handler": "listWithPermissions",
       "signature": "public ServerResponseEntity<List<MenuSimpleVO>> listWithPermissions() {"
     },
@@ -1630,7 +1750,7 @@
       "method": "GET",
       "path": "/mall4cloud_rbac/menu/list_menu_ids",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-      "line": 131,
+      "line": 147,
       "handler": "listMenuIds",
       "signature": "public ServerResponseEntity<List<Long>> listMenuIds() {"
     },
@@ -1638,7 +1758,7 @@
       "method": "GET",
       "path": "/mall4cloud_rbac/menu_permission/list_by_menu",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-      "line": 34,
+      "line": 35,
       "handler": "listByMenuId",
       "signature": "public ServerResponseEntity<List<MenuPermissionVO>> listByMenuId(Long menuId) {"
     },
@@ -1646,7 +1766,7 @@
       "method": "GET",
       "path": "/mall4cloud_rbac/menu_permission",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-      "line": 41,
+      "line": 44,
       "handler": "getByMenuPermissionId",
       "signature": "public ServerResponseEntity<MenuPermissionVO> getByMenuPermissionId(@RequestParam Long menuPermissionId) {"
     },
@@ -1654,7 +1774,7 @@
       "method": "POST",
       "path": "/mall4cloud_rbac/menu_permission",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-      "line": 47,
+      "line": 52,
       "handler": "save",
       "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody MenuPermissionDTO menuPermissionDTO) {"
     },
@@ -1662,7 +1782,7 @@
       "method": "PUT",
       "path": "/mall4cloud_rbac/menu_permission",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-      "line": 57,
+      "line": 63,
       "handler": "update",
       "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody MenuPermissionDTO menuPermissionDTO) {"
     },
@@ -1670,7 +1790,7 @@
       "method": "DELETE",
       "path": "/mall4cloud_rbac/menu_permission",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-      "line": 66,
+      "line": 73,
       "handler": "delete",
       "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long menuPermissionId) {"
     },
@@ -1678,7 +1798,7 @@
       "method": "GET",
       "path": "/mall4cloud_rbac/menu_permission/list",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-      "line": 74,
+      "line": 82,
       "handler": "permissions",
       "signature": "public ServerResponseEntity<List<String>> permissions() {"
     },
@@ -1686,7 +1806,7 @@
       "method": "GET",
       "path": "/mall4cloud_rbac/menu_permission/page",
       "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-      "line": 83,
+      "line": 93,
       "handler": "pagePermissions",
       "signature": "public ServerResponseEntity<PageVO<MenuPermissionVO>> pagePermissions(PageDTO pageDTO) {"
     },
@@ -1801,6 +1921,54 @@
       "line": 27,
       "handler": "list",
       "signature": "public ServerResponseEntity<List<CheckoutAddressVO>> list() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/a/coupons/page",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerCouponController.java",
+      "line": 17,
+      "handler": "mine",
+      "signature": "public ServerResponseEntity<Map<String,Object>> mine(@RequestParam(defaultValue=\"1\")int pageNum, @RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String instanceStatus){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_user/a/coupons/{couponId}/claim",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerCouponController.java",
+      "line": 26,
+      "handler": "claim",
+      "signature": "public ServerResponseEntity<Map<String,Object>> claim(@PathVariable String couponId,@RequestHeader(\"Idempotency-Key\")String key){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_user/p/points/adjustments",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/PointsAdminController.java",
+      "line": 21,
+      "handler": "adjust",
+      "signature": "public ServerResponseEntity<Map<String,Object>> adjust(@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/a/points/account",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/PointsController.java",
+      "line": 23,
+      "handler": "account",
+      "signature": "public ServerResponseEntity<Map<String,Object>> account() {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/a/points/ledger",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/PointsController.java",
+      "line": 24,
+      "handler": "ledger",
+      "signature": "public ServerResponseEntity<Map<String,Object>> ledger(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String type) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_user/a/points/sign-in",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/PointsController.java",
+      "line": 28,
+      "handler": "signIn",
+      "signature": "public ServerResponseEntity<Map<String,Object>> signIn(@RequestHeader(\"Idempotency-Key\") String key) {"
     },
     {
       "method": "GET",

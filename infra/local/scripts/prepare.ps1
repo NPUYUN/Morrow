@@ -13,32 +13,26 @@ New-Item -ItemType Directory -Force -Path $mysqlInit, $mysqlSeed, $mysqlMigratio
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\mall4cloud-all.sql') -Destination (Join-Path $mysqlInit '10-mall4cloud.sql') -Force
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\upstream-middleware\mall4cloud_nacos.sql') -Destination (Join-Path $mysqlInit '20-nacos.sql') -Force
 Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\upstream-middleware\mall4cloud_seata.sql') -Destination (Join-Path $mysqlInit '21-seata.sql') -Force
-Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\20261128_auth_phone_username_unique.sql') -Destination (Join-Path $mysqlMigrations '20261128_auth_phone_username_unique.sql') -Force
-Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\20261129_product_stock_permissions.sql') -Destination (Join-Path $mysqlMigrations '20261129_product_stock_permissions.sql') -Force
-Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\20261129_dashboard_permissions.sql') -Destination (Join-Path $mysqlMigrations '20261129_dashboard_permissions.sql') -Force
-Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-order.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-order.sql') -Force
-Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-payment.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-payment.sql') -Force
-Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-07-order-idempotency-and-payment-allocation.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-07-order-idempotency-and-payment-allocation.sql') -Force
-Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-07-payment-one-open-attempt.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-07-payment-one-open-attempt.sql') -Force
-Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations\BE-06-08-transaction-recovery.sql') -Destination (Join-Path $mysqlMigrations 'BE-06-08-transaction-recovery.sql') -Force
-foreach ($name in @(
-    '20261130_product_review_state.sql',
-    '20261130_merchant_order_shipping.sql',
-    '20261130_merchant_employee_status_admin_guard.sql',
-    '20261130_rbac_session_permissions.sql',
-    '20261130_product_v1_permissions.sql',
-    '20261130_biz_file_asset_service.sql',
-    '20261130_order_after_sale_settlement.sql',
-    '20261130_consumer_review_tables.sql',
-    '20261130_consumer_review_leaf_segment.sql',
-    '20261130_order_aftersale_leaf_segment.sql',
-    '20261201_consumer_registration_consent.sql', '20261202_consumer_address_version.sql', '20261202_area_reference_encoding.sql',
-    '20261202_order_merchant_aftersale.sql', '20261202_payment_aftersale_refunds.sql',
-    '20261202_consumer_review_moderation.sql', '20261202_aftersale_review_permissions.sql',
-    '20261203_aftersale_inspection_file_context.sql',
-    '20261203_consumer_review_merchant_reply_idempotency.sql'
-)) {
-    Copy-Item -LiteralPath (Join-Path $script:MorrowRepoRoot "database\migrations\$name") -Destination (Join-Path $mysqlMigrations $name) -Force
+$migrationRegistryPath = Join-Path $script:MorrowRepoRoot 'infra\local\migration-registry.json'
+$migrationRegistry = Get-Content -LiteralPath $migrationRegistryPath -Raw | ConvertFrom-Json
+if ($migrationRegistry.formatVersion -ne 1 -or [string]::IsNullOrWhiteSpace([string]$migrationRegistry.historyMigration)) {
+    throw 'Migration registry is missing or has an unsupported format.'
+}
+$registeredMigrations = @($migrationRegistry.migrations | Sort-Object order | ForEach-Object { [string]$_.id })
+$registeredMigrations += [string]$migrationRegistry.historyMigration
+if (@($registeredMigrations | Select-Object -Unique).Count -ne $registeredMigrations.Count) {
+    throw 'Migration registry contains duplicate SQL file IDs.'
+}
+foreach ($name in $registeredMigrations) {
+    if ($name -notmatch '^[A-Za-z0-9_.-]+\.sql$') { throw 'Migration registry contains an unsafe filename.' }
+    $source = Join-Path $script:MorrowRepoRoot "database\migrations\$name"
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Registered migration is missing: $name" }
+    Copy-Item -LiteralPath $source -Destination (Join-Path $mysqlMigrations $name) -Force
+}
+$actualMigrations = @(Get-ChildItem -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\migrations') -Filter '*.sql' -File | ForEach-Object { $_.Name } | Sort-Object)
+$unregisteredMigrations = @($actualMigrations | Where-Object { $_ -notin $registeredMigrations })
+if ($unregisteredMigrations.Count -gt 0) {
+    throw "Unregistered migration files block local initialization: $($unregisteredMigrations -join ', ')"
 }
 
 $schemaNames = @('mall4cloud_auth', 'mall4cloud_biz', 'mall4cloud_leaf', 'mall4cloud_multishop', 'mall4cloud_nacos', 'mall4cloud_order', 'mall4cloud_payment', 'mall4cloud_platform', 'mall4cloud_product', 'mall4cloud_rbac', 'mall4cloud_seata', 'mall4cloud_user')

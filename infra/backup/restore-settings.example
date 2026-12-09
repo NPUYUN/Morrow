@@ -1,0 +1,7 @@
+# Source these values from a protected operator-only environment; this file has no credentials.
+MORROW_REPO_ROOT=/opt/morrow
+MORROW_ACTIVE_CONFIG_ROOT=/etc/morrow
+MORROW_RESTORE_REPORT_DIR=/srv/morrow/restore-reports
+MORROW_BACKUP_AGE_IDENTITY_FILE=/run/secrets/morrow-age-identity
+MORROW_SCHEMA_MAINTENANCE_LOCK=/run/lock/morrow-schema-maintenance.lock
+# Pass --config-target as a new directory outside the active config and backup roots.

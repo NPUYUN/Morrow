@@ -8,6 +8,9 @@ import com.mall4j.cloud.api.product.vo.ProductAvailabilityVO;
 import com.mall4j.cloud.api.product.vo.SkuVO;
 import com.mall4j.cloud.api.product.bo.EsProductBO;
 import com.mall4j.cloud.api.user.feign.UserAddrFeignClient;
+import com.mall4j.cloud.api.user.feign.PointsFeignClient;
+import com.mall4j.cloud.api.multishop.dto.MarketingCouponQuoteRequest;
+import com.mall4j.cloud.api.multishop.feign.CouponFeignClient;
 import com.mall4j.cloud.common.order.vo.ShopCartItemVO;
 import com.mall4j.cloud.common.order.vo.ShopCartVO;
 import com.mall4j.cloud.common.order.vo.UserAddrVO;
@@ -23,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -35,12 +39,19 @@ class CheckoutPricingServiceTest {
     @Mock private ProductFeignClient productFeignClient;
     @Mock private SkuFeignClient skuFeignClient;
     @Mock private UserAddrFeignClient userAddrFeignClient;
+    @Mock private PointsFeignClient pointsFeignClient;
+    @Mock private CouponFeignClient couponFeignClient;
     @InjectMocks private CheckoutPricingService service;
 
     @BeforeEach
     void setAddress() {
+        // Exercise the experimental calculation separately from its default-off release boundary.
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "marketingTransactionsEnabled", true);
         lenient().when(userAddrFeignClient.getUserAddrByAddrId(9L))
                 .thenReturn(ServerResponseEntity.success(new UserAddrVO()));
+        lenient().when(pointsFeignClient.preview(any())).thenReturn(ServerResponseEntity.success(
+                Map.of("pointsFee",0L,"availablePoints",0L)));
+        lenient().when(couponFeignClient.preview(any())).thenReturn(ServerResponseEntity.success(emptyCouponQuote()));
     }
 
     @Test
@@ -65,6 +76,50 @@ class CheckoutPricingServiceTest {
                 .flatMap(order -> order.getShopCartItemVO().stream()).map(ShopCartItemVO::getCartItemId).sorted().toList());
         assertEquals(550L, result.merger().getTotal());
         assertEquals(1, result.merger().getDvyType());
+    }
+
+    @Test
+    void disabledMarketingRejectsPointsBeforeReadingOrReservingAnything() {
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "marketingTransactionsEnabled", false);
+        CheckoutQuoteRequest request = request(List.of("11"));
+        request.setPoints(1L);
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.price(77L, request, "quote", "token"));
+
+        assertEquals("POINTS_INSUFFICIENT", error.getReason());
+        verifyNoInteractions(pointsFeignClient, couponFeignClient, productFeignClient, shopCartFeignClient);
+    }
+
+    @Test
+    void disabledMarketingRejectsBuyNowCouponsBeforeAnyServiceCall() {
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "marketingTransactionsEnabled", false);
+        BuyNowQuoteRequest request = buyNowRequest("1001", 1L);
+        request.setPlatformCouponId("22");
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.priceBuyNow(77L, request, "quote", "token"));
+
+        assertEquals("COUPON_UNAVAILABLE", error.getReason());
+        verifyNoInteractions(pointsFeignClient, couponFeignClient, productFeignClient, skuFeignClient, userAddrFeignClient);
+    }
+
+    @Test
+    void cashCheckoutDoesNotDependOnUnfinishedMarketingServices() {
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "marketingTransactionsEnabled", false);
+        ShopCartItemVO item = cartItem(11L, 101L, 1001L, 1L, 1);
+        when(shopCartFeignClient.getShopCartItemsByCartItemIds(77L, List.of(11L)))
+                .thenReturn(ServerResponseEntity.success(List.of(item)));
+        when(productFeignClient.getAvailability(101L, 1001L, 1))
+                .thenReturn(ServerResponseEntity.success(product(1L, 125L, 5, true)));
+        when(shopCartAdapter.conversionShopCart(anyList())).thenReturn(List.of(shop(1L, "Shop A", 125L, item)));
+
+        var result = service.price(77L, request(List.of("11")), "quote", "token");
+
+        assertEquals(125L, result.snapshot().payableFee());
+        assertEquals(0L, result.snapshot().pointsFee());
+        assertEquals(0L, result.snapshot().discountFee());
+        verifyNoInteractions(pointsFeignClient, couponFeignClient);
     }
 
     @Test
@@ -158,16 +213,21 @@ class CheckoutPricingServiceTest {
     }
 
     @Test
-    void buyNowRetainsPlatformAndPerShopCouponFieldsButRejectsUnsupportedSelection() {
+    void buyNowRetainsPlatformAndPerShopCouponFieldsAndRejectsUnconfirmedSelection() {
         BuyNowQuoteRequest request = buyNowRequest("1001", 1L);
         request.setPlatformCouponId("22");
         request.setShopCouponIds(java.util.Map.of("7", "33"));
+        when(skuFeignClient.getById(1001L)).thenReturn(ServerResponseEntity.success(sku(1001L,101L,"规格 A")));
+        ProductAvailabilityVO availability=product(7L,125L,8,true);availability.setSpuId(101L);availability.setSkuId(1001L);
+        when(productFeignClient.getAvailability(101L,1001L,1)).thenReturn(ServerResponseEntity.success(availability));
+        when(productFeignClient.loadEsProductBO(101L)).thenReturn(ServerResponseEntity.success(productDetail(101L,7L,"课程 A","店铺 A")));
 
         CheckoutException error = assertThrows(CheckoutException.class,
                 () -> service.priceBuyNow(77L, request, "quote", "token"));
 
         assertEquals("COUPON_UNAVAILABLE", error.getReason());
-        verifyNoInteractions(skuFeignClient, productFeignClient, shopCartFeignClient, shopCartAdapter);
+        verifyNoInteractions(shopCartFeignClient, shopCartAdapter);
+        verify(couponFeignClient).preview(any(MarketingCouponQuoteRequest.class));
     }
 
     @Test
@@ -217,12 +277,16 @@ class CheckoutPricingServiceTest {
     void oldSingleCouponIsCompatibleButUnavailableWithoutMarketing() {
         CheckoutQuoteRequest request = request(List.of("11"));
         request.setCouponId("7");
+        ShopCartItemVO item=cartItem(11L,101L,1001L,1L,1);
+        when(shopCartFeignClient.getShopCartItemsByCartItemIds(77L,List.of(11L))).thenReturn(ServerResponseEntity.success(List.of(item)));
+        when(productFeignClient.getAvailability(101L,1001L,1)).thenReturn(ServerResponseEntity.success(product(1L,125L,5,true)));
+        when(shopCartAdapter.conversionShopCart(anyList())).thenReturn(List.of(shop(1L,"Shop A",125L,item)));
 
         CheckoutException error = assertThrows(CheckoutException.class,
                 () -> service.price(77L, request, "quote", "token"));
 
         assertEquals("COUPON_UNAVAILABLE", error.getReason());
-        verifyNoInteractions(shopCartFeignClient, productFeignClient, shopCartAdapter);
+        verify(couponFeignClient).preview(any(MarketingCouponQuoteRequest.class));
     }
 
     @Test
@@ -250,15 +314,56 @@ class CheckoutPricingServiceTest {
     }
 
     @Test
-    void positivePointsAreExplicitlyRejectedUntilMarketingIsIntegrated() {
+    void selectedPointsArePreviewedAndDeductedFromPostCouponGoodsOnly() {
         CheckoutQuoteRequest request = request(List.of("11"));
         request.setPoints(1L);
+        ShopCartItemVO item=cartItem(11L,101L,1001L,1L,1);
+        when(shopCartFeignClient.getShopCartItemsByCartItemIds(77L,List.of(11L))).thenReturn(ServerResponseEntity.success(List.of(item)));
+        when(productFeignClient.getAvailability(101L,1001L,1)).thenReturn(ServerResponseEntity.success(product(1L,125L,5,true)));
+        when(shopCartAdapter.conversionShopCart(anyList())).thenReturn(List.of(shop(1L,"Shop A",125L,item)));
+        when(pointsFeignClient.preview(any())).thenReturn(ServerResponseEntity.success(Map.of("pointsFee",1L,"availablePoints",40L)));
 
-        CheckoutException error = assertThrows(CheckoutException.class,
-                () -> service.price(77L, request, "quote", "token"));
+        CheckoutPricingResult result=service.price(77L,request,"quote","token");
 
-        assertEquals("POINTS_INSUFFICIENT", error.getReason());
-        verifyNoInteractions(shopCartFeignClient, productFeignClient, shopCartAdapter);
+        assertEquals(1L,result.snapshot().pointsFee());
+        assertEquals(40L,result.snapshot().availablePoints());
+        assertEquals(124L,result.snapshot().payableFee());
+        assertEquals(124L,result.snapshot().shops().get(0).payableFee());
+        assertEquals(124L,result.merger().getTotal());
+    }
+
+    @Test
+    void appliesSelectedShopCouponToQuoteAndKeepsPerLineSourceAmounts() {
+        CheckoutQuoteRequest request=request(List.of("11"));
+        request.setShopCouponIds(Map.of("1","33"));
+        ShopCartItemVO item=cartItem(11L,101L,1001L,1L,1);
+        when(shopCartFeignClient.getShopCartItemsByCartItemIds(77L,List.of(11L))).thenReturn(ServerResponseEntity.success(List.of(item)));
+        when(productFeignClient.getAvailability(101L,1001L,1)).thenReturn(ServerResponseEntity.success(product(1L,125L,5,true)));
+        when(shopCartAdapter.conversionShopCart(anyList())).thenReturn(List.of(shop(1L,"Shop A",125L,item)));
+        Map<String,Object> selected=Map.of("couponInstanceId","33","scope","SHOP","shopId","1");
+        when(couponFeignClient.preview(any())).thenReturn(ServerResponseEntity.success(Map.ofEntries(
+                Map.entry("discountFee",10L),Map.entry("discountByShop",Map.of("1",10L)),Map.entry("shopCouponFeeByShop",Map.of("1",10L)),
+                Map.entry("platformCouponFeeByShop",Map.of("1",0L)),Map.entry("shopCouponDiscountByLine",Map.of("0",10L)),
+                Map.entry("platformCouponDiscountByLine",Map.of("0",0L)),Map.entry("shopEligibleByLine",Map.of("0",125L)),
+                Map.entry("platformEligibleByLine",Map.of("0",0L)),Map.entry("discountByCouponInstance",Map.of("33",10L)),
+                Map.entry("selectedCoupons",List.of(selected)),Map.entry("availableCoupons",List.of(selected)))));
+
+        CheckoutPricingResult result=service.price(77L,request,"quote","token");
+
+        assertEquals(10L,result.snapshot().discountFee());
+        assertEquals(115L,result.snapshot().payableFee());
+        assertEquals(10L,result.snapshot().shops().get(0).shopCouponFee());
+        assertEquals("33",result.snapshot().shops().get(0).items().get(0).shopCouponInstanceId());
+        assertEquals(10L,result.snapshot().shops().get(0).items().get(0).shopCouponFee());
+        assertEquals(125L,result.snapshot().shops().get(0).items().get(0).shopCouponEligibleFee());
+    }
+
+    private static Map<String,Object> emptyCouponQuote() {
+        return Map.ofEntries(Map.entry("discountFee",0L),Map.entry("discountByShop",Map.of()),Map.entry("shopCouponFeeByShop",Map.of()),
+                Map.entry("platformCouponFeeByShop",Map.of()),Map.entry("shopCouponDiscountByLine",Map.of()),
+                Map.entry("platformCouponDiscountByLine",Map.of()),Map.entry("shopEligibleByLine",Map.of()),
+                Map.entry("platformEligibleByLine",Map.of()),Map.entry("discountByCouponInstance",Map.of()),
+                Map.entry("selectedCoupons",List.of()),Map.entry("availableCoupons",List.of()));
     }
 
     @Test
