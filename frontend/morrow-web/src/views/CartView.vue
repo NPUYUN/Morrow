@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElInputNumber, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/input-number/style/css'
 import 'element-plus/es/components/message-box/style/css'
 import { shopApi, type Cart, type CartItem } from '../api/shop'
-import { errorMessage } from '../api/client'
+import { errorMessage, request } from '../api/client'
+import { useSession } from '../stores/session'
 import { useCart } from '../stores/cart'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import ConsumerProductCard from '../components/ConsumerProductCard.vue'
+import ConsumerSectionHeading from '../components/ConsumerSectionHeading.vue'
+
+const recommend = ref<any[]>([])
 const cartStore = useCart()
 const removed = ref<CartItem>()
 let undoTimer: ReturnType<typeof setTimeout> | undefined
@@ -110,6 +115,37 @@ async function undo() {
   })
 }
 onMounted(load)
+type FreightHint = { shopId: string; status: string; basisFee: number; thresholdFee: number | null; differenceFee: number | null; freightFee: number | null }
+const hints = ref<FreightHint[]>([])
+const hintError = ref('')
+const session = useSession()
+let hintsRequest: AbortController | undefined
+watch(() => [session.sessionId, ...selected.value.map(item => `${item.cartItemId}:${item.count}`)], async () => {
+  hintsRequest?.abort()
+  hints.value = []
+  hintError.value = ''
+  if (!session.sessionId || !selected.value.length) return
+  const controller = new AbortController()
+  hintsRequest = controller
+  const owner = session.sessionId
+  try {
+    const result = await request<{ shops: FreightHint[] }>('POST', '/mall4cloud_order/a/cart/promotion-hints', {
+      data: { cartItemIds: selected.value.map(item => String(item.cartItemId)) }, signal: controller.signal,
+    })
+    if (!controller.signal.aborted && session.sessionId === owner && Array.isArray(result?.shops)) hints.value = result.shops
+  } catch {
+    if (!controller.signal.aborted && session.sessionId === owner) hintError.value = '配送提示暂不可用'
+  }
+}, { immediate: true })
+onUnmounted(() => hintsRequest?.abort())
+onMounted(async () => {
+  try {
+    const result = await shopApi.search({ pageNum: 1, pageSize: 5 })
+    recommend.value = (result.list || []).flatMap((group) => group.spus || []).slice(0, 5)
+  } catch {
+    recommend.value = []
+  }
+})
 </script>
 <template>
   <div class="results-heading">
@@ -138,6 +174,12 @@ onMounted(load)
           />{{ shop.shopName }}</label
         >
       </h2>
+      <p v-for="hint in hints.filter(item => item.shopId === String(shop.shopId))" :key="hint.shopId" class="cx-cart-tip">
+        <template v-if="hint.thresholdFee !== null && hint.differenceFee !== null && hint.differenceFee > 0">再买 {{ money(hint.differenceFee) }}，本店满 {{ money(hint.thresholdFee) }} 包邮；运费以收货地址为准。</template>
+        <template v-else-if="hint.thresholdFee !== null && hint.differenceFee === 0">已达到本店包邮门槛。</template>
+        <template v-else-if="hint.status === 'NOT_CONFIGURED'">本店配送规则尚未配置。</template>
+        <template v-else-if="hint.status === 'SERVICE_UNAVAILABLE'">配送提示暂不可用。</template>
+      </p>
       <div v-for="item in shop.shopCartItem" :key="item.cartItemId" class="cart-row">
         <input
           type="checkbox"
@@ -174,6 +216,7 @@ onMounted(load)
         </button>
       </div>
     </section>
+    <p v-if="hintError" role="status">{{ hintError }}</p>
     <div class="cart-summary">
       <label class="check-label"
         ><input
@@ -199,6 +242,12 @@ onMounted(load)
         "
         >去结算</RouterLink
       >
-    </div></template
+    </div>
+    <section v-if="recommend.length" class="cx-related">
+      <ConsumerSectionHeading title="为你推荐" to="/search" action="全部商品" />
+      <div class="product-grid">
+        <ConsumerProductCard v-for="item in recommend" :key="item.spuId" :product="item" />
+      </div>
+    </section></template
   >
 </template>

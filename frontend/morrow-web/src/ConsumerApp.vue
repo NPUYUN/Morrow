@@ -10,6 +10,7 @@ import { useCart } from './stores/cart'
 import ConsumerNav from './components/ConsumerNav.vue'
 import { prototypeMode } from './lib/mode'
 import './consumer.scss'
+import './consumer/consumer.scss'
 const route = useRoute(),
   router = useRouter(),
   session = useSession(),

@@ -394,6 +394,55 @@ class FileAssetServiceTest {
         verify(mapper, never()).claim(anyLong(), anyString(), anyString(), anyInt(), anyLong(), any(), anyString());
     }
 
+    @Test
+    void consumerAvatarClaimRequiresReadySceneActualOwnerAndAnOwnerBoundReferenceId() {
+        FileReferenceRequest request = reference(List.of(1L));
+        request.setScene("AVATAR"); request.setReferenceType("USER_AVATAR"); request.setReferenceId("7");
+        when(mapper.find(1L, true)).thenReturn(publicAsset("AVATAR",0,7L,"READY"));
+        assertEquals("http://127.0.0.1:9000/public/image",service.claimReferences(request).get(0).getUrl());
+        verify(mapper).claim(1L,"USER_AVATAR","7",0,7L,null,"AVATAR");
+        service.releaseReferences(request); verify(mapper).release(1L,"USER_AVATAR","7");
+        when(mapper.find(1L, true)).thenReturn(publicAsset("AVATAR",0,7L,"PROCESSING"));
+        assertEquals("FILE_NOT_READY",assertThrows(ApiV1Exception.class,() -> service.claimReferences(request)).getCode());
+        when(mapper.find(1L, true)).thenReturn(publicAsset("AVATAR",0,8L,"READY"));
+        assertEquals("NOT_FOUND",assertThrows(ApiV1Exception.class,() -> service.claimReferences(request)).getCode());
+        clearInvocations(mapper); request.setReferenceId("8");
+        assertEquals("VALIDATION_FAILED",assertThrows(ApiV1Exception.class,() -> service.claimReferences(request)).getCode());
+        verifyNoInteractions(mapper);
+    }
+
+    @Test
+    void platformCatalogImagesCanBeUploadedButTheConsumerCannotUseThatScene() {
+        FileCreateRequest request = new FileCreateRequest(); request.setScene("SHOP_BANNER"); request.setFileName("catalog.png");
+        request.setContentType("image/png"); request.setSize(100L); request.setSha256(HASH);
+        when(mapper.insert(eq(2),eq(7L),isNull(),eq("SHOP_BANNER"),isNull(),anyString(),eq("image/png"),eq(100L),
+                eq(HASH),eq(false),eq("private"),anyString(),any())).thenReturn(1L);
+        when(storage.getPresignedPutUrl(eq("private"),anyString(),eq(300),eq("image/png")))
+                .thenReturn("http://127.0.0.1:9000/private/staging");
+        assertEquals(1L,service.createTicket(identity(2,null),request).getFileId());
+        assertEquals("FORBIDDEN",assertThrows(ApiV1Exception.class,() -> service.createTicket(consumer,request)).getCode());
+    }
+
+    @Test
+    void platformCatalogImageReferenceDoesNotGrantAnotherPlatformUserOrMerchantAccess() {
+        FileReferenceRequest request = reference(List.of(1L)); request.setScene("SHOP_BANNER");
+        request.setReferenceType("SHOP_BANNER"); request.setReferenceId("CAT_101"); request.setOwnerSysType(2);
+        when(mapper.find(1L,true)).thenReturn(publicAsset("SHOP_BANNER",2,7L,"READY"));
+        assertEquals(1,service.claimReferences(request).size());
+        request.setOwnerUserId(8L);
+        assertEquals("NOT_FOUND",assertThrows(ApiV1Exception.class,() -> service.claimReferences(request)).getCode());
+        request.setOwnerUserId(7L); request.setOwnerSysType(1); request.setTenantId(99L);
+        assertEquals("NOT_FOUND",assertThrows(ApiV1Exception.class,() -> service.claimReferences(request)).getCode());
+        request.setOwnerSysType(2); request.setTenantId(99L);
+        assertEquals("VALIDATION_FAILED",assertThrows(ApiV1Exception.class,() -> service.claimReferences(request)).getCode());
+        verify(mapper,times(1)).claim(anyLong(),anyString(),anyString(),anyInt(),anyLong(),any(),anyString());
+    }
+
+    private static FileAsset publicAsset(String scene,int sysType,long owner,String status) {
+        return new FileAsset(1L,sysType,owner,null,scene,"image.png","image/png","image/png",8L,8L,HASH,HASH,
+                false,status,"public","private","staging","snapshot","image",EXPIRY,"complete_key_123456",HASH,"CLEAN",null,null,null);
+    }
+
     private static FileAsset merchantProduct(FileAsset source, long tenantId) {
         return new FileAsset(source.fileId(), 1, source.ownerUserId(), tenantId, "PRODUCT", source.fileName(),
                 source.declaredContentType(), source.contentType(), source.declaredSize(), source.size(),

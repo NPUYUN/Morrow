@@ -57,19 +57,22 @@ public class CheckoutCommitService {
     @Autowired private MarketingSettlementService marketingSettlementService;
     @Autowired private SkuStockLockFeignClient skuStockLockFeignClient;
     @Autowired private ObjectMapper objectMapper;
+    @Autowired private FreightPricingService freightPricing;
+    @Autowired private ReplacementRecoveryJournal recovery;
+    @Autowired private com.mall4j.cloud.api.order.feign.CheckoutPaymentFeignClient recoveryPayments;
     @Value("${morrow.marketing.transactions-enabled:false}") private boolean marketingTransactionsEnabled;
 
     @GlobalTransactional(name = "morrow-checkout-submit", rollbackFor = Exception.class)
     @Transactional(rollbackFor = Exception.class)
     public CheckoutSubmitVO commit(Long userId, String quoteId, String idempotencyKey) {
-        CheckoutQuoteEntity quote = checkoutMapper.getQuote(quoteId, userId);
+        CheckoutQuoteEntity quote = checkoutMapper.lockQuote(quoteId, userId);
         if (quote == null) throw new CheckoutException("QUOTE_NOT_FOUND", "报价不存在或已失效，请重新报价");
         if (!"CREATED".equals(quote.getStatus())) throw new CheckoutException("QUOTE_ALREADY_SUBMITTED", "该报价已提交，请查询原提交结果");
-        if (quote.getExpiresAtEpochMs() == null || quote.getExpiresAtEpochMs() <= Instant.now().toEpochMilli()) {
+        if (!recovery.prepared(quoteId) && (quote.getExpiresAtEpochMs() == null || quote.getExpiresAtEpochMs() <= Instant.now().toEpochMilli())) {
             throw new CheckoutException("QUOTE_EXPIRED", "报价已过期，请重新确认价格后提交");
         }
         CheckoutQuoteSnapshot oldSnapshot = quoteFactory.readSnapshot(quote.getSnapshotJson());
-        if (!marketingTransactionsEnabled && (oldSnapshot.discountFee() != 0 || oldSnapshot.pointsFee() != 0)) {
+        if (!marketingTransactionsEnabled && !recovery.prepared(quoteId) && (oldSnapshot.discountFee() != 0 || oldSnapshot.pointsFee() != 0)) {
             throw new CheckoutException("COUPON_UNAVAILABLE", "营销交易暂未开放，请重新确认不含券和积分的报价");
         }
         if ("REPLACEMENT".equals(oldSnapshot.quoteType())) {
@@ -153,7 +156,8 @@ public class CheckoutCommitService {
         return result;
     }
 
-    private void reserveCoupons(Long userId,String paymentGroupId,CheckoutQuoteSnapshot snapshot) {
+    private void reserveCoupons(Long userId,String paymentGroupId,CheckoutQuoteSnapshot snapshot){reserveCoupons(userId,paymentGroupId,snapshot,null);}
+    private void reserveCoupons(Long userId,String paymentGroupId,CheckoutQuoteSnapshot snapshot,String replacementSource) {
         Map<String,Long> byCoupon=new java.util.LinkedHashMap<>();
         Map<String,Long> byShop=new java.util.LinkedHashMap<>();
         Map<String,String> shopCouponIds=new java.util.LinkedHashMap<>();
@@ -178,7 +182,7 @@ public class CheckoutCommitService {
                 }
             }
         }
-        if(!selected) return;
+        if(!selected&&replacementSource==null) return;
         List<com.mall4j.cloud.api.multishop.dto.MarketingCouponLine> couponLines = new ArrayList<>();
         for (CheckoutQuoteSnapshot.Shop shop : snapshot.shops()) {
             for (CheckoutQuoteSnapshot.Item item : shop.items()) {
@@ -190,37 +194,37 @@ public class CheckoutCommitService {
         try {
             byte[] serialized=objectMapper.writeValueAsBytes(snapshot);
             String digest=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(serialized));
-            var response=couponFeignClient.reserve(new MarketingCouponReservationRequest(userId,
-                    "coupon-checkout-"+snapshot.quoteId(),paymentGroupId,null,
-                    platformCouponId,shopCouponIds,byShop,byCoupon,digest,List.copyOf(couponLines)));
+            var input=new MarketingCouponReservationRequest(userId,"coupon-checkout-"+snapshot.quoteId(),paymentGroupId,null,platformCouponId,shopCouponIds,byShop,byCoupon,digest,List.copyOf(couponLines));
+            var response=replacementSource==null?couponFeignClient.reserve(input):couponFeignClient.replacementReserve(new com.mall4j.cloud.api.multishop.dto.CouponReplacementReserveRequest(replacementSource,input));
             if(response==null)throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券预占结果未知，请查询原提交意图");
             if(!response.isSuccess()) {
                 String code=response.getCode();
                 if("COUPON_UNAVAILABLE".equals(code)||"NOT_FOUND".equals(code))throw new CheckoutException(code,"优惠券当前不可用，订单提交已回滚");
                 throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券预占结果未知，请查询原提交意图");
             }
-            if(response.getData()==null||!"RESERVED".equals(response.getData().get("status")))
+            if(response.getData()==null||!(selected?java.util.Set.of("RESERVED"):java.util.Set.of("NOT_REQUIRED","NOT_FOUND")).contains(String.valueOf(response.getData().get("status"))))
                 throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券预占结果未知，请查询原提交意图");
         } catch(CheckoutException ex) { throw ex; }
         catch(Exception ex) { throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券预占结果未知，请查询原提交意图"); }
     }
 
     private void reservePoints(Long userId,String quoteId,String paymentGroupId,CheckoutQuoteSnapshot snapshot,
-                               List<com.mall4j.cloud.api.user.dto.PointsReservationLineDTO> lines) {
-        if(snapshot.pointsFee()<=0) return;
+                               List<com.mall4j.cloud.api.user.dto.PointsReservationLineDTO> lines){reservePoints(userId,quoteId,paymentGroupId,snapshot,lines,null);}
+    private void reservePoints(Long userId,String quoteId,String paymentGroupId,CheckoutQuoteSnapshot snapshot,List<com.mall4j.cloud.api.user.dto.PointsReservationLineDTO> lines,String replacementSource) {
+        if(snapshot.pointsFee()<=0&&replacementSource==null) return;
         try {
             byte[] serialized=objectMapper.writeValueAsBytes(snapshot);
             String digest=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(serialized));
             long postCouponGoods=Math.subtractExact(snapshot.goodsFee(),snapshot.discountFee());
-            var response=pointsFeignClient.reserve(new PointsReservationRequest(userId,"checkout-"+quoteId,
-                    paymentGroupId,snapshot.pointsFee(),postCouponGoods,digest,lines));
+            var input=new PointsReservationRequest(userId,"checkout-"+quoteId,paymentGroupId,snapshot.pointsFee(),postCouponGoods,digest,lines);
+            var response=replacementSource==null?pointsFeignClient.reserve(input):pointsFeignClient.replacementReserve(new com.mall4j.cloud.api.user.dto.PointsReplacementReserveRequest(replacementSource,input));
             if(response==null)throw new CheckoutException("SERVICE_UNAVAILABLE","积分预占结果未知，请查询原提交意图");
             if(!response.isSuccess()) {
                 String code=response.getCode();
                 if("POINTS_INSUFFICIENT".equals(code)||"POINTS_LIMIT_EXCEEDED".equals(code))throw new CheckoutException(code,"积分预占被明确拒绝，订单提交已回滚");
                 throw new CheckoutException("SERVICE_UNAVAILABLE","积分预占结果未知，请查询原提交意图");
             }
-            if(response.getData()==null||!"RESERVED".equals(response.getData().get("status")))throw new CheckoutException("SERVICE_UNAVAILABLE","积分预占结果未知，请查询原提交意图");
+            if(response.getData()==null||!(snapshot.pointsFee()>0?"RESERVED":"NOT_REQUIRED").equals(response.getData().get("status")))throw new CheckoutException("SERVICE_UNAVAILABLE","积分预占结果未知，请查询原提交意图");
         } catch(CheckoutException ex) { throw ex; }
         catch(Exception ex) { throw new CheckoutException("SERVICE_UNAVAILABLE","积分预占结果未知，请查询原提交意图"); }
     }
@@ -233,17 +237,22 @@ public class CheckoutCommitService {
                                                CheckoutQuoteRequest request, CheckoutQuoteSnapshot snapshot) {
         // Different replacement quotes must serialize on the same source group. Locking reads
         // also observe the latest active links after waiting under MySQL REPEATABLE READ.
+        boolean prepared=recovery.prepared(quote.getQuoteId());
         CheckoutPaymentGroupVO oldGroup = checkoutMapper.lockPaymentGroup(snapshot.sourcePaymentGroupId());
+        if(recovery.sourceBusyExcept(snapshot.sourcePaymentGroupId(),quote.getQuoteId()))throw new CheckoutException("REQUEST_IN_PROGRESS","同一原支付组已有重报价正在恢复");
         if (oldGroup == null || !userId.equals(oldGroup.getUserId())
-                || !("FROZEN".equals(oldGroup.getStatus()) || "REPLACED".equals(oldGroup.getStatus()))) {
+                || !("FROZEN".equals(oldGroup.getStatus()) || "REPLACED".equals(oldGroup.getStatus()) || prepared&&"EXPIRED".equals(oldGroup.getStatus()))) {
             throw new CheckoutException("PAYMENT_GROUP_CLOSED", "原支付组状态已变化，请重新报价");
         }
-        if (snapshot.replacementPaymentDeadlineEpochMs() == null
-                || snapshot.replacementPaymentDeadlineEpochMs() <= Instant.now().toEpochMilli()) {
-            throw new CheckoutException("QUOTE_EXPIRED", "原支付截止时间已过，不能重建支付组");
+        if(snapshot.replacementPaymentDeadlineEpochMs()==null)throw new CheckoutException("QUOTE_EXPIRED","原支付截止时间缺失");
+        if(snapshot.replacementPaymentDeadlineEpochMs()<=Instant.now().toEpochMilli()) {
+            if(prepared)return closeExpiredRecovery(userId,quote,idempotencyKey,snapshot,oldGroup);
+            throw new CheckoutException("QUOTE_EXPIRED","原支付截止时间已过，不能重建支付组");
         }
         Long addressId = CheckoutPricingService.parseAddressId(request.getAddressId());
-        ServerResponseEntity<UserAddrVO> address = userAddrFeignClient.getUserAddrByAddrId(addressId);
+        ServerResponseEntity<UserAddrVO> address;
+        if(prepared){try{address=ServerResponseEntity.success(objectMapper.readValue(quote.getAddressSnapshotJson(),UserAddrVO.class));}catch(Exception ex){throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","原收货快照无法恢复");}}
+        else address=userAddrFeignClient.getUserAddrByAddrId(addressId);
         if (address == null || !address.isSuccess() || address.getData() == null) {
             throw new CheckoutException("ADDRESS_REQUIRED", "收货地址不存在或无权使用，请重新报价");
         }
@@ -253,17 +262,35 @@ public class CheckoutCommitService {
         List<Long> activeIds = checkoutMapper.lockPaymentGroupOrderIds(oldGroup.getPaymentGroupId());
         if (!sourceOrderIds.equals(activeIds)) throw new CheckoutException("PRICE_CHANGED", "剩余子订单已变化，请重新报价");
 
-        long currentAmount = 0;
+        if(snapshot.shops().size()!=sourceOrderIds.size()) throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","替换报价拆单信息异常");
         List<CheckoutPaymentGroupOrder> allocations = new ArrayList<>();
-        for (Long orderId : sourceOrderIds) {
-            Order order = orderService.getOrderByOrderIdAndUserId(orderId, userId);
-            if (order.getStatus() == null || order.getStatus() != 1 || Objects.equals(order.getIsPayed(), 1)) {
-                throw new CheckoutException("ORDER_NOT_PAYABLE", "剩余子订单已变化，不能重建支付组");
+        for (int i=0;i<sourceOrderIds.size();i++) {
+            Long orderId=sourceOrderIds.get(i); var priced=snapshot.shops().get(i);
+            Order order=orderService.getOrderByOrderIdAndUserId(orderId,userId);
+            if(order.getStatus()==null || order.getStatus()!=1 || Objects.equals(order.getIsPayed(),1)) throw new CheckoutException("ORDER_NOT_PAYABLE","剩余子订单已变化");
+            var previous=checkoutMapper.getOrderSettlementSnapshot(orderId,userId);
+            if(previous==null || !Objects.equals(order.getTotal(),previous.getPayableFee()) || !Objects.equals(String.valueOf(order.getShopId()),priced.shopId())
+                    || previous.getGoodsFee()==null || previous.getGoodsFee()!=priced.goodsFee() || priced.freightBasis()==null)
+                throw new CheckoutException("PRICE_CHANGED","订单结算依据已变化，请重新报价");
+            if(!prepared){
+            var current=freightPricing.require(order.getShopId(),address.getData().getProvinceId(),priced.goodsFee());
+            var basis=new CheckoutQuoteSnapshot.FreightBasis(current.ruleVersion(),current.provinceId(),current.basisFee(),current.thresholdFee(),current.fee());
+            if(!basis.equals(priced.freightBasis()) || priced.payableFee()!=Math.addExact(Math.subtractExact(Math.subtractExact(priced.goodsFee(),priced.discountFee()),priced.pointsFee()),current.fee()))
+                throw new CheckoutException("PRICE_CHANGED","配送运费已变化，请重新报价");
             }
-            currentAmount = Math.addExact(currentAmount, order.getTotal());
-            allocations.add(new CheckoutPaymentGroupOrder(orderId, order.getTotal()));
+            allocations.add(new CheckoutPaymentGroupOrder(orderId,priced.payableFee()));
         }
-        if (currentAmount != snapshot.payableFee()) throw new CheckoutException("PRICE_CHANGED", "剩余订单金额已变化，请重新报价");
+        if(allocations.stream().mapToLong(CheckoutPaymentGroupOrder::getPayableFee).reduce(0L,Math::addExact)!=snapshot.payableFee())
+            throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","替换报价金额不一致");
+
+        if(!prepared){
+        var gross=snapshot.shops().stream().map(shop->new CheckoutQuoteSnapshot.Shop(shop.shopId(),shop.shopName(),shop.items(),shop.goodsFee(),0,0,shop.freightFee(),Math.addExact(shop.goodsFee(),shop.freightFee()),0,0,shop.freightBasis())).toList();
+        var rechecked=pricingService.replacementTerms(userId,snapshot.sourcePaymentGroupId(),request,gross);
+        if(!rechecked.shops().equals(snapshot.shops())||rechecked.discountFee()!=snapshot.discountFee()||rechecked.pointsFee()!=snapshot.pointsFee()||rechecked.payableFee()!=snapshot.payableFee())throw new CheckoutException("PRICE_CHANGED","权益或金额已变化，请重新报价");
+
+            String journalXid=io.seata.core.context.RootContext.unbind();
+            try{recovery.prepare(quote.getQuoteId());}finally{if(journalXid!=null)io.seata.core.context.RootContext.bind(journalXid);}
+        }
 
         // Claim the frozen group before changing any order rows. A competing cancel/replacement
         // then loses the status CAS and rolls back without changing the shared child orders.
@@ -276,11 +303,11 @@ public class CheckoutCommitService {
         orderAddr.setOrderAddrId(null);
         orderAddr.setUserId(userId);
         orderAddrService.save(orderAddr);
-        for (Long orderId : sourceOrderIds) {
-            Order order = new Order();
-            order.setOrderId(orderId);
-            order.setOrderAddrId(orderAddr.getOrderAddrId());
-            orderService.update(order);
+        for (int i=0;i<sourceOrderIds.size();i++) {
+            Long orderId=sourceOrderIds.get(i); var priced=snapshot.shops().get(i);
+            Order existing=orderService.getOrderByOrderIdAndUserId(orderId,userId);
+            if(checkoutMapper.updateUnpaidOrderTotal(orderId,userId,existing.getTotal(),priced.payableFee())!=1)throw new CheckoutException("PRICE_CHANGED","订单金额已变化，请重新报价");
+            Order order = new Order(); order.setOrderId(orderId); order.setOrderAddrId(orderAddr.getOrderAddrId()); orderService.update(order);
         }
 
         String groupId = stablePaymentGroupId(quote.getQuoteId());
@@ -293,9 +320,15 @@ public class CheckoutCommitService {
         group.setStatus("OPEN");
         group.setOrderIds(sourceOrderIds);
         checkoutMapper.insertPaymentGroup(group);
+        var replacementLines=settlementAllocationService.persistReplacement(userId,snapshot,sourceOrderIds);
+        if(marketingTransactionsEnabled||prepared||snapshot.discountFee()>0||snapshot.pointsFee()>0){
+            reserveCoupons(userId,groupId,snapshot,oldGroup.getPaymentGroupId());
+            reservePoints(userId,quote.getQuoteId(),groupId,snapshot,replacementLines,oldGroup.getPaymentGroupId());
+        }
         checkoutMapper.deactivatePaymentGroupOrders(oldGroup.getPaymentGroupId(), sourceOrderIds);
         checkoutMapper.insertPaymentGroupOrders(groupId, allocations);
         String status = settleFreePayment(userId, group, sourceOrderIds);
+        if("SUCCEEDED".equals(status))marketingSettlementService.confirmPaid(sourceOrderIds);
         checkoutMapper.setTradeActiveGroup(oldGroup.getTradeId(), groupId, status);
         if (checkoutMapper.markQuoteSubmitted(quote.getQuoteId(), userId) != 1) {
             throw new CheckoutException("QUOTE_ALREADY_SUBMITTED", "该替换报价已提交，请查询原结果");
@@ -319,6 +352,30 @@ public class CheckoutCommitService {
         } catch (Exception ex) {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "替换支付组提交结果未能保存");
         }
+        return result;
+    }
+
+    private CheckoutSubmitVO closeExpiredRecovery(Long user,CheckoutQuoteEntity quote,String key,CheckoutQuoteSnapshot snapshot,CheckoutPaymentGroupVO oldGroup){
+        String target=stablePaymentGroupId(quote.getQuoteId());
+        for(String group:List.of(oldGroup.getPaymentGroupId(),target)){
+            var verified=group.equals(target)?recoveryPayments.fenceOrphan(group,user):recoveryPayments.freezeGroup(group,user);
+            if(verified==null||!verified.isSuccess()||verified.getData()==null||!"UNPAID".equals(verified.getData().getResult()))throw new CheckoutException("PAYMENT_RESULT_UNKNOWN","支付组未能证实未付，权益恢复继续等待");
+        }
+        var active=checkoutMapper.lockPaymentGroupOrderIds(oldGroup.getPaymentGroupId());
+        var shopOrders=new ArrayList<CheckoutSubmitVO.ShopOrder>();long total=0;
+        var toCancel=new ArrayList<Long>();
+        for(Long orderId:active){var order=orderService.getOrderByOrderIdAndUserId(orderId,user);if(!Set.of(1,6).contains(order.getStatus())||Integer.valueOf(1).equals(order.getIsPayed()))throw new CheckoutException("ORDER_NOT_PAYABLE","原子订单状态已变化");if(Integer.valueOf(1).equals(order.getStatus()))toCancel.add(orderId);shopOrders.add(new CheckoutSubmitVO.ShopOrder(orderId.toString(),order.getShopId().toString(),order.getTotal()));total=Math.addExact(total,order.getTotal());}
+        for(String group:List.of(target,oldGroup.getPaymentGroupId())){
+            var coupons=couponFeignClient.releaseUnpaid(new com.mall4j.cloud.api.multishop.dto.MarketingCouponSettlementRequest(user,group,"recover-expired-"+quote.getQuoteId()));
+            var points=pointsFeignClient.releaseUnpaid(new com.mall4j.cloud.api.user.dto.PointsSettlementRequest(user,group,"recover-expired-"+quote.getQuoteId()));
+            if(coupons==null||!coupons.isSuccess()||points==null||!points.isSuccess())throw new CheckoutException("SERVICE_UNAVAILABLE","权益到期释放未能确认");
+        }
+        if(!toCancel.isEmpty())orderService.cancelOrderAndGetCancelOrderIds(toCancel);
+        if(!active.isEmpty())checkoutMapper.deactivatePaymentGroupOrders(oldGroup.getPaymentGroupId(),active);
+        if(!"EXPIRED".equals(oldGroup.getStatus())&&checkoutMapper.transitionPaymentGroup(oldGroup.getPaymentGroupId(),user,oldGroup.getStatus(),"EXPIRED",null)!=1)throw new CheckoutException("PAYMENT_GROUP_CLOSED","原支付组状态已变化");
+        checkoutMapper.setTradeActiveGroup(oldGroup.getTradeId(),oldGroup.getPaymentGroupId(),"CLOSED");
+        var result=new CheckoutSubmitVO(oldGroup.getTradeId().toString(),oldGroup.getPaymentGroupId(),shopOrders,total,Instant.ofEpochMilli(snapshot.replacementPaymentDeadlineEpochMs()),"CLOSED");
+        try{if(checkoutMapper.markQuoteSubmitted(quote.getQuoteId(),user)!=1||checkoutMapper.completeSubmission(user,key,objectMapper.writeValueAsString(result))!=1)throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","恢复结果无法保存");}catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","恢复结果无法保存");}
         return result;
     }
 

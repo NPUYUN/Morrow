@@ -1,7 +1,6 @@
 """Exercise one synthetic order through TEST payment, fulfillment, reviews and a cancelled aftersale."""
 import argparse
 import json
-import re
 import time
 import uuid
 from datetime import datetime, timezone
@@ -19,17 +18,14 @@ def main():
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--paid-aftersale-only', action='store_true', help='Record the known delivery-type blocker and verify only the paid-order aftersale path.')
     parser.add_argument('--verify-restored', action='store_true')
-    parser.add_argument('--run-name', default='fulfillment', help='Separate journal name; existing runs remain resumable.')
     args = parser.parse_args()
-    if not re.fullmatch(r'[a-z][a-z0-9-]{0,47}', args.run_name):
-        parser.error('run-name must be a short lowercase journal name')
     config = {}
     for env_file in [ROOT / '.env.example', ROOT / '.env']:
         for line in env_file.read_text(encoding='utf-8-sig').splitlines():
             if '=' in line and not line.lstrip().startswith('#'):
                 key, value = line.split('=', 1)
                 config[key.strip()] = value.strip().strip('"').strip("'")
-    state_path, report_path = RUNTIME / (args.run_name + '-state.json'), RUNTIME / (args.run_name + '-report.json')
+    state_path, report_path = RUNTIME / 'fulfillment-state.json', RUNTIME / 'fulfillment-report.json'
     if state_path.exists() and not (args.resume or args.verify_restored):
         raise SystemExit('Existing synthetic run retained; use --resume rather than creating another order.')
     state = json.loads(state_path.read_text(encoding='utf-8')) if state_path.exists() else {'intents': {}}

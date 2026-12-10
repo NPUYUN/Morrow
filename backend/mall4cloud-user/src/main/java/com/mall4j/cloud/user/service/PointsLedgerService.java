@@ -291,6 +291,78 @@ public class PointsLedgerService {
         return Map.of("reservationId", Long.toString(reservationId), "status", "RESERVED", "points", points, "pointsFee", points);
     }
 
+    @Transactional(rollbackFor=Exception.class)
+    public Map<String,Object> replacementPreview(long user,String source,long requested,long goods){
+        requireBusinessKey(source);lockUser(user);ensureAccount(user);expireDue(user);
+        var old=reservationByGroup(user,source);long held=old!=null&&"RESERVED".equals(old.get("status"))?number(old.get("points")):0;
+        long available=Math.addExact(number(accountRow(user).get("available_points")),held);
+        if(requested<0||goods<0||requested>PointsPolicy.maximumDeductiblePoints(goods))throw ApiV1Exception.rejected("POINTS_LIMIT_EXCEEDED");
+        if(requested>available)throw ApiV1Exception.rejected("POINTS_INSUFFICIENT");
+        return Map.of("availablePoints",available,"pointsFee",requested,"points",requested,"maxDeductiblePoints",Math.min(available,PointsPolicy.maximumDeductiblePoints(goods)));
+    }
+    @Transactional(rollbackFor=Exception.class)
+    public Map<String,Object> replacementReserve(String source,com.mall4j.cloud.api.user.dto.PointsReservationRequest request){
+        requireBusinessKey(source);
+        if(request==null||request.userId()==null||request.points()==null||request.postCouponGoodsFee()==null||request.lines()==null||request.lines().size()>100||source.equals(request.paymentGroupId())||request.requestDigest()==null||!request.requestDigest().matches("[0-9a-f]{64}"))throw field("body","积分替换参数无效");
+        requireBusinessKey(request.paymentGroupId());requireBusinessKey(request.businessKey());
+        long user=request.userId(),requested=request.points();lockUser(user);ensureAccount(user);expireDue(user);
+        var prior=jdbc.queryForList("SELECT target_group,request_digest FROM morrow_points_reservation_transfer WHERE user_id=? AND source_group=? FOR UPDATE",user,source);
+        if(!prior.isEmpty()){var row=prior.get(0);if(!request.paymentGroupId().equals(row.get("target_group"))||!request.requestDigest().equals(row.get("request_digest")))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");var target=reservationByGroup(user,request.paymentGroupId());if(target==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");return reservationResult(target);}
+        var byItem=new TreeMap<Long,Long>();for(var line:request.lines()){if(line==null||line.points()==null||line.points()<0||byItem.putIfAbsent(parsePositiveId(line.orderItemId()),line.points())!=null)throw field("lines","积分明细无效");}
+        if(byItem.values().stream().mapToLong(Long::longValue).reduce(0L,Math::addExact)!=requested)throw field("lines","积分分摊不守恒");
+        replacementPreview(user,source,requested,request.postCouponGoodsFee());
+        if(reservationByGroup(user,request.paymentGroupId())!=null)throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+        var old=reservationByGroup(user,source);long oldPoints=0,oldId=0;
+        List<Map<String,Object>> lots=new ArrayList<>();
+        if(old!=null){String state=Objects.toString(old.get("status"));if(!Set.of("RESERVED","RELEASED","NOT_REQUIRED").contains(state))throw ApiV1Exception.rejected("VERSION_CONFLICT");if("RESERVED".equals(state)){oldPoints=number(old.get("points"));oldId=number(old.get("reservation_id"));lots=new ArrayList<>(settlementAllocations(oldId,user,oldPoints));}}
+        lots.sort(Comparator.<Map<String,Object>,Instant>comparing(row->instant(row.get("expires_at"))).thenComparingLong(row->number(row.get("batch_id"))));
+        Map<Long,Long> targetLots=new LinkedHashMap<>();long keep=Math.min(oldPoints,requested),expired=0,debt=accountDebt(user);
+        for(var lot:lots){long amount=number(lot.get("points")),batch=number(lot.get("batch_id")),retained=Math.min(keep,amount);keep-=retained;if(retained>0)targetLots.merge(batch,retained,Math::addExact);long release=amount-retained;if(release==0)continue;
+            boolean live=instant(lot.get("expires_at")).isAfter(clock.instant());long absorbed=live?Math.min(release,debt):0;debt-=absorbed;
+            if(jdbc.update("UPDATE morrow_points_batch SET reserved_points=reserved_points-?,available_points=available_points+?,consumed_points=consumed_points+? WHERE batch_id=? AND user_id=? AND reserved_points>=?",release,live?release-absorbed:0,absorbed,batch,user,release)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");if(!live)expired=Math.addExact(expired,release);
+        }
+        long extra=Math.max(0,requested-oldPoints);
+        if(extra>0){for(var lot:jdbc.queryForList("SELECT batch_id,available_points FROM morrow_points_batch WHERE user_id=? AND available_points>0 AND expires_at>? ORDER BY expires_at,batch_id FOR UPDATE",user,utcDateTime(clock.instant()))){long take=Math.min(extra,number(lot.get("available_points")));if(take==0)continue;long batch=number(lot.get("batch_id"));if(jdbc.update("UPDATE morrow_points_batch SET available_points=available_points-?,reserved_points=reserved_points+? WHERE batch_id=? AND user_id=? AND available_points>=?",take,take,batch,user,take)!=1)throw ApiV1Exception.rejected("POINTS_INSUFFICIENT");targetLots.merge(batch,take,Math::addExact);extra-=take;if(extra==0)break;}if(extra!=0)throw ApiV1Exception.rejected("POINTS_INSUFFICIENT");}
+        long target=insertReservation(user,request.businessKey(),request.paymentGroupId(),request.requestDigest(),requested,requested);
+        for(var lot:targetLots.entrySet()){long left=lot.getValue();for(var item:byItem.entrySet()){long take=Math.min(left,item.getValue());if(take<=0)continue;jdbc.update("INSERT INTO morrow_points_reservation_batch(reservation_id,batch_id,order_item_id,points) VALUES(?,?,?,?)",target,lot.getKey(),item.getKey(),take);item.setValue(item.getValue()-take);left-=take;if(left==0)break;}if(left!=0)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
+        if(byItem.values().stream().anyMatch(value->value!=0))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        if(oldId!=0&&jdbc.update("UPDATE morrow_points_reservation SET status='TRANSFERRED' WHERE reservation_id=? AND status='RESERVED'",oldId)!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        if(requested==0)jdbc.update("UPDATE morrow_points_reservation SET status='NOT_REQUIRED' WHERE reservation_id=?",target);
+        updateAccount(user,0,requested-oldPoints,-expired);
+        if(expired>0)insertLedger(user,null,"EXPIRY","points-replace-exp-"+digest(source+"|"+request.paymentGroupId()),-expired,"重报价释放的原积分批次已到期",null);
+        jdbc.update("INSERT INTO morrow_points_reservation_transfer(user_id,source_group,target_group,request_digest,reservation_id) VALUES(?,?,?,?,?)",user,source,request.paymentGroupId(),request.requestDigest(),target);
+        return Map.of("status",requested==0?"NOT_REQUIRED":"RESERVED","points",requested,"pointsFee",requested,"reservationId",Long.toString(target));
+    }
+
+    /** Moves unchanged reserved lots to a replacement group without releasing or re-aging them. */
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String,Object> transferReservation(long userId,String sourceGroup,String targetGroup,String requestDigest) {
+        if(userId<=0)throw field("userId","用户无效");
+        requireBusinessKey(sourceGroup);requireBusinessKey(targetGroup);
+        if(sourceGroup.equals(targetGroup) || requestDigest==null || !requestDigest.matches("[0-9a-fA-F]{64}"))throw field("body","权益迁移参数无效");
+        String normalized=requestDigest.toLowerCase(Locale.ROOT);
+        lockUser(userId);ensureAccount(userId);
+        var prior=jdbc.queryForList("SELECT target_group,request_digest,reservation_id FROM morrow_points_reservation_transfer WHERE user_id=? AND source_group=? FOR UPDATE",userId,sourceGroup);
+        if(!prior.isEmpty()) {
+            var record=prior.get(0);
+            if(!targetGroup.equals(record.get("target_group")) || !normalized.equals(record.get("request_digest")))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+            var target=reservationByGroup(userId,targetGroup);
+            if(target==null || number(target.get("reservation_id"))!=number(record.get("reservation_id")))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            return reservationResult(target);
+        }
+        var old=reservationByGroup(userId,sourceGroup);
+        if(old==null)return Map.of("status","NOT_REQUIRED");
+        if(!"RESERVED".equals(old.get("status")) || reservationByGroup(userId,targetGroup)!=null)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        long oldId=number(old.get("reservation_id")), points=number(old.get("points"));
+        settlementAllocations(oldId,userId,points);
+        String key="points-transfer-"+digest(userId+"|"+sourceGroup+"|"+targetGroup);
+        long targetId=insertReservation(userId,key,targetGroup,normalized,points,number(old.get("points_fee")));
+        int copied=jdbc.update("INSERT INTO morrow_points_reservation_batch(reservation_id,batch_id,order_item_id,points) SELECT ?,batch_id,order_item_id,points FROM morrow_points_reservation_batch WHERE reservation_id=?",targetId,oldId);
+        if(copied<=0 || jdbc.update("UPDATE morrow_points_reservation SET status='TRANSFERRED' WHERE reservation_id=? AND status='RESERVED'",oldId)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        jdbc.update("INSERT INTO morrow_points_reservation_transfer(user_id,source_group,target_group,request_digest,reservation_id) VALUES(?,?,?,?,?)",userId,sourceGroup,targetGroup,normalized,targetId);
+        return Map.of("reservationId",Long.toString(targetId),"status","RESERVED","points",points,"pointsFee",number(old.get("points_fee")));
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> confirmPaid(long userId, String paymentGroupId, String verifiedEventKey) {
         requireBusinessKey(paymentGroupId); requireBusinessKey(verifiedEventKey);
@@ -311,7 +383,8 @@ public class PointsLedgerService {
         updateAccount(userId, 0, -points, -points);
         if (jdbc.update("UPDATE morrow_points_reservation SET status='CONSUMED' WHERE reservation_id=? AND status='RESERVED'", reservationId) != 1)
             throw ApiV1Exception.rejected("VERSION_CONFLICT");
-        return insertLedger(userId, null, "DEDUCTION", "points-paid-" + paymentGroupId, -points, "订单支付抵扣积分", null);
+        insertLedger(userId, null, "DEDUCTION", "points-paid-" + paymentGroupId, -points, "订单支付抵扣积分", null);
+        return reservationResult(reservationByGroup(userId, paymentGroupId));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -320,7 +393,7 @@ public class PointsLedgerService {
         lockUser(userId); ensureAccount(userId);
         Map<String, Object> reservation = reservationByGroup(userId, paymentGroupId);
         if (reservation == null) return Map.of("status", "NOT_REQUIRED");
-        if ("RELEASED".equals(reservation.get("status"))) return reservationResult(reservation);
+        if (Set.of("RELEASED","TRANSFERRED","NOT_REQUIRED").contains(reservation.get("status"))) return reservationResult(reservation);
         if (!"RESERVED".equals(reservation.get("status"))) throw ApiV1Exception.rejected("VERSION_CONFLICT");
         long reservationId = number(reservation.get("reservation_id"));
         long points = number(reservation.get("points"));

@@ -12,6 +12,9 @@ public class OrderSettlementSnapshot {
     private Long freightFee;
     private Long payableFee;
     private String source;
+    private String freightBasisJson;
+    public String getFreightBasisJson() { return freightBasisJson; }
+    public void setFreightBasisJson(String value) { freightBasisJson = value; }
 
     public Long getOrderId() { return orderId; }
     public void setOrderId(Long orderId) { this.orderId = orderId; }

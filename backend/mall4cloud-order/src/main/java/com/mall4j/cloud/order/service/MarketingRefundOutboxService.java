@@ -58,7 +58,7 @@ public class MarketingRefundOutboxService {
         if(orderIds==null||orderIds.isEmpty())return false;
         String marks=String.join(",",Collections.nCopies(orderIds.size(),"?"));
         List<Object> parameters=new ArrayList<>(orderIds);parameters.addAll(orderIds);
-        Long count=jdbc.queryForObject("SELECT (SELECT COUNT(*) FROM order_item_marketing_allocation WHERE order_id IN ("+marks+") AND (points_fee>0 OR shop_coupon_fee>0 OR platform_coupon_fee>0)) + (SELECT COUNT(*) FROM order_marketing_paid_state s JOIN checkout_payment_group_order g ON g.payment_group_id=s.payment_group_id WHERE g.active=1 AND g.order_id IN ("+marks+"))",Long.class,parameters.toArray());
+        Long count=jdbc.queryForObject("SELECT (SELECT COUNT(*) FROM effective_order_item_marketing_allocation WHERE order_id IN ("+marks+") AND (points_fee>0 OR shop_coupon_fee>0 OR platform_coupon_fee>0)) + (SELECT COUNT(*) FROM order_marketing_paid_state s JOIN checkout_payment_group_order g ON g.payment_group_id=s.payment_group_id WHERE g.active=1 AND g.order_id IN ("+marks+"))",Long.class,parameters.toArray());
         return count!=null&&count>0;
     }
 
@@ -193,8 +193,8 @@ public class MarketingRefundOutboxService {
                   COALESCE(r.quantity,0) AS refunded_quantity,COALESCE(r.fee,0) AS refunded_cash_fee
                 FROM checkout_payment_group_order pg
                 JOIN order_item oi ON oi.order_id=pg.order_id AND oi.user_id=?
-                LEFT JOIN order_item_marketing_allocation m ON m.order_item_id=oi.order_item_id
-                LEFT JOIN order_item_settlement_snapshot ss ON ss.order_item_id=oi.order_item_id
+                LEFT JOIN effective_order_item_marketing_allocation m ON m.order_item_id=oi.order_item_id
+                LEFT JOIN effective_order_item_settlement_snapshot ss ON ss.order_item_id=oi.order_item_id
                 LEFT JOIN (SELECT order_item_id,SUM(quantity) AS quantity,SUM(refund_goods_fee) AS fee
                   FROM order_item_refund_ledger WHERE user_id=? AND status='SUCCEEDED' GROUP BY order_item_id) r
                   ON r.order_item_id=oi.order_item_id

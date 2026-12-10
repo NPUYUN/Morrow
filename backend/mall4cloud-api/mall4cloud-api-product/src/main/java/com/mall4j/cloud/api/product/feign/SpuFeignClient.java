@@ -17,6 +17,9 @@ import java.util.List;
 @FeignClient(value = "mall4cloud-product",contextId = "spu")
 public interface SpuFeignClient {
 
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/spu/consumerPolicy")
+    ServerResponseEntity<SpuVO> consumerPolicy(@RequestParam("spuId") Long spuId);
+
     /**
      * 通过spuId需要搜索的商品
      * @param spuId spuid

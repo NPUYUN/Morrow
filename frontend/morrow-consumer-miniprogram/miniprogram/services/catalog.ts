@@ -21,6 +21,8 @@ export interface Product {
   saleStatus?: string
   unavailableReason?: string
   hasStock?: boolean
+  supportsSevenDay?: boolean | null
+  primaryCategoryId?: string
 }
 export const money = (value: number) =>
   Number.isSafeInteger(value) && value >= 0

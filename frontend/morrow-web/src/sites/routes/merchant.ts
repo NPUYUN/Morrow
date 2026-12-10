@@ -8,7 +8,7 @@ const productionComponents = {
   categories: resourceWorkspace,
   attributes: resourceWorkspace,
   'hot-search': resourceWorkspace,
-  banners: resourceWorkspace,
+  banners: () => import('../../portal/management/StorefrontWorkspace.vue'),
   employees: resourceWorkspace,
   roles: resourceWorkspace,
   settings: () => import('../../portal/merchant/MerchantShopSettingsView.vue'),

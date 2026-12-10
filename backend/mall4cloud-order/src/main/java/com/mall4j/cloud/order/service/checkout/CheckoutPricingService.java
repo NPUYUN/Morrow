@@ -39,6 +39,7 @@ public class CheckoutPricingService {
     @Autowired private UserAddrFeignClient userAddrFeignClient;
     @Autowired private PointsFeignClient pointsFeignClient;
     @Autowired private CouponFeignClient couponFeignClient;
+    @Autowired private FreightPricingService freightPricing;
     // Marketing refund/replacement compensation is not integrated yet. Keep cash checkout independent.
     @Value("${morrow.marketing.transactions-enabled:false}") private boolean marketingTransactionsEnabled;
 
@@ -144,8 +145,10 @@ public class CheckoutPricingService {
                 priceFee, itemTotal, product.getAvailableStock(), "BASE");
         CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop(String.valueOf(product.getShopId()),
                 detail.getShopName(), List.of(item), itemTotal, 0, 0, 0, itemTotal);
+        shop=withFreight(shop,addressResult.getData().getProvinceId());
         CouponQuote couponQuote=applyCoupons(userId,options,List.of(shop));
         PointsQuote pointsQuote=applyPoints(userId,options.getPoints(),couponQuote,List.of(shopOrder));
+        shopOrder.setTotal(pointsQuote.shops().get(0).payableFee());
         ShopCartOrderMergerVO merger = new ShopCartOrderMergerVO();
         merger.setDvyType(com.mall4j.cloud.api.order.constant.DeliveryType.EXPRESS.value());
         merger.setTotal(pointsQuote.payableFee());
@@ -153,7 +156,7 @@ public class CheckoutPricingService {
         merger.setShopCartOrders(pointsQuote.orders());
         merger.setUserAddr(addressResult.getData());
         CheckoutQuoteSnapshot snapshot = new CheckoutQuoteSnapshot(quoteId, submitToken, String.valueOf(addressId),
-                List.of(), pointsQuote.shops(), itemTotal, couponQuote.discountFee(), pointsQuote.pointsFee(), 0, pointsQuote.payableFee(), couponQuote.availableCoupons(), pointsQuote.availablePoints(), remarks,
+                List.of(), pointsQuote.shops(), itemTotal, couponQuote.discountFee(), pointsQuote.pointsFee(), pointsQuote.shops().stream().mapToLong(CheckoutQuoteSnapshot.Shop::freightFee).reduce(0L,Math::addExact), pointsQuote.payableFee(), couponQuote.availableCoupons(), pointsQuote.availablePoints(), remarks,
                 invoiceSnapshot, "BUY_NOW", null, List.of(), null);
         return new CheckoutPricingResult(snapshot, merger);
     }
@@ -251,10 +254,12 @@ public class CheckoutPricingService {
             shopOrders.add(orderShop);
         }
 
+        shopSnapshots=shopSnapshots.stream().map(shop -> withFreight(shop,addressResult.getData().getProvinceId())).toList();
         CouponQuote couponQuote=applyCoupons(userId,request,shopSnapshots);
         shopSnapshots=new ArrayList<>(couponQuote.shops());
         PointsQuote pointsQuote=applyPoints(userId,request.getPoints(),couponQuote,shopOrders);
         shopSnapshots=new ArrayList<>(pointsQuote.shops());
+        for (int i=0;i<shopOrders.size();i++) shopOrders.get(i).setTotal(pointsQuote.shops().get(i).payableFee());
         ShopCartOrderMergerVO merger = new ShopCartOrderMergerVO();
         merger.setDvyType(com.mall4j.cloud.api.order.constant.DeliveryType.EXPRESS.value());
         merger.setTotal(pointsQuote.payableFee());
@@ -263,10 +268,27 @@ public class CheckoutPricingService {
         merger.setUserAddr(addressResult.getData());
 
         CheckoutQuoteSnapshot snapshot = new CheckoutQuoteSnapshot(quoteId, submitToken, String.valueOf(addressId),
-                cartItemIds.stream().map(String::valueOf).toList(), pointsQuote.shops(), goodsFee, couponQuote.discountFee(), pointsQuote.pointsFee(), 0, pointsQuote.payableFee(),
+                cartItemIds.stream().map(String::valueOf).toList(), pointsQuote.shops(), goodsFee, couponQuote.discountFee(), pointsQuote.pointsFee(), pointsQuote.shops().stream().mapToLong(CheckoutQuoteSnapshot.Shop::freightFee).reduce(0L,Math::addExact), pointsQuote.payableFee(),
                 couponQuote.availableCoupons(), pointsQuote.availablePoints(), request.getRemarksByShop() == null ? Map.of() : request.getRemarksByShop(),
                 invoiceSnapshot, "CART", null, List.of(), null);
         return new CheckoutPricingResult(snapshot, merger);
+    }
+
+    private CheckoutQuoteSnapshot.Shop withFreight(CheckoutQuoteSnapshot.Shop shop,Long provinceId) {
+        var result=freightPricing.require(parsePositiveId(shop.shopId(),"shopId"),provinceId,shop.goodsFee());
+        var basis=new CheckoutQuoteSnapshot.FreightBasis(result.ruleVersion(),result.provinceId(),result.basisFee(),result.thresholdFee(),result.fee());
+        return new CheckoutQuoteSnapshot.Shop(shop.shopId(),shop.shopName(),shop.items(),shop.goodsFee(),shop.discountFee(),shop.pointsFee(),result.fee(),Math.addExact(shop.payableFee(),result.fee()),shop.shopCouponFee(),shop.platformCouponFee(),basis);
+    }
+
+    private final ThreadLocal<String> replacementSource=new ThreadLocal<>();
+    public CheckoutQuoteSnapshot replacementTerms(Long user,String source,CheckoutQuoteRequest options,List<CheckoutQuoteSnapshot.Shop> gross){
+        validateCouponSelection(options);validatePoints(options.getPoints());requireMarketingCapability(options);
+        try{replacementSource.set(source);
+            var coupons=applyCoupons(user,options,gross);
+            var orders=gross.stream().map(shop->{var order=new ShopCartOrderVO();order.setShopId(Long.valueOf(shop.shopId()));order.setTotal(shop.goodsFee());return order;}).toList();
+            var points=applyPoints(user,options.getPoints(),coupons,orders);
+            return new CheckoutQuoteSnapshot(null,null,options.getAddressId(),List.of(),points.shops(),gross.stream().mapToLong(CheckoutQuoteSnapshot.Shop::goodsFee).reduce(0L,Math::addExact),coupons.discountFee(),points.pointsFee(),gross.stream().mapToLong(CheckoutQuoteSnapshot.Shop::freightFee).reduce(0L,Math::addExact),points.payableFee(),coupons.availableCoupons(),points.availablePoints(),options.getRemarksByShop()==null?Map.of():options.getRemarksByShop(),validateAndSnapshotInvoice(options.getInvoice()),"REPLACEMENT",source,List.of(),null);
+        }finally{replacementSource.remove();}
     }
 
     private void validateCouponSelection(CheckoutQuoteRequest request) {
@@ -350,8 +372,8 @@ public class CheckoutPricingService {
                     parsePositiveId(shop.shopId(),"shopId"),parsePositiveId(item.spuId(),"spuId"),parsePositiveId(item.skuId(),"skuId"),item.count(),item.itemTotalFee()));
         }
         ServerResponseEntity<Map<String,Object>> response;
-        try { response=couponFeignClient.preview(new MarketingCouponQuoteRequest(
-                userId,request.getCouponId(),request.getPlatformCouponId(),request.getShopCouponIds(),lines)); }
+        try { var input=new MarketingCouponQuoteRequest(userId,request.getCouponId(),request.getPlatformCouponId(),request.getShopCouponIds(),lines);
+            response=replacementSource.get()==null?couponFeignClient.preview(input):couponFeignClient.replacementPreview(new com.mall4j.cloud.api.multishop.dto.CouponReplacementPreviewRequest(replacementSource.get(),input)); }
         catch(RuntimeException ex) { throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验优惠券，请保留原请求稍后重试"); }
         if(response==null) throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验优惠券，请稍后重试");
         if(!response.isSuccess()) {
@@ -406,7 +428,7 @@ public class CheckoutPricingService {
             long shopOnly=shopCouponFee.getOrDefault(shop.shopId(),0L), platformOnly=platformCouponFee.getOrDefault(shop.shopId(),0L);
             if(shopFee!=shopOnly+platformOnly||shopFee>shop.goodsFee()) throw new CheckoutException("SERVICE_UNAVAILABLE","店铺优惠金额分摊不一致");
             updated.add(new CheckoutQuoteSnapshot.Shop(shop.shopId(),shop.shopName(),updatedItems,shop.goodsFee(),shopFee,0,
-                    shop.freightFee(),shop.goodsFee()-shopFee+shop.freightFee(),shopOnly,platformOnly));
+                    shop.freightFee(),shop.goodsFee()-shopFee+shop.freightFee(),shopOnly,platformOnly,shop.freightBasis()));
         }
         Object available=data.get("availableCoupons"); List<Object> availableCoupons=available instanceof List<?> list?new ArrayList<>(list):List.of();
         if(shopDiscount.values().stream().mapToLong(Long::longValue).sum()!=discount)
@@ -427,7 +449,7 @@ public class CheckoutPricingService {
             return new PointsQuote(List.copyOf(shops), List.copyOf(orders), 0, 0, total);
         }
         ServerResponseEntity<Map<String,Object>> result;
-        try { result=pointsFeignClient.preview(new PointsPreviewRequest(userId,points,postCouponGoods)); }
+        try { result=replacementSource.get()==null?pointsFeignClient.preview(new PointsPreviewRequest(userId,points,postCouponGoods)):pointsFeignClient.replacementPreview(new com.mall4j.cloud.api.user.dto.PointsReplacementPreviewRequest(userId,replacementSource.get(),points,postCouponGoods)); }
         catch(RuntimeException ex) { throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验积分，请保留原报价请求稍后重试"); }
         if(result==null||!result.isSuccess()||result.getData()==null) throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验积分，请稍后重试");
         Map<String,Object> data=result.getData();
@@ -442,7 +464,7 @@ public class CheckoutPricingService {
         for(int i=0;i<shops.size();i++) {
             CheckoutQuoteSnapshot.Shop shop=shops.get(i); long shopPoints=allocations.get(shop.shopId());
             long shopPayable=Math.addExact(Math.subtractExact(Math.subtractExact(shop.goodsFee(),shop.discountFee()),shopPoints),shop.freightFee());
-            updatedShops.add(new CheckoutQuoteSnapshot.Shop(shop.shopId(),shop.shopName(),shop.items(),shop.goodsFee(),shop.discountFee(),shopPoints,shop.freightFee(),shopPayable,shop.shopCouponFee(),shop.platformCouponFee()));
+            updatedShops.add(new CheckoutQuoteSnapshot.Shop(shop.shopId(),shop.shopName(),shop.items(),shop.goodsFee(),shop.discountFee(),shopPoints,shop.freightFee(),shopPayable,shop.shopCouponFee(),shop.platformCouponFee(),shop.freightBasis()));
             ShopCartOrderVO order=orders.get(i); order.setTotal(shopPayable); updatedOrders.add(order); payable=Math.addExact(payable,shopPayable);
         }
         return new PointsQuote(List.copyOf(updatedShops),List.copyOf(updatedOrders),fee,available,payable);

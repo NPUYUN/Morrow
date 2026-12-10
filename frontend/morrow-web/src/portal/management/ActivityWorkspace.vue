@@ -30,7 +30,7 @@ const pageNum = computed(() =>
   Math.min(500, Math.max(1, Math.trunc(Number(route.query.pageNum) || 1))),
 )
 const base =
-  role === 'merchant' ? '/mall4cloud_multishop/m/activities' : '/mall4cloud_platform/p/activities'
+  role === 'merchant' ? '/mall4cloud_multishop/m/activities' : '/mall4cloud_multishop/p/activities'
 const prefix = role === 'merchant' ? 'm-act' : 'p-act'
 const page = useManagementPage(role, prefix + ':read', async (_session, ctx) =>
   request<{ list: Activity[]; pages: number }>('GET', base + '/page', {

@@ -136,6 +136,8 @@ export async function readProduct(spuId: string): Promise<Product | null> {
   return {
     ...product,
     saleStatus: optionalText(value.saleStatus),
+    supportsSevenDay: typeof value.supportsSevenDay === 'boolean' ? value.supportsSevenDay : null,
+    primaryCategoryId: value.primaryCategoryId == null ? undefined : id(value.primaryCategoryId),
     gallery: [...new Set([product.image, ...gallery].filter(Boolean))],
     description: optionalText(value.detail)
       .replace(/<\/(?:p|li|div)>|<br\s*\/?>/gi, '\n')
@@ -173,33 +175,29 @@ export async function readHotWords(): Promise<string[]> {
     .slice(0, 12)
 }
 
-export async function readBanners(): Promise<Banner[]> {
-  if (!remoteMode) return []
-  return rows(
-    await request('GET', shopPath + '/ua/index_img/list', { query: { shopId: 0 } }),
-  ).flatMap((value) => {
-    const banner = row(value)
-    const image = publicImage(banner.imgUrl)
-    const target = banner.targetId ?? banner.spuId
-    const type = banner.targetType ?? (banner.spuId ? 'PRODUCT' : '')
-    const startsAt = Date.parse(optionalText(banner.startsAt)),
-      endsAt = Date.parse(optionalText(banner.endsAt))
-    const now = Date.now()
-    if (
-      !image ||
-      (Number.isFinite(startsAt) && now < startsAt) ||
-      (Number.isFinite(endsAt) && now >= endsAt)
-    )
-      return []
-    const url =
-      type === 'PRODUCT' && target
+export interface StorefrontSection { id: string; title: string; subtitle: string; state: string; products: Product[] }
+export async function readHome(): Promise<{ configured: boolean; banners: Banner[]; sections: StorefrontSection[] }> {
+  if (!remoteMode) return { configured: false, banners: [], sections: [] }
+  const home = row(await request('GET', shopPath + '/ua/storefront/home', { query: { shopId: 0, client: 'MINI' } }))
+  return {
+    configured: home.configured === true,
+    banners: rows(home.banners).flatMap(value => {
+      const item = row(value), image = publicImage(item.imgUrl)
+      if (!image) return []
+      const target = item.linkValue
+      const url = item.linkType === 'SPU' && target
         ? '/pages/product/product?id=' + id(target)
-        : type === 'SHOP' && target
-          ? '/pages/shop/shop?id=' + id(target)
-          : ''
-    return [{ image, title: optionalText(banner.title), url }]
-  })
+        : item.linkType === 'CATEGORY' && target ? '/pages/search/search?categoryId=' + id(target) : ''
+      return [{ image, title: optionalText(item.title), url }]
+    }),
+    sections: rows(home.sections).map(value => {
+      const item = row(value)
+      if (!['AVAILABLE', 'EMPTY', 'UNAVAILABLE'].includes(String(item.state))) return invalid()
+      return { id: id(item.sectionId), title: string(item.title), subtitle: optionalText(item.subtitle), state: String(item.state), products: rows(item.products).map(card) }
+    }),
+  }
 }
+export async function readBanners(): Promise<Banner[]> { return (await readHome()).banners }
 
 function shop(value: unknown, requestedId?: string): Shop {
   const item = row(value)

@@ -14,7 +14,7 @@
         ORDER BY pg.update_time DESC LIMIT 1
     </select>
     <select id="sumPaidGoodsFee" resultType="long">
-        SELECT COALESCE(SUM(paid_goods_fee),0) FROM order_item_settlement_snapshot WHERE order_id IN
+        SELECT COALESCE(SUM(paid_goods_fee),0) FROM effective_order_item_settlement_snapshot WHERE order_id IN
         <foreach collection="orderIds" item="orderId" open="(" close=")" separator=",">#{orderId}</foreach>
     </select>
 </mapper>

@@ -22,6 +22,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+import com.mall4j.cloud.api.multishop.feign.ShopDetailFeignClient;
+import com.mall4j.cloud.api.product.vo.CategoryVO;
+import com.mall4j.cloud.product.mapper.CategoryMapper;
 
 /**
  * spu信息
@@ -46,6 +51,12 @@ public class SpuController {
     @Autowired
     private ConsumerReviewService consumerReviewService;
 
+    @Autowired
+    private CategoryMapper categoryMapper;
+
+    @Autowired
+    private ShopDetailFeignClient shopDetailFeignClient;
+
 
 
     @GetMapping("/prod_info")
@@ -58,6 +69,30 @@ public class SpuController {
             return ServerResponseEntity.fail(ResponseEnum.SPU_NOT_EXIST);
         }
         SpuAppVO spuAppVO = BeanUtil.map(spu, SpuAppVO.class);
+        spuAppVO.setCategoryId(spu.getCategoryId());
+        spuAppVO.setSupportsSevenDay(spu.getSupportsSevenDay());
+        Long categoryId = spu.getCategoryId();
+        Set<Long> visited = new HashSet<>();
+        while (categoryId != null && categoryId > 0 && visited.add(categoryId) && visited.size() <= 3) {
+            CategoryVO category = categoryMapper.getByIdAndShopId(categoryId, 0L);
+            if (category == null) break;
+            if (Integer.valueOf(0).equals(category.getLevel())) {
+                spuAppVO.setPrimaryCategoryId(category.getCategoryId());
+                break;
+            }
+            categoryId = category.getParentId();
+        }
+        if (Long.valueOf(0).equals(spu.getShopId())) {
+            spuAppVO.setShopName("平台自营");
+        } else if (spu.getShopId() != null) {
+            try {
+                ServerResponseEntity<String> name = shopDetailFeignClient.getShopNameByShopId(spu.getShopId());
+                if (name != null && name.isSuccess() && name.getData() != null && !name.getData().isBlank())
+                    spuAppVO.setShopName(name.getData());
+            } catch (RuntimeException ignored) {
+                // The product remains readable when the shop-name projection is unavailable.
+            }
+        }
         SpuExtension spuExtension = spuService.getSpuExtension(spuId);
         spuAppVO.setTotalStock(spuExtension == null || spuExtension.getActualStock() == null
                 ? 0 : spuExtension.getActualStock());

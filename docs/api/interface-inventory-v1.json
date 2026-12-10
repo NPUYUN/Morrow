@@ -838,20 +838,33 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/ua/index_img/list",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/IndexImgController.java",
-          "line": 27,
+          "line": 28,
           "handler": "getList",
-          "signature": "public ServerResponseEntity<List<IndexImgVO>> getList(@RequestParam(\"shopId\") Long shopId) {"
+          "signature": "public ServerResponseEntity<?> getList(@RequestParam(\"shopId\") Long shopId,@RequestParam(required=false) String client,@RequestParam(required=false) String position) {"
         }
       ],
       "requestSchema": null,
       "responseSchema": {
-        "type": "array",
-        "description": "有效轮播",
-        "items": {
-          "$ref": "#/components/schemas/Banner"
-        },
-        "minItems": 0,
-        "maxItems": 9
+        "anyOf": [
+          {
+            "type": "array",
+            "description": "未携带client的旧投影",
+            "items": {
+              "$ref": "#/components/schemas/Banner"
+            },
+            "minItems": 0,
+            "maxItems": 30
+          },
+          {
+            "type": "array",
+            "description": "携带client的新投影",
+            "items": {
+              "$ref": "#/components/schemas/StorefrontBanner"
+            },
+            "minItems": 0,
+            "maxItems": 30
+          }
+        ]
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
       "status": "PENDING_BACKEND_ACCEPTANCE",
@@ -880,7 +893,7 @@
           "method": "GET",
           "path": "/mall4cloud_product/ua/spu/prod_info",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SpuController.java",
-          "line": 51,
+          "line": 62,
           "handler": "prodInfo",
           "signature": "public ServerResponseEntity<SpuAppVO> prodInfo(@RequestParam(\"spuId\") Long spuId) {"
         }
@@ -914,9 +927,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/ua/shop_detail/head_info",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ShopDetailController.java",
-          "line": 34,
+          "line": 43,
           "handler": "getShopHeadInfo",
-          "signature": "public ServerResponseEntity<ShopHeadInfoVO> getShopHeadInfo(Long shopId) {"
+          "signature": "public ServerResponseEntity<ShopHeadInfoVO> getShopHeadInfo(Long shopId, @RequestParam(required=false) Long spuId) {"
         }
       ],
       "requestSchema": null,
@@ -940,8 +953,17 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/ua/shops/page",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ShopSearchController.java",
+          "line": 17,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<ShopSearchVO.Page> page( @RequestParam(required = false) String keyword, @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageShopPublic"
@@ -1431,9 +1453,9 @@
           "method": "GET",
           "path": "/mall4cloud_user/a/user/simple_info",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserController.java",
-          "line": 32,
+          "line": 33,
           "handler": "getByAddrId",
-          "signature": "public ServerResponseEntity<UserSimpleInfoVO> getByAddrId() {"
+          "signature": "public ServerResponseEntity<ConsumerSettingsService.Profile> getByAddrId() {"
         }
       ],
       "requestSchema": null,
@@ -1463,9 +1485,17 @@
           "method": "POST",
           "path": "/mall4cloud_user/a/user",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserController.java",
-          "line": 58,
+          "line": 39,
+          "handler": "saveProfile",
+          "signature": "public ServerResponseEntity<ConsumerSettingsService.Profile> saveProfile(@RequestBody JsonNode input) {"
+        },
+        {
+          "method": "POST",
+          "path": "/mall4cloud_user/a/user",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserController.java",
+          "line": 56,
           "handler": "updateUser",
-          "signature": "public ServerResponseEntity<Void> updateUser(@RequestBody UserApiVO userApiVO) {"
+          "signature": "public ServerResponseEntity<ConsumerSettingsService.Profile> updateUser(@RequestBody JsonNode input) {"
         }
       ],
       "requestSchema": {
@@ -1597,8 +1627,17 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_product/a/favorites/page",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerFavoriteController.java",
+          "line": 19,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<ConsumerFavoriteVO.Page> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageProductCard"
@@ -1620,8 +1659,17 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_product/a/favorites",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerFavoriteController.java",
+          "line": 30,
+          "handler": "set",
+          "signature": "public ServerResponseEntity<ConsumerFavoriteVO.Result> set(@Valid @RequestBody ConsumerFavoriteSet input) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/FavoriteSet"
       },
@@ -1645,8 +1693,17 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_product/a/favorites/{spuId}",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerFavoriteController.java",
+          "line": 25,
+          "handler": "get",
+          "signature": "public ServerResponseEntity<ConsumerFavoriteVO.Result> get(@PathVariable String spuId) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/FavoriteResult"
@@ -1778,7 +1835,7 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/ua/coupons/page",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 17,
+          "line": 22,
           "handler": "publicPage",
           "signature": "public ServerResponseEntity<Map<String,Object>> publicPage(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String shopId){"
         }
@@ -1812,7 +1869,7 @@
           "method": "GET",
           "path": "/mall4cloud_user/a/coupons/page",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerCouponController.java",
-          "line": 17,
+          "line": 24,
           "handler": "mine",
           "signature": "public ServerResponseEntity<Map<String,Object>> mine(@RequestParam(defaultValue=\"1\")int pageNum, @RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String instanceStatus){"
         }
@@ -1847,7 +1904,7 @@
           "method": "POST",
           "path": "/mall4cloud_user/a/coupons/{couponId}/claim",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerCouponController.java",
-          "line": 26,
+          "line": 33,
           "handler": "claim",
           "signature": "public ServerResponseEntity<Map<String,Object>> claim(@PathVariable String couponId,@RequestHeader(\"Idempotency-Key\")String key){"
         }
@@ -1877,8 +1934,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/ua/activities/page",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ActivityPublicController.java",
+          "line": 11,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageActivityPublic"
@@ -1904,8 +1970,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/ua/activities/{activityId}",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ActivityPublicController.java",
+          "line": 12,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable String activityId){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/ActivityPublic"
@@ -2050,7 +2125,7 @@
           "method": "POST",
           "path": "/mall4cloud_order/a/checkout/quote",
           "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/CheckoutController.java",
-          "line": 35,
+          "line": 36,
           "handler": "quote",
           "signature": "public ServerResponseEntity<CheckoutQuoteVO> quote(@Valid @RequestBody CheckoutQuoteRequest request) {"
         }
@@ -2128,7 +2203,7 @@
           "method": "GET",
           "path": "/mall4cloud_order/a/checkout/quotes/{quoteId}",
           "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/CheckoutController.java",
-          "line": 50,
+          "line": 51,
           "handler": "quoteRecovery",
           "signature": "public ServerResponseEntity<CheckoutQuoteRecoveryVO> quoteRecovery(@PathVariable String quoteId) {"
         }
@@ -2167,9 +2242,9 @@
           "method": "POST",
           "path": "/mall4cloud_order/a/checkout/requote",
           "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/CheckoutController.java",
-          "line": 56,
+          "line": 57,
           "handler": "requote",
-          "signature": "public ServerResponseEntity<CheckoutQuoteVO> requote(@Valid @RequestBody CheckoutReplacementQuoteRequest request) {"
+          "signature": "public ServerResponseEntity<CheckoutQuoteVO> requote(@Valid @RequestBody CheckoutReplacementQuoteRequest request,@RequestHeader(value=\"Idempotency-Key\",required=false) String key) {"
         }
       ],
       "requestSchema": {
@@ -3330,7 +3405,7 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/ua/shop_detail/check_shop_name",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ShopDetailController.java",
-          "line": 27,
+          "line": 36,
           "handler": "checkShopName",
           "signature": "public ServerResponseEntity<Boolean> checkShopName(@RequestParam(\"shopName\") String shopName) {"
         }
@@ -3847,9 +3922,9 @@
           "method": "GET",
           "path": "/mall4cloud_product/admin/category",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-          "line": 45,
+          "line": 16,
           "handler": "getByCategoryId",
-          "signature": "public ServerResponseEntity<CategoryVO> getByCategoryId(@RequestParam Long categoryId) {"
+          "signature": "public ServerResponseEntity<Map<String, Object>> getByCategoryId(@RequestParam Long categoryId) {"
         }
       ],
       "requestSchema": null,
@@ -3882,9 +3957,9 @@
           "method": "POST",
           "path": "/mall4cloud_product/admin/category",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-          "line": 52,
+          "line": 20,
           "handler": "save",
-          "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody CategoryDTO categoryDTO) {"
+          "signature": "public ServerResponseEntity<Void> save(@RequestBody CatalogManagementWrite.Category input) {"
         }
       ],
       "requestSchema": {
@@ -3919,9 +3994,9 @@
           "method": "PUT",
           "path": "/mall4cloud_product/admin/category",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-          "line": 64,
+          "line": 24,
           "handler": "update",
-          "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody CategoryDTO categoryDTO) {"
+          "signature": "public ServerResponseEntity<Void> update(@RequestBody CatalogManagementWrite.Category input) {"
         }
       ],
       "requestSchema": {
@@ -3956,9 +4031,9 @@
           "method": "DELETE",
           "path": "/mall4cloud_product/admin/category",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-          "line": 73,
+          "line": 28,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long categoryId) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long categoryId, @RequestParam Integer version) {"
         }
       ],
       "requestSchema": null,
@@ -3991,9 +4066,9 @@
           "method": "GET",
           "path": "/mall4cloud_product/admin/category/platform_categories",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-          "line": 83,
+          "line": 32,
           "handler": "platformCategories",
-          "signature": "public ServerResponseEntity<List<CategoryVO>> platformCategories() {"
+          "signature": "public ServerResponseEntity<List<Map<String, Object>>> platformCategories() {"
         }
       ],
       "requestSchema": null,
@@ -4031,9 +4106,9 @@
           "method": "GET",
           "path": "/mall4cloud_product/admin/category/shop_categories",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-          "line": 89,
+          "line": 36,
           "handler": "shopCategories",
-          "signature": "public ServerResponseEntity<List<CategoryVO>> shopCategories() {"
+          "signature": "public ServerResponseEntity<List<Map<String, Object>>> shopCategories() {"
         }
       ],
       "requestSchema": null,
@@ -4072,9 +4147,9 @@
           "method": "PUT",
           "path": "/mall4cloud_product/admin/category/category_enable_or_disable",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-          "line": 114,
+          "line": 44,
           "handler": "categoryEnableOrDisable",
-          "signature": "public ServerResponseEntity<Boolean> categoryEnableOrDisable(@RequestBody CategoryDTO categoryDTO) {"
+          "signature": "public ServerResponseEntity<Boolean> categoryEnableOrDisable(@RequestBody CatalogManagementWrite.State input) {"
         }
       ],
       "requestSchema": {
@@ -4111,7 +4186,7 @@
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
           "line": 45,
           "handler": "page",
-          "signature": "public ServerResponseEntity<PageVO<AttrVO>> page(@Valid PageDTO pageDTO, AttrDTO attrDTO) {"
+          "signature": "public ServerResponseEntity<CatalogManagementPage<Map<String, Object>>> page(@Valid PageDTO pageDTO, AttrDTO filter) {"
         }
       ],
       "requestSchema": null,
@@ -4144,9 +4219,9 @@
           "method": "GET",
           "path": "/mall4cloud_product/admin/attr",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
-          "line": 52,
+          "line": 49,
           "handler": "getByAttrId",
-          "signature": "public ServerResponseEntity<AttrVO> getByAttrId(@RequestParam Long attrId) {"
+          "signature": "public ServerResponseEntity<Map<String, Object>> getByAttrId(@RequestParam Long attrId) {"
         }
       ],
       "requestSchema": null,
@@ -4179,9 +4254,9 @@
           "method": "POST",
           "path": "/mall4cloud_product/admin/attr",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
-          "line": 59,
+          "line": 53,
           "handler": "save",
-          "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody AttrDTO attrDTO) {"
+          "signature": "public ServerResponseEntity<Void> save(@RequestBody CatalogManagementWrite.Attribute input) {"
         }
       ],
       "requestSchema": {
@@ -4216,9 +4291,9 @@
           "method": "PUT",
           "path": "/mall4cloud_product/admin/attr",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
-          "line": 73,
+          "line": 57,
           "handler": "update",
-          "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody AttrDTO attrDTO) {"
+          "signature": "public ServerResponseEntity<Void> update(@RequestBody CatalogManagementWrite.Attribute input) {"
         }
       ],
       "requestSchema": {
@@ -4253,9 +4328,9 @@
           "method": "DELETE",
           "path": "/mall4cloud_product/admin/attr",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
-          "line": 91,
+          "line": 61,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long attrId) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long attrId, @RequestParam Integer version) {"
         }
       ],
       "requestSchema": null,
@@ -4288,7 +4363,7 @@
           "method": "GET",
           "path": "/mall4cloud_product/admin/attr/get_attrs_by_category_id",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/AttrController.java",
-          "line": 102,
+          "line": 66,
           "handler": "getAttrsByCategoryId",
           "signature": "public ServerResponseEntity<List<AttrVO>> getAttrsByCategoryId(@RequestParam(value = \"categoryId\") Long categoryId) {"
         }
@@ -4328,9 +4403,9 @@
           "method": "GET",
           "path": "/mall4cloud_product/platform/brand/page",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-          "line": 47,
+          "line": 18,
           "handler": "page",
-          "signature": "public ServerResponseEntity<PageVO<BrandVO>> page(@Valid PageDTO pageDTO, BrandDTO brandDTO) {"
+          "signature": "public ServerResponseEntity<CatalogManagementPage<Map<String, Object>>> page(@Valid PageDTO page, BrandDTO filter) {"
         }
       ],
       "requestSchema": null,
@@ -4362,9 +4437,9 @@
           "method": "GET",
           "path": "/mall4cloud_product/platform/brand",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-          "line": 54,
+          "line": 22,
           "handler": "getByBrandId",
-          "signature": "public ServerResponseEntity<BrandVO> getByBrandId(@RequestParam Long brandId) {"
+          "signature": "public ServerResponseEntity<Map<String, Object>> getByBrandId(@RequestParam Long brandId) {"
         }
       ],
       "requestSchema": null,
@@ -4396,9 +4471,9 @@
           "method": "POST",
           "path": "/mall4cloud_product/platform/brand",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-          "line": 62,
+          "line": 26,
           "handler": "save",
-          "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody BrandDTO brandDTO) {"
+          "signature": "public ServerResponseEntity<Void> save(@RequestBody CatalogManagementWrite.Brand input) {"
         }
       ],
       "requestSchema": {
@@ -4432,9 +4507,9 @@
           "method": "PUT",
           "path": "/mall4cloud_product/platform/brand",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-          "line": 76,
+          "line": 30,
           "handler": "update",
-          "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody BrandDTO brandDTO) {"
+          "signature": "public ServerResponseEntity<Void> update(@RequestBody CatalogManagementWrite.Brand input) {"
         }
       ],
       "requestSchema": {
@@ -4468,9 +4543,9 @@
           "method": "DELETE",
           "path": "/mall4cloud_product/platform/brand",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-          "line": 91,
+          "line": 34,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long brandId) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long brandId, @RequestParam Integer version) {"
         }
       ],
       "requestSchema": null,
@@ -4502,9 +4577,9 @@
           "method": "PUT",
           "path": "/mall4cloud_product/platform/brand/update_brand_status",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/BrandController.java",
-          "line": 99,
+          "line": 38,
           "handler": "updateBrandStatus",
-          "signature": "public ServerResponseEntity<Void> updateBrandStatus(@RequestBody BrandDTO brandDTO) {"
+          "signature": "public ServerResponseEntity<Void> updateBrandStatus(@RequestBody CatalogManagementWrite.State input) {"
         }
       ],
       "requestSchema": {
@@ -5183,8 +5258,17 @@
       ],
       "idempotency": false,
       "permission": "freight:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/m/freight-rule",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopFreightRuleController.java",
+          "line": 12,
+          "handler": "read",
+          "signature": "public ServerResponseEntity<Map<String,Object>> read(){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/FreightRule"
@@ -5208,10 +5292,19 @@
       ],
       "idempotency": false,
       "permission": "freight:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_multishop/m/freight-rule",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopFreightRuleController.java",
+          "line": 13,
+          "handler": "save",
+          "signature": "public ServerResponseEntity<Map<String,Object>> save(@RequestBody JsonNode body){"
+        }
+      ],
       "requestSchema": {
-        "$ref": "#/components/schemas/FreightRule"
+        "$ref": "#/components/schemas/FreightRuleWrite"
       },
       "responseSchema": {
         "$ref": "#/components/schemas/FreightRule"
@@ -5561,7 +5654,7 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/admin/index_img",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
-          "line": 59,
+          "line": 60,
           "handler": "save",
           "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody IndexImgDTO indexImgDTO) {"
         }
@@ -5599,7 +5692,7 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/admin/index_img",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
-          "line": 70,
+          "line": 66,
           "handler": "update",
           "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody IndexImgDTO indexImgDTO) {"
         }
@@ -5637,7 +5730,7 @@
           "method": "DELETE",
           "path": "/mall4cloud_multishop/admin/index_img",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
-          "line": 79,
+          "line": 72,
           "handler": "delete",
           "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long imgId) {"
         }
@@ -5672,7 +5765,7 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/m/coupons/page",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 23,
+          "line": 28,
           "handler": "merchantPage",
           "signature": "public ServerResponseEntity<Map<String,Object>> merchantPage(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword, @RequestParam(required=false) String status){"
         }
@@ -5707,7 +5800,7 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/m/coupons",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 29,
+          "line": 34,
           "handler": "merchantDetail",
           "signature": "public ServerResponseEntity<Map<String,Object>> merchantDetail(@RequestParam String couponId){"
         }
@@ -5742,7 +5835,7 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/m/coupons",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 31,
+          "line": 36,
           "handler": "create",
           "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
         }
@@ -5779,7 +5872,7 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/m/coupons",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 33,
+          "line": 38,
           "handler": "update",
           "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
         }
@@ -5816,7 +5909,7 @@
           "method": "DELETE",
           "path": "/mall4cloud_multishop/m/coupons",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 35,
+          "line": 40,
           "handler": "delete",
           "signature": "public ServerResponseEntity<Void> delete(@RequestParam String couponId,@RequestParam int version){"
         }
@@ -6150,7 +6243,7 @@
     {
       "id": "P-ACT-01",
       "method": "GET",
-      "path": "/mall4cloud_platform/p/activities/page",
+      "path": "/mall4cloud_multishop/p/activities/page",
       "title": "平台限时活动分页",
       "tag": "平台营销",
       "priority": "P2",
@@ -6177,7 +6270,7 @@
     {
       "id": "P-ACT-02",
       "method": "GET",
-      "path": "/mall4cloud_platform/p/activities",
+      "path": "/mall4cloud_multishop/p/activities",
       "title": "平台限时活动详情",
       "tag": "平台营销",
       "priority": "P2",
@@ -6204,7 +6297,7 @@
     {
       "id": "P-ACT-03",
       "method": "POST",
-      "path": "/mall4cloud_platform/p/activities",
+      "path": "/mall4cloud_multishop/p/activities",
       "title": "新增平台限时活动",
       "tag": "平台营销",
       "priority": "P2",
@@ -6233,7 +6326,7 @@
     {
       "id": "P-ACT-04",
       "method": "PUT",
-      "path": "/mall4cloud_platform/p/activities",
+      "path": "/mall4cloud_multishop/p/activities",
       "title": "修改平台限时活动",
       "tag": "平台营销",
       "priority": "P2",
@@ -6262,7 +6355,7 @@
     {
       "id": "P-ACT-05",
       "method": "DELETE",
-      "path": "/mall4cloud_platform/p/activities",
+      "path": "/mall4cloud_multishop/p/activities",
       "title": "删除平台限时活动",
       "tag": "平台营销",
       "priority": "P2",
@@ -6309,7 +6402,7 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/m/coupons/{id}/publish",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 37,
+          "line": 42,
           "handler": "publish",
           "signature": "public ServerResponseEntity<Map<String,Object>> publish(@PathVariable String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
         }
@@ -6346,7 +6439,7 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/m/coupons/{id}/disable",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 41,
+          "line": 46,
           "handler": "disable",
           "signature": "public ServerResponseEntity<Map<String,Object>> disable(@PathVariable String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
         }
@@ -6496,7 +6589,7 @@
     {
       "id": "P-ACT-06",
       "method": "POST",
-      "path": "/mall4cloud_platform/p/activities/{id}/publish",
+      "path": "/mall4cloud_multishop/p/activities/{id}/publish",
       "title": "发布券/活动排期",
       "tag": "营销发布",
       "priority": "P2",
@@ -6525,7 +6618,7 @@
     {
       "id": "P-ACT-07",
       "method": "POST",
-      "path": "/mall4cloud_platform/p/activities/{id}/disable",
+      "path": "/mall4cloud_multishop/p/activities/{id}/disable",
       "title": "停发/停止新参加",
       "tag": "营销发布",
       "priority": "P2",
@@ -7341,8 +7434,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "p-menu:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_rbac/menu/page",
+          "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
+          "line": 98,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<PageVO<ManagementMenuService.View>> page( @RequestParam(required = false) Integer sysType, @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) String title) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageMenu"
@@ -7370,9 +7472,9 @@
           "method": "GET",
           "path": "/mall4cloud_rbac/menu",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-          "line": 90,
+          "line": 91,
           "handler": "getByMenuId",
-          "signature": "public ServerResponseEntity<MenuVO> getByMenuId(@RequestParam Long menuId) {"
+          "signature": "public ServerResponseEntity<ManagementMenuService.View> getByMenuId(@RequestParam Long menuId, @RequestParam(required = false) Integer sysType) {"
         }
       ],
       "requestSchema": null,
@@ -7402,9 +7504,9 @@
           "method": "POST",
           "path": "/mall4cloud_rbac/menu",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-          "line": 98,
+          "line": 108,
           "handler": "save",
-          "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody MenuDTO menuDTO) {"
+          "signature": "public ServerResponseEntity<Void> save(@RequestBody ManagementMenuService.Input menuDTO) {"
         }
       ],
       "requestSchema": {
@@ -7436,9 +7538,9 @@
           "method": "PUT",
           "path": "/mall4cloud_rbac/menu",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-          "line": 120,
+          "line": 115,
           "handler": "update",
-          "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody MenuDTO menuDTO) {"
+          "signature": "public ServerResponseEntity<Void> update(@RequestBody ManagementMenuService.Input menuDTO) {"
         }
       ],
       "requestSchema": {
@@ -7470,9 +7572,9 @@
           "method": "DELETE",
           "path": "/mall4cloud_rbac/menu",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-          "line": 128,
+          "line": 122,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"menuId\") Long menuId,@RequestParam(\"sysType\") Integer sysType) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"menuId\") Long menuId, @RequestParam(required = false) Integer sysType, @RequestParam Integer version) {"
         }
       ],
       "requestSchema": null,
@@ -7503,7 +7605,7 @@
           "method": "GET",
           "path": "/mall4cloud_rbac/menu/route",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-          "line": 43,
+          "line": 44,
           "handler": "route",
           "signature": "public ServerResponseEntity<List<RouteVO>> route(Integer sysType) {"
         }
@@ -7542,7 +7644,7 @@
           "method": "GET",
           "path": "/mall4cloud_rbac/menu/list_with_permissions",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuController.java",
-          "line": 137,
+          "line": 130,
           "handler": "listWithPermissions",
           "signature": "public ServerResponseEntity<List<MenuSimpleVO>> listWithPermissions() {"
         }
@@ -8700,8 +8802,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "config:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_platform/p/config/page",
+          "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SiteSettingsController.java",
+          "line": 13,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<PageVO<SiteSettingsService.View>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) String key) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageConfig"
@@ -8729,7 +8840,7 @@
           "method": "GET",
           "path": "/mall4cloud_platform/sys_config/info/{key}",
           "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysConfigController.java",
-          "line": 27,
+          "line": 25,
           "handler": "info",
           "signature": "public ServerResponseEntity<String> info(@PathVariable(\"key\")String key){"
         }
@@ -8761,9 +8872,9 @@
           "method": "POST",
           "path": "/mall4cloud_platform/sys_config/save",
           "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysConfigController.java",
-          "line": 35,
+          "line": 33,
           "handler": "save",
-          "signature": "public ServerResponseEntity<Void> save(@RequestBody @Valid SysConfig sysConfig){"
+          "signature": "public ServerResponseEntity<SiteSettingsService.View> save(@RequestBody SiteSettingsService.Input sysConfig){"
         }
       ],
       "requestSchema": {
@@ -8930,8 +9041,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/a/notification-preferences",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerNotificationPreferencesController.java",
+          "line": 17,
+          "handler": "get",
+          "signature": "public ServerResponseEntity<ConsumerSettingsService.Preferences> get() {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/NotificationPreferences"
@@ -8955,8 +9075,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_user/a/notification-preferences",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerNotificationPreferencesController.java",
+          "line": 22,
+          "handler": "save",
+          "signature": "public ServerResponseEntity<ConsumerSettingsService.Preferences> save(@RequestBody JsonNode input) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/NotificationPreferences"
       },
@@ -9104,6 +9233,796 @@
       },
       "responseSchema": {
         "$ref": "#/components/schemas/EventAck"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-COUPON-01",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/ua/coupons/available",
+      "title": "商品适用候选券",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PUBLIC"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/ua/coupons/available",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+          "line": 17,
+          "handler": "available",
+          "signature": "public ServerResponseEntity<Map<String,Object>> available(@RequestParam String spuId, @RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize) {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/PageProductCoupon"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-COUPON-02",
+      "method": "GET",
+      "path": "/mall4cloud_user/a/coupons/eligibility",
+      "title": "本人商品券领取资格",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/a/coupons/eligibility",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerCouponController.java",
+          "line": 18,
+          "handler": "eligibility",
+          "signature": "public ServerResponseEntity<Map<String,Object>> eligibility(@RequestParam String spuId, @RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize) {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/PageProductCouponEligibility"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-HINTS",
+      "method": "POST",
+      "path": "/mall4cloud_order/a/cart/promotion-hints",
+      "title": "勾选购物项逐店运费及凑单提示",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R16"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_order/a/cart/promotion-hints",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/CartPromotionHintsController.java",
+          "line": 34,
+          "handler": "hints",
+          "signature": "public ServerResponseEntity<Map<String,Object>> hints(@RequestBody JsonNode body){"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/CartPromotionHintsInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/CartPromotionHints"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-POLICY-GET",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/service-policy",
+      "title": "本店服务政策",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "service-policy:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/m/service-policy",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopServicePolicyController.java",
+          "line": 14,
+          "handler": "read",
+          "signature": "public ServerResponseEntity<Map<String,Object>> read() {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/ServicePolicy"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-POLICY-PUT",
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/m/service-policy",
+      "title": "CAS保存本店服务政策",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "service-policy:write",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_multishop/m/service-policy",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopServicePolicyController.java",
+          "line": 15,
+          "handler": "save",
+          "signature": "public ServerResponseEntity<Map<String,Object>> save(@RequestBody JsonNode body) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/ServicePolicyWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/ServicePolicy"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-HOME",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/ua/storefront/home",
+      "title": "首页有界聚合",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PUBLIC"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/ua/storefront/home",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+          "line": 16,
+          "handler": "home",
+          "signature": "public ServerResponseEntity<Map<String,Object>> home(@RequestParam(defaultValue=\"0\") long shopId,@RequestParam(defaultValue=\"WEB\") String client){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontHome"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-SECTIONS-READ",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/storefront/sections",
+      "title": "读取首页配置",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:read",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSections"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-SECTIONS-CREATE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/sections",
+      "title": "新建首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontSectionWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-SECTIONS-UPDATE",
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/m/storefront/sections",
+      "title": "CAS保存首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontSectionUpdate"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-SECTIONS-PUBLISH",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/sections/{id}/publish",
+      "title": "首页配置publish",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-SECTIONS-DISABLE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/sections/{id}/disable",
+      "title": "首页配置disable",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-SECTIONS-DELETE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/sections/{id}/delete",
+      "title": "首页配置delete",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontDeleted"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-BANNERS-READ",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/storefront/banners",
+      "title": "读取首页配置",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:read",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanners"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-BANNERS-CREATE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/banners",
+      "title": "新建首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontBannerWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-BANNERS-UPDATE",
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/m/storefront/banners",
+      "title": "CAS保存首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontBannerUpdate"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-BANNERS-PUBLISH",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/banners/{id}/publish",
+      "title": "首页配置publish",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-BANNERS-DISABLE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/banners/{id}/disable",
+      "title": "首页配置disable",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-M-BANNERS-DELETE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/banners/{id}/delete",
+      "title": "首页配置delete",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontDeleted"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-SECTIONS-READ",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/p/storefront/sections",
+      "title": "读取首页配置",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:read",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSections"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-SECTIONS-CREATE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/sections",
+      "title": "新建首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontSectionWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-SECTIONS-UPDATE",
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/p/storefront/sections",
+      "title": "CAS保存首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontSectionUpdate"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-SECTIONS-PUBLISH",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/sections/{id}/publish",
+      "title": "首页配置publish",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-SECTIONS-DISABLE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/sections/{id}/disable",
+      "title": "首页配置disable",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-SECTIONS-DELETE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/sections/{id}/delete",
+      "title": "首页配置delete",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontDeleted"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-BANNERS-READ",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/p/storefront/banners",
+      "title": "读取首页配置",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:read",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanners"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-BANNERS-CREATE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/banners",
+      "title": "新建首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontBannerWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-BANNERS-UPDATE",
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/p/storefront/banners",
+      "title": "CAS保存首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontBannerUpdate"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-BANNERS-PUBLISH",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/banners/{id}/publish",
+      "title": "首页配置publish",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-BANNERS-DISABLE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/banners/{id}/disable",
+      "title": "首页配置disable",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "OPS-P-BANNERS-DELETE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/banners/{id}/delete",
+      "title": "首页配置delete",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontDeleted"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_BACKEND_ACCEPTANCE",

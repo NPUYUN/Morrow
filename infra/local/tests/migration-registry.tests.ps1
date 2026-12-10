@@ -54,12 +54,18 @@ function Invoke-MorrowCompose {
     param([string[]] $ComposeArgs)
     $last = [string]$ComposeArgs[-1]
     if ($last.StartsWith('/morrow-seed/migrations/')) {
+        if (-not ($ComposeArgs -join ' ').Contains('mysql --default-character-set=utf8mb4')) {
+            throw 'Migration input must be decoded as UTF-8 by the actual MySQL client.'
+        }
         $name = $last.Substring('/morrow-seed/migrations/'.Length)
         $script:mockSqlFiles.Add($name)
         if ($name -eq $script:fixtureRegistry.historyMigration) { $script:mockHistoryExists = $true }
         return
     }
     if ($last -match "^INSERT INTO mall4cloud_platform\.morrow_schema_history.*VALUES \('([^']+)','([a-f0-9]{64})'") {
+        if (-not ($ComposeArgs -join ' ').Contains('mysql --default-character-set=utf8mb4')) {
+            throw 'Migration history SQL must use the same explicit UTF-8 client encoding.'
+        }
         if ($last.Contains('ON DUPLICATE KEY UPDATE')) { throw 'Ledger checksum overwrite was attempted.' }
         if ($script:mockHistory.ContainsKey($Matches[1])) { throw 'Duplicate ledger INSERT in fixture.' }
         $script:mockHistory[$Matches[1]] = $Matches[2]

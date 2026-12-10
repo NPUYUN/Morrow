@@ -192,6 +192,50 @@
       "order": 420,
       "id": "20261209_consumer_profile_preferences.sql",
       "phase": "features"
-    }
+    },
+    {
+      "order": 430,
+      "id": "20261209_product_management_contract.sql",
+      "phase": "features"
+    },
+    {
+      "order": 440,
+      "id": "20261209_rbac_config_contract.sql",
+      "phase": "features"
+    },
+    {
+      "order": 450,
+      "id": "20261209_settings_metadata_utf8.sql",
+      "phase": "features"
+    },
+    {
+      "order": 460,
+      "id": "20261210_shop_service_policy.sql",
+      "phase": "features"
+    },
+    {
+      "order": 470,
+      "id": "20261210_shop_service_policy_permissions.sql",
+      "phase": "features"
+    },
+    {
+      "order": 480,
+      "id": "20261210_shop_freight_rule.sql",
+      "phase": "features"
+    },
+    {
+      "order": 490,
+      "id": "20261210_order_freight_snapshot.sql",
+      "phase": "features"
+    },
+    {
+      "order": 500,
+      "id": "20261210_marketing_reservation_transfer.sql",
+      "phase": "features"
+    },
+    { "order": 510, "id": "20261210_activity_management.sql", "phase": "features" },
+    { "order": 520, "id": "20261210_storefront_content.sql", "phase": "features" },
+    { "order": 530, "id": "20261210_replacement_allocation_history.sql", "phase": "features" },
+    { "order": 540, "id": "20261210_replacement_recovery.sql", "phase": "features" }
   ]
 }

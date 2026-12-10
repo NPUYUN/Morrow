@@ -17,6 +17,8 @@ import com.mall4j.cloud.common.security.AuthUserContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.mall4j.cloud.api.product.feign.ProductFeignClient;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -32,6 +34,35 @@ import java.util.regex.Pattern;
 /** Coupon definitions and immutable consumer instances. Every write is serialized on its source row. */
 @Service
 public class MarketingCouponService {
+    @Autowired private ProductFeignClient productFeignClient;
+
+    @Transactional(readOnly=true)
+    public Map<String,Object> availableForProduct(Long spuId, Integer pageNum, Integer pageSize, Long userId) {
+        int p=pageNum==null?1:pageNum, size=pageSize==null?20:pageSize;
+        pageBounds(p,size);
+        if(spuId==null || spuId<=0)throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        var availability=productFeignClient.getSpuSaleability(spuId);
+        if(availability==null || !availability.isSuccess() || availability.getData()==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        var product=availability.getData();
+        if(!Objects.equals(product.getSpuId(),spuId) || product.getShopId()==null || !"ON_SALE".equals(product.getSaleStatus()))throw ApiV1Exception.rejected("NOT_FOUND");
+        String where=" FROM morrow_marketing_coupon WHERE status IN ('ACTIVE','SCHEDULED') AND starts_at<=UTC_TIMESTAMP(3) AND expires_at>UTC_TIMESTAMP(3) AND (owner_scope='PLATFORM' OR (owner_scope='SHOP' AND shop_id=?)) AND (JSON_LENGTH(eligible_spu_ids_json)=0 OR JSON_CONTAINS(eligible_spu_ids_json,JSON_QUOTE(?)))";
+        long total=Objects.requireNonNull(jdbc.queryForObject("SELECT COUNT(*)"+where,Long.class,product.getShopId(),String.valueOf(spuId)));
+        var rows=jdbc.queryForList("SELECT *"+where+" ORDER BY starts_at,coupon_id LIMIT ? OFFSET ?",product.getShopId(),String.valueOf(spuId),size,(p-1)*size);
+        List<Map<String,Object>> result=new ArrayList<>();
+        for(var row:rows) {
+            var projection=couponProjection(row);
+            projection.remove("claimedCount");
+            if(userId!=null) {
+                long claimed=Objects.requireNonNull(jdbc.queryForObject("SELECT COUNT(*) FROM morrow_marketing_coupon_instance WHERE coupon_id=? AND user_id=?",Long.class,number(row.get("coupon_id")),userId));
+                boolean underLimit=claimed<number(row.get("per_user_limit"));
+                boolean available=number(row.get("claimed_quantity"))<number(row.get("total_quantity"));
+                projection.put("claimedCount",claimed);projection.put("canClaim",underLimit && available);
+                projection.put("reason",!underLimit?"已达到领取上限":!available?"已领完":null);
+            }
+            result.add(projection);
+        }
+        return pageProjection(result,total,p,size);
+    }
     private static final Pattern ID=Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final Pattern KEY=Pattern.compile("^[A-Za-z0-9_-]{16,128}$");
     private static final DateTimeFormatter UTC=DateTimeFormatter.ISO_INSTANT;
@@ -221,7 +252,7 @@ public class MarketingCouponService {
         }
         long discount=shopTotal.values().stream().mapToLong(Long::longValue).reduce(0L,Math::addExact);
         Map<String,Object> out=new LinkedHashMap<>();out.put("discountFee",discount);out.put("discountByShop",shopTotal);out.put("shopCouponFeeByShop",shopOnly);out.put("platformCouponFeeByShop",platformOnly);out.put("shopCouponDiscountByLine",shopByLine);out.put("platformCouponDiscountByLine",platformByLine);out.put("shopEligibleByLine",shopEligibleByLine);out.put("platformEligibleByLine",platformEligibleByLine);out.put("discountByCouponInstance",couponDiscounts);out.put("selectedCoupons",selected);
-        if(selected.isEmpty())out.put("availableCoupons",mine(request.userId(),1,100,"AVAILABLE").get("list"));else out.put("availableCoupons",selected);
+        if(selected.isEmpty())out.put("availableCoupons",quoteCandidates(request.userId(),lines));else out.put("availableCoupons",selected);
         if(discount>gross)throw ApiV1Exception.rejected("COUPON_UNAVAILABLE");return out;
     }
 
@@ -290,10 +321,73 @@ public class MarketingCouponService {
             if(!jdbc.queryForList("SELECT reservation_id FROM morrow_marketing_coupon_reservation WHERE business_key=? FOR UPDATE",business).isEmpty())
                 throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
             jdbc.update("INSERT INTO morrow_marketing_coupon_reservation(business_key,request_digest,user_id,payment_group_id,coupon_instance_id,discount_fee,status) VALUES(?,?,?,?,?,?,'RESERVED')",business,normalizedDigest,request.userId(),request.paymentGroupId(),id,fee);
-            if(jdbc.update("UPDATE morrow_marketing_coupon_instance SET status='RESERVED',reserved_trade_id=?,version=version+1 WHERE coupon_instance_id=? AND user_id=? AND status='AVAILABLE'",request.paymentGroupId(),id,request.userId())!=1)throw ApiV1Exception.rejected("COUPON_UNAVAILABLE");
+            int reserved=replacementSource.get()==null?0:jdbc.update("UPDATE morrow_marketing_coupon_instance SET reserved_trade_id=?,version=version+1 WHERE coupon_instance_id=? AND user_id=? AND status='RESERVED' AND reserved_trade_id=?",request.paymentGroupId(),id,request.userId(),replacementSource.get());
+            if(reserved==0&&jdbc.update("UPDATE morrow_marketing_coupon_instance SET status='RESERVED',reserved_trade_id=?,version=version+1 WHERE coupon_instance_id=? AND user_id=? AND status='AVAILABLE'",request.paymentGroupId(),id,request.userId())!=1)throw ApiV1Exception.rejected("COUPON_UNAVAILABLE");
             jdbc.update("INSERT INTO morrow_marketing_coupon_ledger(event_key,coupon_instance_id,user_id,entry_type,payment_group_id) VALUES(?,?,?,'RESERVE',?)","coupon-reserve-"+request.paymentGroupId()+"-"+id,id,request.userId(),request.paymentGroupId());
         }
         return Map.of("status",ids.isEmpty()?"NOT_REQUIRED":"RESERVED","count",ids.size());
+    }
+
+    private List<Map<String,Object>> quoteCandidates(long user,List<MarketingCouponLine> lines){
+        List<Map<String,Object>> result=new ArrayList<>();
+        Object mine=mine(user,1,100,"AVAILABLE").get("list");if(mine instanceof List<?> list)for(Object raw:list)if(raw instanceof Map<?,?> row){Map<String,Object> copy=new LinkedHashMap<>();row.forEach((key,value)->copy.put(key.toString(),value));result.add(copy);}
+        if(replacementSource.get()!=null)for(var row:jdbc.queryForList("SELECT coupon_instance_id,coupon_snapshot_json FROM morrow_marketing_coupon_instance WHERE user_id=? AND status='RESERVED' AND reserved_trade_id=? ORDER BY coupon_instance_id",user,replacementSource.get())){var terms=snapshot(row);terms.put("couponInstanceId",row.get("coupon_instance_id").toString());result.add(terms);}
+        for(var coupon:result){long eligible=0;for(var line:lines)if(("PLATFORM".equals(coupon.get("scope"))||Objects.equals(Objects.toString(coupon.get("shopId"),null),line.shopId().toString()))&&isEligible(coupon,line.spuId()))eligible=Math.addExact(eligible,line.goodsFee());boolean allowed=eligible>0&&eligible>=number(coupon.get("thresholdFee"));coupon.put("available",allowed);coupon.put("unavailableReason",allowed?null:"未达到适用范围或使用门槛");}
+        return result;
+    }
+
+    private final ThreadLocal<String> replacementSource=new ThreadLocal<>();
+    private void sourceGroup(String group){if(group==null||!group.matches("[A-Za-z0-9_-]{1,80}"))throw ApiV1Exception.rejected("VALIDATION_FAILED");}
+    @Transactional(rollbackFor=Exception.class)
+    public Map<String,Object> replacementPreview(String source,MarketingCouponQuoteRequest quote){sourceGroup(source);if(quote==null)throw ApiV1Exception.rejected("VALIDATION_FAILED");try{replacementSource.set(source);return preview(quote);}finally{replacementSource.remove();}}
+    @Transactional(rollbackFor=Exception.class)
+    public Map<String,Object> replacementReserve(String source,MarketingCouponReservationRequest request){
+        sourceGroup(source);if(request==null||request.userId()==null||request.userId()<=0||request.paymentGroupId()==null||!request.paymentGroupId().matches("[A-Za-z0-9_-]{1,80}")||source.equals(request.paymentGroupId())||request.requestDigest()==null||!request.requestDigest().matches("[0-9a-f]{64}"))throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        var old=jdbc.queryForList("SELECT reservation_id,coupon_instance_id,status FROM morrow_marketing_coupon_reservation WHERE user_id=? AND payment_group_id=? ORDER BY coupon_instance_id FOR UPDATE",request.userId(),source);
+        var prior=jdbc.queryForList("SELECT target_group,request_digest FROM morrow_coupon_reservation_transfer WHERE user_id=? AND source_group=? FOR UPDATE",request.userId(),source);
+        if(!prior.isEmpty()){var row=prior.get(0);if(!request.paymentGroupId().equals(row.get("target_group"))||!request.requestDigest().equals(row.get("request_digest")))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");return queryResult(request.userId(),request.paymentGroupId());}
+        for(var row:old){if(!"RESERVED".equals(row.get("status"))&&!"RELEASED".equals(row.get("status")))throw ApiV1Exception.rejected("VERSION_CONFLICT");loadInstance(number(row.get("coupon_instance_id")),request.userId(),true);}
+        Map<String,Object> result;
+        try{replacementSource.set(source);result=reserve(request);}finally{replacementSource.remove();}
+        for(var row:old){if(!"RESERVED".equals(row.get("status")))continue;long instance=number(row.get("coupon_instance_id"));var current=loadInstance(instance,request.userId(),true);
+            if(source.equals(current.get("reserved_trade_id"))){var terms=snapshot(current);String state=toInstant(terms.get("expiresAt")).isAfter(Instant.now())?"AVAILABLE":"EXPIRED";if(jdbc.update("UPDATE morrow_marketing_coupon_instance SET status=?,reserved_trade_id=NULL,version=version+1 WHERE coupon_instance_id=? AND user_id=? AND status='RESERVED' AND reserved_trade_id=?",state,instance,request.userId(),source)!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");}
+            if(jdbc.update("UPDATE morrow_marketing_coupon_reservation SET status='TRANSFERRED' WHERE reservation_id=? AND status='RESERVED'",row.get("reservation_id"))!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+        jdbc.update("INSERT INTO morrow_coupon_reservation_transfer(user_id,source_group,target_group,request_digest,reservation_count) VALUES(?,?,?,?,?)",request.userId(),source,request.paymentGroupId(),request.requestDigest(),request.discountByCouponInstance()==null?0:request.discountByCouponInstance().size());
+        return result;
+    }
+
+    /** Moves unchanged reserved coupon instances atomically within the coupon service. */
+    @Transactional(rollbackFor=Exception.class)
+    public Map<String,Object> transferReservation(long userId,String sourceGroup,String targetGroup,String requestDigest) {
+        requireUser(userId);
+        if(sourceGroup==null || targetGroup==null || !sourceGroup.matches("[A-Za-z0-9_-]{1,80}") || !targetGroup.matches("[A-Za-z0-9_-]{1,80}") || sourceGroup.equals(targetGroup)
+                || requestDigest==null || !requestDigest.matches("[0-9a-fA-F]{64}"))throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        String normalized=requestDigest.toLowerCase(Locale.ROOT);
+        // Serialize against reserve/settle on the source and target intent rows.
+        var intent=new LinkedHashMap<String,Object>();intent.put("sourceGroup",sourceGroup);intent.put("targetGroup",targetGroup);intent.put("requestDigest",normalized);
+        lockIntent("coupon-transfer-"+digest(userId+"|"+sourceGroup),"TRANSFER",userId,userId,intent);
+        jdbc.queryForList("SELECT business_key FROM morrow_marketing_idempotent_operation WHERE business_key IN (?,?) ORDER BY business_key FOR UPDATE",reservationIntentKey(userId,sourceGroup),reservationIntentKey(userId,targetGroup));
+        var prior=jdbc.queryForList("SELECT target_group,request_digest,reservation_count FROM morrow_coupon_reservation_transfer WHERE user_id=? AND source_group=? FOR UPDATE",userId,sourceGroup);
+        if(!prior.isEmpty()) {
+            var row=prior.get(0);if(!targetGroup.equals(row.get("target_group")) || !normalized.equals(row.get("request_digest")))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+            var result=queryResult(userId,targetGroup);
+            if(((List<?>)result.get("reservations")).size()!=number(row.get("reservation_count")))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            return result;
+        }
+        var old=jdbc.queryForList("SELECT reservation_id,coupon_instance_id,discount_fee,status FROM morrow_marketing_coupon_reservation WHERE user_id=? AND payment_group_id=? ORDER BY coupon_instance_id FOR UPDATE",userId,sourceGroup);
+        if(old.isEmpty())return Map.of("status","NOT_REQUIRED","count",0);
+        if(!jdbc.queryForList("SELECT reservation_id FROM morrow_marketing_coupon_reservation WHERE user_id=? AND payment_group_id=? FOR UPDATE",userId,targetGroup).isEmpty())throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        for(var row:old) {
+            long id=number(row.get("coupon_instance_id"));
+            var instance=loadInstance(id,userId,true);
+            if(!"RESERVED".equals(row.get("status")) || !"RESERVED".equals(instance.get("status")) || !sourceGroup.equals(instance.get("reserved_trade_id")))throw ApiV1Exception.rejected("VERSION_CONFLICT");
+            String key="ct-"+digest(userId+"|"+sourceGroup+"|"+targetGroup+"|"+id);
+            jdbc.update("INSERT INTO morrow_marketing_coupon_reservation(business_key,request_digest,user_id,payment_group_id,coupon_instance_id,discount_fee,status) VALUES(?,?,?,?,?,?,'RESERVED')",key,normalized,userId,targetGroup,id,number(row.get("discount_fee")));
+            if(jdbc.update("UPDATE morrow_marketing_coupon_reservation SET status='TRANSFERRED' WHERE reservation_id=? AND status='RESERVED'",row.get("reservation_id"))!=1 || jdbc.update("UPDATE morrow_marketing_coupon_instance SET reserved_trade_id=?,version=version+1 WHERE coupon_instance_id=? AND user_id=? AND status='RESERVED' AND reserved_trade_id=?",targetGroup,id,userId,sourceGroup)!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+        jdbc.update("INSERT INTO morrow_coupon_reservation_transfer(user_id,source_group,target_group,request_digest,reservation_count) VALUES(?,?,?,?,?)",userId,sourceGroup,targetGroup,normalized,old.size());
+        return Map.of("status","RESERVED","count",old.size());
     }
 
     @Transactional(rollbackFor=Exception.class)
@@ -451,7 +545,7 @@ public class MarketingCouponService {
         for(Map<String,Object> row:rows){long reservationId=number(row.get("reservation_id")),instanceId=number(row.get("coupon_instance_id"));String status=Objects.toString(row.get("reservation_status"));
             // A refunded reservation still proves that its original payment was
             // consumed; late payment redelivery cannot touch a later use of it.
-            if(paid&&Set.of("USED","RETURNED").contains(status)||!paid&&"RELEASED".equals(status))continue;
+            if(paid&&Set.of("USED","RETURNED").contains(status)||!paid&&Set.of("RELEASED","TRANSFERRED").contains(status))continue;
             if(!"RESERVED".equals(status))throw ApiV1Exception.rejected("VERSION_CONFLICT");
             Map<String,Object> instance=loadInstance(instanceId,userId,true);
             if(!"RESERVED".equals(instance.get("status"))||!group.equals(instance.get("reserved_trade_id")))throw ApiV1Exception.rejected("VERSION_CONFLICT");
@@ -467,7 +561,7 @@ public class MarketingCouponService {
     }
 
     private Map<String,Object> loadInstance(long id,long userId,boolean lock){List<Map<String,Object>> rows=jdbc.queryForList("SELECT coupon_instance_id,coupon_id,user_id,coupon_snapshot_json,status,reserved_trade_id,used_at FROM morrow_marketing_coupon_instance WHERE coupon_instance_id=? AND user_id=?"+(lock?" FOR UPDATE":""),id,userId);if(rows.isEmpty())throw ApiV1Exception.rejected("NOT_FOUND");return rows.get(0);}
-    private Map<String,Object> loadAvailableInstance(long id,long userId){Map<String,Object> row=loadInstance(id,userId,false);if(!"AVAILABLE".equals(row.get("status")))throw ApiV1Exception.rejected("COUPON_UNAVAILABLE");Map<String,Object> snapshot=snapshot(row);Instant now=Instant.now();if(toInstant(snapshot.get("startsAt")).isAfter(now)||!toInstant(snapshot.get("expiresAt")).isAfter(now))throw ApiV1Exception.rejected("COUPON_UNAVAILABLE");return row;}
+    private Map<String,Object> loadAvailableInstance(long id,long userId){Map<String,Object> row=loadInstance(id,userId,false);boolean held=replacementSource.get()!=null&&"RESERVED".equals(row.get("status"))&&replacementSource.get().equals(row.get("reserved_trade_id"));if(held)return row;if(!"AVAILABLE".equals(row.get("status")))throw ApiV1Exception.rejected("COUPON_UNAVAILABLE");Map<String,Object> snapshot=snapshot(row);Instant now=Instant.now();if(toInstant(snapshot.get("startsAt")).isAfter(now)||!toInstant(snapshot.get("expiresAt")).isAfter(now))throw ApiV1Exception.rejected("COUPON_UNAVAILABLE");return row;}
     private Map<String,Object> snapshot(Map<String,Object> instance){try{return json.readValue(instance.get("coupon_snapshot_json").toString(),new TypeReference<Map<String,Object>>(){});}catch(Exception e){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}}
     private long eligibleTotal(List<MarketingCouponLine> lines,List<Integer> indexes,Map<String,Object> coupon,Map<Integer,Long> discounts,boolean afterShop){long sum=0;for(int i:indexes){MarketingCouponLine l=lines.get(i);if(isEligible(coupon,l.spuId()))sum=Math.addExact(sum,Math.max(0,l.goodsFee()-(afterShop?discounts.getOrDefault(i,0L):0L)));}return sum;}
     private void allocateLineDiscount(long amount,List<MarketingCouponLine> lines,List<Integer> indexes,Map<String,Object> coupon,Map<Integer,Long> discounts,boolean afterShop){

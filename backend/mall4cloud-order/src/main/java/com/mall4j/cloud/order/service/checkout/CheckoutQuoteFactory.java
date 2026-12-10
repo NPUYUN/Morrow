@@ -123,9 +123,13 @@ public class CheckoutQuoteFactory {
                 shop.items().stream().map(item -> new CheckoutQuoteVO.Item(item.skuId(), item.name(), item.skuName(),
                         item.count(), item.unitPriceFee(), item.itemTotalFee(), item.imageUrl(), item.availableStock(), item.priceSource())).toList(),
                 shop.goodsFee(), shop.discountFee(), shop.pointsFee(), shop.freightFee(), shop.payableFee())).toList();
+        java.util.List<Object> candidates=snapshot.availableCoupons().stream().map(raw->{
+            if(!(raw instanceof java.util.Map<?,?> row)||row.get("couponInstanceId")==null)throw new CheckoutException("SERVICE_UNAVAILABLE","优惠券实例数据不完整");
+            var item=new java.util.LinkedHashMap<String,Object>();item.put("couponId",row.get("couponInstanceId").toString());item.put("shopId",row.get("shopId")==null?null:row.get("shopId").toString());item.put("name",row.get("name"));item.put("discountFee",row.get("discountFee"));item.put("available",!Boolean.FALSE.equals(row.get("available")));item.put("unavailableReason",row.get("unavailableReason"));return (Object)item;
+        }).toList();
         return new CheckoutQuoteVO(snapshot.quoteId(), createdAt, expiresAt, Instant.now(), shops,
                 snapshot.goodsFee(), snapshot.discountFee(), snapshot.pointsFee(), snapshot.freightFee(),
-                snapshot.payableFee(), snapshot.availableCoupons(), snapshot.availablePoints(), 0, java.util.List.of(),
+                snapshot.payableFee(), candidates, snapshot.availablePoints(), snapshot.pointsFee(), java.util.List.of(),
                 snapshot.sourcePaymentGroupId());
     }
 

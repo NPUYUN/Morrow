@@ -26,6 +26,55 @@ class PermissionFeignControllerTest {
     }
 
     @Test
+    void storefrontSettingsRequireExactPlatformCapabilitiesAndServicePrefix() {
+        when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("config:read"));
+        assertTrue(controller.checkPermission(8L,2,"/mall4cloud_platform/p/config/page",0,null,1).isSuccess());
+        assertTrue(controller.checkPermission(8L,2,"/p/config",0,null,1).isSuccess());
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,2,"/mall4cloud_platform/sys_config/save",0,null,2).getCode());
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,2,"/mall4cloud_user/p/config/page",0,null,1).getCode());
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,2,"/sys_config/info/payment.secret",0,null,1).getCode());
+        when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("config:write"));
+        assertTrue(controller.checkPermission(8L,2,"/sys_config/save",0,null,2).isSuccess());
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,2,"/sys_config/save",0,null,3).getCode());
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,2,"/p/config",0,null,4).getCode());
+        when(service.listUserPermissions(8L,1,77L,false)).thenReturn(List.of("config:read","config:write"));
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,1,"/p/config/page",0,77L,1).getCode());
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,1,"/sys_config/save",0,77L,2).getCode());
+    }
+
+    @Test
+    void productDictionaryGrantsAreBoundToTheActionAndIdentityInsteadOfLegacyRows() {
+        record Action(String route, int method, int type, String permission) { }
+        for (Action action : List.of(
+                new Action("/admin/category/shop_categories",1,1,"product:category:shopRead"),
+                new Action("/admin/category/platform_categories",1,1,"product:category:platformRead"),
+                new Action("/admin/category",2,1,"adm-cat:write"),
+                new Action("/admin/category",3,2,"product:category:update"),
+                new Action("/admin/category/category_enable_or_disable",3,2,"adm-cat:write"),
+                new Action("/admin/category",4,1,"product:category:delete"),
+                new Action("/admin/attr/page",1,1,"adm-attr:read"),
+                new Action("/admin/attr",2,2,"product:attr:save"),
+                new Action("/admin/attr",3,1,"adm-attr:write"),
+                new Action("/admin/attr",4,2,"product:attr:delete"),
+                new Action("/platform/brand/page",1,2,"p-brand:read"),
+                new Action("/platform/brand",2,2,"p-brand:write"),
+                new Action("/platform/brand/update_brand_status",3,2,"product:brand:status"),
+                new Action("/platform/brand",4,2,"p-brand:delete"))) {
+            Long tenant = action.type()==1?77L:null;
+            when(service.listUserPermissions(8L,action.type(),tenant,false)).thenReturn(List.of(action.permission()));
+            assertTrue(controller.checkPermission(8L,action.type(),"/mall4cloud_product"+action.route(),0,tenant,action.method()).isSuccess(),action.toString());
+            assertEquals("FORBIDDEN",controller.checkPermission(8L,action.type(),"/mall4cloud_user"+action.route(),0,tenant,action.method()).getCode());
+            when(service.listUserPermissions(8L,action.type(),tenant,false)).thenReturn(List.of());
+            assertEquals("FORBIDDEN",controller.checkPermission(8L,action.type(),action.route(),0,tenant,action.method()).getCode());
+        }
+        when(service.listUserPermissions(8L,2,null,false)).thenReturn(List.of("product:attr:delete"));
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,2,"/admin/attr",0,null,1).getCode());
+        assertTrue(controller.checkPermission(8L,2,"/admin/attr",0,null,4).isSuccess());
+        when(service.listUserPermissions(8L,1,77L,false)).thenReturn(List.of("p-brand:read","p-brand:write","p-brand:delete"));
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,1,"/platform/brand/page",0,77L,1).getCode());
+    }
+
+    @Test
     void unmappedManagementUrisAreDenied() {
         when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of());
         when(service.listUriPermissionInfo(1)).thenReturn(List.of());

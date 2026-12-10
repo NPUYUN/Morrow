@@ -2,6 +2,7 @@ package com.mall4j.cloud.api.multishop.feign;
 
 import com.mall4j.cloud.api.multishop.dto.CouponClaimRequest;
 import com.mall4j.cloud.api.multishop.dto.CouponMineRequest;
+import com.mall4j.cloud.api.multishop.dto.CouponEligibilityRequest;
 import com.mall4j.cloud.api.multishop.dto.CouponAdminRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponQuoteRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponReservationRequest;
@@ -19,6 +20,15 @@ import java.util.Map;
 
 @FeignClient(value="mall4cloud-multishop",contextId="marketingCoupon")
 public interface CouponFeignClient {
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/marketing/coupons/replacement-preview")
+    ServerResponseEntity<Map<String,Object>> replacementPreview(@RequestBody com.mall4j.cloud.api.multishop.dto.CouponReplacementPreviewRequest request);
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/marketing/coupons/replacement-reserve")
+    ServerResponseEntity<Map<String,Object>> replacementReserve(@RequestBody com.mall4j.cloud.api.multishop.dto.CouponReplacementReserveRequest request);
+
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/marketing/coupons/transfer-reservation")
+    ServerResponseEntity<Map<String,Object>> transferReservation(@RequestBody com.mall4j.cloud.api.multishop.dto.CouponReservationTransferRequest request);
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/marketing/coupons/eligibility")
+    ServerResponseEntity<Map<String,Object>> eligibility(@RequestBody CouponEligibilityRequest request);
     @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/marketing/coupons/claim")
     ServerResponseEntity<Map<String,Object>> claim(@RequestBody CouponClaimRequest request);
     @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/marketing/coupons/mine")

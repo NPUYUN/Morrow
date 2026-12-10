@@ -20,6 +20,11 @@ public class CategoryFeignController implements CategoryFeignClient {
     @Autowired
     private CategoryService categoryService;
 
+    @Override public ServerResponseEntity<CategoryVO> consumerCategory(Long categoryId){
+        var category=categoryId==null?null:categoryService.getById(categoryId);
+        if(category==null||!Long.valueOf(0).equals(category.getShopId())||!Integer.valueOf(1).equals(category.getStatus()))throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");
+        return ServerResponseEntity.success(category);
+    }
     @Override
     public ServerResponseEntity<List<CategoryVO>> listByOneLevel() {
         return ServerResponseEntity.success(categoryService.listByShopIdAndParenId(Constant.PLATFORM_SHOP_ID, Constant.CATEGORY_ID));

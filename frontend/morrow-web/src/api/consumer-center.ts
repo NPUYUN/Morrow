@@ -55,11 +55,16 @@ export interface Coupon {
   remainingQuantity: number
   expiresAt: string
   status: string
+  canClaim?: boolean
+  reason?: string | null
   instanceStatus?: string
   unavailableReason?: string | null
 }
 
 export interface Activity {
+  productsStatus?: 'AVAILABLE' | 'EMPTY' | 'UNAVAILABLE' | 'NOT_REQUESTED'
+  transactionEnabled?: boolean
+  serverTime?: string
   activityId: string
   name: string
   bannerUrl: string
@@ -236,6 +241,8 @@ export const consumerCenter = {
     request<null>('PUT', `${auth}/update_password`, { data: { oldPassword, newPassword } }),
   coupons: (number: number, signal?: AbortSignal) =>
     page<Coupon>(`${promo}/coupons/page`, number, {}, signal),
+  productCoupons: (spuId: string, loggedIn: boolean, signal?: AbortSignal) =>
+    page<Coupon>(loggedIn ? `${user}/coupons/eligibility` : `${promo}/coupons/available`, 1, { spuId: pathId(spuId) }, signal),
   myCoupons: (number: number, instanceStatus: string, signal?: AbortSignal) =>
     page<Coupon>(
       `${user}/coupons/page`,

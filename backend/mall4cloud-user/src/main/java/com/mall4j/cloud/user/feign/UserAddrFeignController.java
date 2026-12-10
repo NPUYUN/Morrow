@@ -19,6 +19,12 @@ public class UserAddrFeignController implements UserAddrFeignClient {
     @Autowired
     private UserAddrService userAddrService;
 
+    @Autowired private com.mall4j.cloud.user.service.ConsumerAddressService consumerAddresses;
+    @Override
+    public ServerResponseEntity<java.util.List<String>> provinceIds() {
+        return ServerResponseEntity.success(consumerAddresses.areas("0").stream().map(row -> row.get("areaId").toString()).toList());
+    }
+
     @Override
     public ServerResponseEntity<UserAddrVO> getUserAddrByAddrId(Long addrId) {
         return ServerResponseEntity.success(userAddrService.getUserAddrByUserId(addrId,AuthUserContext.get().getUserId()));

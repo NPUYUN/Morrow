@@ -15,6 +15,18 @@ import java.util.List;
  * @date 2020-10-28 15:27:24
  */
 public class SpuAppVO {
+	private String shopName;
+	private Long categoryId;
+	private Long primaryCategoryId;
+	private Boolean supportsSevenDay;
+	public String getShopName() { return shopName; }
+	public void setShopName(String value) { this.shopName = value; }
+	public Long getCategoryId() { return categoryId; }
+	public void setCategoryId(Long value) { this.categoryId = value; }
+	public Long getPrimaryCategoryId() { return primaryCategoryId; }
+	public void setPrimaryCategoryId(Long value) { this.primaryCategoryId = value; }
+	public Boolean getSupportsSevenDay() { return supportsSevenDay; }
+	public void setSupportsSevenDay(Boolean value) { this.supportsSevenDay = value; }
 	private static final long serialVersionUID = 1L;
 
 	@Schema(description = "spu id" )

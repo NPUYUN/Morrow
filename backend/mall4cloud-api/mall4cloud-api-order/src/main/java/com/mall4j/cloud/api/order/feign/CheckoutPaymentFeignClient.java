@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @FeignClient(value = "mall4cloud-payment", contextId = "checkoutPayment")
 public interface CheckoutPaymentFeignClient {
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/checkout/payment-groups/{paymentGroupId}/fence-orphan")
+    ServerResponseEntity<PaymentGroupFreezeVO> fenceOrphan(@PathVariable("paymentGroupId") String paymentGroupId,@RequestParam("userId") Long userId);
+
     @org.springframework.web.bind.annotation.GetMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/checkout/payment-groups/{paymentGroupId}/unresolved-refunds")
     ServerResponseEntity<Boolean> hasUnresolvedRefunds(@PathVariable("paymentGroupId") String paymentGroupId,
                                                       @RequestParam("userId") Long userId);

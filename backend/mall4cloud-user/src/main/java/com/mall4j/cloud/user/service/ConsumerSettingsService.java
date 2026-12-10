@@ -7,12 +7,16 @@ import com.mall4j.cloud.api.auth.feign.AccountFeignClient;
 import com.mall4j.cloud.api.biz.dto.FileReferenceRequest;
 import com.mall4j.cloud.api.biz.feign.FileReferenceFeignClient;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
+import com.mall4j.cloud.common.cache.constant.UserCacheNames;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.user.model.User;
 import io.seata.spring.annotation.GlobalTransactional;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -29,13 +33,15 @@ public class ConsumerSettingsService {
     private final UserService users;
     private final AccountFeignClient accounts;
     private final FileReferenceFeignClient files;
+    private final CacheManager caches;
 
     public ConsumerSettingsService(JdbcTemplate jdbc, UserService users, AccountFeignClient accounts,
-                                   FileReferenceFeignClient files) {
+                                   FileReferenceFeignClient files, CacheManager caches) {
         this.jdbc = jdbc;
         this.users = users;
         this.accounts = accounts;
         this.files = files;
+        this.caches = caches;
     }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -65,9 +71,14 @@ public class ConsumerSettingsService {
         String email = text(input, "email", 0, 254);
         if (!email.isEmpty() && !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) throw field("email", "邮箱格式不正确");
         LocalDate birthday = birthday(input.get("birthday"));
+        lockActiveUser(userId);
         String phone = phone(userId);
 
-        jdbc.update("INSERT INTO consumer_profile(user_id) VALUES (?) ON DUPLICATE KEY UPDATE user_id = user_id", userId);
+        // Serialize first creation on the existing user row. A PK self-update in an UPSERT is
+        // unsupported by Seata's INSERT ON DUPLICATE executor and is unnecessary with this lock.
+        if (jdbc.queryForList("SELECT user_id FROM consumer_profile WHERE user_id = ?", Long.class, userId).isEmpty()) {
+            jdbc.update("INSERT INTO consumer_profile(user_id) VALUES (?)", userId);
+        }
         if (jdbc.update("""
                 UPDATE consumer_profile SET gender = ?, birthday = ?, email = ?, version = version + 1
                 WHERE user_id = ? AND version = ? AND version < 2147483647
@@ -92,11 +103,16 @@ public class ConsumerSettingsService {
             }
         }
         users.update(user);
+        // UserService evicts during the write; evict once more after commit so a concurrent read
+        // cannot leave the pre-commit nickname/avatar in the shared user cache.
+        evictAfterCommit(userId);
         return profile(userId, row(userId), phone);
     }
 
     public Preferences preferences() {
-        return preferences(consumerId());
+        long userId = consumerId();
+        row(userId);
+        return preferences(userId);
     }
 
     @Transactional
@@ -107,7 +123,10 @@ public class ConsumerSettingsService {
         boolean site = flag(input, "siteMessages");
         boolean sms = flag(input, "smsExpiryReminder");
         boolean wechat = flag(input, "wechatExpiryReminder");
-        jdbc.update("INSERT INTO consumer_notification_preference(user_id) VALUES (?) ON DUPLICATE KEY UPDATE user_id = user_id", userId);
+        lockActiveUser(userId);
+        if (jdbc.queryForList("SELECT user_id FROM consumer_notification_preference WHERE user_id = ?", Long.class, userId).isEmpty()) {
+            jdbc.update("INSERT INTO consumer_notification_preference(user_id) VALUES (?)", userId);
+        }
         if (jdbc.update("""
                 UPDATE consumer_notification_preference
                 SET site_messages = ?, sms_expiry_reminder = ?, wechat_expiry_reminder = ?, version = version + 1
@@ -124,6 +143,14 @@ public class ConsumerSettingsService {
                 FROM consumer_notification_preference WHERE user_id = ?
                 """, (rs, n) -> new Preferences(rs.getBoolean(1), rs.getBoolean(2), rs.getBoolean(3), rs.getInt(4)),
                 userId).stream().findFirst().orElse(new Preferences(true, false, false, 1));
+    }
+
+    private void lockActiveUser(long userId) {
+        // Both settings writers take the same stable ownership lock before looking for an optional
+        // projection row. Disabled/deleted users cannot initialize settings or win a later CAS.
+        if (jdbc.queryForList("SELECT user_id FROM `user` WHERE user_id = ? AND status = 1 FOR UPDATE", Long.class, userId).isEmpty()) {
+            throw ApiV1Exception.rejected("NOT_FOUND");
+        }
     }
 
     private ProfileRow row(long userId) {
@@ -179,11 +206,25 @@ public class ConsumerSettingsService {
 
     private long consumerId() {
         var identity = AuthUserContext.get();
-        if (identity == null || identity.getUserId() == null
+        if (identity == null || identity.getUserId() == null || identity.getUserId() <= 0
                 || !Objects.equals(identity.getSysType(), SysTypeEnum.ORDINARY.value())) {
             throw ApiV1Exception.rejected("FORBIDDEN");
         }
         return identity.getUserId();
+    }
+
+    private void evictAfterCommit(long userId) {
+        Runnable evict = () -> {
+            var cache = caches.getCache(UserCacheNames.USER_INFO);
+            if (cache != null) cache.evict(userId);
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() { evict.run(); }
+            });
+        } else {
+            evict.run();
+        }
     }
 
     private void fields(JsonNode input, Set<String> allowed) {

@@ -8,6 +8,8 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 public interface CheckoutPaymentAttemptMapper {
+    int countUnresolvedOrPaidByGroup(@Param("paymentGroupId") String paymentGroupId);
+
     boolean hasUnresolvedRefundIntent(@Param("paymentGroupId") String paymentGroupId,@Param("userId") Long userId);
     int insertFenceIgnore(@Param("fence") CheckoutPaymentFence fence);
     CheckoutPaymentFence lockFence(@Param("paymentGroupId") String paymentGroupId);

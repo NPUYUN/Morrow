@@ -234,6 +234,19 @@ public class CheckoutPaymentAttemptService {
         return response;
     }
 
+    public com.mall4j.cloud.api.order.vo.PaymentGroupFreezeVO fenceOrphan(Long userId,String groupId){
+        if(userId==null||userId<=0||groupId==null||!groupId.matches("[A-Za-z0-9_-]{1,100}"))throw new CheckoutPaymentException("VALIDATION_FAILED","支付组恢复参数无效");
+        var response=orderFeignClient.getCheckoutPaymentGroup(groupId);
+        if(response==null)return freezeResult(groupId,"UNKNOWN");
+        if(response.isSuccess()&&response.getData()!=null)return freezeAndVerify(userId,groupId);
+        if(!com.mall4j.cloud.common.response.ResponseEnum.ORDER_NOT_EXIST.value().equals(response.getCode()))return freezeResult(groupId,"UNKNOWN");
+        var synthetic=new CheckoutPaymentGroupVO();synthetic.setPaymentGroupId(groupId);synthetic.setUserId(userId);synthetic.setStatus("FROZEN");
+        String fence=intentService.freezeFence(userId,synthetic);
+        if("PAID".equals(fence))return freezeResult(groupId,"PAID");
+        if(!"FROZEN".equals(fence)||attemptMapper.countUnresolvedOrPaidByGroup(groupId)!=0)return freezeResult(groupId,"UNKNOWN");
+        return freezeResult(groupId,"UNPAID");
+    }
+
     public com.mall4j.cloud.api.order.vo.PaymentGroupFreezeVO freezeAndVerify(Long userId, String groupId) {
         CheckoutPaymentGroupVO group = loadGroup(groupId);
         requireOwner(group, userId);

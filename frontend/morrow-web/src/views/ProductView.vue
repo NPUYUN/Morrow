@@ -3,9 +3,11 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElInputNumber } from 'element-plus'
 import 'element-plus/es/components/input-number/style/css'
-import { shopApi, type ProductDetail, type Sku } from '../api/shop'
+import { shopApi, type Product, type ProductDetail, type Sku } from '../api/shop'
 import { errorMessage, operationState } from '../api/client'
-import { consumerCenter } from '../api/consumer-center'
+import { consumerCenter, type Coupon } from '../api/consumer-center'
+import { publicCommerceApi, type ShopHeader } from '../api/public-commerce'
+import { sendConsumerIntent } from '../live/useConsumerProjection'
 import { siteStorageKey } from '../lib/site'
 import { prototypeMode } from '../lib/mode'
 import { portalApi } from '../portal/api'
@@ -18,6 +20,56 @@ import ConsumerShopSummary from '../components/ConsumerShopSummary.vue'
 import PageState from '../components/PageState.vue'
 import ShopIcon from '../components/ShopIcon.vue'
 import PublicReviews from '../components/PublicReviews.vue'
+import { consumerPromotions, fen } from '../consumer/promotions'
+import ConsumerProductCard from '../components/ConsumerProductCard.vue'
+const promotions = consumerPromotions
+const productCoupons = ref<Coupon[]>([])
+const promises = ref<ShopHeader['servicePromises']>([])
+const couponBusy = ref('')
+const couponMessage = ref('')
+let promotionRequest: AbortController | undefined
+async function loadProductPromotions() {
+  promotionRequest?.abort()
+  productCoupons.value = []
+  promises.value = []
+  couponMessage.value = ''
+  const current = new AbortController()
+  promotionRequest = current
+  const item = product.value
+  const owner = session.sessionId
+  if (!item || String(item.spuId) !== String(route.params.id)) return
+  const id = String(item.spuId)
+  const jobs: Promise<void>[] = [consumerCenter.productCoupons(id, session.loggedIn, current.signal).then(result => {
+    if (!current.signal.aborted && owner === session.sessionId) productCoupons.value = result.list
+  }).catch(() => {})]
+  if (item.shopId) jobs.push(publicCommerceApi.shop(String(item.shopId), current.signal, id).then(result => {
+    if (!current.signal.aborted) promises.value = result.servicePromises
+  }).catch(() => {}))
+  await Promise.all(jobs)
+}
+async function claimProductCoupon(coupon: Coupon) {
+  if (couponBusy.value) return
+  if (!session.loggedIn) { await router.push({ name: 'login', query: { redirect: route.fullPath } }); return }
+  if (coupon.canClaim === false) return
+  const owner = session.sessionId, spuId = String(route.params.id)
+  couponBusy.value = coupon.couponId
+  couponMessage.value = ''
+  try {
+    await sendConsumerIntent(`coupon-claim.${coupon.couponId}`, { id: coupon.couponId },
+      async (body, key) => {
+        const response = await consumerCenter.claim(body.id, key)
+        if (!response?.couponInstanceId || response.couponId !== body.id) throw new Error('领取结果待确认，请重试或查看我的优惠券。')
+        return response
+      })
+    if (owner !== session.sessionId || spuId !== String(route.params.id)) return
+    await loadProductPromotions()
+    couponMessage.value = '领取成功'
+  } catch (reason) {
+    if (owner === session.sessionId && spuId === String(route.params.id)) couponMessage.value = errorMessage(reason)
+  } finally { couponBusy.value = '' }
+}
+const related = ref<Product[]>([])
+let relatedController: AbortController | undefined
 const route = useRoute(),
   router = useRouter(),
   session = useSession(),
@@ -76,6 +128,27 @@ async function load() {
     if (!current.signal.aborted) error.value = errorMessage(reason)
   } finally {
     if (!current.signal.aborted) loading.value = false
+  }
+  void loadRelated()
+}
+/** 看了又看：同叶子类目商品（真实数据，排除当前商品） */
+async function loadRelated() {
+  const id = String(route.params.id)
+  relatedController?.abort()
+  const current = new AbortController()
+  relatedController = current
+  try {
+    const result = await shopApi.search(
+      { primaryCategoryId: product.value?.primaryCategoryId, pageNum: 1, pageSize: 8 },
+      current.signal,
+    )
+    if (current.signal.aborted) return
+    related.value = (result.list || [])
+      .flatMap((group) => group.spus || [])
+      .filter((item) => String(item.spuId) !== id)
+      .slice(0, 5)
+  } catch {
+    if (!current.signal.aborted) related.value = []
   }
 }
 async function loadFavorite() {
@@ -227,10 +300,12 @@ async function add() {
 }
 watch(() => route.params.id, load, { immediate: true })
 watch(() => [route.params.id, product.value?.spuId, session.sessionId], loadFavorite)
+watch(() => [route.params.id, product.value?.spuId, session.sessionId], loadProductPromotions)
 onUnmounted(() => {
   disposed = true
   controller?.abort()
   favoriteRequest?.abort()
+  promotionRequest?.abort()
 })
 watch(product, () => {
   const pending = sessionStorage.getItem(pendingCartKey)
@@ -284,6 +359,20 @@ watch(product, () => {
           </div>
           <span v-if="product.saleNum !== undefined" class="sales">已售 {{ product.saleNum }}</span>
         </div>
+        <ul v-if="(prototypeMode ? promotions.servicePromises : promises).length" class="cx-promises" aria-label="购物保障">
+          <li v-for="item in (prototypeMode ? promotions.servicePromises : promises)" :key="item.label">
+            <ShopIcon :name="item.icon" /><span>{{ item.label }}</span>
+          </li>
+        </ul>
+        <div v-if="productCoupons.length" class="cx-coupons" aria-label="商品优惠券">
+          <span class="cx-coupons__label">可领券</span>
+          <button v-for="coupon in productCoupons" :key="coupon.couponId" class="cx-coupon" type="button"
+            :disabled="!!couponBusy || coupon.canClaim === false || coupon.remainingQuantity < 1" @click="claimProductCoupon(coupon)">
+            <b>¥{{ fen(coupon.discountFee) }}</b>
+            <i>{{ coupon.thresholdFee ? `满 ${fen(coupon.thresholdFee)} 可用` : '无门槛' }} · {{ coupon.reason || '领取' }}</i>
+          </button>
+        </div>
+        <p v-if="couponMessage" role="status">{{ couponMessage }}</p>
         <fieldset class="sku-picker">
           <legend>规格</legend>
           <div>
@@ -348,6 +437,11 @@ watch(product, () => {
           >
             立即购买
           </button>
+        </div>
+        <div v-if="product.shopName" class="cx-shop-card">
+          <span class="logo"><ShopIcon name="shop" /></span>
+          <div><b>{{ product.shopName }}</b><p>商品由店铺发货并提供售后</p></div>
+          <RouterLink v-if="product.shopId" :to="`/shops/${product.shopId}`" class="button">进店逛逛</RouterLink>
         </div>
       </div>
     </section>
@@ -427,6 +521,15 @@ watch(product, () => {
         <p v-if="!product.detail">暂无详细说明</p>
         <p v-else class="plain-detail">{{ product.detail.replace(/<[^>]*>/g, '') }}</p></template
       >
+    </section>
+    <section v-if="related.length" class="cx-related" aria-label="看了又看">
+      <header class="cx-floor__head">
+        <h2>看了又看</h2><span>同类目商品</span>
+        <RouterLink to="/search">全部商品 ›</RouterLink>
+      </header>
+      <div class="product-grid">
+        <ConsumerProductCard v-for="item in related" :key="item.spuId" :product="item" />
+      </div>
     </section></template
   >
 </template>

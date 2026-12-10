@@ -49,6 +49,8 @@ public class ConsumerFavoriteService {
     @Transactional
     public ConsumerFavoriteVO.Result set(ConsumerFavoriteSet input) {
         long userId = consumer();
+        if (input == null || input.getSelected() == null)
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "selected", "必须为布尔值");
         long spuId = parseId(input.getSpuId());
         if (!input.getSelected()) {
             favorites.remove(userId, spuId);
@@ -82,7 +84,7 @@ public class ConsumerFavoriteService {
 
     private long consumer() {
         UserInfoInTokenBO current = AuthUserContext.get();
-        if (current == null || current.getUserId() == null
+        if (current == null || current.getUserId() == null || current.getUserId() <= 0
                 || !Objects.equals(current.getSysType(), SysTypeEnum.ORDINARY.value())) {
             throw ApiV1Exception.rejected("FORBIDDEN");
         }

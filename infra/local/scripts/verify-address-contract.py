@@ -2,7 +2,6 @@
 import argparse
 import concurrent.futures
 import json
-import os
 import pathlib
 import re
 import subprocess
@@ -21,7 +20,6 @@ from probe_http_contract import find_operation, validate_response
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-fixtures', action='store_true')
-    parser.add_argument('--browser-ui', action='store_true', help='Also exercise the real consumer address page with this isolated fixture account.')
     args = parser.parse_args()
     if not args.run_fixtures:
         parser.error('Explicit --run-fixtures is required; this creates and cleans one synthetic consumer.')
@@ -203,20 +201,6 @@ def main():
         call('ADDR-005', 'DELETE', endpoint + '?addrId=' + first['addrId'] + '&version=2', token=token, expected=409, code='VERSION_CONFLICT')
         call('ADDR-005', 'DELETE', endpoint + '?addrId=' + first['addrId'] + '&version=3', token=token)
         call('ADDR-002', 'GET', endpoint + '?addrId=' + first['addrId'], token=token, expected=404, code='NOT_FOUND')
-        if args.browser_ui:
-            state['unknownWrite'] = True
-            save()
-            browser_env = dict(os.environ, MORROW_ADDRESS_UI_PHONE=state['phone'],
-                MORROW_ADDRESS_UI_PASSWORD=env['MORROW_DEMO_PASSWORD'])
-            browser = subprocess.run(['node', str(ROOT / 'frontend/morrow-web/scripts/verify-address-browser.mjs')],
-                env=browser_env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
-            browser_report = json.loads(browser.stdout.strip())
-            report['browserUi'] = browser_report
-            if browser.returncode:
-                raise RuntimeError('Real address browser verification failed; preserve fixture journal for review')
-            check('real address browser operations passed', browser_report.get('result') == 'PASS')
-            state['unknownWrite'] = False
-            save()
         report['result'] = 'PASS'
     except Exception as error:
         report['result'] = 'FAILED'

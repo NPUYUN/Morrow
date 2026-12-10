@@ -888,7 +888,7 @@ export const tradeApi = {
       data: { quoteId },
       headers: { 'Idempotency-Key': key },
     }),
-  requote: (data: RequoteInput) => request<Quote>('POST', `${order}/a/checkout/requote`, { data }),
+  requote: (data: RequoteInput, key?: string) => request<Quote>('POST', `${order}/a/checkout/requote`, { data, headers:key?{'Idempotency-Key':key}:undefined }),
   group: (id: Id) => request<PaymentGroup>('GET', `${payment}/groups/${encodeURIComponent(id)}`),
   closeGroup: (id: string, data: CloseGroupInput, key: string) =>
     request<CloseGroupResult>('POST', `${payment}/groups/${encodeURIComponent(id)}/close`, {

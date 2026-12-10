@@ -3,7 +3,8 @@ import { refreshStoreBadge } from '../../services/customer'
 import {
   readProducts,
   readCategories,
-  readBanners,
+  readHome,
+  type StorefrontSection,
   type Category,
   type Banner,
 } from '../../services/storefront'
@@ -14,6 +15,8 @@ Page({
     categories: [] as Category[],
     banners: [] as Banner[],
     products: [] as Product[],
+    sections: [] as StorefrontSection[],
+    homeError: '',
     loading: true,
     loadingMore: false,
     page: 0,
@@ -36,7 +39,7 @@ Page({
     const [products, categories, banners] = await Promise.allSettled([
       readProducts(),
       readCategories(),
-      readBanners(),
+      readHome(),
     ])
     if (!this.alive) return
     this.setData({
@@ -47,7 +50,9 @@ Page({
               .filter((item) => item.level === undefined || item.level === 0)
               .slice(0, 8)
           : [],
-      banners: banners.status === 'fulfilled' ? banners.value.filter(item => item.url) : [],
+      banners: banners.status === 'fulfilled' ? banners.value.banners : [],
+      sections: banners.status === 'fulfilled' ? banners.value.sections : [],
+      homeError: banners.status === 'rejected' ? message(banners.reason) : '',
       products: products.status === 'fulfilled' ? products.value.products : [],
       page: 1,
       pages: products.status === 'fulfilled' ? products.value.pages : 0,

@@ -37,11 +37,15 @@ public record CheckoutQuoteSnapshot(
 
     public record Shop(String shopId, String shopName, List<Item> items, long goodsFee,
                        long discountFee, long pointsFee, long freightFee, long payableFee,
-                       long shopCouponFee,long platformCouponFee) {
+                       long shopCouponFee,long platformCouponFee, FreightBasis freightBasis) {
+        public Shop(String shopId,String shopName,List<Item> items,long goodsFee,long discountFee,long pointsFee,long freightFee,long payableFee,long shopCouponFee,long platformCouponFee){
+            this(shopId,shopName,items,goodsFee,discountFee,pointsFee,freightFee,payableFee,shopCouponFee,platformCouponFee,null);
+        }
         public Shop(String shopId,String shopName,List<Item> items,long goodsFee,long discountFee,long pointsFee,long freightFee,long payableFee){
-            this(shopId,shopName,items,goodsFee,discountFee,pointsFee,freightFee,payableFee,discountFee,0);
+            this(shopId,shopName,items,goodsFee,discountFee,pointsFee,freightFee,payableFee,discountFee,0,null);
         }
     }
+    public record FreightBasis(int ruleVersion, String provinceId, long basisFee, Long thresholdFee, long freightFee) { }
     public record Item(String cartItemId, String spuId, String skuId, String name, String skuName,
                        String imageUrl, int count, long unitPriceFee, long itemTotalFee,
                        Integer availableStock, String priceSource,long shopCouponEligibleFee,

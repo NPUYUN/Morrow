@@ -33,6 +33,7 @@ public class PermissionFeignController implements PermissionFeignClient {
 			@RequestParam("sysType") Integer sysType, @RequestParam("uri") String uri,
 			@RequestParam("isAdmin") Integer isAdmin, @RequestParam(value = "tenantId", required = false) Long tenantId,
 			@RequestParam("method") Integer method) {
+		if (uri == null || userId == null || userId <= 0 || sysType == null || method == null) return forbidden();
 		boolean platformManagement = isPlatformManagementUri(uri);
 		if (platformManagement && !Integer.valueOf(2).equals(sysType)) {
 			return forbidden();
@@ -65,6 +66,35 @@ public class PermissionFeignController implements PermissionFeignClient {
 			return ServerResponseEntity.success(Boolean.TRUE);
 		}
 
+		if ("/m/service-policy".equals(uri) || "/mall4cloud_multishop/m/service-policy".equals(uri)) {
+			if (!Integer.valueOf(1).equals(sysType) || tenantId == null || tenantId <= 0 || userId == null || userId <= 0) return forbidden();
+			String policyPermission = Integer.valueOf(1).equals(method) ? "service-policy:read" : Integer.valueOf(3).equals(method) ? "service-policy:write" : null;
+			return policyPermission != null && userPermissions.contains(policyPermission) ? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
+        if ("/m/freight-rule".equals(uri) || "/mall4cloud_multishop/m/freight-rule".equals(uri)) {
+            if (!Integer.valueOf(1).equals(sysType) || tenantId == null || tenantId <= 0 || userId == null || userId <= 0) return forbidden();
+            String grant = Integer.valueOf(1).equals(method) ? "freight:read" : Integer.valueOf(3).equals(method) ? "freight:write" : null;
+            return grant != null && userPermissions.contains(grant) ? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+        }
+        String operationsUri=uri.startsWith("/mall4cloud_multishop/")?uri.substring("/mall4cloud_multishop".length()):uri;
+        if(operationsUri.matches("^/[mp]/storefront(?:/(?:sections|banners)(?:/[1-9][0-9]{0,18}/(?:publish|disable|delete))?)?$")){
+            boolean merchant=operationsUri.startsWith("/m/");if(!Integer.valueOf(merchant?1:2).equals(sysType))return forbidden();
+            boolean action=operationsUri.matches(".*/[1-9][0-9]{0,18}/(?:publish|disable|delete)$");
+            boolean root=operationsUri.endsWith("/storefront")||operationsUri.endsWith("/sections")||operationsUri.endsWith("/banners");
+            String grant=Integer.valueOf(1).equals(method)&&root?"storefront:read":(root&&(Integer.valueOf(2).equals(method)||Integer.valueOf(3).equals(method)||Integer.valueOf(4).equals(method))||action&&Integer.valueOf(2).equals(method))?"storefront:write":null;
+            return grant!=null&&userPermissions.contains(grant)?ServerResponseEntity.success(Boolean.TRUE):forbidden();
+        }
+        if(operationsUri.matches("^/[mp]/activities(?:/page|/(?:[1-9][0-9]{0,18}/)?(?:publish|disable))?$")){
+            boolean merchant=operationsUri.startsWith("/m/");if(!Integer.valueOf(merchant?1:2).equals(sysType))return forbidden();
+            String prefix=merchant?"m-act:":"p-act:";
+            if(operationsUri.endsWith("/publish")||operationsUri.endsWith("/disable")){
+                String action=operationsUri.endsWith("/publish")?"promotion:publish":"promotion:disable";
+                return Integer.valueOf(2).equals(method)&&userPermissions.contains(prefix+"write")&&userPermissions.contains(action)?ServerResponseEntity.success(Boolean.TRUE):forbidden();
+            }
+            if(operationsUri.endsWith("/page")&&!Integer.valueOf(1).equals(method))return forbidden();
+            String suffix=Integer.valueOf(1).equals(method)?"read":Integer.valueOf(2).equals(method)||Integer.valueOf(3).equals(method)?"write":Integer.valueOf(4).equals(method)?"delete":null;
+            return suffix!=null&&userPermissions.contains(prefix+suffix)?ServerResponseEntity.success(Boolean.TRUE):forbidden();
+        }
 		// Role routes have different read/list/write/delete grants. Resolve this
 		// family before generic URI mappings so the role-list grant cannot authorize edits.
 		RoleRouteGrant roleGrant = rbacRouteGrant(uri, method, sysType);
@@ -72,11 +102,24 @@ public class PermissionFeignController implements PermissionFeignClient {
 			return roleGrant.permission() != null && userPermissions.contains(roleGrant.permission())
 					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
 		}
+
+		RoleRouteGrant configGrant = configRouteGrant(uri, method, sysType, tenantId);
+		if (configGrant.matched()) {
+			return userId != null && userId > 0 && configGrant.permission() != null
+					&& userPermissions.contains(configGrant.permission())
+					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
 		// One permission can protect several methods/routes. Resolve product actions
 		// explicitly instead of depending on the order of legacy URI mappings.
 		RoleRouteGrant productGrant = productRouteGrant(uri, method, sysType);
 		if (productGrant.matched()) {
 			return productGrant.permission() != null && userPermissions.contains(productGrant.permission())
+					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
+
+		MetadataGrant metadataGrant = metadataRouteGrant(uri, method, sysType, tenantId);
+		if (metadataGrant.matched()) {
+			return metadataGrant.permissions().stream().anyMatch(userPermissions::contains)
 					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
 		}
 
@@ -226,6 +269,69 @@ public class PermissionFeignController implements PermissionFeignClient {
 	}
 
 	private record RoleRouteGrant(boolean matched, String permission) { }
+	private record MetadataGrant(boolean matched, List<String> permissions) { }
+
+	/** Product dictionaries use different read/create/update/delete rights; never accept a legacy wrong-method row. */
+	private MetadataGrant metadataRouteGrant(String uri, Integer method, Integer sysType, Long tenantId) {
+		String path = localPath(uri);
+		String kind;
+		String base;
+		if (path.equals("/admin/category") || path.startsWith("/admin/category/")) { kind = "category"; base = "/admin/category"; }
+		else if (path.equals("/admin/attr") || path.startsWith("/admin/attr/")) { kind = "attr"; base = "/admin/attr"; }
+		else if (path.equals("/platform/brand") || path.startsWith("/platform/brand/")) { kind = "brand"; base = "/platform/brand"; }
+		else return new MetadataGrant(false, List.of());
+		boolean merchant = Integer.valueOf(1).equals(sysType) && tenantId != null && tenantId > 0;
+		boolean platform = Integer.valueOf(2).equals(sysType) && (tenantId == null || tenantId == 0L);
+		if (!servicePathMatches(uri, path, "product") || !(merchant || platform) || kind.equals("brand") && !platform)
+			return new MetadataGrant(true, List.of());
+		String alias = "adm-" + switch (kind) { case "category" -> "cat"; case "attr" -> "attr"; default -> "brand"; };
+		List<String> grants = new java.util.ArrayList<>();
+		if (Integer.valueOf(1).equals(method)) {
+			boolean read = path.equals(base)
+					|| kind.equals("category") && (path.equals(base + "/platform_categories") || path.equals(base + "/get_list_by_parent_id")
+						|| merchant && path.equals(base + "/shop_categories"))
+					|| kind.equals("attr") && (path.equals(base + "/page") || path.equals(base + "/get_attrs_by_category_id")
+						|| merchant && path.equals(base + "/get_shop_attrs"))
+					|| kind.equals("brand") && path.equals(base + "/page");
+			if (read) {
+				grants.add("product:" + kind + ":read"); grants.add(alias + ":read");
+				if (kind.equals("brand")) grants.add("p-brand:read");
+				if (kind.equals("category") && merchant) {
+					if (path.endsWith("/shop_categories")) grants.add("product:category:shopRead");
+					if (path.endsWith("/platform_categories")) grants.add("product:category:platformRead");
+					if (path.endsWith("/get_list_by_parent_id")) grants.add("product:category:childRead");
+				}
+			}
+		} else if (Integer.valueOf(2).equals(method) && path.equals(base)) {
+			grants.add("product:" + kind + ":save"); grants.add(alias + ":write");
+			if (kind.equals("brand")) grants.add("p-brand:write");
+		} else if (Integer.valueOf(3).equals(method)) {
+			String action = path.equals(base) ? "update"
+					: kind.equals("category") && path.equals(base + "/category_enable_or_disable") ? "enableOrDisable"
+					: kind.equals("brand") && path.equals(base + "/update_brand_status") ? "status" : null;
+			if (action != null) {
+				grants.add("product:" + kind + ":" + action); grants.add(alias + ":write");
+				if (kind.equals("brand")) grants.add("p-brand:write");
+			}
+		} else if (Integer.valueOf(4).equals(method) && path.equals(base)) {
+			grants.add("product:" + kind + ":delete"); grants.add(alias + ":delete");
+			if (kind.equals("brand")) grants.add("p-brand:delete");
+		}
+		return new MetadataGrant(true, grants);
+	}
+
+	private RoleRouteGrant configRouteGrant(String uri, Integer method, Integer sysType, Long tenantId) {
+		String path = localPath(uri);
+		if (!(path.equals("/p/config") || path.startsWith("/p/config/")
+				|| path.equals("/sys_config") || path.startsWith("/sys_config/"))) return new RoleRouteGrant(false, null);
+		boolean platform = Integer.valueOf(2).equals(sysType) && (tenantId == null || tenantId == 0L)
+				&& servicePathMatches(uri, path, "platform");
+		String grant = null;
+		if (platform && Integer.valueOf(1).equals(method) && (path.equals("/p/config")
+				|| path.equals("/p/config/page") || path.matches("/sys_config/info/site\\.[A-Za-z]+"))) grant = "config:read";
+		if (platform && Integer.valueOf(2).equals(method) && path.equals("/sys_config/save")) grant = "config:write";
+		return new RoleRouteGrant(true, grant);
+	}
 
 	/** Public coupon facades have distinct service owners; a wrong service prefix never falls back. */
 	private RoleRouteGrant marketingRouteGrant(String uri, Integer method, Integer sysType, Long tenantId) {

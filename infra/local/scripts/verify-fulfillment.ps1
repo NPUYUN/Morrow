@@ -1,5 +1,4 @@
-param([switch] $Resume, [switch] $PaidAftersaleOnly,
-    [ValidatePattern('^[a-z][a-z0-9-]{0,47}$')][string] $RunName = 'fulfillment')
+param([switch] $Resume, [switch] $PaidAftersaleOnly)
 . (Join-Path $PSScriptRoot 'common.ps1')
 Import-MorrowEnv
 if ($PaidAftersaleOnly -and -not $Resume) { throw 'PaidAftersaleOnly requires the retained paid order and -Resume.' }
@@ -20,7 +19,7 @@ try {
     } else {
         & (Join-Path $PSScriptRoot 'start-backend.ps1') -SkipBuild -PaymentTestOutcome SUCCEEDED
     }
-    $pythonArgs = @((Join-Path $PSScriptRoot 'verify-fulfillment.py'), '--run-name', $RunName)
+    $pythonArgs = @((Join-Path $PSScriptRoot 'verify-fulfillment.py'))
     if ($Resume) { $pythonArgs += '--resume' }
     if ($PaidAftersaleOnly) { $pythonArgs += '--paid-aftersale-only' }
     & python @pythonArgs
@@ -33,7 +32,7 @@ try {
     } finally {
         # Restore payment even if the test-carrier configuration could not be restored.
         & (Join-Path $PSScriptRoot 'start-backend.ps1') -SkipBuild
-        & python (Join-Path $PSScriptRoot 'verify-fulfillment.py') --run-name $RunName --verify-restored
+        & python (Join-Path $PSScriptRoot 'verify-fulfillment.py') --verify-restored
         $restoreSucceeded = $LASTEXITCODE -eq 0
     }
 }

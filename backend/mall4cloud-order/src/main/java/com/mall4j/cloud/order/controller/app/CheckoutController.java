@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.*;
 public class CheckoutController {
     @Autowired private CheckoutService checkoutService;
     @Autowired private CheckoutReplacementService replacementService;
+    @Autowired private com.mall4j.cloud.order.service.checkout.RequoteIntentService requoteIntents;
 
     @PostMapping("/quote")
     @Operation(summary = "创建五分钟结算报价")
@@ -55,10 +56,9 @@ public class CheckoutController {
 
     @PostMapping("/requote")
     @Operation(summary = "关闭旧支付组后为剩余子订单报价")
-    public ServerResponseEntity<CheckoutQuoteVO> requote(@Valid @RequestBody CheckoutReplacementQuoteRequest request) {
+    public ServerResponseEntity<CheckoutQuoteVO> requote(@Valid @RequestBody CheckoutReplacementQuoteRequest request,@RequestHeader(value="Idempotency-Key",required=false) String key) {
         CheckoutRequestValidation.rejectUnknownFields(request);
-        return ServerResponseEntity.success(replacementService.replacementQuote(
-                AuthUserContext.get().getUserId(), request.getPaymentGroupId(), request, true));
+        return ServerResponseEntity.success(requoteIntents.quote(AuthUserContext.get().getUserId(),request.getPaymentGroupId(),request,key,true));
     }
 
     @PostMapping("/submit")
@@ -78,10 +78,9 @@ public class CheckoutController {
     @PostMapping("/payment-groups/{paymentGroupId}/replacement-quote")
     @Operation(summary = "改地址前冻结并核验旧支付组，创建剩余订单报价")
     public ServerResponseEntity<CheckoutQuoteVO> replacementQuote(@PathVariable String paymentGroupId,
-                                                                  @Valid @RequestBody CheckoutReplacementQuoteRequest request) {
+                                                                  @Valid @RequestBody CheckoutReplacementQuoteRequest request,@RequestHeader(value="Idempotency-Key",required=false) String key) {
         CheckoutRequestValidation.rejectUnknownFields(request);
-        return ServerResponseEntity.success(replacementService.replacementQuote(
-                AuthUserContext.get().getUserId(), paymentGroupId, request));
+        return ServerResponseEntity.success(requoteIntents.quote(AuthUserContext.get().getUserId(),paymentGroupId,request,key,false));
     }
 
     @PutMapping("/orders/{orderId}/cancel")

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sendConsumerIntent } from './useConsumerProjection'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../api/client'
@@ -193,6 +194,7 @@ function validQuoteSnapshot(snapshot = checkoutSnapshot()): string | null {
   if (invoiceError) return invoiceError
   if (!Number.isSafeInteger(body.points ?? 0) || (body.points ?? 0) < 0)
     return '积分必须是非负整数。'
+  if(replacementGroup.value){if(!remainingOrderIds.value.length||!remainingOrderIds.value.every(isDecimalId))return '剩余订单信息不完整，请刷新支付组。';return null}
   if (snapshot.source === 'BUY_NOW') {
     if (
       !isDecimalId(snapshot.input.spuId) ||
@@ -394,7 +396,7 @@ async function load(
       if (pendingRequote) {
         requoteUncertain.value = true
         notice.value =
-          '重新报价的请求结果尚未确认。当前契约没有 TRD-004 的恢复标识，已锁住重复请求。'
+          '重新报价结果尚未确认，请使用“恢复原重报价”查询同一请求。'
       }
     }
     const recoveredQuoteId = typeof route.query.quoteId === 'string' ? route.query.quoteId : ''
@@ -419,6 +421,25 @@ async function load(
     scheduleAutoQuote()
 }
 
+function requestRequote(body:RequoteInput){
+  return sendConsumerIntent(`requote.${body.paymentGroupId}`,body,async (data,key)=>{
+    const result=await tradeApi.requote(data,key)
+    if(!result||typeof result.quoteId!=='string'||!result.quoteId||result.replacementOf!==data.paymentGroupId)throw new ApiError('原重报价结果尚未确认，请沿用同一意图恢复。','INVALID_RESPONSE',502)
+    return result
+  })
+}
+async function recoverRequote(){
+  if(!replacementGroup.value||busy.value)return;
+  const marker=siteStorageKey(`requote.unknown.${replacementGroup.value.paymentGroupId}`),isCurrent=captureContext();
+  const raw=sessionStorage.getItem(marker);if(!raw)return;
+  busy.value=true;
+  try{const body=JSON.parse(raw) as RequoteInput;const result=await requestRequote(body);if(!isCurrent())return;
+    addressId.value=body.addressId;platformCouponId.value=body.platformCouponId||'';shopCouponValues.value={...body.shopCouponIds};pointsText.value=body.points===undefined?'':String(body.points);
+    remarks.value={...body.remarksByShop};invoiceType.value=body.invoice?.type||'NONE';invoiceTitle.value=body.invoice?.title||'';invoiceTaxNumber.value=body.invoice?.taxNumber||'';invoiceBankName.value=body.invoice?.bankName||'';invoiceBankAccount.value=body.invoice?.bankAccount||'';invoiceCompanyAddress.value=body.invoice?.companyAddress||'';invoiceCompanyPhone.value=body.invoice?.companyPhone||'';
+    quote.value=result;quotedInputSnapshot.value=checkoutSnapshot();sessionStorage.setItem(savedQuoteId,result.quoteId);sessionStorage.setItem(savedQuoteInput,JSON.stringify({quoteId:result.quoteId,snapshot:quotedInputSnapshot.value}));
+    sessionStorage.removeItem(marker);requoteUncertain.value=false;notice.value='已恢复原重报价。';
+  }catch(reason){if(isCurrent()){error.value=errorMessage(reason);if(operationState(reason)==='REJECTED'){sessionStorage.removeItem(marker);requoteUncertain.value=false;notice.value='原请求已被明确拒绝，请刷新支付组后重新报价。'}}}finally{if(isCurrent())busy.value=false}
+}
 async function getQuote(automatic = false) {
   if (submissionPending.value) {
     notice.value = '原提交结果尚未确定，请先恢复同一报价。'
@@ -428,7 +449,7 @@ async function getQuote(automatic = false) {
     return
   if (replacementGroup.value && requoteUncertain.value) {
     notice.value =
-      '重新报价结果仍未知。请查询旧支付组；在获得 replacementQuoteId 前不会再次发送 TRD-004。'
+      '重新报价结果仍未知，请先恢复原重报价。'
     return
   }
   const snapshot = checkoutSnapshot()
@@ -472,7 +493,7 @@ async function getQuote(automatic = false) {
         `requote.unknown.${replacementGroup.value.paymentGroupId}`,
       )
       sessionStorage.setItem(requoteMarker, JSON.stringify(replacement))
-      result = await tradeApi.requote(replacement)
+      result = await requestRequote(replacement)
       if (!isCurrent() || generation !== quoteGeneration) return
       sessionStorage.removeItem(requoteMarker)
       requoteUncertain.value = false
@@ -500,7 +521,7 @@ async function getQuote(automatic = false) {
     ) {
       requoteUncertain.value = true
       notice.value =
-        '重新报价结果暂未确认。当前契约没有 TRD-004 的恢复标识，已禁止重复请求；请查询旧支付组或等待服务端提供 replacementQuoteId。'
+        '重新报价结果暂未确认，请使用“恢复原重报价”继续同一意图。'
     } else if (replacementGroup.value)
       sessionStorage.removeItem(
         siteStorageKey(`requote.unknown.${replacementGroup.value.paymentGroupId}`),
@@ -942,6 +963,7 @@ onUnmounted(() => {
       >
         {{ busy ? '正在提交…' : submissionPending ? '重试原提交' : '提交订单' }}
       </button>
+      <button v-if="requoteUncertain" class="button" :disabled="busy" @click="recoverRequote">恢复原重报价</button>
       <button v-if="hasSavedQuote" class="button" :disabled="busy" @click="recoverSubmit">
         查询订单结果
       </button>

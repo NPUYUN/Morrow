@@ -260,3 +260,38 @@ for model in ['PACCWrite','PACCUpdate']:
 S['ShopPasswordReset']['properties']['newPassword']=deepcopy(merchant_password)
 S['SiteConfig']['properties']['notices']=arr(R('Notice'),'仅启用且serverTime在排期内的公告，最多20条，按起始时间倒序',hi=20)
 S['SiteConfig']['required'].append('notices')
+
+# Final operational routing and compatibility rules, 2026-12-10.
+for operation in OPS:
+    if operation['path'].startswith('/mall4cloud_platform/p/activities'):
+        operation['path']=operation['path'].replace('/mall4cloud_platform/','/mall4cloud_multishop/',1)
+    if operation['id']=='CAT-004':
+        operation['parameters'] += [q('client',en('新投影端别',['WEB','MINI'])),q('position',en('位置',['HERO','SIDE_A','SIDE_B','FLOOR']))]
+        operation['response']={'anyOf':[arr(R('Banner'),'未携带client的旧投影',hi=30),arr(R('StorefrontBanner'),'携带client的新投影',hi=30)]}
+    if operation['id']=='CAT-006': operation['parameters'].append(q('spuId',ID))
+    if operation['id']=='M-SHOP-04': operation['request']='FreightRuleWrite'
+    if operation['id']=='TRD-004':
+        operation['parameters'].append({'name':'Idempotency-Key','in':'header','required':False,'description':'新客户端固定键；同键同正文恢复同一报价，同键异正文409','schema':st('稳定重报价意图键','replacement-intent-0001',lo=16,hi=128,pattern=r'^[A-Za-z0-9_-]+$')})
+        operation['note']+=' 已接剩余商品券/积分重新分摊、原批次保留与差额调整；新结算版本追加保存，售后读取有效版本。未知提交使用原quoteId和提交key，由持久恢复任务重试；原支付截止不延长，过期需证明原组及孤立目标组均未支付才释放。营销开关默认关闭。'
+    if operation['id'].startswith('ADM-BANNER') and operation['method']!='GET':
+        operation['note']='旧写接口已拒绝；改用multishop的m/p storefront/banners版本化配置。'
+        operation['errors']+=['VALIDATION_FAILED']
+a('OPS-COUPON-01','GET','/mall4cloud_multishop/ua/coupons/available','商品适用候选券','运营',res=('page','ProductCoupon'),roles=PUB,params=PAGE+[q('spuId',ID,True)],note='范围过滤先于分页，不返回本人领取记录。')
+a('OPS-COUPON-02','GET','/mall4cloud_user/a/coupons/eligibility','本人商品券领取资格','运营',res=('page','ProductCouponEligibility'),params=PAGE+[q('spuId',ID,True)],note='本人来自Token；claimedCount是实际实例计数。领取沿用无body的claim接口及原幂等键。')
+a('OPS-HINTS','POST','/mall4cloud_order/a/cart/promotion-hints','勾选购物项逐店运费及凑单提示','运营','CartPromotionHintsInput','CartPromotionHints',rules=('R16',))
+a('OPS-POLICY-GET','GET','/mall4cloud_multishop/m/service-policy','本店服务政策','运营',res='ServicePolicy',roles=MER,permission='service-policy:read')
+a('OPS-POLICY-PUT','PUT','/mall4cloud_multishop/m/service-policy','CAS保存本店服务政策','运营','ServicePolicyWrite','ServicePolicy',MER,permission='service-policy:write')
+a('OPS-HOME','GET','/mall4cloud_multishop/ua/storefront/home','首页有界聚合','运营',res='StorefrontHome',roles=PUB,params=[q('shopId',ROOT),q('client',en('端别',['WEB','MINI']))],note='最多10层与100商品ID；失效商品过滤，人工顺序保留，失败和空结果分开。无可见楼层时客户端使用真实分类降级。')
+for role,roles in [('m',MER),('p',PLAT)]:
+    for resource,model,write,update,listing in [('sections','StorefrontSection','StorefrontSectionWrite','StorefrontSectionUpdate','StorefrontSections'),('banners','StorefrontBanner','StorefrontBannerWrite','StorefrontBannerUpdate','StorefrontBanners')]:
+        base='/mall4cloud_multishop/'+role+'/storefront/'+resource
+        prefix='OPS-'+role.upper()+'-'+resource.upper()
+        a(prefix+'-READ','GET',base,'读取首页配置','运营',res=listing,roles=roles,permission='storefront:read')
+        a(prefix+'-CREATE','POST',base,'新建首页配置草稿','运营',write,model,roles,permission='storefront:write',note='写结果未知须重新读取核对，不换意图重建。')
+        a(prefix+'-UPDATE','PUT',base,'CAS保存首页配置草稿','运营',update,model,roles,permission='storefront:write')
+        for action in ['publish','disable','delete']:
+            a(prefix+'-'+action.upper(),'POST',base+'/{id}/'+action,'首页配置'+action,'运营','VersionInput','StorefrontDeleted' if action=='delete' else model,roles,permission='storefront:write',note='动作按版本CAS，未知结果读取核对。发布不开放营销成交。')
+
+for operation in OPS:
+    if operation['id'] in ['M-ACT-01','P-ACT-01']: operation['parameters']=deepcopy(PAGE)
+    if operation['id'] in ['M-ACT-05','P-ACT-05']: operation['note']='只允许删除本店/平台草稿，版本CAS，释放受管图片引用。'

@@ -28,6 +28,34 @@ public class ProductFeignController implements ProductFeignClient {
     @Autowired
     private ProductAvailabilityService productAvailabilityService;
 
+    @Autowired private com.mall4j.cloud.product.service.SkuService cardSkus;
+    @Override
+    public ServerResponseEntity<List<com.mall4j.cloud.api.product.vo.ConsumerProductCardVO>> consumerCards(com.mall4j.cloud.api.product.dto.ConsumerCardQuery query) {
+        if(query==null||query.kind()==null||!java.util.Set.of("SPU","SKU").contains(query.kind())||query.ids()==null||query.ids().size()>100||query.ids().stream().anyMatch(id->id==null||id<=0)||query.shopId()!=null&&query.shopId()<0)throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VALIDATION_FAILED");
+        var result=new java.util.ArrayList<com.mall4j.cloud.api.product.vo.ConsumerProductCardVO>();
+        var loaded=new java.util.HashMap<Long,com.mall4j.cloud.api.product.vo.SpuVO>();
+        var states=new java.util.HashMap<Long,ProductAvailabilityVO>();
+        for(Long source:new java.util.LinkedHashSet<>(query.ids())) {
+            var sku="SKU".equals(query.kind())?cardSkus.getSkuBySkuId(source):null;
+            if("SKU".equals(query.kind())&&(sku==null||!Integer.valueOf(1).equals(sku.getStatus())))continue;
+            Long spuId=sku==null?source:sku.getSpuId();
+            var spu=loaded.computeIfAbsent(spuId,spuService::getBySpuId);if(spu==null)continue;
+            if(query.shopId()!=null&&query.shopId()>0&&!Objects.equals(query.shopId(),spu.getShopId()))continue;
+            var state=states.computeIfAbsent(spuId,productAvailabilityService::getSpuSaleability);
+            if(!Boolean.TRUE.equals(state.getAvailable())||spu.getPriceFee()==null||spu.getPriceFee()<0)continue;
+            boolean stock;
+            if(sku!=null){var available=productAvailabilityService.checkAvailability(spuId,source,1);stock=available.getAvailableStock()!=null&&available.getAvailableStock()>0;}
+            else {var extension=spuService.getSpuExtension(spuId);stock=extension!=null&&extension.getActualStock()!=null&&extension.getActualStock()>0;}
+            result.add(new com.mall4j.cloud.api.product.vo.ConsumerProductCardVO(source.toString(),spuId.toString(),spu.getShopId().toString(),spu.getName(),spu.getPriceFee(),spu.getMainImgUrl(),stock));
+        }
+        return ServerResponseEntity.success(result);
+    }
+
+    @Override
+    public ServerResponseEntity<ProductAvailabilityVO> getSpuSaleability(Long spuId) {
+        return ServerResponseEntity.success(productAvailabilityService.getSpuSaleability(spuId));
+    }
+
     @Override
     public ServerResponseEntity<EsProductBO> loadEsProductBO(Long spuId) {
         EsProductBO esProductBO = spuService.loadEsProductBO(spuId);
