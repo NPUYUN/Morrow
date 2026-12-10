@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { consumerCenter } from '../api/consumer-center'
 import { useConsumerProjection } from './useConsumerProjection'
-const validCount = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
-const { value, loading } = useConsumerProjection(async signal => {
-  const [points, coupons, favorites] = await Promise.allSettled([consumerCenter.points(signal), consumerCenter.myCoupons(1, 'AVAILABLE', signal), consumerCenter.favorites(1, signal)])
+const validCount = (value: unknown) =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
+const { value, loading } = useConsumerProjection(async (signal) => {
+  const [points, coupons, favorites] = await Promise.allSettled([
+    consumerCenter.points(signal),
+    consumerCenter.myCoupons(1, 'AVAILABLE', signal),
+    consumerCenter.favorites(1, signal),
+  ])
   return {
     points: points.status === 'fulfilled' ? validCount(points.value.availablePoints) : null,
     coupons: coupons.status === 'fulfilled' ? validCount(coupons.value.total) : null,
@@ -11,4 +16,19 @@ const { value, loading } = useConsumerProjection(async signal => {
   }
 })
 </script>
-<template><nav class="member-stats" aria-label="我的账户统计"><RouterLink class="member-stat" to="/account/points"><strong>{{ loading ? '…' : value?.points ?? '—' }}</strong><span>可用积分</span></RouterLink><RouterLink class="member-stat" to="/account/coupons"><strong>{{ loading ? '…' : value?.coupons ?? '—' }}</strong><span>可用优惠券</span></RouterLink><RouterLink class="member-stat" to="/account/favorites"><strong>{{ loading ? '…' : value?.favorites ?? '—' }}</strong><span>收藏商品</span></RouterLink></nav></template>
+<template>
+  <div class="cx-account-section cx-account-stats">
+    <nav class="member-stats" aria-label="我的账户统计">
+      <RouterLink class="member-stat" to="/account/points"
+        ><strong>{{ loading ? '…' : (value?.points ?? '—') }}</strong
+        ><span>可用积分</span></RouterLink
+      ><RouterLink class="member-stat" to="/account/coupons"
+        ><strong>{{ loading ? '…' : (value?.coupons ?? '—') }}</strong
+        ><span>可用优惠券</span></RouterLink
+      ><RouterLink class="member-stat" to="/account/favorites"
+        ><strong>{{ loading ? '…' : (value?.favorites ?? '—') }}</strong
+        ><span>收藏商品</span></RouterLink
+      >
+    </nav>
+  </div>
+</template>

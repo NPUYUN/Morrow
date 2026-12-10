@@ -1,17 +1,17 @@
 <view class="screen page-order">
   <navigation-bar title="订单详情" back="{{true}}" color="#20272e" background="#fff" />
-  <scroll-view class="main-scroll" scroll-y><view class="content">
+  <scroll-view class="main-scroll" scroll-y><view class="content cx-mini-content cx-mini-order">
     <view wx:if="{{loginRequired}}" class="empty"><button class="button primary" bindtap="login">登录后查看</button></view>
     <view wx:if="{{error}}" class="panel"><text class="error">{{error}}</text><button size="mini" class="text-link" bindtap="load" disabled="{{busy}}">刷新订单</button></view>
     <view wx:if="{{notice}}" class="footnote">{{notice}}</view>
     <view wx:if="{{busy && !entry}}" class="loading">正在读取订单…</view>
     <block wx:if="{{entry}}">
-      <view class="panel"><view class="row between"><text class="h2">{{entry.statusText}}</text><text class="price">{{entry.payable}}</text></view><view class="muted">{{entry.createdAt}}</view><view class="muted">订单号 {{entry.id}}</view><view wx:if="{{entry.payableReason}}" class="muted">{{entry.payableReason}}</view><view wx:if="{{entry.paymentUnavailableReason}}" class="muted">{{entry.paymentUnavailableReason}}</view></view>
+      <view class="panel order-status"><view class="row between"><text class="h2">{{entry.statusText}}</text><text class="price">{{entry.payable}}</text></view><view class="muted">{{entry.createdAt}}</view><view class="muted">订单号 {{entry.id}}</view><view wx:if="{{entry.payableReason}}" class="muted">{{entry.payableReason}}</view><view wx:if="{{entry.paymentUnavailableReason}}" class="muted">{{entry.paymentUnavailableReason}}</view></view>
       <view wx:if="{{entry.address}}" class="panel"><view>{{entry.address.name}}　{{entry.address.mobile}}</view><view class="muted">{{entry.address.text}}</view></view>
       <view class="panel">
         <view class="heading first"><text class="h2">{{entry.shop}}</text></view>
         <view wx:for="{{entry.items}}" wx:key="id" class="order-line">
-          <navigator class="row" url="/pages/product/product?id={{item.productId}}"><image wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFit" /><view><text>{{item.title}}</text><view class="muted">{{item.skuName}} × {{item.count}}</view><text>{{item.unitPrice}}</text></view></navigator>
+          <navigator class="row" url="/pages/product/product?id={{item.productId}}"><image wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFill" /><view><text>{{item.title}}</text><view class="muted">{{item.skuName}} × {{item.count}}</view><text>{{item.unitPrice}}</text></view></navigator>
           <button wx:if="{{item.reviewable && entry.canReview}}" size="mini" class="text-link" data-action="review" data-id="{{item.id}}" bindtap="action">评价</button>
           <button wx:if="{{item.appendReviewable && entry.canAppend}}" size="mini" class="text-link" data-action="append" data-id="{{item.id}}" bindtap="action">追评</button>
         </view>
@@ -19,7 +19,7 @@
       <view wx:if="{{entry.canLogistics || logistics}}" class="panel">
         <view class="row between"><text class="h2">物流</text><button size="mini" class="text-link" bindtap="showLogistics" disabled="{{busy}}">{{logistics ? '刷新物流' : '查看物流'}}</button></view>
         <text wx:if="{{logisticsError}}" class="error">{{logisticsError}}</text>
-        <view wx:if="{{logistics}}"><text>{{logistics.status}} {{logistics.carrier}}</text><view class="muted">{{logistics.trackingNumber}}</view><text wx:if="{{logistics.reason}}" class="muted">{{logistics.reason}}</text><view wx:for="{{logistics.events}}" wx:key="id" class="order-line"><view>{{item.description}}</view><view class="muted">{{item.time}} {{item.location}}</view></view></view>
+        <view wx:if="{{logistics}}"><text>{{logistics.status}} {{logistics.carrier}}</text><view class="muted">{{logistics.trackingNumber}}</view><text wx:if="{{logistics.reason}}" class="muted">{{logistics.reason}}</text><view wx:for="{{logistics.events}}" wx:key="id" class="logistics-timeline"><view>{{item.description}}</view><view class="muted">{{item.time}} {{item.location}}</view></view></view>
       </view>
       <view class="tag-row">
         <button wx:if="{{entry.canPay && !cancelPending}}" size="mini" class="button primary" data-action="pay" bindtap="action" disabled="{{busy}}">前往付款</button>

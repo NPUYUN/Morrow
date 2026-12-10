@@ -129,20 +129,153 @@
   margin-top: 28px;
 }
 
-.account-content { padding-top: 14px; }
-.account-profile { color: #fff; background: linear-gradient(150deg, #16202e, #1b2a3d 55%, #2c4059); padding: 8px 20px; border-radius: 22px; box-shadow: 0 8px 20px rgba(27,42,61,.10); }
-.account-name { font-size: 23px; }
-.account-header .text-link { color: #e1f0e7; font-size: 12px; }
-.account-header .button.primary { color: #65400b; background: #f4dba4; border: 0; border-radius: 999px; min-height: 40px; }
-.account-profile .avatar { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3); border-radius: 50%; overflow: hidden; }
-.account-shortcuts { border-top-color: rgba(255,255,255,.2); }
-.account-shortcuts.stats-three { grid-template-columns: repeat(3,minmax(0,1fr)); }
-.account-shortcuts navigator { color: #d5e9df; min-height: 78px; }
-.account-shortcuts navigator + navigator { border-left-color: rgba(255,255,255,.15); }
-.account-shortcuts .number { color: #fff; font-size: 25px; }
-.account-section { padding: 18px; }
-.menu-section { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 18px; padding: 4px 18px; }
-.menu-section .menu-row { display: flex; align-items: center; gap: 8px; min-height: 60px; font-size: 13px; border-bottom: 1px solid var(--line); }
-.menu-section .chevron { display: none; }
-.menu-section .menu-row .icon { width: 20px; height: 20px; }
-@media(max-width:350px) { .account-profile { padding-inline: 15px; } .account-name { font-size: 20px; } .menu-section { gap: 0 12px; } }
+.account-content {
+  padding-top: 14px;
+}
+.account-profile {
+  color: #fff;
+  background: linear-gradient(150deg, #16202e, #1b2a3d 55%, #2c4059);
+  padding: 8px 20px;
+  border-radius: 22px;
+  box-shadow: 0 8px 20px rgba(27, 42, 61, 0.1);
+}
+.account-name {
+  font-size: 23px;
+}
+.account-header .text-link {
+  color: #e1f0e7;
+  font-size: 12px;
+}
+.account-header .button.primary {
+  color: #65400b;
+  background: #f4dba4;
+  border: 0;
+  border-radius: 999px;
+  min-height: 40px;
+}
+.account-profile .avatar {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  overflow: hidden;
+}
+.account-shortcuts {
+  border-top-color: rgba(255, 255, 255, 0.2);
+}
+.account-shortcuts.stats-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.account-shortcuts navigator {
+  color: #d5e9df;
+  min-height: 78px;
+}
+.account-shortcuts navigator + navigator {
+  border-left-color: rgba(255, 255, 255, 0.15);
+}
+.account-shortcuts .number {
+  color: #fff;
+  font-size: 25px;
+}
+.account-section {
+  padding: 18px;
+}
+.menu-section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+  padding: 4px 18px;
+}
+.menu-section .menu-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.menu-section .chevron {
+  display: none;
+}
+.menu-section .menu-row .icon {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 350px) {
+  .account-profile {
+    padding-inline: 15px;
+  }
+  .account-name {
+    font-size: 20px;
+  }
+  .menu-section {
+    gap: 0 12px;
+  }
+}
+
+/* Consumer layout and task hierarchy. */
+.account-profile {
+  padding: 20px 18px;
+  background: var(--jade);
+  color: #fff;
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.account-header {
+  padding: 0 0 20px;
+  gap: 14px;
+}
+.avatar {
+  width: 64px;
+  height: 64px;
+  background: #fff;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.avatar image {
+  width: 100%;
+  height: 100%;
+}
+.account-name {
+  font-size: 20px;
+  font-weight: 700;
+}
+.account-profile .text-link {
+  color: #fff;
+}
+.account-shortcuts {
+  border-top: 1px solid #657386;
+  padding-top: 18px;
+}
+.account-shortcuts .number {
+  font-size: 23px;
+  font-weight: 800;
+  color: #fff;
+}
+.account-shortcuts navigator {
+  font-size: 11px;
+  color: #e4eaf2;
+}
+.account-section {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  padding: 20px 16px;
+  margin-top: 16px;
+}
+.menu-section {
+  padding: 0 16px;
+}
+.menu-row {
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.menu-row:last-child {
+  border-bottom: 0;
+}
+.order-shortcuts {
+  gap: 14px;
+}
+.order-shortcuts navigator {
+  font-size: 12px;
+}

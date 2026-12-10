@@ -1,7 +1,10 @@
+import { cartHints, type FreightHint } from '../../services/operations'
 import { changeQuantity, selectCart, removeFromCart } from '../../services/basket'
 import { money } from '../../services/catalog'
 import { remoteMode } from '../../services/config'
 import {
+  addresses,
+  type Address,
   changeCart,
   checkCart,
   deleteCart,
@@ -16,6 +19,12 @@ import { message, unknownWrite } from '../../services/transport'
 Page({
   data: {
     shops: [] as CartShop[],
+    hints: [] as FreightHint[],
+    hintByShop: {} as Record<string, string>,
+    hintError: '',
+    deliveryAddresses: [] as Address[],
+    addressLabels: [] as string[],
+    addressId: '',
     lineCount: 0,
     selectedCount: 0,
     totalText: '0.00',
@@ -27,8 +36,10 @@ Page({
   },
   alive: true,
   sequence: 0,
+  ownerEra: -1,
   onShow() {
     void this.load()
+    void this.loadAddresses()
   },
   onUnload() {
     this.alive = false
@@ -39,10 +50,26 @@ Page({
   async load(notice = '') {
     const expected = accountEra(),
       sequence = ++this.sequence
+    if (expected !== this.ownerEra) {
+      this.ownerEra = expected
+      this.setData({
+        deliveryAddresses: [],
+        addressLabels: [],
+        addressId: '',
+        hints: [],
+        hintByShop: {},
+        hintError: '',
+      })
+    }
     if (remoteMode && !signedIn()) {
       updateBadge(0)
       this.setData({
         shops: [],
+        hints: [],
+        hintByShop: {},
+        deliveryAddresses: [],
+        addressLabels: [],
+        addressId: '',
         selectedCount: 0,
         lineCount: 0,
         totalText: '0.00',
@@ -53,7 +80,15 @@ Page({
       })
       return
     }
-    this.setData({ loading: true, loginRequired: false })
+    this.hintSequence++
+    this.setData({
+      loading: true,
+      loginRequired: false,
+      shops: [],
+      hints: [],
+      hintByShop: {},
+      hintError: '',
+    })
     try {
       const projection = await readCart()
       if (!this.alive || sequence !== this.sequence || !sameAccount(expected)) return
@@ -68,12 +103,18 @@ Page({
         allSelected: available.length > 0 && available.length === selected.length,
         error: notice,
       })
+      void this.loadHints()
       updateBadge(lines.reduce((sum, row) => sum + row.count, 0))
     } catch (error) {
       if (!this.alive || sequence !== this.sequence) return
       if (!sameAccount(expected) && signedIn()) return
       this.setData({
         shops: [],
+        hints: [],
+        hintByShop: {},
+        deliveryAddresses: [],
+        addressLabels: [],
+        addressId: '',
         selectedCount: 0,
         lineCount: 0,
         loginRequired: remoteMode && !signedIn(),
@@ -83,10 +124,58 @@ Page({
       if (this.alive && sequence === this.sequence) this.setData({ loading: false })
     }
   },
+  async loadAddresses() {
+    if (!remoteMode || !signedIn()) return
+    const era = accountEra()
+    try {
+      const result = (await addresses()).filter((item) => item.usable)
+      if (this.alive && sameAccount(era)) {
+        this.setData({
+          deliveryAddresses: result,
+          addressLabels: ['选择收货地址', ...result.map((item) => item.full)],
+          addressId:
+            result.find((item) => item.id === this.data.addressId)?.id ||
+            result.find((item) => item.isDefault === 1)?.id ||
+            '',
+        })
+        void this.loadHints()
+      }
+    } catch (error) {
+      if (this.alive && sameAccount(era)) this.setData({ hintError: message(error) })
+    }
+  },
+  chooseAddress(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    this.setData({
+      addressId: this.data.deliveryAddresses[Number(event.detail.value) - 1]?.id || '',
+    })
+    void this.loadHints()
+  },
+  hintSequence: 0,
+  async loadHints() {
+    const era = accountEra(),
+      sequence = ++this.hintSequence
+    this.setData({ hints: [], hintByShop: {}, hintError: '' })
+    const ids = this.lines()
+      .filter((item) => item.selected)
+      .map((item) => item.itemId)
+    if (!remoteMode || !signedIn() || !ids.length) return
+    try {
+      const hints = await cartHints(ids, this.data.addressId)
+      if (this.alive && sequence === this.hintSequence && sameAccount(era)) {
+        const hintByShop: Record<string, string> = {}
+        for (const hint of hints) hintByShop[hint.shopId] = hint.text
+        this.setData({ hints, hintByShop })
+      }
+    } catch (error) {
+      if (this.alive && sequence === this.hintSequence && sameAccount(era))
+        this.setData({ hintError: message(error) })
+    }
+  },
   async mutate(write: () => unknown) {
     if (this.data.busy || this.data.loading || (remoteMode && !promptLogin())) return
     const expected = accountEra()
-    this.setData({ busy: true, error: '' })
+    this.hintSequence++
+    this.setData({ busy: true, error: '', hints: [], hintByShop: {} })
     let notice = ''
     try {
       await write()

@@ -9258,12 +9258,12 @@
                     },
                     "data": {
                       "type": "array",
-                      "description": "启用且本范围热搜",
+                      "description": "启用热搜；最多20个",
                       "items": {
-                        "$ref": "#/components/schemas/HotSearch"
+                        "$ref": "#/components/schemas/HotSearchPublic"
                       },
                       "minItems": 0,
-                      "maxItems": 100
+                      "maxItems": 20
                     },
                     "msg": {
                       "type": "string",
@@ -9307,11 +9307,7 @@
                       "data": [
                         {
                           "hotSearchId": "1001",
-                          "content": "无线耳机",
-                          "seq": 1,
-                          "status": 1,
-                          "shopId": "2001",
-                          "version": 1
+                          "content": "无线耳机"
                         }
                       ],
                       "msg": "ok",
@@ -9596,7 +9592,7 @@
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/HotSearchController.java",
             "line": 28,
             "handler": "listByShopId",
-            "signature": "public ServerResponseEntity<List<HotSearchVO>> listByShopId(@RequestParam(\"shopId\") Long shopId) {"
+            "signature": "public ServerResponseEntity<List<java.util.Map<String,Object>>> listByShopId(@RequestParam(\"shopId\") Long shopId) {"
           }
         ],
         "x-frontend-status": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION"
@@ -69395,7 +69391,7 @@
       "get": {
         "operationId": "ADM-HOT-01",
         "summary": "热搜词分页",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "tags": [
           "运营内容"
         ],
@@ -69819,9 +69815,9 @@
             "method": "GET",
             "path": "/mall4cloud_multishop/admin/hot_search/page",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-            "line": 35,
+            "line": 12,
             "handler": "page",
-            "signature": "public ServerResponseEntity<PageVO<HotSearchVO>> page(@Valid PageDTO pageDTO, HotSearchDTO hotSearchDTO) {"
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\")int pageNum,@RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String keyword,@RequestParam(required=false)Integer status){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -69831,7 +69827,7 @@
       "get": {
         "operationId": "ADM-HOT-02",
         "summary": "热搜词详情",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "tags": [
           "运营内容"
         ],
@@ -70201,9 +70197,9 @@
             "method": "GET",
             "path": "/mall4cloud_multishop/admin/hot_search",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-            "line": 43,
-            "handler": "getByHotSearchId",
-            "signature": "public ServerResponseEntity<HotSearchVO> getByHotSearchId(@RequestParam Long hotSearchId) {"
+            "line": 13,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@RequestParam long hotSearchId){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -70211,7 +70207,7 @@
       "post": {
         "operationId": "ADM-HOT-03",
         "summary": "新增热搜词",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "tags": [
           "运营内容"
         ],
@@ -70600,9 +70596,9 @@
             "method": "POST",
             "path": "/mall4cloud_multishop/admin/hot_search",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-            "line": 49,
-            "handler": "save",
-            "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody HotSearchDTO hotSearchDTO) {"
+            "line": 14,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -70625,7 +70621,7 @@
       "put": {
         "operationId": "ADM-HOT-04",
         "summary": "修改热搜词",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "tags": [
           "运营内容"
         ],
@@ -71016,9 +71012,9 @@
             "method": "PUT",
             "path": "/mall4cloud_multishop/admin/hot_search",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-            "line": 59,
+            "line": 15,
             "handler": "update",
-            "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody HotSearchDTO hotSearchDTO) {"
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -71043,7 +71039,7 @@
       "delete": {
         "operationId": "ADM-HOT-05",
         "summary": "删除热搜词",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "tags": [
           "运营内容"
         ],
@@ -71461,9 +71457,9 @@
             "method": "DELETE",
             "path": "/mall4cloud_multishop/admin/hot_search",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-            "line": 69,
+            "line": 16,
             "handler": "delete",
-            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long hotSearchId) {"
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam long hotSearchId,@RequestParam long version){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -154237,6 +154233,36 @@
         ],
         "additionalProperties": false
       },
+      "HotSearchPublic": {
+        "type": "object",
+        "description": "HotSearchPublic",
+        "properties": {
+          "hotSearchId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "content": {
+            "type": "string",
+            "description": "启用且按seq降序的热搜词",
+            "minLength": 1,
+            "maxLength": 30,
+            "examples": [
+              "无线耳机"
+            ]
+          }
+        },
+        "required": [
+          "hotSearchId",
+          "content"
+        ],
+        "additionalProperties": false
+      },
       "PageShopPublic": {
         "type": "object",
         "description": "PageShopPublic",
@@ -156422,6 +156448,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "be0edcf1ac694f5f33ff0fc93ea642c8a8698250753d8ef59f39e428f094efd5",
+  "x-source-backend-fingerprint": "7fe83a3c7635cbf20f455db8a8b85749518d66549500b0e5147d183e2edd4514",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

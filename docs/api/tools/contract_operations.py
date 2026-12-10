@@ -295,3 +295,10 @@ for role,roles in [('m',MER),('p',PLAT)]:
 for operation in OPS:
     if operation['id'] in ['M-ACT-01','P-ACT-01']: operation['parameters']=deepcopy(PAGE)
     if operation['id'] in ['M-ACT-05','P-ACT-05']: operation['note']='只允许删除本店/平台草稿，版本CAS，释放受管图片引用。'
+
+# Hot-search management now implements the existing CAS contract; public projection stays minimal.
+obj('HotSearchPublic',{'hotSearchId':ID,'content':st('启用且按seq降序的热搜词','无线耳机',hi=30)})
+for operation in OPS:
+    if operation['id']=='CAT-003': operation['response']=arr(R('HotSearchPublic'),'启用热搜；最多20个',hi=20)
+    if operation['id'].startswith('ADM-HOT'):
+        operation['note']+=' 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。'

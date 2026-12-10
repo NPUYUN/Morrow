@@ -14,8 +14,77 @@
   gap: 10px;
 }
 
-.panel { border-color: var(--line); border-radius: 18px; padding: 22px 18px; }
-.member-points { background: linear-gradient(150deg, #16202e, #1b2a3d 60%, #2c4059); color: #fff; }
-.member-points .h2 { color: #fff; font-size: 26px; }
-.member-ticket { border-left: 6px solid #e8971f; }
-.member-ticket > view { font-size: 13px; color: #656c73; margin-top: 7px; }
+.panel {
+  border-color: var(--line);
+  border-radius: 18px;
+  padding: 22px 18px;
+}
+.member-points {
+  background: linear-gradient(150deg, #16202e, #1b2a3d 60%, #2c4059);
+  color: #fff;
+}
+.member-points .h2 {
+  color: #fff;
+  font-size: 26px;
+}
+.member-ticket {
+  border-left: 6px solid #e8971f;
+}
+.member-ticket > view {
+  font-size: 13px;
+  color: #656c73;
+  margin-top: 7px;
+}
+
+/* Consumer layout and task hierarchy. */
+.member-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.member-tabs .button {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  padding: 12px;
+}
+.member-tabs .selected {
+  background: var(--night);
+  color: #fff;
+}
+.member-points {
+  background: var(--jade) !important;
+  color: #fff !important;
+  padding: 24px 20px !important;
+  border: 0 !important;
+}
+.member-points .h2 {
+  font-size: 24px;
+}
+.member-points .button {
+  margin-top: 20px;
+}
+.member-ticket {
+  position: relative;
+  border-style: dashed !important;
+  border-color: #e5b6a8 !important;
+  background: var(--brand-soft) !important;
+  padding-left: 24px !important;
+}
+.member-ticket > text {
+  font-size: 16px;
+  font-weight: 700;
+}
+.member-ticket > view {
+  font-size: 12px;
+  margin-top: 8px;
+}
+.member-message {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border-width: 0 0 1px !important;
+  margin: 0 !important;
+}
+.member-message .h2 {
+  font-size: 15px;
+}

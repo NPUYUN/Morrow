@@ -111,79 +111,81 @@ async function save() {
 }
 </script>
 <template>
-  <p v-if="loading" role="status">正在加载资料…</p>
-  <PageState v-else-if="error" title="个人资料加载失败" :message="error" error @retry="load" />
-  <template v-else-if="value">
-    <header v-if="overview" class="member-welcome">
-      <ProductImage v-if="value.avatarUrl" class="member-avatar" :src="value.avatarUrl" alt="" />
-      <div>
-        <h2>{{ value.nickname }}</h2>
-        <p v-if="value.memberLevel && value.memberLevel !== '未设置'">{{ value.memberLevel }}</p>
-      </div>
-      <RouterLink to="/account/profile" class="button">个人资料</RouterLink>
-    </header>
-    <form v-else class="trade-section member-form" @submit.prevent="save">
-      <div class="profile-avatar">
-        <ProductImage
-          v-if="avatar?.url || value.avatarUrl"
-          :src="avatar?.url || value.avatarUrl || ''"
-          alt="我的头像"
-        />
-        <label v-if="canEdit"
-          >更换头像<input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            :disabled="saving || uploading"
-            @change="selectAvatar"
-        /></label>
-        <p v-if="uploading" role="status">正在处理头像…</p>
-        <p v-if="avatar && avatar.status !== 'READY'" role="status">
-          {{
-            avatar.status === 'REJECTED'
-              ? avatar.rejectionReason || '头像未通过校验'
-              : '头像正在校验'
-          }}
-          <button
-            type="button"
-            class="text-button"
-            :disabled="uploading"
-            v-if="avatar.status !== 'REJECTED'"
-            @click="checkAvatar"
-          >
-            刷新状态
-          </button>
-          <button type="button" class="text-button" @click="avatar = undefined">移除</button>
-        </p>
-      </div>
-      <label
-        >昵称<input v-model="form.nickname" required maxlength="20" :readonly="!canEdit"
-      /></label>
-      <label v-if="value.phone">手机号<input :value="value.phone" readonly /></label>
-      <template v-if="canEdit">
+  <div class="cx-account-section cx-account-profile">
+    <p v-if="loading" role="status">正在加载资料…</p>
+    <PageState v-else-if="error" title="个人资料加载失败" :message="error" error @retry="load" />
+    <template v-else-if="value">
+      <header v-if="overview" class="member-welcome">
+        <ProductImage v-if="value.avatarUrl" class="member-avatar" :src="value.avatarUrl" alt="" />
+        <div>
+          <h2>{{ value.nickname }}</h2>
+          <p v-if="value.memberLevel && value.memberLevel !== '未设置'">{{ value.memberLevel }}</p>
+        </div>
+        <RouterLink to="/account/profile" class="button">个人资料</RouterLink>
+      </header>
+      <form v-else class="trade-section member-form" @submit.prevent="save">
+        <div class="profile-avatar">
+          <ProductImage
+            v-if="avatar?.url || value.avatarUrl"
+            :src="avatar?.url || value.avatarUrl || ''"
+            alt="我的头像"
+          />
+          <label v-if="canEdit"
+            >更换头像<input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              :disabled="saving || uploading"
+              @change="selectAvatar"
+          /></label>
+          <p v-if="uploading" role="status">正在处理头像…</p>
+          <p v-if="avatar && avatar.status !== 'READY'" role="status">
+            {{
+              avatar.status === 'REJECTED'
+                ? avatar.rejectionReason || '头像未通过校验'
+                : '头像正在校验'
+            }}
+            <button
+              type="button"
+              class="text-button"
+              :disabled="uploading"
+              v-if="avatar.status !== 'REJECTED'"
+              @click="checkAvatar"
+            >
+              刷新状态
+            </button>
+            <button type="button" class="text-button" @click="avatar = undefined">移除</button>
+          </p>
+        </div>
         <label
-          >性别<select v-model="form.gender">
-            <option value="UNDISCLOSED">不公开</option>
-            <option value="FEMALE">女</option>
-            <option value="MALE">男</option>
-          </select></label
-        >
-        <label>生日<input v-model="form.birthday" type="date" /></label>
-        <label>邮箱<input v-model="form.email" type="email" maxlength="254" /></label>
-        <button
-          type="submit"
-          class="button primary"
-          :disabled="saving || uploading || Boolean(avatar && avatar.status !== 'READY')"
-        >
-          {{ saving ? '正在保存…' : '保存资料' }}
-        </button>
-      </template>
-      <p v-else role="status">暂时只能查看资料。</p>
-      <p v-if="saved" role="status" class="success-message">资料已保存。</p>
-      <p v-if="action" role="alert" class="field-error">
-        {{ action }} <button type="button" class="text-button" @click="load">重新加载</button>
-      </p>
-    </form>
-  </template>
+          >昵称<input v-model="form.nickname" required maxlength="20" :readonly="!canEdit"
+        /></label>
+        <label v-if="value.phone">手机号<input :value="value.phone" readonly /></label>
+        <template v-if="canEdit">
+          <label
+            >性别<select v-model="form.gender">
+              <option value="UNDISCLOSED">不公开</option>
+              <option value="FEMALE">女</option>
+              <option value="MALE">男</option>
+            </select></label
+          >
+          <label>生日<input v-model="form.birthday" type="date" /></label>
+          <label>邮箱<input v-model="form.email" type="email" maxlength="254" /></label>
+          <button
+            type="submit"
+            class="button primary"
+            :disabled="saving || uploading || Boolean(avatar && avatar.status !== 'READY')"
+          >
+            {{ saving ? '正在保存…' : '保存资料' }}
+          </button>
+        </template>
+        <p v-else role="status">暂时只能查看资料。</p>
+        <p v-if="saved" role="status" class="success-message">资料已保存。</p>
+        <p v-if="action" role="alert" class="field-error">
+          {{ action }} <button type="button" class="text-button" @click="load">重新加载</button>
+        </p>
+      </form>
+    </template>
+  </div>
 </template>
 <style scoped>
 .profile-avatar :deep(img),

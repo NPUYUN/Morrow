@@ -164,7 +164,7 @@ export const merchantResources: Resource[] = [
     sort,
     status,
   ]),
-  /* @__PURE__ */ list('banners', '轮播管理', '店铺', '/mall4cloud_multishop/m/index_img', [
+  /* @__PURE__ */ list('banners', '店铺首页运营', '店铺', '/mall4cloud_multishop/m/index_img', [
     name,
     field('image', '轮播图片', 'image'),
     field('product', '关联商品'),
@@ -345,7 +345,7 @@ export const platformResources: Resource[] = [
     sort,
     status,
   ]),
-  /* @__PURE__ */ list('banners', '平台轮播', '运营', '/mall4cloud_platform/p/index_img', [
+  /* @__PURE__ */ list('banners', '首页运营', '运营', '/mall4cloud_platform/p/index_img', [
     name,
     field('image', '轮播图片', 'image'),
     field('product', '关联商品'),
@@ -370,7 +370,7 @@ export const platformResources: Resource[] = [
     'activities',
     '活动管理',
     '运营',
-    '/mall4cloud_platform/p/activities',
+    '/mall4cloud_multishop/p/activities',
     [
       name,
       field('product', '参与商品'),

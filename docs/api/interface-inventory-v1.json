@@ -800,18 +800,18 @@
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/HotSearchController.java",
           "line": 28,
           "handler": "listByShopId",
-          "signature": "public ServerResponseEntity<List<HotSearchVO>> listByShopId(@RequestParam(\"shopId\") Long shopId) {"
+          "signature": "public ServerResponseEntity<List<java.util.Map<String,Object>>> listByShopId(@RequestParam(\"shopId\") Long shopId) {"
         }
       ],
       "requestSchema": null,
       "responseSchema": {
         "type": "array",
-        "description": "启用且本范围热搜",
+        "description": "启用热搜；最多20个",
         "items": {
-          "$ref": "#/components/schemas/HotSearch"
+          "$ref": "#/components/schemas/HotSearchPublic"
         },
         "minItems": 0,
-        "maxItems": 100
+        "maxItems": 20
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
       "status": "PENDING_BACKEND_ACCEPTANCE",
@@ -5410,9 +5410,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/admin/hot_search/page",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 35,
+          "line": 12,
           "handler": "page",
-          "signature": "public ServerResponseEntity<PageVO<HotSearchVO>> page(@Valid PageDTO pageDTO, HotSearchDTO hotSearchDTO) {"
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\")int pageNum,@RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String keyword,@RequestParam(required=false)Integer status){"
         }
       ],
       "requestSchema": null,
@@ -5443,9 +5443,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 43,
-          "handler": "getByHotSearchId",
-          "signature": "public ServerResponseEntity<HotSearchVO> getByHotSearchId(@RequestParam Long hotSearchId) {"
+          "line": 13,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@RequestParam long hotSearchId){"
         }
       ],
       "requestSchema": null,
@@ -5476,9 +5476,9 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 49,
-          "handler": "save",
-          "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody HotSearchDTO hotSearchDTO) {"
+          "line": 14,
+          "handler": "create",
+          "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
         }
       ],
       "requestSchema": {
@@ -5511,9 +5511,9 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 59,
+          "line": 15,
           "handler": "update",
-          "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody HotSearchDTO hotSearchDTO) {"
+          "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
         }
       ],
       "requestSchema": {
@@ -5546,9 +5546,9 @@
           "method": "DELETE",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 69,
+          "line": 16,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long hotSearchId) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam long hotSearchId,@RequestParam long version){"
         }
       ],
       "requestSchema": null,

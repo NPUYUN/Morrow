@@ -30,6 +30,17 @@ Page({
   onUnload() {
     this.alive = false
   },
+  changeKind(event: WechatMiniprogram.BaseEvent) {
+    const kind = String(event.currentTarget.dataset.kind)
+    if (
+      this.data.busy ||
+      !['points', 'coupons', 'messages'].includes(kind) ||
+      kind === this.data.kind
+    )
+      return
+    this.setData({ kind, list: [], account: null, page: 1, pages: 0, error: '', notice: '' })
+    void this.load()
+  },
   async load() {
     if (!signedIn()) {
       promptLogin()

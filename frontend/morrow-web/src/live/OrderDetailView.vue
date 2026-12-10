@@ -177,7 +177,7 @@ onUnmounted(() => {
   <template v-else-if="order">
     <section class="trade-section">
       <div class="payment-heading">
-        <h2>{{ orderStatus(order.status) }}</h2>
+        <h2 class="cx-order-status">{{ orderStatus(order.status) }}</h2>
         <div class="order-amounts">
           <span
             >商品金额 <strong>{{ money(order.total) }}</strong></span

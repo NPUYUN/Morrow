@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "be0edcf1ac694f5f33ff0fc93ea642c8a8698250753d8ef59f39e428f094efd5",
+  "backendFingerprint": "7fe83a3c7635cbf20f455db8a8b85749518d66549500b0e5147d183e2edd4514",
   "operations": [
     {
       "method": "POST",
@@ -422,41 +422,41 @@
       "method": "GET",
       "path": "/mall4cloud_multishop/admin/hot_search/page",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-      "line": 35,
+      "line": 12,
       "handler": "page",
-      "signature": "public ServerResponseEntity<PageVO<HotSearchVO>> page(@Valid PageDTO pageDTO, HotSearchDTO hotSearchDTO) {"
+      "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\")int pageNum,@RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String keyword,@RequestParam(required=false)Integer status){"
     },
     {
       "method": "GET",
       "path": "/mall4cloud_multishop/admin/hot_search",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-      "line": 43,
-      "handler": "getByHotSearchId",
-      "signature": "public ServerResponseEntity<HotSearchVO> getByHotSearchId(@RequestParam Long hotSearchId) {"
+      "line": 13,
+      "handler": "detail",
+      "signature": "public ServerResponseEntity<Map<String,Object>> detail(@RequestParam long hotSearchId){"
     },
     {
       "method": "POST",
       "path": "/mall4cloud_multishop/admin/hot_search",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-      "line": 49,
-      "handler": "save",
-      "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody HotSearchDTO hotSearchDTO) {"
+      "line": 14,
+      "handler": "create",
+      "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
     },
     {
       "method": "PUT",
       "path": "/mall4cloud_multishop/admin/hot_search",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-      "line": 59,
+      "line": 15,
       "handler": "update",
-      "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody HotSearchDTO hotSearchDTO) {"
+      "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
     },
     {
       "method": "DELETE",
       "path": "/mall4cloud_multishop/admin/hot_search",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-      "line": 69,
+      "line": 16,
       "handler": "delete",
-      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long hotSearchId) {"
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam long hotSearchId,@RequestParam long version){"
     },
     {
       "method": "GET",
@@ -520,7 +520,7 @@
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/HotSearchController.java",
       "line": 28,
       "handler": "listByShopId",
-      "signature": "public ServerResponseEntity<List<HotSearchVO>> listByShopId(@RequestParam(\"shopId\") Long shopId) {"
+      "signature": "public ServerResponseEntity<List<java.util.Map<String,Object>>> listByShopId(@RequestParam(\"shopId\") Long shopId) {"
     },
     {
       "method": "GET",

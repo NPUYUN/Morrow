@@ -65,55 +65,57 @@ async function savePreferences() {
 }
 </script>
 <template>
-  <form class="trade-section member-form" @submit.prevent="changePassword">
-    <h2>修改登录密码</h2>
-    <label
-      >当前密码<input
-        v-model="form.oldPassword"
-        autocomplete="current-password"
-        type="password"
-        required
-        maxlength="20"
-    /></label>
-    <label
-      >新密码<input
-        v-model="form.newPassword"
-        autocomplete="new-password"
-        type="password"
-        required
-        minlength="6"
-        maxlength="20"
-    /></label>
-    <label
-      >确认新密码<input
-        v-model="form.confirm"
-        autocomplete="new-password"
-        type="password"
-        required
-        minlength="6"
-        maxlength="20"
-    /></label>
-    <p v-if="passwordError" class="field-error" role="alert">{{ passwordError }}</p>
-    <button type="submit" class="button primary" :disabled="passwordBusy">修改密码</button>
-  </form>
-  <form class="trade-section member-form" @submit.prevent="savePreferences">
-    <h2>通知偏好</h2>
-    <p v-if="loading" role="status">正在加载偏好…</p>
-    <p v-else-if="error" role="alert" class="field-error">
-      {{ error }} <button type="button" class="text-button" @click="load">重试</button>
-    </p>
-    <template v-else-if="prefs">
-      <label class="check-label"
-        ><input v-model="prefs.siteMessages" type="checkbox" />保留站内消息</label
-      >
-      <label class="check-label"
-        ><input v-model="prefs.smsExpiryReminder" type="checkbox" />短信积分到期提醒</label
-      >
-      <label class="check-label"
-        ><input v-model="prefs.wechatExpiryReminder" type="checkbox" />微信积分到期提醒</label
-      >
-      <p v-if="preferenceNotice" role="status">{{ preferenceNotice }}</p>
-      <button type="submit" class="button primary" :disabled="preferenceBusy">保存偏好</button>
-    </template>
-  </form>
+  <div class="cx-account-section cx-account-security">
+    <form class="trade-section member-form" @submit.prevent="changePassword">
+      <h2>修改登录密码</h2>
+      <label
+        >当前密码<input
+          v-model="form.oldPassword"
+          autocomplete="current-password"
+          type="password"
+          required
+          maxlength="20"
+      /></label>
+      <label
+        >新密码<input
+          v-model="form.newPassword"
+          autocomplete="new-password"
+          type="password"
+          required
+          minlength="6"
+          maxlength="20"
+      /></label>
+      <label
+        >确认新密码<input
+          v-model="form.confirm"
+          autocomplete="new-password"
+          type="password"
+          required
+          minlength="6"
+          maxlength="20"
+      /></label>
+      <p v-if="passwordError" class="field-error" role="alert">{{ passwordError }}</p>
+      <button type="submit" class="button primary" :disabled="passwordBusy">修改密码</button>
+    </form>
+    <form class="trade-section member-form" @submit.prevent="savePreferences">
+      <h2>通知偏好</h2>
+      <p v-if="loading" role="status">正在加载偏好…</p>
+      <p v-else-if="error" role="alert" class="field-error">
+        {{ error }} <button type="button" class="text-button" @click="load">重试</button>
+      </p>
+      <template v-else-if="prefs">
+        <label class="check-label"
+          ><input v-model="prefs.siteMessages" type="checkbox" />保留站内消息</label
+        >
+        <label class="check-label"
+          ><input v-model="prefs.smsExpiryReminder" type="checkbox" />短信积分到期提醒</label
+        >
+        <label class="check-label"
+          ><input v-model="prefs.wechatExpiryReminder" type="checkbox" />微信积分到期提醒</label
+        >
+        <p v-if="preferenceNotice" role="status">{{ preferenceNotice }}</p>
+        <button type="submit" class="button primary" :disabled="preferenceBusy">保存偏好</button>
+      </template>
+    </form>
+  </div>
 </template>

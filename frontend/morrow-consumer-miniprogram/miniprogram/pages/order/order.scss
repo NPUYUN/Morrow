@@ -10,7 +10,60 @@
   border-radius: 10px;
 }
 
-.panel { border-color: var(--line); border-radius: 18px; }
-.order-line { padding: 16px 0; border-color: var(--line); line-height: 1.7; }
-.order-line .row > view { min-width: 0; }
-.tag-row { justify-content: flex-end; margin-top: 20px; }
+.panel {
+  border-color: var(--line);
+  border-radius: 18px;
+}
+.order-line {
+  padding: 16px 0;
+  border-color: var(--line);
+  line-height: 1.7;
+}
+.order-line .row > view {
+  min-width: 0;
+}
+.tag-row {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+/* Consumer layout and task hierarchy. */
+.order-status {
+  background: var(--jade-soft) !important;
+}
+.order-status .h2 {
+  font-size: 22px;
+  color: var(--jade);
+}
+.order-status .price {
+  font-size: 26px;
+  font-weight: 800;
+}
+.order-status .muted {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+}
+.order-line image {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+}
+.logistics-timeline {
+  padding: 14px 0 14px 18px;
+  border-left: 1px solid var(--line);
+  margin-left: 6px;
+  font-size: 13px;
+}
+.logistics-timeline .muted {
+  font-size: 11px;
+  margin-top: 6px;
+}
+.page-order .tag-row {
+  gap: 10px;
+  margin-top: 22px;
+}
+.page-order .tag-row .button {
+  flex: 1;
+  min-width: 125px;
+}

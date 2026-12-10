@@ -10,7 +10,59 @@
   flex: none;
 }
 
-.panel { border-color: var(--line); border-radius: 18px; padding: 22px 18px; }
-.payment-channel { border-color: var(--line); }
-.payment-channel text { font-weight: 500; }
-.tag-row { margin-top: 22px; }
+.panel {
+  border-color: var(--line);
+  border-radius: 18px;
+  padding: 22px 18px;
+}
+.payment-channel {
+  border-color: var(--line);
+}
+.payment-channel text {
+  font-weight: 500;
+}
+.tag-row {
+  margin-top: 22px;
+}
+
+/* Consumer layout and task hierarchy. */
+.payment-state {
+  text-align: center;
+  padding: 30px 20px !important;
+  background: var(--jade-soft) !important;
+}
+.payment-state .row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.payment-state .price {
+  font-size: 34px;
+  font-weight: 800;
+}
+.payment-state .h2 {
+  color: var(--jade);
+}
+.payment-channel {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.payment-channel .button {
+  min-width: 92px;
+}
+.payment-countdown {
+  display: block;
+  margin: 12px 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.page-payment .tag-row {
+  margin: 20px 0;
+}
+.payment-state[data-status='SUCCEEDED'] {
+  background: #edf7f1 !important;
+}

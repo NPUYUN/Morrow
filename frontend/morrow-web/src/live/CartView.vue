@@ -8,6 +8,7 @@ import { shopApi, type Cart, type CartItem } from '../api/shop'
 import { errorMessage, operationState } from '../api/client'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
+import CartPromotionHints from '../components/CartPromotionHints.vue'
 import PageState from '../components/PageState.vue'
 import { useCart } from '../stores/cart'
 import { useSession } from '../stores/session'
@@ -136,6 +137,7 @@ async function remove(rows: CartItem[], bulk = false) {
       confirmButtonText: '删除',
       cancelButtonText: '保留',
       type: 'warning',
+      customClass: 'cx-consumer-dialog',
     })
     await mutate(() => shopApi.deleteCart(rows.map((item) => item.cartItemId)))
   } catch {
@@ -193,7 +195,11 @@ watch(
   (token) => {
     requestGeneration++
     clearUndo()
+    cart.value = { shopCarts: [], totalMoney: 0 }
+    error.value = ''
+    actionError.value = ''
     if (!token) badge.clear()
+    else void load()
   },
 )
 onMounted(load)
@@ -206,7 +212,9 @@ onUnmounted(() => {
 <template>
   <div class="results-heading">
     <h1>购物车</h1>
-    <span v-if="!loading && !error">{{ items.reduce((sum, item) => sum + item.count, 0) }} 件商品</span>
+    <span v-if="!loading && !error"
+      >{{ items.reduce((sum, item) => sum + item.count, 0) }} 件商品</span
+    >
   </div>
   <div v-if="loading" class="detail-loading" role="status">正在加载购物车…</div>
   <PageState v-else-if="error" title="购物车暂时无法加载" :message="error" error @retry="load" />
@@ -222,6 +230,7 @@ onUnmounted(() => {
       >
       <button class="text-button" :disabled="busy" @click="undoDelete">撤销删除</button>
     </div>
+    <CartPromotionHints :shops="cart.shopCarts" />
     <section v-for="shop in cart.shopCarts" :key="shop.shopId" class="cart-shop">
       <h2>
         <label class="check-label"

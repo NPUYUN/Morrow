@@ -8,7 +8,7 @@
     </view>
   </view>
   <scroll-view class="main-scroll" scroll-y bindscrolltolower="more">
-    <view class="content search-content">
+    <view class="content cx-mini-content cx-mini-search search-content">
       <block wx:if="{{!searched}}">
         <block wx:if="{{hotWords.length}}"><view class="heading first"><text class="h2">热门搜索</text></view><view class="tag-row"><button size="mini" wx:for="{{hotWords}}" wx:key="*this" class="chip" data-word="{{item}}" bindtap="chooseWord">{{item}}</button></view></block>
         <block wx:if="{{history.length}}"><view class="heading"><text class="h2">搜索记录</text></view><view class="tag-row"><button size="mini" wx:for="{{history}}" wx:key="*this" class="chip" data-word="{{item}}" bindtap="chooseWord">{{item}}</button></view></block>

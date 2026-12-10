@@ -77,6 +77,13 @@ public class PermissionFeignController implements PermissionFeignClient {
             return grant != null && userPermissions.contains(grant) ? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
         }
         String operationsUri=uri.startsWith("/mall4cloud_multishop/")?uri.substring("/mall4cloud_multishop".length()):uri;
+        if(operationsUri.matches("^/admin/hot_search(?:/page)?$")){
+            if(!Integer.valueOf(1).equals(sysType)&&!Integer.valueOf(2).equals(sysType))return forbidden();
+            if(operationsUri.endsWith("/page")&&!Integer.valueOf(1).equals(method))return forbidden();
+            String grant=Integer.valueOf(1).equals(method)?"adm-hot:read":Integer.valueOf(2).equals(method)||Integer.valueOf(3).equals(method)?"adm-hot:write":Integer.valueOf(4).equals(method)?"adm-hot:delete":null;
+            String legacy=(Integer.valueOf(1).equals(sysType)?"shop":"platform")+":hotSearch:"+(Integer.valueOf(2).equals(method)?"save":Integer.valueOf(3).equals(method)?"update":Integer.valueOf(4).equals(method)?"delete":"read");
+            return grant!=null&&(userPermissions.contains(grant)||userPermissions.contains(legacy))?ServerResponseEntity.success(Boolean.TRUE):forbidden();
+        }
         if(operationsUri.matches("^/[mp]/storefront(?:/(?:sections|banners)(?:/[1-9][0-9]{0,18}/(?:publish|disable|delete))?)?$")){
             boolean merchant=operationsUri.startsWith("/m/");if(!Integer.valueOf(merchant?1:2).equals(sysType))return forbidden();
             boolean action=operationsUri.matches(".*/[1-9][0-9]{0,18}/(?:publish|disable|delete)$");

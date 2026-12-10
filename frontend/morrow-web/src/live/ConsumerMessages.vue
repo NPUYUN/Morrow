@@ -37,27 +37,29 @@ async function read(id: string) {
 }
 </script>
 <template>
-  <label class="check-label"
-    ><input v-model="unread" type="checkbox" @change="changePage(1)" />只看未读</label
-  >
-  <p v-if="notice" role="status">{{ notice }}</p>
-  <p v-if="loading" role="status">正在加载消息…</p>
-  <PageState v-else-if="error" title="消息加载失败" :message="error" error @retry="load" />
-  <PageState v-else-if="!value?.list.length" title="没有新的消息" />
-  <article v-for="message in value?.list" :key="message.messageId" class="trade-section">
-    <h2>{{ message.title }}</h2>
-    <p class="public-content">{{ message.content }}</p>
-    <p class="muted">{{ displayTime(message.createdAt) }}</p>
-    <RouterLink v-if="target(message)" class="button" :to="target(message)!">查看详情</RouterLink>
-    <button
-      v-if="!message.readAt"
-      type="button"
-      class="button"
-      :disabled="Boolean(busy)"
-      @click="read(message.messageId)"
+  <div class="cx-account-section cx-account-messages">
+    <label class="check-label"
+      ><input v-model="unread" type="checkbox" @change="changePage(1)" />只看未读</label
     >
-      标为已读
-    </button>
-  </article>
-  <ConsumerPager v-if="value" :page="page" :pages="value.pages" @change="changePage" />
+    <p v-if="notice" role="status">{{ notice }}</p>
+    <p v-if="loading" role="status">正在加载消息…</p>
+    <PageState v-else-if="error" title="消息加载失败" :message="error" error @retry="load" />
+    <PageState v-else-if="!value?.list.length" title="没有新的消息" />
+    <article v-for="message in value?.list" :key="message.messageId" class="trade-section">
+      <h2>{{ message.title }}</h2>
+      <p class="public-content">{{ message.content }}</p>
+      <p class="muted">{{ displayTime(message.createdAt) }}</p>
+      <RouterLink v-if="target(message)" class="button" :to="target(message)!">查看详情</RouterLink>
+      <button
+        v-if="!message.readAt"
+        type="button"
+        class="button"
+        :disabled="Boolean(busy)"
+        @click="read(message.messageId)"
+      >
+        标为已读
+      </button>
+    </article>
+    <ConsumerPager v-if="value" :page="page" :pages="value.pages" @change="changePage" />
+  </div>
 </template>

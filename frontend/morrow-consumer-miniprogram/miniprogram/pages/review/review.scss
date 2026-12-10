@@ -15,5 +15,54 @@ textarea {
   margin: 8px 0;
 }
 
-.panel { border-radius: 18px; border-color: var(--line); padding: 22px 18px; }
-.panel > view { line-height: 1.8; }
+.panel {
+  border-radius: 18px;
+  border-color: var(--line);
+  padding: 22px 18px;
+}
+.panel > view {
+  line-height: 1.8;
+}
+
+/* Consumer layout and task hierarchy. */
+.rating-options {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.rating-options .button {
+  padding: 10px 12px;
+  min-width: 44px;
+  background: var(--gold-soft);
+  color: #81551b;
+  font-size: 13px;
+}
+.rating-options .selected {
+  background: var(--gold);
+  color: var(--night);
+  border: 1px solid #81551b;
+}
+.review-editor textarea {
+  line-height: 1.8;
+  margin-bottom: 16px;
+}
+.review-editor > .primary {
+  margin-top: 22px;
+  width: 100%;
+}
+.review-file {
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  margin: 12px 0;
+  font-size: 12px;
+}
+.review-entry {
+  font-size: 13px;
+  line-height: 1.8;
+}
+.review-entry > view {
+  color: var(--muted);
+  margin-top: 8px;
+}

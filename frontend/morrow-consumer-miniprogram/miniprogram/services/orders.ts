@@ -30,7 +30,15 @@ export interface QuoteItem {
   image: string
   total: string
 }
+export interface QuoteCoupon {
+  couponId: string
+  shopId: string | null
+  name: string
+  available: boolean
+}
 export interface Quote {
+  availableCoupons: QuoteCoupon[]
+  availablePoints: number
   id: string
   deadline: number
   fees: { goods: string; discount: string; points: string; freight: string; payable: string }
@@ -48,6 +56,16 @@ function feeFields(value: Record<string, unknown>) {
 function quote(value: unknown): Quote {
   const data = row(value)
   return {
+    availablePoints: integer(data.availablePoints),
+    availableCoupons: rows(data.availableCoupons).map((value) => {
+      const item = row(value)
+      return {
+        couponId: id(item.couponId),
+        shopId: item.shopId == null ? null : id(item.shopId),
+        name: string(item.name),
+        available: item.available === true,
+      }
+    }),
     id: opaque(data.quoteId),
     deadline: liveUntil(data.expiresAt, data.serverTime),
     fees: feeFields(data),
@@ -72,8 +90,15 @@ function quote(value: unknown): Quote {
     }),
   }
 }
-export type QuoteInput =
+export type QuoteInput = (
   { cartItemIds: string[]; addressId: string } | { skuId: string; count: number; addressId: string }
+) & {
+  platformCouponId?: string
+  shopCouponIds?: Record<string, string>
+  points?: number
+  remarksByShop?: Record<string, string>
+  invoice?: Record<string, string>
+}
 
 export async function makeQuote(input: QuoteInput) {
   return quote(

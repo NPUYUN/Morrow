@@ -1,0 +1,1 @@
+<view class="state" aria-live="polite"><image class="state-icon" src="/assets/icons/{{icon}}.png"/><text class="state-title">{{title}}</text><text wx:if="{{message}}" class="state-message">{{message}}</text><button wx:if="{{action}}" class="state-action" disabled="{{busy}}" bindtap="retry">{{action}}</button><slot/></view>

@@ -58,63 +58,65 @@ async function exchange() {
 }
 </script>
 <template>
-  <p v-if="notice" role="status">{{ notice }}</p>
-  <p v-if="loading" role="status">正在加载兑换商品…</p>
-  <PageState v-else-if="error" title="兑换商品加载失败" :message="error" error @retry="load" />
-  <PageState v-else-if="!value?.list.length" title="暂无可兑换商品" />
-  <div v-else class="product-grid">
-    <article v-for="item in value.list" :key="item.exchangeProductId" class="product-card">
-      <ProductImage :src="item.imgUrl" :alt="item.name" />
-      <div class="product-card-body">
-        <h2>{{ item.name }}</h2>
-        <p>{{ item.pointsRequired }} 积分</p>
-        <button
-          type="button"
-          class="button primary"
-          :disabled="busy || item.availableStock < 1 || item.status !== 1"
-          @click="selected = item"
-        >
-          兑换
-        </button>
-      </div>
+  <div class="cx-account-section cx-account-exchanges">
+    <p v-if="notice" role="status">{{ notice }}</p>
+    <p v-if="loading" role="status">正在加载兑换商品…</p>
+    <PageState v-else-if="error" title="兑换商品加载失败" :message="error" error @retry="load" />
+    <PageState v-else-if="!value?.list.length" title="暂无可兑换商品" />
+    <div v-else class="product-grid">
+      <article v-for="item in value.list" :key="item.exchangeProductId" class="product-card">
+        <ProductImage :src="item.imgUrl" :alt="item.name" />
+        <div class="product-card-body">
+          <h2>{{ item.name }}</h2>
+          <p>{{ item.pointsRequired }} 积分</p>
+          <button
+            type="button"
+            class="button primary"
+            :disabled="busy || item.availableStock < 1 || item.status !== 1"
+            @click="selected = item"
+          >
+            兑换
+          </button>
+        </div>
+      </article>
+    </div>
+    <form v-if="selected" class="trade-section member-form" @submit.prevent="exchange">
+      <h2>兑换 {{ selected.name }}</h2>
+      <label
+        >收货地址<select v-model="addressId" required>
+          <option value="" disabled>选择地址</option>
+          <option v-for="address in addresses" :key="address.addrId" :value="address.addrId">
+            {{ address.consignee }} {{ address.province }}{{ address.city }}{{ address.area
+            }}{{ address.addr }}
+          </option>
+        </select></label
+      >
+      <RouterLink to="/account/addresses">管理收货地址</RouterLink>
+      <button class="button primary" type="submit" :disabled="busy">确认兑换</button>
+      <button class="button" type="button" :disabled="busy" @click="selected = undefined">
+        取消
+      </button>
+    </form>
+    <ConsumerPager v-if="value" :page="page" :pages="value.pages" @change="changePage" />
+    <h2>兑换记录</h2>
+    <p v-if="orders.loading.value" role="status">正在加载兑换记录…</p>
+    <p v-else-if="orders.error.value" class="field-error" role="alert">
+      {{ orders.error.value }}
+      <button type="button" class="text-button" @click="orders.load">重试</button>
+    </p>
+    <article
+      v-for="order in orders.value.value?.list"
+      :key="order.exchangeOrderId"
+      class="trade-section"
+    >
+      <RouterLink :to="`/orders/${order.orderId}`">兑换单 {{ order.exchangeOrderId }}</RouterLink>
+      <p>{{ order.status }} · {{ order.pointsUsed }}积分 · 运费 {{ money(order.freightFee) }}</p>
+      <RouterLink
+        v-if="order.freightPaymentGroupId && order.status === 'WAIT_FREIGHT_PAYMENT'"
+        :to="`/payment/${order.freightPaymentGroupId}`"
+        class="button"
+        >支付运费</RouterLink
+      >
     </article>
   </div>
-  <form v-if="selected" class="trade-section member-form" @submit.prevent="exchange">
-    <h2>兑换 {{ selected.name }}</h2>
-    <label
-      >收货地址<select v-model="addressId" required>
-        <option value="" disabled>选择地址</option>
-        <option v-for="address in addresses" :key="address.addrId" :value="address.addrId">
-          {{ address.consignee }} {{ address.province }}{{ address.city }}{{ address.area
-          }}{{ address.addr }}
-        </option>
-      </select></label
-    >
-    <RouterLink to="/account/addresses">管理收货地址</RouterLink>
-    <button class="button primary" type="submit" :disabled="busy">确认兑换</button>
-    <button class="button" type="button" :disabled="busy" @click="selected = undefined">
-      取消
-    </button>
-  </form>
-  <ConsumerPager v-if="value" :page="page" :pages="value.pages" @change="changePage" />
-  <h2>兑换记录</h2>
-  <p v-if="orders.loading.value" role="status">正在加载兑换记录…</p>
-  <p v-else-if="orders.error.value" class="field-error" role="alert">
-    {{ orders.error.value }}
-    <button type="button" class="text-button" @click="orders.load">重试</button>
-  </p>
-  <article
-    v-for="order in orders.value.value?.list"
-    :key="order.exchangeOrderId"
-    class="trade-section"
-  >
-    <RouterLink :to="`/orders/${order.orderId}`">兑换单 {{ order.exchangeOrderId }}</RouterLink>
-    <p>{{ order.status }} · {{ order.pointsUsed }}积分 · 运费 {{ money(order.freightFee) }}</p>
-    <RouterLink
-      v-if="order.freightPaymentGroupId && order.status === 'WAIT_FREIGHT_PAYMENT'"
-      :to="`/payment/${order.freightPaymentGroupId}`"
-      class="button"
-      >支付运费</RouterLink
-    >
-  </article>
 </template>

@@ -62,13 +62,91 @@
   gap: 12px;
 }
 
-.category-body { background: #f6f4f1; }
-.category-menu { width: 90px; background: #eeeae4; flex: none; }
-.category-choice { font-size: 13px; line-height: 1.5; padding: 17px 12px; min-height: 52px; }
-.category-choice.active { color: #bd3d26; background: #f6f4f1; border-left: 3px solid #bd3d26; }
-.category-content { padding: 18px 12px 28px; }
-.category-path,.subcategory-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.category-path button { font-size: 12px; background: transparent; color: var(--muted); padding: 8px 0; }
-.subcategory-links button { padding: 9px 12px; border-radius: 999px; font-size: 12px; background: #fff; border: 1px solid var(--line); }
-.category-content .empty { padding: 24px 8px; }
-.category-content .empty-title { font-size: 15px; }
+.category-body {
+  background: #f6f4f1;
+}
+.category-menu {
+  width: 90px;
+  background: #eeeae4;
+  flex: none;
+}
+.category-choice {
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 17px 12px;
+  min-height: 52px;
+}
+.category-choice.active {
+  color: #bd3d26;
+  background: #f6f4f1;
+  border-left: 3px solid #bd3d26;
+}
+.category-content {
+  padding: 18px 12px 28px;
+}
+.category-path,
+.subcategory-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.category-path button {
+  font-size: 12px;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 0;
+}
+.subcategory-links button {
+  padding: 9px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.category-content .empty {
+  padding: 24px 8px;
+}
+.category-content .empty-title {
+  font-size: 15px;
+}
+
+/* Consumer layout and task hierarchy. */
+.category-menu {
+  width: 84px;
+  background: var(--soft);
+}
+.category-menu .active {
+  background: #fff;
+  color: var(--action);
+  font-weight: 700;
+}
+.category-content {
+  padding: 16px 12px 32px;
+}
+.category-list {
+  display: grid;
+  gap: 12px;
+}
+.category-path {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.subcategory-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.subcategory-links button {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+}
+.search-area {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
+}

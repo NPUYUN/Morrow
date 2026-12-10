@@ -1,6 +1,6 @@
 <view class="screen page-account">
   <navigation-bar title="我的" back="{{false}}" color="#20272e" background="#fff" />
-  <scroll-view class="main-scroll" scroll-y><view class="content account-content">
+  <scroll-view class="main-scroll" scroll-y><view class="content cx-mini-content cx-mini-account account-content">
     <view class="account-profile">
       <view class="account-header">
         <view class="avatar"><image src="{{avatar || '/assets/icons/user.png'}}" mode="aspectFit" /></view><view class="account-name"><text>{{nickname}}</text></view>

@@ -6650,7 +6650,7 @@
       "name": "ADM-HOT-01 热搜词分页",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",
@@ -6706,7 +6706,7 @@
       "name": "ADM-HOT-02 热搜词详情",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",
@@ -6743,7 +6743,7 @@
       "name": "ADM-HOT-03 新增热搜词",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",
@@ -6786,7 +6786,7 @@
       "name": "ADM-HOT-04 修改热搜词",
       "request": {
         "method": "PUT",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",
@@ -6829,7 +6829,7 @@
       "name": "ADM-HOT-05 删除热搜词",
       "request": {
         "method": "DELETE",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",

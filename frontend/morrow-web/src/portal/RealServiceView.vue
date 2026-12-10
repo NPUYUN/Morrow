@@ -970,7 +970,7 @@ onBeforeUnmount(() => {
 
     <form
       v-else-if="kind === 'refund-apply' && order"
-      class="service-form trade-section"
+      class="service-form trade-section cx-service-form"
       @submit.prevent="applyAftersale"
     >
       <p class="order-number">
@@ -1120,7 +1120,7 @@ onBeforeUnmount(() => {
       <RefundStatusPanel v-if="aftersale.refundId" :application="aftersale" />
       <section class="trade-section">
         <h2>处理进度</h2>
-        <ol class="process-timeline">
+        <ol class="process-timeline cx-progress-timeline">
           <li v-for="event in aftersale.timeline" :key="`${event.code}-${event.time}`">
             <span />
             <div>
@@ -1133,7 +1133,7 @@ onBeforeUnmount(() => {
       </section>
       <section
         v-if="aftersale.availableActions.includes('SEND_RETURN') && aftersale.returnAddress"
-        class="service-form trade-section"
+        class="service-form trade-section cx-service-form"
       >
         <h2>寄回信息</h2>
         <label
@@ -1242,7 +1242,7 @@ onBeforeUnmount(() => {
           >
         </p>
         <p v-if="logistics.unavailableReason" class="muted">{{ logistics.unavailableReason }}</p>
-        <ol v-if="logistics.events.length" class="process-timeline">
+        <ol v-if="logistics.events.length" class="process-timeline cx-progress-timeline">
           <li
             v-for="(event, index) in logistics.events"
             :key="`${event.time}-${index}`"
@@ -1268,7 +1268,7 @@ onBeforeUnmount(() => {
 
     <form
       v-else-if="kind === 'review' && order"
-      class="service-form trade-section"
+      class="service-form trade-section cx-service-form"
       @submit.prevent="submitReview"
     >
       <p class="order-number">订单 {{ order.orderId }} · {{ order.shopName }}</p>
@@ -1495,7 +1495,7 @@ onBeforeUnmount(() => {
   width: 5rem;
   height: 5rem;
   overflow: hidden;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-xs);
 }
 
 .service-review-images :deep(img) {

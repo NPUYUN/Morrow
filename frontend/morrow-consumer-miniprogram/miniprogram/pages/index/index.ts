@@ -14,6 +14,8 @@ Page({
   data: {
     categories: [] as Category[],
     banners: [] as Banner[],
+    sideBanners: [] as Banner[],
+    floorBanners: [] as Banner[],
     products: [] as Product[],
     sections: [] as StorefrontSection[],
     homeError: '',
@@ -24,6 +26,7 @@ Page({
     error: '',
   },
   alive: true,
+  generation: 0,
   onLoad() {
     this.alive = true
     void this.load()
@@ -35,22 +38,43 @@ Page({
     this.alive = false
   },
   async load() {
-    this.setData({ loading: true, error: '' })
+    const generation = ++this.generation
+    this.setData({
+      loading: true,
+      error: '',
+      sections: [],
+      banners: [],
+      sideBanners: [],
+      floorBanners: [],
+    })
     const [products, categories, banners] = await Promise.allSettled([
       readProducts(),
       readCategories(),
       readHome(),
     ])
-    if (!this.alive) return
+    if (!this.alive || generation !== this.generation) return
     this.setData({
       loading: false,
       categories:
         categories.status === 'fulfilled'
           ? categories.value
               .filter((item) => item.level === undefined || item.level === 0)
-              .slice(0, 8)
+              .slice(0, 6)
           : [],
-      banners: banners.status === 'fulfilled' ? banners.value.banners : [],
+      banners:
+        banners.status === 'fulfilled'
+          ? banners.value.banners.filter((item) => item.position === 'HERO')
+          : [],
+      sideBanners:
+        banners.status === 'fulfilled'
+          ? banners.value.banners.filter(
+              (item) => item.position === 'SIDE_A' || item.position === 'SIDE_B',
+            )
+          : [],
+      floorBanners:
+        banners.status === 'fulfilled'
+          ? banners.value.banners.filter((item) => item.position === 'FLOOR')
+          : [],
       sections: banners.status === 'fulfilled' ? banners.value.sections : [],
       homeError: banners.status === 'rejected' ? message(banners.reason) : '',
       products: products.status === 'fulfilled' ? products.value.products : [],
@@ -58,6 +82,35 @@ Page({
       pages: products.status === 'fulfilled' ? products.value.pages : 0,
       error: products.status === 'rejected' ? message(products.reason) : '',
     })
+    if (
+      banners.status === 'fulfilled' &&
+      !banners.value.configured &&
+      categories.status === 'fulfilled'
+    ) {
+      const targets = categories.value.filter((item) => item.level === 0).slice(0, 3)
+      const results = await Promise.allSettled(
+        targets.map((item) => readProducts({ categoryId: item.id, categoryLevel: 0 })),
+      )
+      if (this.alive && generation === this.generation)
+        this.setData({
+          sections: targets.map((category, index) => {
+            const result = results[index]
+            const products = result.status === 'fulfilled' ? result.value.products.slice(0, 4) : []
+            return {
+              id: category.id,
+              title: category.name,
+              subtitle: '',
+              state:
+                result.status === 'rejected'
+                  ? 'UNAVAILABLE'
+                  : products.length
+                    ? 'AVAILABLE'
+                    : 'EMPTY',
+              products,
+            }
+          }),
+        })
+    }
   },
   async more() {
     if (
