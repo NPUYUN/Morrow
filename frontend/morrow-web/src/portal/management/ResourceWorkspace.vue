@@ -7,6 +7,7 @@ import { validPublicId } from '../../api/public-commerce'
 import { adminRole, siteStorageKey } from '../../lib/site'
 import { useManagementPage } from './useManagementPage'
 import './management.scss'
+import ShopBusinessForm from '../platform/ShopBusinessForm.vue'
 import EmployeeAccountForm from './EmployeeAccountForm.vue'
 
 type Row = Record<string, unknown>
@@ -53,6 +54,39 @@ const state: Field = {
 const seq: Field = { key: 'seq', label: '排序', kind: 'number', initial: '0' }
 const fields = (...value: Field[]) => value
 const configs: Record<string, Config> = {
+  'member-levels': {
+    title: '会员等级',
+    path: '/mall4cloud_user/p/member-levels',
+    id: 'memberLevelId',
+    label: 'name',
+    read: ['member:read'],
+    write: ['member:write'],
+    remove: [],
+    list: '',
+    flat: true,
+    noDelete: true,
+    fields: fields({ key: 'name', label: '等级名称', max: 30 }, state, {
+      key: 'reason',
+      label: '修改原因',
+      max: 200,
+    }),
+  },
+  exchanges: {
+    title: '积分兑换配置',
+    path: '/mall4cloud_product/p/exchanges',
+    id: 'exchangeProductId',
+    label: 'name',
+    read: ['p-exchange:read'],
+    write: ['p-exchange:write'],
+    remove: ['p-exchange:delete'],
+    fields: fields(
+      { key: 'skuId', label: 'SKU编号' },
+      { key: 'pointsRequired', label: '兑换所需积分', kind: 'number' },
+      { key: 'exchangeStock', label: '兑换总额度', kind: 'number' },
+      { key: 'perUserLimit', label: '每人限兑数量', kind: 'number', initial: '1' },
+      state,
+    ),
+  },
   shops: {
     title: '店铺管理',
     path: '/mall4cloud_multishop/platform/shop_detail',
@@ -71,7 +105,7 @@ const configs: Record<string, Config> = {
       { key: 'description', label: '简介', max: 500, optional: true, kind: 'textarea' },
       { key: 'contactPhone', label: '联系电话', max: 11 },
       { key: 'businessAddress', label: '经营地址', max: 200 },
-      { key: 'returnAddressId', label: '退货地址编号' },
+      { key: 'returnAddressId', label: '退货地址编号', optional: true },
     ),
   },
   employees: {
@@ -322,7 +356,7 @@ const page = useManagementPage(
   async (session, ctx) => {
     // Aliases are checked against the exact permission projection; requests keep server authorization.
     const pageNum = Math.max(1, Number(route.query.pageNum) || 1)
-    const result = await request<unknown>('GET', config.path + (config.list || '/page'), {
+    const result = await request<unknown>('GET', config.path + (config.list ?? '/page'), {
       expectedSession: ctx.token,
       signal: ctx.signal,
       params: {
@@ -472,7 +506,7 @@ async function loadOptions(ctx: ReturnType<typeof page.capture>) {
 async function edit(row?: Row, hydrated = false) {
   if ((!row && !canCreate.value) || unknown.value || busy.value) return
   const ctx = page.capture()
-  if (row && resource !== 'settings' && !hydrated) {
+  if (row && resource !== 'settings' && resource !== 'member-levels' && !hydrated) {
     await detail(text(row[config.id]))
     return
   }
@@ -606,7 +640,7 @@ function payload() {
   }
   if (
     resource === 'shops' &&
-    (!validPublicId(text(result.returnAddressId)) ||
+    ((Boolean(result.returnAddressId) && !validPublicId(text(result.returnAddressId))) ||
       !/^1[3-9][0-9]{9}$/.test(text(result.contactPhone)))
   )
     throw new Error('请核对联系电话和退货地址编号。')
@@ -657,6 +691,7 @@ function payload() {
         throw new Error('标志须使用HTTPS图片地址。')
     }
   }
+  if (resource === 'shops' && !result.returnAddressId) result.returnAddressId = null
   if (selected.value) {
     const version = selected.value.version
     if (!Number.isSafeInteger(version) || Number(version) < 1)

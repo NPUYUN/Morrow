@@ -6,7 +6,7 @@ from pathlib import Path
 from copy import deepcopy
 from contract_operations import OPS,S,ref,ID,KEY,TIME,VER,arr,obj,num,st
 from contract_errors import ERRORS
-from contract_models import RESPONSE_SCENARIOS
+from contract_models import RESPONSE_SCENARIOS,REFUND_ID
 from source_inventory import scan
 ROOT=Path(__file__).resolve().parents[3]
 OUT=ROOT/'docs/api'
@@ -154,6 +154,7 @@ def build():
         for key in re.findall(r'{([^}]+)}',op['path']):
             if key=='key':p=st('白名单配置键','site.name')
             elif key=='type':p={'type':'string','enum':['TERMS','PRIVACY','SHOP_RULES'],'description':'文档类型','examples':['TERMS']}
+            elif key=='refundId':p=REFUND_ID
             elif key in ['quoteId','paymentGroupId','attemptId']:p=KEY
             else:p=ID
             parameters.insert(0,dict(name=key,**{'in':'path'},required=True,description=p['description'],schema=deepcopy(p)))

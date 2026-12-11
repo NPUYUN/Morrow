@@ -330,6 +330,10 @@ public class OrderServiceImpl implements OrderService {
             // 请填写收货地址
             throw new Mall4cloudException("请填写收货地址");
         }
+        // UserAddrVO intentionally omits its owner across the public contract.
+        // The trusted checkout principal owns the newly frozen address.
+        orderAddr.setOrderAddrId(null);
+        orderAddr.setUserId(userId);
         // 保存收货地址
         orderAddrService.save(orderAddr);
         // 订单商品参数

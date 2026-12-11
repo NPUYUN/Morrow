@@ -52,7 +52,10 @@ if ($env:MORROW_ENV_FILE) {
 if ($env:MORROW_RUNTIME_ROOT) {
     $runtimeBase = [IO.Path]::GetFullPath((Join-Path $script:MorrowRepoRoot 'infra/local/.runtime'))
     $runtimeCandidate = [IO.Path]::GetFullPath($env:MORROW_RUNTIME_ROOT, $script:MorrowRepoRoot)
-    if (-not $runtimeCandidate.StartsWith($runtimeBase + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+    $linuxDeploymentRuntime = $IsLinux -and $env:MORROW_DEPLOYMENT_RUNTIME_ROOT -eq $runtimeCandidate -and
+        $runtimeCandidate.StartsWith('/srv/morrow/', [StringComparison]::Ordinal) -and
+        -not ([IO.DirectoryInfo]::new($runtimeCandidate)).LinkTarget
+    if (-not $linuxDeploymentRuntime -and -not $runtimeCandidate.StartsWith($runtimeBase + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'A dedicated runtime must remain below infra/local/.runtime.'
     }
     $script:MorrowRuntimeRoot = $runtimeCandidate

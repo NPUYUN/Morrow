@@ -97,10 +97,12 @@ def run():
         if not name.startswith('Page') and '## '+name+'\n' not in dictionary:fail(name,'missing dictionary entry')
     migration=(OUT/'前端接口迁移-v1.md').read_text(encoding='utf-8')
     portal=(ROOT/'frontend/morrow-web/src/portal/schema.ts').read_text(encoding='utf-8')
-    for side,next_side,heading,end_heading in [('merchantResources','platformResources','## 商家 14 个模块','## 平台 21 个模块'),('platformResources',None,'## 平台 21 个模块','## 字段转换与兼容')]:
+    management_modules=0
+    for side,next_side,heading,end_heading in [('merchantResources','platformResources','## 商家 ','## 平台 '),('platformResources',None,'## 平台 ','## 字段转换与兼容')]:
         source=portal.split('export const '+side)[1]
         if next_side:source=source.split('export const '+next_side)[0]
         keys=re.findall(r"list\(\s*'([^']+)'",source)
+        management_modules+=len(keys)
         rows=migration.split(heading)[1].split(end_heading)[0]
         mapped=[key for key in re.findall(r'^\| ([a-z][a-z-]*) \|',rows,re.M) if key!='key']
         if Counter(keys)!=Counter(mapped):fail(side,'prototype module/migration mismatch '+str(set(keys)^set(mapped)))
@@ -182,7 +184,7 @@ def run():
                     if sum(s[field] for s in data['shops'])!=data[field]:fail(op['operationId'],'example shop total '+field)
     if issues:
         print('\n'.join(issues[:60]));print('FAIL',len(issues),'issues');return 1
-    report={'operationCount':len(ids),'schemaCount':len(spec['components']['schemas']),'validatedExamples':checks,'responseExamples':response_examples,'boundaryProbes':len(probes)+6,'knownValueProbes':6,'mappedManagementModules':35,'sourceMatched':sum(bool(o['sourceEvidence']) for o in inventory),'newRoutes':sum(not o['sourceEvidence'] for o in inventory),'checks':['local refs','unique paths/operationIds','path parameters','role/auth/permissions','registered errors','schema description isolation','JSON Schema 2020-12 request/response/parameter examples','Postman coverage/empty credentials','source file/line existence','human-readable operation/schema/checklist coverage','35 prototype management module mappings','positive/negative schema boundary probes','unknown settlement/logistics/deadline and role-scoped SHIP samples','AUTH-008 null success data','quote example fee arithmetic'],'result':'PASS','runtimeBackendTested':False}
+    report={'operationCount':len(ids),'schemaCount':len(spec['components']['schemas']),'validatedExamples':checks,'responseExamples':response_examples,'boundaryProbes':len(probes)+6,'knownValueProbes':6,'mappedManagementModules':management_modules,'sourceMatched':sum(bool(o['sourceEvidence']) for o in inventory),'newRoutes':sum(not o['sourceEvidence'] for o in inventory),'checks':['local refs','unique paths/operationIds','path parameters','role/auth/permissions','registered errors','schema description isolation','JSON Schema 2020-12 request/response/parameter examples','Postman coverage/empty credentials','source file/line existence','human-readable operation/schema/checklist coverage',f'{management_modules} management module mappings','positive/negative schema boundary probes','unknown settlement/logistics/deadline and role-scoped SHIP samples','AUTH-008 null success data','quote example fee arithmetic'],'result':'PASS','runtimeBackendTested':False}
     write_stable(OUT/'contract-validation-v1.json',json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps(report,ensure_ascii=False,indent=2));return 0
 if __name__=='__main__':sys.exit(run())

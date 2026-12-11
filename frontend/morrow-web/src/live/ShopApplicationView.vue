@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { consumerCenter, type ApplicationDraft } from '../api/consumer-center'
+import { readServiceIntent, serviceIntentScope, updateServiceIntent } from '../lib/service-intents'
 import { errorMessage } from '../api/client'
 import { shopApi, type Category } from '../api/shop'
 import { uploadFile, fileApi, type FileInfo } from '../api/files'
 import { useSession } from '../stores/session'
+import SmsVerification from './SmsVerification.vue'
 import PageState from '../components/PageState.vue'
 import { sendConsumerIntent, useConsumerProjection } from './useConsumerProjection'
+const activationPending = ref(false)
+const activation = ref({ smsRequestId: '', smsCode: '', newPassword: '', confirm: '' })
 const session = useSession()
 const { value, loading, error, load } = useConsumerProjection(consumerCenter.application)
 const categories = ref<Category[]>([])
@@ -36,8 +40,19 @@ const ready = computed(() => [
   ]),
 ])
 const labels = { DRAFT: '草稿', SUBMITTED: '审核中', APPROVED: '已通过', REJECTED: '审核未通过' }
-watch(value, (application) => {
+watch(value, async (application) => {
+  activationPending.value = false
   if (!application) return
+  const owner = session.sessionId
+  const scope = await serviceIntentScope('merchant-activation')
+  if (session.sessionId !== owner) return
+  const previous = readServiceIntent<{ shopId: string; smsRequestId: string }>(scope)
+  if (previous && application.merchantActivated && previous.body.shopId === application.shopId)
+    updateServiceIntent(scope, previous, 'COMPLETED')
+  else if (previous && previous.body.shopId === application.shopId) {
+    activation.value.smsRequestId = previous.body.smsRequestId
+    activationPending.value = true
+  }
   const {
     shopName,
     contactName,
@@ -65,6 +80,31 @@ shopApi
     categories.value = result.filter((entry) => entry.level === 2)
   })
   .catch(() => {})
+async function activate() {
+  if (busy.value || !value.value?.shopId) return
+  if (activation.value.newPassword !== activation.value.confirm) {
+    notice.value = '两次输入的密码不同。'
+    return
+  }
+  const owner = session.sessionId
+  busy.value = true
+  try {
+    const { smsRequestId, smsCode, newPassword } = activation.value
+    await sendConsumerIntent(
+      'merchant-activation',
+      { shopId: value.value.shopId, smsRequestId },
+      (intent, key) => consumerCenter.activateMerchant({ ...intent, smsCode, newPassword }, key),
+    )
+    if (session.sessionId !== owner) return
+    activation.value = { smsRequestId: '', smsCode: '', newPassword: '', confirm: '' }
+    await load()
+    notice.value = '商家账号已激活，可使用商家网站登录。'
+  } catch (reason) {
+    if (session.sessionId === owner) notice.value = errorMessage(reason)
+  } finally {
+    busy.value = false
+  }
+}
 async function upload(event: Event) {
   const element = event.target as HTMLInputElement
   const file = element.files?.[0]
@@ -122,7 +162,58 @@ async function save(submit: boolean) {
       <p v-if="value.merchantUserName">商家账号 {{ value.merchantUserName }}</p>
       <RouterLink v-if="value.shopId" :to="`/shops/${value.shopId}`">查看店铺</RouterLink>
     </section>
-    <form class="trade-section member-form" @submit.prevent="save(true)">
+    <form
+      v-if="value?.status === 'APPROVED' && !value.merchantActivated"
+      class="trade-section member-form"
+      @submit.prevent="activate"
+    >
+      <h2>激活商家账号</h2>
+      <p v-if="activationPending">
+        上次激活结果待确认。输入原短信验证码和原商家密码，恢复同一请求。
+      </p>
+      <label v-if="activationPending"
+        >原短信验证码<input
+          v-model="activation.smsCode"
+          inputmode="numeric"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          required
+      /></label>
+      <SmsVerification
+        v-else
+        scene="ACTIVATE_MERCHANT"
+        v-model:request-id="activation.smsRequestId"
+        v-model:code="activation.smsCode"
+        :disabled="busy"
+      />
+      <label
+        >商家登录密码<input
+          v-model="activation.newPassword"
+          type="password"
+          autocomplete="new-password"
+          required
+          minlength="4"
+          maxlength="16"
+          :disabled="busy"
+      /></label>
+      <label
+        >确认密码<input
+          v-model="activation.confirm"
+          type="password"
+          autocomplete="new-password"
+          required
+          minlength="4"
+          maxlength="16"
+          :disabled="busy"
+      /></label>
+      <button class="button primary" :disabled="busy || !activation.smsRequestId">
+        {{ activationPending ? '恢复原激活请求' : '激活账号' }}
+      </button>
+      <button type="button" class="button" :disabled="busy" @click="load">
+        查询申请与激活结果
+      </button>
+    </form>
+    <form v-if="editable" class="trade-section member-form" @submit.prevent="save(true)">
       <fieldset :disabled="busy || !editable">
         <label
           >店铺名称<input v-model="form.shopName" required minlength="2" maxlength="30"

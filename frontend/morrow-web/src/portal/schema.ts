@@ -380,6 +380,15 @@ export const platformResources: Resource[] = [
     ],
     '创建活动',
   ),
+  /* @__PURE__ */ list('member-levels', '会员等级', '会员', '/mall4cloud_user/p/member-levels', [
+    name,
+    status,
+  ]),
+  /* @__PURE__ */ list('exchanges', '积分兑换配置', '会员', '/mall4cloud_product/p/exchanges', [
+    name,
+    field('pointsRequired', '积分', 'number'),
+    status,
+  ]),
   /* @__PURE__ */ list('members', '会员管理', '会员', '/mall4cloud_user/p/members', [
     field('name', '昵称'),
     field('phone', '手机号'),

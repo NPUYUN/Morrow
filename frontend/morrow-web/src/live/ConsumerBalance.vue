@@ -11,7 +11,13 @@ const { value, loading, error, load } = useConsumerProjection(
   (signal) => consumerCenter.balanceLedger(page.value, signal),
   () => page.value,
 )
-const types: Record<string, string> = { PAYMENT: '支付', REFUND: '退款', TEST_CREDIT: '测试入账' }
+const types: Record<string, string> = {
+  PAYMENT: '支付',
+  REFUND: '退款',
+  TEST_CREDIT: '测试入账',
+  RESERVE: '预留',
+  RELEASE: '释放预留',
+}
 </script>
 <template>
   <div class="cx-account-section cx-account-balance">
@@ -24,6 +30,13 @@ const types: Record<string, string> = { PAYMENT: '支付', REFUND: '退款', TES
         <h2>
           账户余额 <strong class="price">{{ money(balance.value.value.balanceFee) }}</strong>
         </h2>
+        <p>
+          可用 {{ money(balance.value.value.availableFee) }} · {{ balance.value.value.currency
+          }}<span v-if="balance.value.value.mode === 'TEST'"> · TEST</span>
+        </p>
+        <RouterLink v-if="!balance.value.value.paymentPasswordSet" to="/account/security"
+          >设置支付密码</RouterLink
+        >
         <p>已预留 {{ money(balance.value.value.reservedFee) }}</p>
       </template>
     </section>
@@ -33,6 +46,8 @@ const types: Record<string, string> = { PAYMENT: '支付', REFUND: '退款', TES
     <PageState v-else-if="!value?.list.length" title="还没有余额明细" />
     <article v-for="entry in value?.list" :key="entry.entryId" class="trade-section">
       <strong>{{ types[entry.type] || entry.type }} {{ money(entry.deltaFee) }}</strong>
+      <p>{{ entry.remark }} · {{ entry.businessId }}</p>
+      <p>预留 {{ money(entry.reservedAfterFee) }}</p>
       <p>{{ displayTime(entry.createdAt) }} · 余额 {{ money(entry.balanceAfterFee) }}</p>
     </article>
     <ConsumerPager v-if="value" :page="page" :pages="value.pages" @change="changePage" />

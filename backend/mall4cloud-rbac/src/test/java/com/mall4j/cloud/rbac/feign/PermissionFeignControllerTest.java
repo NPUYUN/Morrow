@@ -125,8 +125,8 @@ class PermissionFeignControllerTest {
                 new Action("/p/aftersales/123/arbitrate", 2, "aftersale:arbitrate"),
                 new Action("/mall4cloud_product/p/review-reports/page", 1, "review:audit"),
                 new Action("/p/review-reports/123/resolve", 2, "review:audit"),
-                new Action("/mall4cloud_multishop/p/shop_applications/page", 1, "application:review"),
-                new Action("/p/shop_applications/123", 1, "application:review"),
+                new Action("/mall4cloud_multishop/p/shop_applications/page", 1, "application:read"),
+                new Action("/p/shop_applications/123", 1, "application:read"),
                 new Action("/p/shop_applications/123/review", 2, "application:review"));
         for (Action action : actions) {
             when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of());

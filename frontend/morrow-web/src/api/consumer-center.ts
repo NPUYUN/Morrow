@@ -75,6 +75,7 @@ export interface Activity {
 }
 
 export interface PointsAccount {
+  version: number
   availablePoints: number
   reservedPoints: number
   expiringPoints: number
@@ -98,6 +99,9 @@ export interface ExchangeProduct {
   imgUrl: string
   pointsRequired: number
   availableStock: number
+  perUserLimit: number
+  skuName: string
+  version: number
   status: number
 }
 
@@ -109,7 +113,8 @@ export interface ExchangeOrder {
   freightPaymentGroupId: string | null
   status: string
   createdAt: string
-  version?: number
+  version: number
+  orderType: 'POINT_EXCHANGE'
 }
 
 export interface AccountMessage {
@@ -119,12 +124,19 @@ export interface AccountMessage {
   type: string
   createdAt: string
   readAt: string | null
-  target: { type: 'ORDER' | 'AFTERSALE' | 'POINTS' | 'NONE'; id: string | null }
+  target: {
+    type: 'ORDER' | 'AFTERSALE' | 'POINTS' | 'SHOP_APPLICATION' | 'NONE'
+    id: string | null
+  }
 }
 
 export interface Balance {
   balanceFee: number
   reservedFee: number
+  availableFee: number
+  currency: 'CNY'
+  mode: 'TEST' | 'LIVE'
+  version: number
   paymentPasswordSet: boolean
 }
 
@@ -133,6 +145,9 @@ export interface BalanceEntry {
   type: string
   deltaFee: number
   balanceAfterFee: number
+  reservedAfterFee: number
+  remark: string
+  businessId: string
   createdAt: string
 }
 
@@ -274,6 +289,10 @@ export const consumerCenter = {
     data: { exchangeProductId: string; addressId: string; quantity: number },
     key: string,
   ) => idempotent<ExchangeOrder>(`${order}/exchange-orders`, key, data),
+  cancelExchange: (id: string, data: { version: number; reason: string }, key: string) =>
+    idempotent<ExchangeOrder>(`${order}/exchange-orders/${pathId(id)}/cancel`, key, data),
+  exchangeOrder: (id: string, signal?: AbortSignal) =>
+    request<ExchangeOrder>('GET', `${order}/exchange-orders/${pathId(id)}`, { signal }),
   messages: async (number: number, unreadOnly: boolean, signal?: AbortSignal) => {
     const value = await page<AccountMessage>(
       `${user}/messages/page`,
@@ -291,12 +310,14 @@ export const consumerCenter = {
         !validPublicId(item.messageId) ||
         typeof item.title !== 'string' ||
         typeof item.content !== 'string' ||
-        !['ORDER', 'AFTERSALE', 'POINTS_EXPIRY', 'SYSTEM'].includes(item.type) ||
+        !['ORDER', 'AFTERSALE', 'POINTS_EXPIRY', 'SYSTEM', 'SHOP_APPLICATION'].includes(
+          item.type,
+        ) ||
         !Number.isFinite(Date.parse(item.createdAt)) ||
         (item.readAt !== null && !Number.isFinite(Date.parse(item.readAt))) ||
         !item.target ||
-        !['ORDER', 'AFTERSALE', 'POINTS', 'NONE'].includes(item.target.type) ||
-        (['ORDER', 'AFTERSALE'].includes(item.target.type)
+        !['ORDER', 'AFTERSALE', 'POINTS', 'SHOP_APPLICATION', 'NONE'].includes(item.target.type) ||
+        (['ORDER', 'AFTERSALE', 'SHOP_APPLICATION'].includes(item.target.type)
           ? typeof item.target.id !== 'string' || !validPublicId(item.target.id)
           : item.target.id !== null)
       )
@@ -317,6 +338,33 @@ export const consumerCenter = {
     request<Preferences>('GET', `${user}/notification-preferences`, { signal }),
   updatePreferences: (data: Preferences) =>
     request<Preferences>('PUT', `${user}/notification-preferences`, { data }),
+  summary: (signal?: AbortSignal) =>
+    request<{
+      profile: ConsumerProfile
+      points: PointsAccount
+      availableCouponCount: number
+      balanceFee: number
+      favoriteCount: number
+      unreadMessages: number
+      orderCounts: Record<string, number>
+    }>('GET', user + '/member/summary', { signal }),
+  security: (signal?: AbortSignal) =>
+    request<{
+      maskedPhone: string
+      paymentPasswordSet: boolean
+      paymentPasswordVersion: number
+      sessions: unknown[]
+    }>('GET', `${auth}/a/security`, { signal }),
+  setPaymentPassword: (data: {
+    smsRequestId: string
+    smsCode: string
+    newPassword: string
+    version: number
+  }) => request<null>('PUT', `${auth}/a/payment-password`, { data }),
+  activateMerchant: (
+    data: { shopId: string; smsRequestId: string; smsCode: string; newPassword: string },
+    key: string,
+  ) => idempotent<{ shopId: string }>(`${auth}/a/merchant-activation`, key, data),
   balance: (signal?: AbortSignal) => request<Balance>('GET', balance, { signal }),
   balanceLedger: (number: number, signal?: AbortSignal) =>
     page<BalanceEntry>(`${balance}/ledger`, number, {}, signal),

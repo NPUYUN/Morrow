@@ -62,7 +62,7 @@ public class ShopApplicationService {
   Long shop=null,merchant=null;String username=null;
   if("APPROVE".equals(decision)){
    var details=decode(row.get("details").toString());validate(details,true);claim(n(row,"applicant_user_id"),application,fileIds(details));String name=text(details,"shopName",2,30);nameAvailable(name);
-   shop=next("mall4cloud-shop-detail");merchant=next("mall4cloud-multishop-user");username="shop_"+shop;
+   shop=next("mall4cloud-shop-detail");merchant=next("mall4cloud-multishop-user");username="m"+Long.toString(shop,36);
    if(body.has("merchantAccount")){fields(body.get("merchantAccount"),Set.of("userName"),"userName");username=text(body.get("merchantAccount"),"userName",4,16);}if(!username.matches("(?![0-9]+$)[A-Za-z0-9_]{4,16}"))throw field("merchantAccount","账号格式无效");
    try{jdbc.update("INSERT INTO morrow_shop_name_claim(shop_name,shop_id,application_id) VALUES(?,?,?)",name,shop,application);}catch(DuplicateKeyException conflict){throw ApiV1Exception.rejected("SHOP_NAME_EXISTS");}
    jdbc.update("INSERT INTO shop_detail(shop_id,shop_name,intro,shop_status,business_license,type,onboarding_pending,create_time,update_time) VALUES(?,?,?,0,'',2,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))",shop,name,text(details,"description",0,500).substring(0,Math.min(200,text(details,"description",0,500).length())));

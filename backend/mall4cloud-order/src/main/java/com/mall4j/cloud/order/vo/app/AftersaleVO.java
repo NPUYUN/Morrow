@@ -24,6 +24,7 @@ public class AftersaleVO {
     private ReturnInfo returnInfo;
     private List<TimelineEvent> timeline;
     private String refundId;
+    private com.mall4j.cloud.api.order.vo.MarketingRefundResultVO rightsSettlement;
     private List<String> availableActions;
     private String rejectionReason;
     private Integer version;
@@ -67,6 +68,9 @@ public class AftersaleVO {
     public void setTimeline(List<TimelineEvent> timeline) { this.timeline = timeline; }
     public String getRefundId() { return refundId; }
     public void setRefundId(String refundId) { this.refundId = refundId; }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public com.mall4j.cloud.api.order.vo.MarketingRefundResultVO getRightsSettlement() { return rightsSettlement; }
+    public void setRightsSettlement(com.mall4j.cloud.api.order.vo.MarketingRefundResultVO value) { rightsSettlement = value; }
     public List<String> getAvailableActions() { return availableActions; }
     public void setAvailableActions(List<String> availableActions) { this.availableActions = availableActions; }
     public String getRejectionReason() { return rejectionReason; }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TestPaymentControl from './TestPaymentControl.vue'
 import { onUnmounted, ref, watch } from 'vue'
 import { readRefund, type RefundResult } from '../api/refunds'
 import type { Aftersale } from '../api/services'
@@ -29,7 +30,7 @@ async function load() {
   result.value = undefined
   error.value = ''
   loading.value = true
-  if (!props.application.refundId || !session.loggedIn) {
+  if (props.application.refundTotalFee === 0 || !props.application.refundId || !session.loggedIn) {
     loading.value = false
     return
   }
@@ -61,7 +62,16 @@ onUnmounted(() => {
 <template>
   <section class="trade-section" aria-label="退款结果">
     <h2>退款结果</h2>
-    <p v-if="loading" role="status">正在查询退款…</p>
+    <template v-if="application.refundTotalFee === 0">
+      <p>零现金售后 · {{ application.status === 'COMPLETED' ? '数量权益已结算' : '处理中' }}</p>
+      <p v-if="application.rightsSettlement?.status === 'COMPLETED'">
+        返还积分 {{ application.rightsSettlement.refundedPoints }} · 撤销奖励
+        {{ application.rightsSettlement.reversedRewardPoints }} · 返还优惠券
+        {{ application.rightsSettlement.returnedCouponIds?.length }} 张
+      </p>
+      <p v-else>积分和优惠券权益恢复结果以售后详情刷新为准。</p>
+    </template>
+    <p v-else-if="loading" role="status">正在查询退款…</p>
     <template v-else-if="error"
       ><p role="alert">{{ error }}</p>
       <button class="button" @click="load">重新查询退款</button></template
@@ -103,6 +113,12 @@ onUnmounted(() => {
           <dd>{{ result.returnedCouponIds?.length }} 张</dd>
         </div>
       </dl>
+      <TestPaymentControl
+        v-if="application.refundId && result.channel !== 'BALANCE' && result.mode === 'TEST'"
+        :business-id="application.refundId"
+        kind="REFUND"
+        @resolved="load"
+      />
       <button
         v-if="
           result.status !== 'SUCCEEDED' ||

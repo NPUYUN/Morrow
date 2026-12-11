@@ -45,7 +45,7 @@ public class ShopUserAccountServiceImpl implements ShopUserAccountService {
 		// 保存
 		ServerResponseEntity<Long> serverResponseEntity = accountFeignClient.save(authAccountDTO);
 		if (!serverResponseEntity.isSuccess()) {
-			return ServerResponseEntity.transform(serverResponseEntity);
+			throw ApiV1Exception.rejected(serverResponseEntity.getCode());
 		}
 		ShopUser shopUser = new ShopUser();
 		shopUser.setShopUserId(changeAccountDTO.getUserId());
@@ -53,6 +53,7 @@ public class ShopUserAccountServiceImpl implements ShopUserAccountService {
 		shopUser.setStatus(changeAccountDTO.getStatus());
 		shopUser.setShopId(AuthUserContext.get().getTenantId());
 		shopUserMapper.update(shopUser);
+        shopUserMapper.audit(employee.getShopUserId(),AuthUserContext.get().getUserId(),"ACCOUNT_CREATE",employee.getVersion()+1);
 		return ServerResponseEntity.success();
     }
 
@@ -68,11 +69,12 @@ public class ShopUserAccountServiceImpl implements ShopUserAccountService {
 		// Account and employee enabled state change in the same global transaction.
 		ServerResponseEntity<Void> serverResponseEntity = accountFeignClient.update(authAccountDTO);
 		if (!serverResponseEntity.isSuccess()) {
-			return serverResponseEntity;
+			throw ApiV1Exception.rejected(serverResponseEntity.getCode());
 		}
 		ShopUser employeeUpdate = new ShopUser(); employeeUpdate.setShopUserId(employee.getShopUserId());
 		employeeUpdate.setShopId(employee.getShopId()); employeeUpdate.setStatus(changeAccountDTO.getStatus());
 		shopUserMapper.update(employeeUpdate);
+        shopUserMapper.audit(employee.getShopUserId(),AuthUserContext.get().getUserId(),"ACCOUNT_UPDATE",employee.getVersion()+1);
 
 		return ServerResponseEntity.success();
 	}
@@ -83,12 +85,15 @@ public class ShopUserAccountServiceImpl implements ShopUserAccountService {
 		}
 		ShopUserVO employee = shopUserMapper.lockByUserId(request.getUserId(), AuthUserContext.get().getTenantId());
 		if (employee == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (request.getVersion() == null || !Objects.equals(request.getVersion(), employee.getVersion())) throw ApiV1Exception.rejected("VERSION_CONFLICT");
 		return employee;
 	}
 
 	@Override
 	public ServerResponseEntity<AuthAccountVO> getByUserIdAndSysType(Long userId, Integer sysType) {
-		return accountFeignClient.getByUserIdAndSysType(userId,sysType,AuthUserContext.get().getTenantId());
+		var result = accountFeignClient.getByUserIdAndSysType(userId,sysType,AuthUserContext.get().getTenantId());
+        if (result != null && result.isSuccess() && result.getData() != null) result.getData().setVersion(shopUserMapper.getByUserId(userId,AuthUserContext.get().getTenantId()).getVersion());
+        return result;
 	}
 
 	private AuthAccountDTO getAuthAccountDTO(ChangeAccountDTO changeAccountDTO) {

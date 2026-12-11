@@ -2400,6 +2400,48 @@
       "owner": "Morrow"
     },
     {
+      "id": "TRD-005",
+      "method": "POST",
+      "path": "/mall4cloud_order/a/checkout/buy-now/quote",
+      "title": "立即购买权威报价",
+      "tag": "交易",
+      "priority": "P0",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R01",
+        "R02",
+        "R03",
+        "R06",
+        "R07",
+        "R08",
+        "R16"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_order/a/checkout/buy-now/quote",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/CheckoutController.java",
+          "line": 43,
+          "handler": "buyNowQuote",
+          "signature": "public ServerResponseEntity<CheckoutQuoteVO> buyNowQuote(@RequestBody BuyNowQuoteRequest request) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/BuyNowQuoteInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/Quote"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
       "id": "PAY-001",
       "method": "GET",
       "path": "/mall4cloud_payment/a/payment/groups/{paymentGroupId}",
@@ -7044,7 +7086,7 @@
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopUserController.java",
           "line": 91,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long shopUserId) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long shopUserId, @RequestParam Integer version) {"
         }
       ],
       "requestSchema": null,
@@ -7218,7 +7260,7 @@
           "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserController.java",
           "line": 76,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long sysUserId) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long sysUserId, @RequestParam Integer version) {"
         }
       ],
       "requestSchema": null,
@@ -7252,7 +7294,7 @@
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
           "line": 36,
           "handler": "getAccount",
-          "signature": "public ServerResponseEntity<AuthAccountVO> getAccount(Long shopUserId) {"
+          "signature": "public ServerResponseEntity<?> getAccount(Long shopUserId) {"
         }
       ],
       "requestSchema": null,
@@ -7284,9 +7326,9 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/shop_user/account",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
-          "line": 46,
+          "line": 49,
           "handler": "addAccount",
-          "signature": "public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+          "signature": "public ServerResponseEntity<?> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
         }
       ],
       "requestSchema": {
@@ -7320,9 +7362,9 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/shop_user/account",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
-          "line": 62,
+          "line": 67,
           "handler": "updateAccount",
-          "signature": "public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+          "signature": "public ServerResponseEntity<?> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
         }
       ],
       "requestSchema": {
@@ -7358,7 +7400,7 @@
           "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
           "line": 36,
           "handler": "getAccount",
-          "signature": "public ServerResponseEntity<AuthAccountVO> getAccount(Long userId) {"
+          "signature": "public ServerResponseEntity<?> getAccount(@RequestParam(\"sysUserId\") Long userId) {"
         }
       ],
       "requestSchema": null,
@@ -7390,9 +7432,9 @@
           "method": "POST",
           "path": "/mall4cloud_platform/sys_user/account",
           "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
-          "line": 43,
+          "line": 46,
           "handler": "addAccount",
-          "signature": "public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+          "signature": "public ServerResponseEntity<?> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
         }
       ],
       "requestSchema": {
@@ -7426,9 +7468,9 @@
           "method": "PUT",
           "path": "/mall4cloud_platform/sys_user/account",
           "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
-          "line": 59,
+          "line": 64,
           "handler": "updateAccount",
-          "signature": "public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+          "signature": "public ServerResponseEntity<?> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
         }
       ],
       "requestSchema": {

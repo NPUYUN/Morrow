@@ -70,6 +70,7 @@ public class ShopUserServiceImpl implements ShopUserService {
     public void save(ShopUser shopUser, List<Long> roleIds) {
 		if (shopUser.getStatus() == null) shopUser.setStatus(1);
 		shopUserMapper.save(shopUser);
+        shopUserMapper.audit(shopUser.getShopUserId(), AuthUserContext.get().getUserId(), "CREATE", 1);
 		registerGlobalPermissionInvalidation(shopUser.getShopUserId());
 		if (CollUtil.isEmpty(roleIds)) {
 			return;
@@ -87,8 +88,9 @@ public class ShopUserServiceImpl implements ShopUserService {
 	@Transactional(rollbackFor = Exception.class)
 	public void update(ShopUser shopUser, List<Long> roleIds) {
 		Long shopId = AuthUserContext.get().getTenantId();
-		ShopUserVO previous = shopUserMapper.getByUserId(shopUser.getShopUserId(), shopId);
+		ShopUserVO previous = shopUserMapper.lockByUserId(shopUser.getShopUserId(), shopId);
 		if (previous == null) throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");
+        if (shopUser.getVersion() == null || !java.util.Objects.equals(previous.getVersion(), shopUser.getVersion())) throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VERSION_CONFLICT");
 		registerGlobalPermissionInvalidation(shopUser.getShopUserId());
 		UserRoleDTO userRoleDTO = new UserRoleDTO();
 		userRoleDTO.setRoleIds(roleIds);
@@ -96,6 +98,7 @@ public class ShopUserServiceImpl implements ShopUserService {
 		userRoleDTO.setSysType(SysTypeEnum.MULTISHOP.value());
 		userRoleDTO.setTenantId(shopId);
 		shopUserMapper.update(shopUser);
+        shopUserMapper.audit(shopUser.getShopUserId(), AuthUserContext.get().getUserId(), "UPDATE", previous.getVersion()+1);
 		// Role RPCs authenticate the current access token. Finish them before an
 		// Auth status change revokes that token, including self-disable requests.
 		ensureSuccess(userRoleFeignClient.updateByUserIdAndSysType(userRoleDTO));
@@ -113,7 +116,12 @@ public class ShopUserServiceImpl implements ShopUserService {
 	@Override
 	@GlobalTransactional(rollbackFor = Exception.class)
 	@Transactional(rollbackFor = Exception.class)
-	public void deleteById(Long shopUserId) {
+	public void deleteById(Long shopUserId) { deleteById(shopUserId, null); }
+
+    @Override
+    @GlobalTransactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteById(Long shopUserId, Integer version) {
 		UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
 		UserRoleDTO userRoleDTO = new UserRoleDTO();
 		userRoleDTO.setUserId(shopUserId);
@@ -124,16 +132,18 @@ public class ShopUserServiceImpl implements ShopUserService {
 		authAccountDTO.setUserId(shopUserId);
 		authAccountDTO.setSysType(SysTypeEnum.MULTISHOP.value());
 		authAccountDTO.setTenantId(userInfoInTokenBO.getTenantId());
-		ShopUserVO existing = shopUserMapper.getByUserId(shopUserId, userInfoInTokenBO.getTenantId());
+		ShopUserVO existing = shopUserMapper.lockByUserId(shopUserId, userInfoInTokenBO.getTenantId());
 		if (existing == null) {
 			throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");
 		}
-		registerGlobalPermissionInvalidation(shopUserId);
+		if (version != null && !java.util.Objects.equals(existing.getVersion(), version)) throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VERSION_CONFLICT");
+        registerGlobalPermissionInvalidation(shopUserId);
 		ensureSuccess(userRoleFeignClient.deleteByUserIdAndSysType(userRoleDTO));
 		if (java.util.Objects.equals(existing.getHasAccount(), 1)) {
 			ensureSuccess(accountFeignClient.deleteByUserIdAndSysType(authAccountDTO));
 		}
 		shopUserMapper.deleteById(shopUserId, userInfoInTokenBO.getTenantId());
+        shopUserMapper.audit(shopUserId, AuthUserContext.get().getUserId(), "DELETE", existing.getVersion());
 	}
 
 	private void ensureSuccess(ServerResponseEntity<?> response) {

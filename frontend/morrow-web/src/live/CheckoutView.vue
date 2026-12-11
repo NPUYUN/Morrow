@@ -461,7 +461,7 @@ async function recoverRequote() {
     invoiceCompanyAddress.value = body.invoice?.companyAddress || ''
     invoiceCompanyPhone.value = body.invoice?.companyPhone || ''
     quote.value = result
-    quotedInputSnapshot.value = checkoutSnapshot()
+    quotedInputSnapshot.value = JSON.stringify(checkoutSnapshot())
     sessionStorage.setItem(savedQuoteId, result.quoteId)
     sessionStorage.setItem(
       savedQuoteInput,

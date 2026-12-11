@@ -35,14 +35,17 @@ public class SysUserAccountController {
 
 	@GetMapping
 	@Operation(summary = "获取账号信息" , description = "获取账号信息")
-	public ServerResponseEntity<AuthAccountVO> getAccount(Long userId) {
-		return SysUserAccountService.getByUserIdAndSysType(userId, AuthUserContext.get().getSysType());
+	public ServerResponseEntity<?> getAccount(@RequestParam("sysUserId") Long userId) {
+		var result = SysUserAccountService.getByUserIdAndSysType(userId, AuthUserContext.get().getSysType());
+        if (result == null || !result.isSuccess()) return result;
+        var value=result.getData();
+        return ServerResponseEntity.success(java.util.Map.of("sysUserId", value.getUserId().toString(), "userName", value.getUsername(), "status", value.getStatus(), "version", value.getVersion()));
 	}
 
 
 	@PostMapping
 	@Operation(summary = "添加账号" , description = "添加账号")
-	public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {
+	public ServerResponseEntity<?> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {
 		SysUserVO sysUserVO = SysUserService.getByUserId(changeAccountDTO.getUserId());
 		if (sysUserVO == null) {
 			return ServerResponseEntity.showFailMsg("无法获取账户信息");
@@ -53,16 +56,20 @@ public class SysUserAccountController {
 		if (!Objects.equals(sysUserVO.getStatus(), 1)) {
 			throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError("VALIDATION_FAILED", "status", "已停用员工不能创建账号");
 		}
-		return SysUserAccountService.save(changeAccountDTO);
+		var result = SysUserAccountService.save(changeAccountDTO);
+        if (result == null || !result.isSuccess()) return result;
+        return ServerResponseEntity.success(java.util.Map.of("sysUserId", changeAccountDTO.getUserId().toString(), "userName", changeAccountDTO.getUsername(), "status", changeAccountDTO.getStatus(), "version", changeAccountDTO.getVersion()+1));
 	}
 
 	@PutMapping
 	@Operation(summary = "修改账号" , description = "修改账号")
-	public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {
+	public ServerResponseEntity<?> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {
 		SysUserVO sysUserVO = SysUserService.getByUserId(changeAccountDTO.getUserId());
 		if (sysUserVO == null || Objects.equals(sysUserVO.getHasAccount(), 0)) {
 			return ServerResponseEntity.showFailMsg("无法获取账户信息");
 		}
-		return SysUserAccountService.update(changeAccountDTO);
+		var result = SysUserAccountService.update(changeAccountDTO);
+        if (result == null || !result.isSuccess()) return result;
+        return ServerResponseEntity.success(java.util.Map.of("sysUserId", changeAccountDTO.getUserId().toString(), "userName", changeAccountDTO.getUsername(), "status", changeAccountDTO.getStatus(), "version", changeAccountDTO.getVersion()+1));
 	}
 }

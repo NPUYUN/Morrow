@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import TestPaymentControl from '../components/TestPaymentControl.vue'
 import QRCode from 'qrcode'
 import { ApiError, errorMessage, operationState } from '../api/client'
 import { tradeApi, type OrderDetail, type PaymentAttempt, type PaymentGroup } from '../api/trade'
@@ -493,6 +494,18 @@ onUnmounted(() => {
       <button class="button primary" :disabled="busy" @click="closeGroup">查询重新报价资格</button
       ><button class="button" :disabled="checking" @click="check">查询支付组状态</button>
     </div>
+    <TestPaymentControl
+      v-if="
+        attempt &&
+        attempt.channel !== 'BALANCE' &&
+        group.channels.some(
+          (channel) => channel.code === attempt?.channel && channel.mode === 'TEST',
+        )
+      "
+      :business-id="attempt.attemptId"
+      kind="PAYMENT"
+      @resolved="check"
+    />
     <RouterLink to="/orders" class="button">查看订单</RouterLink>
   </section>
 </template>

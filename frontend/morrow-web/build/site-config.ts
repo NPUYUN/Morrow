@@ -53,7 +53,18 @@ export function createSiteConfig(site: Site, configUrl: string) {
           },
         },
       },
-      preview: { host: '127.0.0.1', port: (prototype ? 5190 : 5280) + offset, strictPort: true },
+      preview: {
+        host: '127.0.0.1',
+        port: (prototype ? 5190 : 5280) + offset,
+        strictPort: true,
+        proxy: {
+          '/api': {
+            target: env.MORROW_API_TARGET || 'http://127.0.0.1:8000',
+            changeOrigin: true,
+            rewrite: (path: string) => path.replace(/^\/api/, ''),
+          },
+        },
+      },
       build: { outDir: prototype ? 'dist-prototype' : 'dist', sourcemap: false, manifest: true },
     } satisfies UserConfig
   })

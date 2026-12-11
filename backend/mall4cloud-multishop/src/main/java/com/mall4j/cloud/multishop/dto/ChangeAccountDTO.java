@@ -10,16 +10,20 @@ import jakarta.validation.constraints.NotNull;
  * @date 2020/9/22
  */
 public class ChangeAccountDTO {
+    private Integer version;
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer value) { version = value; }
 
     @NotNull(message = "userId not null")
     @Schema(description = "用户id" )
+    @com.fasterxml.jackson.annotation.JsonAlias("shopUserId")
     private Long userId;
 
     @NotBlank(message = "username not blank")
     @Schema(description = "用户名" )
+    @com.fasterxml.jackson.annotation.JsonAlias("userName")
     private String username;
 
-    @NotBlank(message = "password not blank")
     @Schema(description = "密码" )
     private String password;
 
@@ -86,7 +90,7 @@ public class ChangeAccountDTO {
         return "ChangeAccountDTO{" +
                 "userId=" + userId +
                 ", username='" + username + '\'' +
-                ", password='" + password + '\'' +
+                ", password='[REDACTED]'" +
                 ", status=" + status +
                 ", email='" + email + '\'' +
                 ", phone='" + phone + '\'' +

@@ -75,11 +75,13 @@ public class MemberService {
     @GlobalTransactional(rollbackFor=Exception.class)
     @Transactional(rollbackFor=Exception.class)
     public Map<String,Object> update(long user,JsonNode body) {
-        var actor=access.require(2,"/p/members",3);
+        var actor=access.require(2,"/p/members/"+user,3);
         fields(body,Set.of("nickname","memberLevelId","status","reason","version"),"nickname","memberLevelId","status","reason","version");
         initialize(user);int expected=version(body),status=(int)number(body,"status",0,1);long level=id(body,"memberLevelId");
         String nickname=text(body,"nickname",1,20),reason=text(body,"reason",1,200);
-        var before=jdbc.queryForList("SELECT u.user_id,u.nick_name,u.status,m.member_level_id,m.version FROM `user` u JOIN morrow_member_profile m ON m.user_id=u.user_id WHERE u.user_id=? FOR UPDATE",user);
+        jdbc.queryForList("SELECT user_id FROM `user` WHERE user_id=? FOR UPDATE",user);
+        jdbc.queryForList("SELECT user_id FROM morrow_member_profile WHERE user_id=? FOR UPDATE",user);
+        var before=jdbc.queryForList("SELECT u.user_id,u.nick_name,u.status,m.member_level_id,m.version FROM `user` u JOIN morrow_member_profile m ON m.user_id=u.user_id WHERE u.user_id=?",user);
         if(before.isEmpty()) throw ApiV1Exception.rejected("NOT_FOUND");
         if(jdbc.queryForObject("SELECT COUNT(*) FROM morrow_member_level WHERE member_level_id=? AND status=1",Long.class,level)!=1) throw field("memberLevelId","等级无效");
         if(jdbc.update("UPDATE morrow_member_profile SET member_level_id=?,version=version+1 WHERE user_id=? AND version=? AND version<2147483647",level,user,expected)!=1) throw ApiV1Exception.rejected("VERSION_CONFLICT");

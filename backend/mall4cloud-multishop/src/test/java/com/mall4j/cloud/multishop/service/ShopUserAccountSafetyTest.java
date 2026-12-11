@@ -23,9 +23,9 @@ class ShopUserAccountSafetyTest {
         ShopUserMapper mapper = mock(ShopUserMapper.class);
         AccountFeignClient accounts = mock(AccountFeignClient.class);
         ShopUserAccountServiceImpl service = service(mapper, accounts);
-        ShopUserVO employee = new ShopUserVO(); employee.setShopUserId(88L); employee.setShopId(77L); employee.setStatus(0);
+        ShopUserVO employee = new ShopUserVO(); employee.setShopUserId(88L); employee.setShopId(77L); employee.setVersion(1); employee.setStatus(0);
         when(mapper.lockByUserId(88L, 77L)).thenReturn(employee);
-        ChangeAccountDTO request = new ChangeAccountDTO(); request.setUserId(88L); request.setStatus(1);
+        ChangeAccountDTO request = new ChangeAccountDTO(); request.setVersion(1); request.setUserId(88L); request.setStatus(1);
         ApiV1Exception error = assertThrows(ApiV1Exception.class, () -> service.update(request));
         assertEquals("VALIDATION_FAILED", error.getCode());
         assertEquals("status", error.getFieldErrors().get(0).field());
@@ -36,10 +36,10 @@ class ShopUserAccountSafetyTest {
         ShopUserMapper mapper = mock(ShopUserMapper.class);
         AccountFeignClient accounts = mock(AccountFeignClient.class);
         ShopUserAccountServiceImpl service = service(mapper, accounts);
-        ShopUserVO employee = new ShopUserVO(); employee.setShopUserId(88L); employee.setShopId(77L); employee.setStatus(1);
+        ShopUserVO employee = new ShopUserVO(); employee.setShopUserId(88L); employee.setShopId(77L); employee.setVersion(1); employee.setStatus(1);
         when(mapper.lockByUserId(88L, 77L)).thenReturn(employee);
         when(accounts.update(any())).thenReturn(ServerResponseEntity.success());
-        ChangeAccountDTO request = new ChangeAccountDTO(); request.setUserId(88L); request.setStatus(0);
+        ChangeAccountDTO request = new ChangeAccountDTO(); request.setVersion(1); request.setUserId(88L); request.setStatus(0);
         assertTrue(service.update(request).isSuccess());
         verify(mapper).update(argThat(row -> row.getShopUserId().equals(88L) && row.getShopId().equals(77L) && row.getStatus() == 0));
     }

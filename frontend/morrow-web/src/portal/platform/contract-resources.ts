@@ -28,7 +28,7 @@ const siteKeys = [
 export const platformQueues: Record<string, Queue> = {
   applications: {
     title: '入驻审核',
-    permission: 'application:review',
+    permission: 'application:read',
     path: '/mall4cloud_multishop/p/shop_applications/page',
     idKey: 'applicationId',
     columns: [

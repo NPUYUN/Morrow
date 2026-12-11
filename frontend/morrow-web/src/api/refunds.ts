@@ -7,6 +7,7 @@ export interface RefundResult {
   aftersaleId: string
   orderId: string
   amountFee: number
+  mode?: 'TEST' | 'SANDBOX' | 'LIVE'
   currency: 'CNY'
   channel: 'ALIPAY' | 'WECHAT' | 'PAYPAL' | 'BALANCE'
   status: 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'UNKNOWN'
@@ -64,6 +65,7 @@ export function parseRefund(value: unknown, application: Aftersale): RefundResul
     amountFee: row.amountFee,
     currency: row.currency,
     channel: row.channel,
+    mode: row.mode,
     status: row.status,
     completedAt: row.completedAt,
     failureReason: row.failureReason,
@@ -79,7 +81,7 @@ export function parseRefund(value: unknown, application: Aftersale): RefundResul
   }
 }
 export async function readRefund(application: Aftersale, signal?: AbortSignal) {
-  return parseRefund(
+  const result = parseRefund(
     await request<unknown>(
       'GET',
       `/mall4cloud_payment/a/refunds/${encodeURIComponent(application.refundId || '')}`,
@@ -87,4 +89,17 @@ export async function readRefund(application: Aftersale, signal?: AbortSignal) {
     ),
     application,
   )
+  if (result.channel !== 'BALANCE' && result.amountFee > 0) {
+    try {
+      const state = await request<{ mode: string }>(
+        'GET',
+        `/mall4cloud_payment/a/payment/test-refunds/${encodeURIComponent(result.refundId)}`,
+        { signal },
+      )
+      if (state.mode === 'TEST') result.mode = 'TEST'
+    } catch {
+      /* A disabled TEST control does not change the authoritative refund result. */
+    }
+  }
+  return result
 }

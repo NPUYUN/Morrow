@@ -12,6 +12,9 @@ import java.util.List;
  * @date 2020/12/22
  */
 public interface SysUserMapper {
+    @org.apache.ibatis.annotations.Insert("INSERT INTO morrow_staff_audit(employee_id,actor_id,action,version) VALUES(#{employee},#{actor},#{action},#{version})")
+    void audit(@Param("employee") Long employee, @Param("actor") Long actor, @Param("action") String action, @Param("version") Integer version);
+
     SysUserVO lockByUserId(@Param("userId") Long userId);
 
     /**

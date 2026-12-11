@@ -23,12 +23,16 @@ class SysUserMutationOrderTest {
     private final SysUserServiceImpl service = new SysUserServiceImpl();
 
     @BeforeEach void setup() {
+        var actor=new com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO();actor.setUserId(88L);actor.setSysType(2);
+        com.mall4j.cloud.common.security.AuthUserContext.set(actor);
         ReflectionTestUtils.setField(service, "sysUserMapper", mapper);
         ReflectionTestUtils.setField(service, "accountFeignClient", accounts);
         ReflectionTestUtils.setField(service, "userRoleFeignClient", roles);
-        SysUserVO existing = new SysUserVO(); existing.setSysUserId(88L); existing.setStatus(1); existing.setHasAccount(1);
-        when(mapper.getByUserId(88L)).thenReturn(existing);
+        SysUserVO existing = new SysUserVO(); existing.setSysUserId(88L); existing.setVersion(1); existing.setStatus(1); existing.setHasAccount(1);
+        when(mapper.lockByUserId(88L)).thenReturn(existing);
     }
+
+    @org.junit.jupiter.api.AfterEach void cleanup() { com.mall4j.cloud.common.security.AuthUserContext.clean(); }
 
     @Test void selfDisableFinishesRoleRpcBeforeRevokingTheAccessToken() {
         when(roles.updateByUserIdAndSysType(any())).thenReturn(ServerResponseEntity.success());
@@ -45,10 +49,11 @@ class SysUserMutationOrderTest {
         when(accounts.deleteByUserIdAndSysType(any())).thenReturn(ServerResponseEntity.success());
         service.deleteById(88L);
         var order = inOrder(roles, accounts, mapper);
-        order.verify(mapper).getByUserId(88L);
+        order.verify(mapper).lockByUserId(88L);
         order.verify(roles).deleteByUserIdAndSysType(any());
         order.verify(accounts).deleteByUserIdAndSysType(any());
         order.verify(mapper).deleteById(88L);
+        order.verify(mapper).audit(88L,88L,"DELETE",1);
         order.verifyNoMoreInteractions();
     }
 
@@ -60,6 +65,6 @@ class SysUserMutationOrderTest {
     }
 
     private SysUser disabled() {
-        SysUser user = new SysUser(); user.setSysUserId(88L); user.setStatus(0); return user;
+        SysUser user = new SysUser(); user.setSysUserId(88L); user.setVersion(1); user.setStatus(0); return user;
     }
 }

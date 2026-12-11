@@ -45,13 +45,14 @@ public class SysUserAccountServiceImpl implements SysUserAccountService {
 		// 保存
 		ServerResponseEntity<Long> serverResponseEntity = accountFeignClient.save(authAccountDTO);
 		if (!serverResponseEntity.isSuccess()) {
-			return ServerResponseEntity.transform(serverResponseEntity);
+			throw ApiV1Exception.rejected(serverResponseEntity.getCode());
 		}
 		SysUser sysUser = new SysUser();
 		sysUser.setSysUserId(changeAccountDTO.getUserId());
 		sysUser.setHasAccount(1);
 		sysUser.setStatus(changeAccountDTO.getStatus());
 		sysUserMapper.update(sysUser);
+        sysUserMapper.audit(employee.getSysUserId(),AuthUserContext.get().getUserId(),"ACCOUNT_CREATE",employee.getVersion()+1);
 		return ServerResponseEntity.success();
     }
 
@@ -67,10 +68,11 @@ public class SysUserAccountServiceImpl implements SysUserAccountService {
 		// Account and employee enabled state change in the same global transaction.
 		ServerResponseEntity<Void> serverResponseEntity = accountFeignClient.update(authAccountDTO);
 		if (!serverResponseEntity.isSuccess()) {
-			return serverResponseEntity;
+			throw ApiV1Exception.rejected(serverResponseEntity.getCode());
 		}
 		SysUser employeeUpdate = new SysUser(); employeeUpdate.setSysUserId(employee.getSysUserId());
 		employeeUpdate.setStatus(changeAccountDTO.getStatus()); sysUserMapper.update(employeeUpdate);
+        sysUserMapper.audit(employee.getSysUserId(),AuthUserContext.get().getUserId(),"ACCOUNT_UPDATE",employee.getVersion()+1);
 
 		return ServerResponseEntity.success();
 	}
@@ -81,12 +83,15 @@ public class SysUserAccountServiceImpl implements SysUserAccountService {
 		}
 		SysUserVO employee = sysUserMapper.lockByUserId(request.getUserId());
 		if (employee == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (request.getVersion() == null || !Objects.equals(request.getVersion(), employee.getVersion())) throw ApiV1Exception.rejected("VERSION_CONFLICT");
 		return employee;
 	}
 
 	@Override
 	public ServerResponseEntity<AuthAccountVO> getByUserIdAndSysType(Long userId, Integer sysType) {
-		return accountFeignClient.getByUserIdAndSysType(userId,sysType,null);
+		var result = accountFeignClient.getByUserIdAndSysType(userId,sysType,null);
+        if (result != null && result.isSuccess() && result.getData() != null) result.getData().setVersion(sysUserMapper.getByUserId(userId).getVersion());
+        return result;
 	}
 
 	private AuthAccountDTO getAuthAccountDTO(ChangeAccountDTO changeAccountDTO) {

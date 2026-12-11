@@ -1,0 +1,318 @@
+{
+  "services": {
+    "leaf": {
+      "image": "morrow-java17:local",
+      "build": {
+        "context": "${MORROW_RELEASE_ROOT}/infra/linux"
+      },
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-leaf/target/mall4cloud-leaf.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9100/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "rbac": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-rbac/target/mall4cloud-rbac.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9102/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "user": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-user/target/mall4cloud-user.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9105/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "multishop": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-multishop/target/mall4cloud-multishop.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9103/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "platform": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-platform/target/mall4cloud-platform.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9112/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "biz": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-biz/target/mall4cloud-biz.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9114/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "product": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-product/target/mall4cloud-product.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9104/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "search": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-search/target/mall4cloud-search.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9108/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "auth": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-auth/target/mall4cloud-auth.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9101/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "payment": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-payment/target/mall4cloud-payment.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9113/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "order": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-order/target/mall4cloud-order.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS -H \"$${MORROW_FEIGN_KEY}: $${MORROW_FEIGN_SECRET}\" http://127.0.0.1:9106/feign/insider/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "gateway": {
+      "image": "morrow-java17:local",
+      "profiles": [
+        "app"
+      ],
+      "restart": "unless-stopped",
+      "network_mode": "host",
+      "env_file": [
+        "${MORROW_ENV_FILE}"
+      ],
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/backend/mall4cloud-gateway/target/mall4cloud-gateway.jar:/app/service.jar:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "curl -fsS http://127.0.0.1:8000/actuator/health | grep -q '\"UP\"'"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 30,
+        "start_period": "60s"
+      }
+    },
+    "nginx": {
+      "image": "nginx:1.27-alpine",
+      "profiles": [
+        "app"
+      ],
+      "network_mode": "host",
+      "restart": "unless-stopped",
+      "volumes": [
+        "${MORROW_RELEASE_ROOT}/infra/linux/nginx.conf:/etc/nginx/nginx.conf:ro",
+        "${MORROW_RELEASE_ROOT}/frontend/morrow-consumer/dist:/srv/consumer:ro",
+        "${MORROW_RELEASE_ROOT}/frontend/morrow-merchant/dist:/srv/merchant:ro",
+        "${MORROW_RELEASE_ROOT}/frontend/morrow-platform/dist:/srv/platform:ro"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "wget -q -O /dev/null http://127.0.0.1:5180/ && wget -q -O /dev/null http://127.0.0.1:5181/ && wget -q -O /dev/null http://127.0.0.1:5182/"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 10
+      }
+    }
+  }
+}

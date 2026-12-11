@@ -18,6 +18,8 @@ const productionComponents = {
   aftersales: () => import('../../portal/platform/PlatformContractView.vue'),
   coupons: () => import('../../portal/management/CouponWorkspace.vue'),
   activities: () => import('../../portal/management/ActivityWorkspace.vue'),
+  'member-levels': resourceWorkspace,
+  exchanges: resourceWorkspace,
   members: () => import('../../portal/platform/PlatformContractView.vue'),
   menus: () => import('../../portal/platform/PlatformResourcesView.vue'),
   'shop-menus': resourceWorkspace,

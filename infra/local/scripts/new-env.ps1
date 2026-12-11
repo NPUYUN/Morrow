@@ -1,6 +1,7 @@
+param([string] $OutputPath)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$envPath = Join-Path $root '.env'
+$envPath = if ($OutputPath) { [IO.Path]::GetFullPath($OutputPath, $root) } else { Join-Path $root '.env' }
 if (Test-Path -LiteralPath $envPath) { throw '.env already exists; it was left unchanged.' }
 $templatePath = Join-Path $root '.env.example'
 $content = Get-Content -LiteralPath $templatePath -Raw
@@ -23,8 +24,6 @@ $values = @{
     'SEATA_SECRET_KEY' = New-LocalHex
     'MORROW_DEMO_PASSWORD' = 'Morrow7' + (New-LocalHex 6)
     'MORROW_TEST_PASSWORD' = 'Morrow7' + (New-LocalHex 6)
-    'MORROW_AUTH_FLOW_PASSWORD' = 'Auth7_' + (New-LocalHex 4)
-    'MORROW_AUTH_FLOW_RESET_PASSWORD' = 'Reset7_' + (New-LocalHex 4)
     'MORROW_DEMO_SHOP_PASSWORD' = 'Shop7_' + (New-LocalHex 4)
     'MORROW_TEST_SHOP_PASSWORD' = 'Shop7_' + (New-LocalHex 4)
     'MORROW_PLATFORM_PASSWORD' = 'Admin7!' + (New-LocalHex 4)
@@ -32,5 +31,8 @@ $values = @{
     'MORROW_AUTH_FLOW_RESET_PASSWORD' = 'Reset7_' + (New-LocalHex 6)
 }
 foreach ($name in $values.Keys) { $content = [regex]::Replace($content, "(?m)^$name=.*$", "$name=$($values[$name])") }
+if ($content -notmatch '(?m)^MORROW_COMPOSE_PROJECT=') { $content += "`nMORROW_COMPOSE_PROJECT=morrow-complete`n" }
+New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($envPath)) | Out-Null
 [System.IO.File]::WriteAllText($envPath, $content, [System.Text.UTF8Encoding]::new($false))
-Write-Output 'Created ignored .env with fresh local-only credentials. Review the demo account values before sharing them.'
+if (-not $IsWindows) { & chmod 600 $envPath }
+Write-Output 'Created the requested environment file with fresh local-only credentials; existing files were retained.'

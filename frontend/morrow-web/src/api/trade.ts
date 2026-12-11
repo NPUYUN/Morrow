@@ -555,7 +555,7 @@ function parseOrderSummary(value: unknown, detail: boolean): Order | OrderDetail
     !orderItems.some(
       (item) =>
         item.refundableFee !== null &&
-        item.refundableFee > 0 &&
+        item.refundableFee >= 0 &&
         item.refundableQuantity !== null &&
         item.refundableQuantity > 0,
     )
@@ -878,7 +878,6 @@ export const tradeApi = {
     request<void>('DELETE', `${user}/user_addr`, { params: { addrId, version } }),
   quote: (data: QuoteInput, signal?: AbortSignal) =>
     request<Quote>('POST', `${order}/a/checkout/quote`, { data, signal }),
-  // Local UX proposal only. Do not treat this route as a frozen v1 endpoint.
   buyNowQuote: (data: BuyNowQuoteInput, signal?: AbortSignal) =>
     request<Quote>('POST', `${order}/a/checkout/buy-now/quote`, { data, signal }),
   quoteRecovery: (quoteId: string) =>
@@ -888,7 +887,11 @@ export const tradeApi = {
       data: { quoteId },
       headers: { 'Idempotency-Key': key },
     }),
-  requote: (data: RequoteInput, key?: string) => request<Quote>('POST', `${order}/a/checkout/requote`, { data, headers:key?{'Idempotency-Key':key}:undefined }),
+  requote: (data: RequoteInput, key?: string) =>
+    request<Quote>('POST', `${order}/a/checkout/requote`, {
+      data,
+      headers: key ? { 'Idempotency-Key': key } : undefined,
+    }),
   group: (id: Id) => request<PaymentGroup>('GET', `${payment}/groups/${encodeURIComponent(id)}`),
   closeGroup: (id: string, data: CloseGroupInput, key: string) =>
     request<CloseGroupResult>('POST', `${payment}/groups/${encodeURIComponent(id)}/close`, {

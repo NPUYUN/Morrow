@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "ad48a499610332babb53576addaa7f5f7463951db345714c0b1624a66aec7b3d",
+  "backendFingerprint": "0d6545c83a6f2ef3d6e31eb02144fb0a6aa9f77d11654a3099c068db3845cd32",
   "operations": [
     {
       "method": "POST",
@@ -448,23 +448,23 @@
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
       "line": 36,
       "handler": "getAccount",
-      "signature": "public ServerResponseEntity<AuthAccountVO> getAccount(Long shopUserId) {"
+      "signature": "public ServerResponseEntity<?> getAccount(Long shopUserId) {"
     },
     {
       "method": "POST",
       "path": "/mall4cloud_multishop/shop_user/account",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
-      "line": 46,
+      "line": 49,
       "handler": "addAccount",
-      "signature": "public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+      "signature": "public ServerResponseEntity<?> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
     },
     {
       "method": "PUT",
       "path": "/mall4cloud_multishop/shop_user/account",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
-      "line": 62,
+      "line": 67,
       "handler": "updateAccount",
-      "signature": "public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+      "signature": "public ServerResponseEntity<?> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
     },
     {
       "method": "GET",
@@ -776,7 +776,7 @@
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopUserController.java",
       "line": 91,
       "handler": "delete",
-      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long shopUserId) {"
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long shopUserId, @RequestParam Integer version) {"
     },
     {
       "method": "GET",
@@ -1552,23 +1552,23 @@
       "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
       "line": 36,
       "handler": "getAccount",
-      "signature": "public ServerResponseEntity<AuthAccountVO> getAccount(Long userId) {"
+      "signature": "public ServerResponseEntity<?> getAccount(@RequestParam(\"sysUserId\") Long userId) {"
     },
     {
       "method": "POST",
       "path": "/mall4cloud_platform/sys_user/account",
       "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
-      "line": 43,
+      "line": 46,
       "handler": "addAccount",
-      "signature": "public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+      "signature": "public ServerResponseEntity<?> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
     },
     {
       "method": "PUT",
       "path": "/mall4cloud_platform/sys_user/account",
       "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
-      "line": 59,
+      "line": 64,
       "handler": "updateAccount",
-      "signature": "public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+      "signature": "public ServerResponseEntity<?> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
     },
     {
       "method": "GET",
@@ -1616,7 +1616,7 @@
       "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserController.java",
       "line": 76,
       "handler": "delete",
-      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long sysUserId) {"
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long sysUserId, @RequestParam Integer version) {"
     },
     {
       "method": "GET",

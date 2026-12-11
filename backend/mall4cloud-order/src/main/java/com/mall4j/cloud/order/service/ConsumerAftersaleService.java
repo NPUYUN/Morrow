@@ -63,6 +63,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class ConsumerAftersaleService {
+    @Autowired private MarketingRefundOutboxService marketingRefundOutbox;
     @org.springframework.beans.factory.annotation.Autowired private ConsumerMessageOutbox consumerMessages;
     @org.springframework.beans.factory.annotation.Value("${morrow.pickup.test-enabled:false}") private boolean testPickupEnabled;
     private static final String APPLY_PATH = "/mall4cloud_order/a/aftersales";
@@ -527,6 +528,9 @@ public class ConsumerAftersaleService {
                 event.getTitle(), event.getContent(), event.getActorType())).toList());
         boolean refundInProgress = aftersaleMapper.hasUnresolvedRefund(entity.getAftersaleId());
         vo.setRefundId(entity.getRefundId());
+        if (Long.valueOf(0).equals(vo.getRefundTotalFee()) && entity.getRefundId() != null) {
+            vo.setRightsSettlement(marketingRefundOutbox.result(entity.getRefundId(), entity.getUserId()));
+        }
         if ("PENDING_REVIEW".equals(entity.getStatus()) && !refundInProgress) vo.setAvailableActions(List.of("CANCEL"));
         else if ("WAIT_RETURN".equals(entity.getStatus()) && returnRow != null && returnRow.getSubmittedAt() == null) vo.setAvailableActions(testPickupEnabled && "RETURN_REFUND".equals(entity.getType()) ? List.of("SEND_RETURN","BOOK_PICKUP") : List.of("SEND_RETURN"));
         else vo.setAvailableActions(List.of());

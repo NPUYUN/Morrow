@@ -49,6 +49,7 @@ public interface ShopUserService {
 	 * @param shopUserId 店铺用户id
 	 */
 	void deleteById(Long shopUserId);
+    void deleteById(Long shopUserId, Integer version);
 
 	/**
 	 * 获取店主账号的用户id-第一个创建的账号（仅用于审核店铺）

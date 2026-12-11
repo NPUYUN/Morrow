@@ -34,7 +34,13 @@ const freightDefault = ref('')
 const threshold = ref('')
 const freightConfigured = ref(false)
 const freightVersion = ref(0)
-type ServicePolicy = { configured: boolean; sevenDayEnabled: boolean; invoiceRequestEnabled: boolean; customerServiceHours: string; version: number }
+type ServicePolicy = {
+  configured: boolean
+  sevenDayEnabled: boolean
+  invoiceRequestEnabled: boolean
+  customerServiceHours: string
+  version: number
+}
 const servicePolicy = ref<ServicePolicy>()
 const policyError = ref('')
 const policyBusy = ref(false)
@@ -42,22 +48,48 @@ const policyUncertain = ref(false)
 async function loadPolicy() {
   const snapshot = context.capture()
   if (!context.can('service-policy:read')) return
-  policyBusy.value = true; policyError.value = ''
+  policyBusy.value = true
+  policyError.value = ''
   try {
-    const value = await request<ServicePolicy>('GET', '/mall4cloud_multishop/m/service-policy', { expectedSession: snapshot.token })
-    if (context.isCurrent(snapshot)) { servicePolicy.value = value; policyUncertain.value = false }
-  } catch (e) { if (context.isCurrent(snapshot)) policyError.value = errorMessage(e) }
-  finally { if (context.isCurrent(snapshot)) policyBusy.value = false }
+    const value = await request<ServicePolicy>('GET', '/mall4cloud_multishop/m/service-policy', {
+      expectedSession: snapshot.token,
+    })
+    if (context.isCurrent(snapshot)) {
+      servicePolicy.value = value
+      policyUncertain.value = false
+    }
+  } catch (e) {
+    if (context.isCurrent(snapshot)) policyError.value = errorMessage(e)
+  } finally {
+    if (context.isCurrent(snapshot)) policyBusy.value = false
+  }
 }
 async function savePolicy() {
-  const snapshot = context.capture(), value = servicePolicy.value
-  if (!value || policyBusy.value || policyUncertain.value || !context.can('service-policy:write')) return
-  policyBusy.value = true; policyError.value = ''
+  const snapshot = context.capture(),
+    value = servicePolicy.value
+  if (!value || policyBusy.value || policyUncertain.value || !context.can('service-policy:write'))
+    return
+  policyBusy.value = true
+  policyError.value = ''
   try {
-    const updated = await request<ServicePolicy>('PUT', '/mall4cloud_multishop/m/service-policy', { expectedSession: snapshot.token, data: { sevenDayEnabled: value.sevenDayEnabled, invoiceRequestEnabled: value.invoiceRequestEnabled, customerServiceHours: value.customerServiceHours, version: value.version } })
+    const updated = await request<ServicePolicy>('PUT', '/mall4cloud_multishop/m/service-policy', {
+      expectedSession: snapshot.token,
+      data: {
+        sevenDayEnabled: value.sevenDayEnabled,
+        invoiceRequestEnabled: value.invoiceRequestEnabled,
+        customerServiceHours: value.customerServiceHours,
+        version: value.version,
+      },
+    })
     if (context.isCurrent(snapshot)) servicePolicy.value = updated
-  } catch (e) { if (context.isCurrent(snapshot)) { policyError.value = errorMessage(e); policyUncertain.value = true } }
-  finally { if (context.isCurrent(snapshot)) policyBusy.value = false }
+  } catch (e) {
+    if (context.isCurrent(snapshot)) {
+      policyError.value = errorMessage(e)
+      policyUncertain.value = true
+    }
+  } finally {
+    if (context.isCurrent(snapshot)) policyBusy.value = false
+  }
 }
 const provinceOptions = ref<{ areaId: string; name: string }[]>([])
 const regionDrafts = ref<{ provinceIds: string[]; fee: string }[]>([])
@@ -107,7 +139,10 @@ async function saveShop() {
   saving.value = true
   try {
     if (!shop.value.version) throw new Error('店铺资料尚未提供可编辑版本，请稍后重新读取。')
-    if (!validPublicId(returnAddress.value) || (logo.value && logo.value.status !== 'READY'))
+    if (
+      (!!returnAddress.value && !validPublicId(returnAddress.value)) ||
+      (logo.value && logo.value.status !== 'READY')
+    )
       throw new Error('请核对退货地址和图片校验状态。')
     await request('PUT', '/mall4cloud_multishop/m/shop_detail/info', {
       expectedSession: snapshot.token,
@@ -116,8 +151,8 @@ async function saveShop() {
         description: intro.value,
         contactPhone: phone.value,
         businessAddress: address.value,
-        returnAddressId: returnAddress.value,
-        logoFileId: logo.value?.fileId ?? null,
+        returnAddressId: returnAddress.value || null,
+        logoFileId: logo.value?.fileId ?? shop.value.logoFileId ?? null,
         version: shop.value.version,
       },
     })
@@ -244,7 +279,10 @@ async function load() {
   } finally {
     if (context.isCurrent(session)) loading.value = false
   }
-  if (context.isCurrent(session)) { void loadFreight(); void loadPolicy() }
+  if (context.isCurrent(session)) {
+    void loadFreight()
+    void loadPolicy()
+  }
 }
 watch(
   context.permissionSession,
@@ -312,7 +350,7 @@ watch(context.sessionId, () => {
         <label class="managed-field"
           >经营地址<input v-model="address" required maxlength="200"
         /></label>
-        <label class="managed-field">退货地址编号<input v-model="returnAddress" required /></label>
+        <label class="managed-field">退货地址编号<input v-model="returnAddress" /></label>
         <label class="managed-field"
           >店铺图片<input type="file" accept="image/jpeg,image/png,image/webp" @change="logoFile"
         /></label>
@@ -327,12 +365,44 @@ watch(context.sessionId, () => {
     <article v-if="shop && context.can('service-policy:read')" class="managed-panel">
       <h2>店铺服务政策</h2>
       <p v-if="policyError" class="managed-error" role="alert">{{ policyError }}</p>
-      <button v-if="!servicePolicy || policyUncertain" class="button" type="button" :disabled="policyBusy" @click="loadPolicy">读取最新政策</button>
+      <button
+        v-if="!servicePolicy || policyUncertain"
+        class="button"
+        type="button"
+        :disabled="policyBusy"
+        @click="loadPolicy"
+      >
+        读取最新政策
+      </button>
       <form v-if="servicePolicy" @submit.prevent="savePolicy">
-        <label class="check-label"><input v-model="servicePolicy.sevenDayEnabled" type="checkbox" :disabled="policyBusy || policyUncertain" />支持符合条件的商品七天无理由</label>
-        <label class="check-label"><input v-model="servicePolicy.invoiceRequestEnabled" type="checkbox" :disabled="policyBusy || policyUncertain" />支持发票申请</label>
-        <label class="managed-field">客服时间<input v-model="servicePolicy.customerServiceHours" maxlength="100" :disabled="policyBusy || policyUncertain" /></label>
-        <button v-if="context.can('service-policy:write')" type="submit" class="button primary" :disabled="policyBusy || policyUncertain">保存政策</button>
+        <label class="check-label"
+          ><input
+            v-model="servicePolicy.sevenDayEnabled"
+            type="checkbox"
+            :disabled="policyBusy || policyUncertain"
+          />支持符合条件的商品七天无理由</label
+        >
+        <label class="check-label"
+          ><input
+            v-model="servicePolicy.invoiceRequestEnabled"
+            type="checkbox"
+            :disabled="policyBusy || policyUncertain"
+          />支持发票申请</label
+        >
+        <label class="managed-field"
+          >客服时间<input
+            v-model="servicePolicy.customerServiceHours"
+            maxlength="100"
+            :disabled="policyBusy || policyUncertain"
+        /></label>
+        <button
+          v-if="context.can('service-policy:write')"
+          type="submit"
+          class="button primary"
+          :disabled="policyBusy || policyUncertain"
+        >
+          保存政策
+        </button>
       </form>
     </article>
     <article v-if="shop" class="managed-panel">

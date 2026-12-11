@@ -169,7 +169,7 @@ export function parseAftersaleEligibility(value: unknown): AftersaleEligibility 
 export function canApplyAftersaleItem(item: AftersaleEligibilityItem): boolean {
   return (
     item.refundableFee !== null &&
-    item.refundableFee > 0 &&
+    item.refundableFee >= 0 &&
     item.refundableQuantity !== null &&
     item.refundableQuantity > 0 &&
     item.allowedTypes.length > 0 &&
@@ -182,6 +182,12 @@ export interface AftersaleLine {
   refundGoodsFee: number
 }
 export interface Aftersale {
+  rightsSettlement?: {
+    status: 'PENDING' | 'UNKNOWN' | 'COMPLETED'
+    refundedPoints: number | null
+    reversedRewardPoints: number | null
+    returnedCouponIds: string[] | null
+  }
   aftersaleId: Id
   orderId: Id
   shopId: Id

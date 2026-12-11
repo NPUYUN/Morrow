@@ -337,18 +337,18 @@ export async function readPaymentGroup(groupId: string): Promise<PaymentGroup> {
       return {
         code,
         label: channelLabels[code],
-        enabled: channel.enabled === true && usable && channel.requiresPaymentPassword !== true,
+        enabled: channel.enabled === true && usable,
         mode,
         modeText: mode === 'TEST' ? '测试通道' : mode === 'SANDBOX' ? '官方沙箱' : '',
         reason:
-          optionalText(channel.unavailableReason) ||
-          (!usable || channel.requiresPaymentPassword === true ? '该渠道暂未在小程序开通。' : ''),
+          optionalText(channel.unavailableReason) || (!usable ? '该渠道暂未在小程序开通。' : ''),
       }
     }),
   }
 }
 export interface PaymentAttempt {
   id: string
+  channel: string
   status: string
   statusText: string
   mode: string
@@ -375,6 +375,7 @@ function paymentAttempt(value: unknown, groupId: string): PaymentAttempt {
       : ''
   return {
     id: opaque(data.attemptId),
+    channel: string(data.channel),
     status,
     statusText: paymentLabels[status],
     mode,
@@ -382,10 +383,15 @@ function paymentAttempt(value: unknown, groupId: string): PaymentAttempt {
     url,
   }
 }
-export const startPayment = async (groupId: string, channel: string, key: string) =>
+export const startPayment = async (
+  groupId: string,
+  channel: string,
+  key: string,
+  paymentPassword?: string,
+) =>
   paymentAttempt(
     await protectedRequest('POST', payments + '/groups/' + opaque(groupId) + '/attempts', {
-      data: { channel },
+      data: channel === 'BALANCE' ? { channel, paymentPassword } : { channel },
       key,
     }),
     groupId,

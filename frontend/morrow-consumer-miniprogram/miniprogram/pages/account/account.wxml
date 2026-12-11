@@ -3,7 +3,7 @@
   <scroll-view class="main-scroll" scroll-y><view class="content cx-mini-content cx-mini-account account-content">
     <view class="account-profile">
       <view class="account-header">
-        <view class="avatar"><image src="{{avatar || '/assets/icons/user.png'}}" mode="aspectFit" /></view><view class="account-name"><text>{{nickname}}</text></view>
+        <view class="avatar"><image src="{{avatar || '/assets/icons/user.png'}}" mode="aspectFit" /></view><view class="account-name"><text>{{nickname}}</text><view wx:if="{{memberLevel}}">{{memberLevel}} · 余额 ¥{{balanceText}}</view></view>
         <navigator wx:if="{{!loggedIn}}" class="button primary" url="/pages/login/login">登录</navigator>
         <button wx:else size="mini" class="text-link" bindtap="logout" disabled="{{busy}}">退出登录</button>
       </view>
@@ -12,7 +12,7 @@
     <text wx:if="{{error}}" class="error">{{error}}</text>
     <view class="account-section"><view class="heading first"><text class="h2">我的订单</text><navigator class="text-link" url="/pages/orders/orders">全部订单<view class="chevron" /></navigator></view><view class="order-shortcuts"><navigator url="/pages/orders/orders?status=PENDING"><image src="/assets/icons/wallet.png" /><text>待付款</text></navigator><navigator url="/pages/orders/orders?status=SHIPPED"><image src="/assets/icons/box.png" /><text>待收货</text></navigator><navigator url="/pages/orders/orders?status=COMPLETED"><image src="/assets/icons/order.png" /><text>已完成</text></navigator></view></view>
     <view wx:if="{{remoteMode}}" class="heading"><text class="h2">常用工具</text></view><view wx:if="{{remoteMode}}" class="account-section menu-section">
-      <navigator class="menu-row" url="/pages/profile/profile"><text>个人资料</text><view class="chevron" /></navigator>
+      <navigator class="menu-row" url="/pages/member/member?kind=balance"><text>余额账户</text><view class="chevron"/></navigator><navigator class="menu-row" url="/pages/member/member?kind=security"><text>支付密码</text><view class="chevron"/></navigator><navigator class="menu-row" url="/pages/member/member?kind=exchanges"><text>积分兑换</text><view class="chevron"/></navigator><navigator class="menu-row" url="/pages/member/member?kind=application"><text>申请开店</text><view class="chevron"/></navigator><navigator class="menu-row" url="/pages/profile/profile"><text>个人资料</text><view class="chevron" /></navigator>
       <navigator class="menu-row" url="/pages/member/member?kind=points"><text>积分与签到</text><view class="chevron" /></navigator><navigator class="menu-row" url="/pages/member/member?kind=coupons"><text>我的优惠券</text><view class="chevron" /></navigator><navigator class="menu-row" url="/pages/member/member?kind=messages"><text>消息通知</text><text wx:if="{{unreadCount!==null}}" class="muted">{{unreadCount}} 未读</text><view class="chevron" /></navigator><navigator class="menu-row" url="/pages/addresses/addresses"><image class="icon" src="/assets/icons/pin.png" /><text>收货地址</text><view class="chevron" /></navigator>
       <navigator class="menu-row" url="/pages/after-sales/after-sales"><image class="icon" src="/assets/icons/box.png" /><text>我的售后</text><view class="chevron" /></navigator>
       <navigator class="menu-row" url="/pages/review/review"><image class="icon" src="/assets/icons/order.png" /><text>我的评价</text><view class="chevron" /></navigator>

@@ -59,6 +59,11 @@ public class PermissionFeignController implements PermissionFeignClient {
 		List<String> userPermissions = menuPermissionService.listUserPermissions(userId,
 				sysType, tenantId, BooleanUtil.isTrue(isAdmin));
 		if (userPermissions == null) userPermissions = List.of();
+		var takeoverGrant = TakeoverRouteGrant.resolve(uri, method, sysType);
+		if (takeoverGrant.matched()) {
+			return takeoverGrant.permission() != null && userPermissions.contains(takeoverGrant.permission())
+					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
 		// The menu route and permission list are authenticated self-reads. The route
 		// controller binds the requested sysType to the token and filters menu nodes
 		// by these same permissions; these reads must not require a management menu.

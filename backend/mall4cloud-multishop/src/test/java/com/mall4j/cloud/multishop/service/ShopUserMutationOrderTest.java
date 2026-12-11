@@ -32,8 +32,8 @@ class ShopUserMutationOrderTest {
         UserInfoInTokenBO actor = new UserInfoInTokenBO(); actor.setUserId(88L); actor.setSysType(1); actor.setTenantId(77L);
         AuthUserContext.set(actor);
         ShopUserVO existing = new ShopUserVO(); existing.setShopUserId(88L); existing.setShopId(77L);
-        existing.setStatus(1); existing.setHasAccount(1);
-        when(mapper.getByUserId(88L, 77L)).thenReturn(existing);
+        existing.setVersion(1); existing.setStatus(1); existing.setHasAccount(1);
+        when(mapper.lockByUserId(88L, 77L)).thenReturn(existing);
     }
 
     @AfterEach void cleanup() { AuthUserContext.clean(); }
@@ -53,10 +53,11 @@ class ShopUserMutationOrderTest {
         when(accounts.deleteByUserIdAndSysType(any())).thenReturn(ServerResponseEntity.success());
         service.deleteById(88L);
         var order = inOrder(roles, accounts, mapper);
-        order.verify(mapper).getByUserId(88L, 77L);
+        order.verify(mapper).lockByUserId(88L, 77L);
         order.verify(roles).deleteByUserIdAndSysType(any());
         order.verify(accounts).deleteByUserIdAndSysType(any());
         order.verify(mapper).deleteById(88L, 77L);
+        order.verify(mapper).audit(88L,88L,"DELETE",1);
         order.verifyNoMoreInteractions();
     }
 
@@ -68,6 +69,6 @@ class ShopUserMutationOrderTest {
     }
 
     private ShopUser disabled() {
-        ShopUser user = new ShopUser(); user.setShopUserId(88L); user.setShopId(77L); user.setStatus(0); return user;
+        ShopUser user = new ShopUser(); user.setShopUserId(88L); user.setShopId(77L); user.setVersion(1); user.setStatus(0); return user;
     }
 }

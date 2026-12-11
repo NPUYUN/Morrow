@@ -292,6 +292,21 @@
       "order": 620,
       "id": "20261211_shop_settings_monitoring.sql",
       "phase": "features"
+    },
+    {
+      "order": 630,
+      "id": "20261211_leaf_allocator_watermarks.sql",
+      "phase": "features"
+    },
+    {
+      "order": 640,
+      "id": "20261211_staff_contract_versions.sql",
+      "phase": "features"
+    },
+    {
+      "order": 650,
+      "id": "20261211_order_address_owner_repair.sql",
+      "phase": "features"
     }
   ]
 }

@@ -91,7 +91,11 @@ export const authApi = {
       data: { captchaToken, encryptedPoint },
     })
   },
-  async sendSms(phone: string, scene: 'REGISTER' | 'RESET_PASSWORD', captchaVerification: string) {
+  async sendSms(
+    phone: string,
+    scene: 'REGISTER' | 'RESET_PASSWORD' | 'PAYMENT_PASSWORD' | 'ACTIVATE_MERCHANT',
+    captchaVerification: string,
+  ) {
     const response = await http.request<{
       code: string
       data: Omit<SmsSendResult, 'deliveryMode'>

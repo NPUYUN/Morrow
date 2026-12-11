@@ -9,6 +9,7 @@ import {
 } from '../../services/session'
 import { favoritePage } from '../../services/storefront'
 import { message, row, integer } from '../../services/transport'
+import { money } from '../../services/catalog'
 import { unreadMessages } from '../../services/notifications'
 
 Page({
@@ -17,6 +18,8 @@ Page({
     loggedIn: false,
     nickname: '未登录',
     avatar: '',
+    memberLevel: '',
+    balanceText: '',
     cartCount: null as number | null,
     favoriteCount: null as number | null,
     couponCount: null as number | null,
@@ -42,13 +45,15 @@ Page({
       couponCount: null,
       unreadCount: null,
       avatar: '',
+      memberLevel: '',
+      balanceText: '',
       error: '',
     })
     if (remoteMode && !loggedIn) {
       updateBadge(0)
       return
     }
-    const [user, basket, favorites, coupons, messages] = await Promise.allSettled([
+    const [user, basket, favorites, coupons, messages, summary] = await Promise.allSettled([
       remoteMode ? profile() : Promise.resolve(null),
       readCart(),
       favoritePage(),
@@ -58,6 +63,9 @@ Page({
           }).then((value) => integer(row(value).total))
         : Promise.resolve(null),
       remoteMode ? unreadMessages() : Promise.resolve(null),
+      remoteMode
+        ? protectedRequest('GET', '/mall4cloud_user/a/member/summary')
+        : Promise.resolve(null),
     ])
     if (!this.alive || !sameAccount(expected)) {
       if (this.alive && remoteMode && !signedIn()) {
@@ -81,6 +89,17 @@ Page({
       couponCount: coupons.status === 'fulfilled' ? coupons.value : null,
       unreadCount: messages.status === 'fulfilled' ? messages.value : null,
     })
+    if (summary.status === 'fulfilled' && summary.value) {
+      const value = row(summary.value),
+        member = row(value.profile)
+      this.setData({
+        memberLevel: String(member.memberLevel || ''),
+        balanceText: money(integer(value.balanceFee)),
+        favoriteCount: integer(value.favoriteCount),
+        couponCount: integer(value.availableCouponCount),
+        unreadCount: integer(value.unreadMessages),
+      })
+    }
     if (basket.status === 'fulfilled' && cartCount !== null) updateBadge(cartCount)
   },
   async logout() {

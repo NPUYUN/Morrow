@@ -12,6 +12,7 @@ import { messages, readMessages } from '../../services/notifications'
 Page({
   data: {
     kind: 'points',
+    ownerEra: -1,
     account: null as Record<string, unknown> | null,
     list: [] as Record<string, unknown>[],
     busy: false,
@@ -25,9 +26,22 @@ Page({
   alive: true,
   owner: '',
   onLoad(o: Record<string, string>) {
-    this.setData({ kind: ['points', 'coupons', 'messages'].includes(o.kind) ? o.kind : 'points' })
+    this.setData({
+      kind: [
+        'points',
+        'coupons',
+        'messages',
+        'balance',
+        'security',
+        'application',
+        'exchanges',
+      ].includes(o.kind)
+        ? o.kind
+        : 'points',
+    })
   },
   onShow() {
+    this.setData({ ownerEra: accountEra() })
     void this.load()
   },
   onUnload() {
@@ -37,7 +51,15 @@ Page({
     const kind = String(event.currentTarget.dataset.kind)
     if (
       this.data.busy ||
-      !['points', 'coupons', 'messages'].includes(kind) ||
+      ![
+        'points',
+        'coupons',
+        'messages',
+        'balance',
+        'security',
+        'application',
+        'exchanges',
+      ].includes(kind) ||
       kind === this.data.kind
     )
       return
@@ -45,6 +67,10 @@ Page({
     void this.load()
   },
   async load() {
+    if (['balance', 'security', 'application', 'exchanges'].includes(this.data.kind)) {
+      this.setData({ busy: false, list: [], account: null })
+      return
+    }
     if (!signedIn()) {
       promptLogin()
       return
@@ -140,7 +166,9 @@ Page({
     if (target.type === 'POINTS') {
       this.setData({ kind: 'points', page: 1, list: [], pages: 0, unreadCount: null })
       void this.load()
-    } else if (target.type === 'ORDER')
+    } else if (target.type === 'SHOP_APPLICATION')
+      wx.navigateTo({ url: '/pages/member/member?kind=application' })
+    else if (target.type === 'ORDER')
       wx.navigateTo({ url: '/pages/order/order?id=' + id(target.id) })
     else if (target.type === 'AFTERSALE')
       wx.navigateTo({ url: '/pages/after-sales/after-sales?id=' + id(target.id) })

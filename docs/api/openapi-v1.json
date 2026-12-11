@@ -16406,7 +16406,8 @@
                           "consecutiveDays": 10,
                           "nextSignReward": 3,
                           "exchangeRate": 100,
-                          "maxDeductionRate": 0.5
+                          "maxDeductionRate": 0.5,
+                          "version": 1
                         },
                         "availableCouponCount": 10,
                         "balanceFee": 50000,
@@ -17584,7 +17585,8 @@
                         "consecutiveDays": 10,
                         "nextSignReward": 3,
                         "exchangeRate": 100,
-                        "maxDeductionRate": 0.5
+                        "maxDeductionRate": 0.5,
+                        "version": 1
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -18410,7 +18412,8 @@
                           "consecutiveDays": 10,
                           "nextSignReward": 3,
                           "exchangeRate": 100,
-                          "maxDeductionRate": 0.5
+                          "maxDeductionRate": 0.5,
+                          "version": 1
                         }
                       },
                       "msg": "ok",
@@ -27719,6 +27722,495 @@
                 ],
                 "addressId": "7001",
                 "version": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mall4cloud_order/a/checkout/buy-now/quote": {
+      "post": {
+        "operationId": "TRD-005",
+        "summary": "立即购买权威报价",
+        "description": "与购物车共用价格、资格、运费及权益算法；提交仍走TRD-002。",
+        "tags": [
+          "交易"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Quote"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "goodsFee": 29900,
+                        "discountFee": 2000,
+                        "pointsFee": 100,
+                        "freightFee": 800,
+                        "payableFee": 28600,
+                        "quoteId": "Q_8001",
+                        "createdAt": "2026-11-29T02:00:00Z",
+                        "expiresAt": "2026-11-29T02:05:00Z",
+                        "serverTime": "2026-11-29T02:00:00Z",
+                        "shops": [
+                          {
+                            "goodsFee": 29900,
+                            "discountFee": 2000,
+                            "pointsFee": 100,
+                            "freightFee": 800,
+                            "payableFee": 28600,
+                            "shopId": "2001",
+                            "shopName": "数码生活",
+                            "items": [
+                              {
+                                "skuId": "5001",
+                                "name": "数码生活",
+                                "skuName": "数码生活",
+                                "count": 1,
+                                "unitPriceFee": 29900,
+                                "itemTotalFee": 29900,
+                                "imgUrl": "https://example.com/product.jpg",
+                                "availableStock": 10,
+                                "priceSource": "BASE"
+                              }
+                            ]
+                          }
+                        ],
+                        "availableCoupons": [
+                          {
+                            "couponId": "1001",
+                            "couponInstanceId": "1001",
+                            "name": "数码生活",
+                            "scope": "SHOP",
+                            "shopId": "2001",
+                            "thresholdFee": 19900,
+                            "discountFee": 2000,
+                            "startsAt": "2026-11-29T01:00:00Z",
+                            "expiresAt": "2026-12-29T02:00:00Z",
+                            "remainingQuantity": 10,
+                            "perUserLimit": 1,
+                            "eligibleSpuIds": [],
+                            "claimedCount": 10,
+                            "status": "DRAFT",
+                            "instanceStatus": "AVAILABLE",
+                            "unavailableReason": "商品资料完整。",
+                            "reservedTradeId": "1001",
+                            "usedAt": "2026-11-29T02:00:00Z"
+                          }
+                        ],
+                        "availablePoints": 1280,
+                        "pointsUsed": 100,
+                        "allocations": [
+                          {
+                            "orderItemId": "9101",
+                            "skuId": "5001",
+                            "goodsFee": 29900,
+                            "shopCouponFee": 2000,
+                            "platformCouponFee": 0,
+                            "pointsFee": 100,
+                            "payableGoodsFee": 27800,
+                            "rewardPoints": 278
+                          }
+                        ],
+                        "replacementOf": null
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "COUPON_UNAVAILABLE / OUT_OF_STOCK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "COUPON_UNAVAILABLE",
+                            "OUT_OF_STOCK"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "COUPON_UNAVAILABLE",
+                  "msg": "所选券不适用或不可用",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P0",
+        "x-roles": [
+          "CONSUMER"
+        ],
+        "x-permission": null,
+        "x-business-rules": [
+          "R01",
+          "R02",
+          "R03",
+          "R06",
+          "R07",
+          "R08",
+          "R16"
+        ],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "COUPON_UNAVAILABLE",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "OUT_OF_STOCK",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/a/checkout/buy-now/quote",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/CheckoutController.java",
+            "line": 43,
+            "handler": "buyNowQuote",
+            "signature": "public ServerResponseEntity<CheckoutQuoteVO> buyNowQuote(@RequestBody BuyNowQuoteRequest request) {"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyNowQuoteInput"
+              },
+              "example": {
+                "skuId": "5001",
+                "count": 1,
+                "addressId": "7001"
               }
             }
           }
@@ -39792,16 +40284,16 @@
             "name": "refundId",
             "in": "path",
             "required": true,
-            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "description": "原退款业务号；不透明字符串，保留前缀与原值",
             "schema": {
               "type": "string",
-              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "description": "原退款业务号；不透明字符串，保留前缀与原值",
               "minLength": 1,
-              "maxLength": 19,
+              "maxLength": 128,
               "examples": [
-                "1001"
+                "refund-1001"
               ],
-              "pattern": "^[1-9][0-9]{0,18}$"
+              "pattern": "^[A-Za-z0-9_-]+$"
             }
           }
         ],
@@ -65822,16 +66314,16 @@
             "name": "refundId",
             "in": "path",
             "required": true,
-            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "description": "原退款业务号；不透明字符串，保留前缀与原值",
             "schema": {
               "type": "string",
-              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "description": "原退款业务号；不透明字符串，保留前缀与原值",
               "minLength": 1,
-              "maxLength": 19,
+              "maxLength": 128,
               "examples": [
-                "1001"
+                "refund-1001"
               ],
-              "pattern": "^[1-9][0-9]{0,18}$"
+              "pattern": "^[A-Za-z0-9_-]+$"
             }
           },
           {
@@ -66285,16 +66777,16 @@
             "name": "refundId",
             "in": "path",
             "required": true,
-            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "description": "原退款业务号；不透明字符串，保留前缀与原值",
             "schema": {
               "type": "string",
-              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "description": "原退款业务号；不透明字符串，保留前缀与原值",
               "minLength": 1,
-              "maxLength": 19,
+              "maxLength": 128,
               "examples": [
-                "1001"
+                "refund-1001"
               ],
-              "pattern": "^[1-9][0-9]{0,18}$"
+              "pattern": "^[A-Za-z0-9_-]+$"
             }
           }
         ],
@@ -88990,7 +89482,7 @@
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopUserController.java",
             "line": 91,
             "handler": "delete",
-            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long shopUserId) {"
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long shopUserId, @RequestParam Integer version) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -91105,7 +91597,7 @@
             "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserController.java",
             "line": 76,
             "handler": "delete",
-            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long sysUserId) {"
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long sysUserId, @RequestParam Integer version) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -91486,7 +91978,7 @@
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
             "line": 36,
             "handler": "getAccount",
-            "signature": "public ServerResponseEntity<AuthAccountVO> getAccount(Long shopUserId) {"
+            "signature": "public ServerResponseEntity<?> getAccount(Long shopUserId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -91679,6 +92171,41 @@
               }
             }
           },
+          "409": {
+            "description": "VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VERSION_CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VERSION_CONFLICT",
+                  "msg": "数据版本已变化，请刷新",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "VALIDATION_FAILED",
             "content": {
@@ -91836,7 +92363,8 @@
           "NOT_FOUND",
           "RATE_LIMITED",
           "SERVICE_UNAVAILABLE",
-          "VALIDATION_FAILED"
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
@@ -91846,9 +92374,9 @@
             "method": "POST",
             "path": "/mall4cloud_multishop/shop_user/account",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
-            "line": 46,
+            "line": 49,
             "handler": "addAccount",
-            "signature": "public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+            "signature": "public ServerResponseEntity<?> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -91863,7 +92391,8 @@
                 "shopUserId": "1101",
                 "userName": "morrow_staff",
                 "password": "Example_123",
-                "status": 1
+                "status": 1,
+                "version": 1
               }
             }
           }
@@ -92262,9 +92791,9 @@
             "method": "PUT",
             "path": "/mall4cloud_multishop/shop_user/account",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
-            "line": 62,
+            "line": 67,
             "handler": "updateAccount",
-            "signature": "public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+            "signature": "public ServerResponseEntity<?> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -92661,7 +93190,7 @@
             "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
             "line": 36,
             "handler": "getAccount",
-            "signature": "public ServerResponseEntity<AuthAccountVO> getAccount(Long userId) {"
+            "signature": "public ServerResponseEntity<?> getAccount(@RequestParam(\"sysUserId\") Long userId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -92854,6 +93383,41 @@
               }
             }
           },
+          "409": {
+            "description": "VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VERSION_CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VERSION_CONFLICT",
+                  "msg": "数据版本已变化，请刷新",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
           "422": {
             "description": "VALIDATION_FAILED",
             "content": {
@@ -93011,7 +93575,8 @@
           "NOT_FOUND",
           "RATE_LIMITED",
           "SERVICE_UNAVAILABLE",
-          "VALIDATION_FAILED"
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
@@ -93021,9 +93586,9 @@
             "method": "POST",
             "path": "/mall4cloud_platform/sys_user/account",
             "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
-            "line": 43,
+            "line": 46,
             "handler": "addAccount",
-            "signature": "public ServerResponseEntity<Void> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+            "signature": "public ServerResponseEntity<?> addAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -93038,7 +93603,8 @@
                 "sysUserId": "1201",
                 "userName": "morrow_staff",
                 "password": "Example_123",
-                "status": 1
+                "status": 1,
+                "version": 1
               }
             }
           }
@@ -93437,9 +94003,9 @@
             "method": "PUT",
             "path": "/mall4cloud_platform/sys_user/account",
             "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SysUserAccountController.java",
-            "line": 59,
+            "line": 64,
             "handler": "updateAccount",
-            "signature": "public ServerResponseEntity<Void> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
+            "signature": "public ServerResponseEntity<?> updateAccount(@Valid @RequestBody ChangeAccountDTO changeAccountDTO) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -102670,7 +103236,8 @@
                 "account": {
                   "userName": "morrow_staff",
                   "password": "Example_123",
-                  "status": 1
+                  "status": 1,
+                  "version": 1
                 },
                 "type": "SELF_OPERATED"
               }
@@ -106884,7 +107451,8 @@
                               "consecutiveDays": 10,
                               "nextSignReward": 3,
                               "exchangeRate": 100,
-                              "maxDeductionRate": 0.5
+                              "maxDeductionRate": 0.5,
+                              "version": 1
                             },
                             "memberLevel": "普通会员",
                             "joinedAt": "2026-11-29T02:00:00Z",
@@ -107285,7 +107853,8 @@
                           "consecutiveDays": 10,
                           "nextSignReward": 3,
                           "exchangeRate": 100,
-                          "maxDeductionRate": 0.5
+                          "maxDeductionRate": 0.5,
+                          "version": 1
                         },
                         "memberLevel": "普通会员",
                         "joinedAt": "2026-11-29T02:00:00Z",
@@ -107678,7 +108247,8 @@
                           "consecutiveDays": 10,
                           "nextSignReward": 3,
                           "exchangeRate": 100,
-                          "maxDeductionRate": 0.5
+                          "maxDeductionRate": 0.5,
+                          "version": 1
                         },
                         "memberLevel": "普通会员",
                         "joinedAt": "2026-11-29T02:00:00Z",
@@ -135903,16 +136473,16 @@
             "name": "refundId",
             "in": "path",
             "required": true,
-            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "description": "原退款业务号；不透明字符串，保留前缀与原值",
             "schema": {
               "type": "string",
-              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "description": "原退款业务号；不透明字符串，保留前缀与原值",
               "minLength": 1,
-              "maxLength": 19,
+              "maxLength": 128,
               "examples": [
-                "1001"
+                "refund-1001"
               ],
-              "pattern": "^[1-9][0-9]{0,18}$"
+              "pattern": "^[A-Za-z0-9_-]+$"
             }
           }
         ],
@@ -136282,16 +136852,16 @@
             "name": "refundId",
             "in": "path",
             "required": true,
-            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "description": "原退款业务号；不透明字符串，保留前缀与原值",
             "schema": {
               "type": "string",
-              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "description": "原退款业务号；不透明字符串，保留前缀与原值",
               "minLength": 1,
-              "maxLength": 19,
+              "maxLength": 128,
               "examples": [
-                "1001"
+                "refund-1001"
               ],
-              "pattern": "^[1-9][0-9]{0,18}$"
+              "pattern": "^[A-Za-z0-9_-]+$"
             }
           },
           {
@@ -141254,6 +141824,15 @@
             "examples": [
               0.5
             ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
           }
         },
         "required": [
@@ -141266,7 +141845,8 @@
           "consecutiveDays",
           "nextSignReward",
           "exchangeRate",
-          "maxDeductionRate"
+          "maxDeductionRate",
+          "version"
         ],
         "additionalProperties": false
       },
@@ -145397,13 +145977,13 @@
             "anyOf": [
               {
                 "type": "string",
-                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "description": "原退款业务号；不透明字符串，保留前缀与原值",
                 "minLength": 1,
-                "maxLength": 19,
+                "maxLength": 128,
                 "examples": [
-                  "1001"
+                  "refund-1001"
                 ],
-                "pattern": "^[1-9][0-9]{0,18}$"
+                "pattern": "^[A-Za-z0-9_-]+$"
               },
               {
                 "type": "null"
@@ -146603,13 +147183,13 @@
             "anyOf": [
               {
                 "type": "string",
-                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "description": "原退款业务号；不透明字符串，保留前缀与原值",
                 "minLength": 1,
-                "maxLength": 19,
+                "maxLength": 128,
                 "examples": [
-                  "1001"
+                  "refund-1001"
                 ],
-                "pattern": "^[1-9][0-9]{0,18}$"
+                "pattern": "^[A-Za-z0-9_-]+$"
               },
               {
                 "type": "null"
@@ -146661,6 +147241,9 @@
               1
             ]
           },
+          "rightsSettlement": {
+            "$ref": "#/components/schemas/RightsSettlement"
+          },
           "inspectionEvidence": {
             "type": "array",
             "description": "仅本店商家售后详情返回的退货验货凭证；消费者响应省略此字段",
@@ -146693,6 +147276,86 @@
           "availableActions",
           "rejectionReason",
           "version"
+        ],
+        "additionalProperties": false
+      },
+      "RightsSettlement": {
+        "type": "object",
+        "description": "RightsSettlement",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "零现金权益补偿状态",
+            "enum": [
+              "COMPLETED",
+              "PENDING",
+              "UNKNOWN"
+            ],
+            "examples": [
+              "COMPLETED"
+            ]
+          },
+          "refundedPoints": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reversedRewardPoints": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "returnedCouponIds": {
+            "anyOf": [
+              {
+                "type": "array",
+                "description": "原覆盖全部退净后返券",
+                "items": {
+                  "type": "string",
+                  "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                  "minLength": 1,
+                  "maxLength": 19,
+                  "examples": [
+                    "1001"
+                  ],
+                  "pattern": "^[1-9][0-9]{0,18}$"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "refundedPoints",
+          "reversedRewardPoints",
+          "returnedCouponIds"
         ],
         "additionalProperties": false
       },
@@ -146929,13 +147592,13 @@
         "properties": {
           "refundId": {
             "type": "string",
-            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "description": "原退款业务号；不透明字符串，保留前缀与原值",
             "minLength": 1,
-            "maxLength": 19,
+            "maxLength": 128,
             "examples": [
-              "1001"
+              "refund-1001"
             ],
-            "pattern": "^[1-9][0-9]{0,18}$"
+            "pattern": "^[A-Za-z0-9_-]+$"
           },
           "aftersaleId": {
             "anyOf": [
@@ -151151,12 +151814,22 @@
             "examples": [
               1
             ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
           }
         },
         "required": [
           "userName",
           "password",
-          "status"
+          "status",
+          "version"
         ],
         "additionalProperties": false
       },
@@ -153818,13 +154491,13 @@
           },
           "refundId": {
             "type": "string",
-            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "description": "原退款业务号；不透明字符串，保留前缀与原值",
             "minLength": 1,
-            "maxLength": 19,
+            "maxLength": 128,
             "examples": [
-              "1001"
+              "refund-1001"
             ],
-            "pattern": "^[1-9][0-9]{0,18}$"
+            "pattern": "^[A-Za-z0-9_-]+$"
           },
           "providerRefundId": {
             "type": "string",
@@ -157867,6 +158540,120 @@
         ],
         "additionalProperties": false
       },
+      "BuyNowQuoteInput": {
+        "type": "object",
+        "description": "BuyNowQuoteInput",
+        "properties": {
+          "skuId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "count": {
+            "type": "integer",
+            "description": "立即购买数量",
+            "minimum": 1,
+            "maximum": 999,
+            "examples": [
+              1
+            ]
+          },
+          "addressId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "platformCouponId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "shopCouponIds": {
+            "type": "object",
+            "description": "店铺ID到券实例ID映射，每店至多一张",
+            "propertyNames": {
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "maxProperties": 100,
+            "examples": [
+              {
+                "1001": "2001"
+              }
+            ]
+          },
+          "couponId": {
+            "type": "string",
+            "description": "兼容v0.3单券实例，与platformCouponId/shopCouponIds互斥",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "deprecated": true
+          },
+          "points": {
+            "type": "integer",
+            "description": "非负整数数量",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "examples": [
+              10
+            ]
+          },
+          "remarksByShop": {
+            "type": "object",
+            "description": "店铺ID到备注",
+            "propertyNames": {
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "description": "备注",
+              "minLength": 0,
+              "maxLength": 200,
+              "examples": [
+                "请轻放"
+              ]
+            },
+            "maxProperties": 100
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/Invoice"
+          }
+        },
+        "required": [
+          "skuId",
+          "count",
+          "addressId"
+        ],
+        "additionalProperties": false
+      },
       "QuoteRecovery": {
         "type": "object",
         "description": "QuoteRecovery",
@@ -159444,13 +160231,23 @@
             "examples": [
               1
             ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
           }
         },
         "required": [
           "shopUserId",
           "userName",
           "password",
-          "status"
+          "status",
+          "version"
         ],
         "additionalProperties": false
       },
@@ -159609,13 +160406,23 @@
             "examples": [
               1
             ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
           }
         },
         "required": [
           "sysUserId",
           "userName",
           "password",
-          "status"
+          "status",
+          "version"
         ],
         "additionalProperties": false
       },
@@ -162999,6 +163806,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "ad48a499610332babb53576addaa7f5f7463951db345714c0b1624a66aec7b3d",
+  "x-source-backend-fingerprint": "0d6545c83a6f2ef3d6e31eb02144fb0a6aa9f77d11654a3099c068db3845cd32",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

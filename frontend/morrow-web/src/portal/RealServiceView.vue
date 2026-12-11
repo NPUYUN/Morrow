@@ -775,7 +775,8 @@ async function applyAftersale() {
     count < 1 ||
     count > (item.refundableQuantity || 0) ||
     fee === undefined ||
-    fee < 1 ||
+    fee < 0 ||
+    (fee === 0 && item.refundableFee !== 0) ||
     fee > (item.refundableFee || 0)
   ) {
     notice.value = '退款数量或金额超出服务端提供的本行剩余范围。'
@@ -1178,8 +1179,7 @@ onBeforeUnmount(() => {
           <li v-for="event in pickupBooking.logistics.events" :key="event.status">
             <span />
             <div>
-              <strong>{{ event.description }}</strong
-              ><time>{{ displayTime(event.time) }}</time>
+              <strong>{{ event.description }}</strong><time>{{ displayTime(event.time) }}</time>
             </div>
           </li>
         </ol>

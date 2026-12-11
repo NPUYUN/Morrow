@@ -2722,6 +2722,51 @@
       "response": []
     },
     {
+      "name": "TRD-005 立即购买权威报价",
+      "request": {
+        "method": "POST",
+        "description": "与购物车共用价格、资格、运费及权益算法；提交仍走TRD-002。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/a/checkout/buy-now/quote",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "a",
+            "checkout",
+            "buy-now",
+            "quote"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"skuId\": \"5001\",\n  \"count\": 1,\n  \"addressId\": \"7001\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
       "name": "PAY-001 查询支付组和可用渠道",
       "request": {
         "method": "GET",
@@ -8918,7 +8963,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"shopUserId\": \"1101\",\n  \"userName\": \"morrow_staff\",\n  \"password\": \"Example_123\",\n  \"status\": 1\n}",
+          "raw": "{\n  \"shopUserId\": \"1101\",\n  \"userName\": \"morrow_staff\",\n  \"password\": \"Example_123\",\n  \"status\": 1,\n  \"version\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -9041,7 +9086,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"sysUserId\": \"1201\",\n  \"userName\": \"morrow_staff\",\n  \"password\": \"Example_123\",\n  \"status\": 1\n}",
+          "raw": "{\n  \"sysUserId\": \"1201\",\n  \"userName\": \"morrow_staff\",\n  \"password\": \"Example_123\",\n  \"status\": 1,\n  \"version\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -10009,7 +10054,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"shopName\": \"数码生活\",\n  \"contactName\": \"周同学\",\n  \"contactPhone\": \"13800000000\",\n  \"businessAddress\": \"示例路1号\",\n  \"account\": {\n    \"userName\": \"morrow_staff\",\n    \"password\": \"Example_123\",\n    \"status\": 1\n  },\n  \"type\": \"SELF_OPERATED\"\n}",
+          "raw": "{\n  \"shopName\": \"数码生活\",\n  \"contactName\": \"周同学\",\n  \"contactPhone\": \"13800000000\",\n  \"businessAddress\": \"示例路1号\",\n  \"account\": {\n    \"userName\": \"morrow_staff\",\n    \"password\": \"Example_123\",\n    \"status\": 1,\n    \"version\": 1\n  },\n  \"type\": \"SELF_OPERATED\"\n}",
           "options": {
             "raw": {
               "language": "json"
