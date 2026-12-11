@@ -5,9 +5,13 @@ spring:
     username: ${MYSQL_APP_USER:morrow_app}
     password: ${MYSQL_APP_PASSWORD}
 morrow:
+  balance:
+    enabled: ${MORROW_BALANCE_ENABLED:true}
+    test-credit-enabled: ${MORROW_BALANCE_TEST_CREDIT_ENABLED:false}
   inside:
     events:
       secret: ${MORROW_INSIDE_EVENTS_SECRET:}
   payment:
+    test-control-enabled: ${MORROW_PAYMENT_TEST_CONTROL_ENABLED:false}
     adapter: ${MORROW_PAYMENT_ADAPTER:disabled}
     test-outcome: ${MORROW_PAYMENT_TEST_OUTCOME:PENDING}

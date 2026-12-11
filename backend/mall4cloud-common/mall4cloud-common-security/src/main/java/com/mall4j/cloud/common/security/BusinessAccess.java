@@ -1,0 +1,29 @@
+package com.mall4j.cloud.common.security;
+
+import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
+import com.mall4j.cloud.api.rbac.feign.PermissionFeignClient;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
+import org.springframework.stereotype.Component;
+import java.util.Objects;
+
+@Component
+public class BusinessAccess {
+    @org.springframework.beans.factory.annotation.Value("${spring.application.name}") private String applicationName;
+    private final PermissionFeignClient permissions;
+    public BusinessAccess(PermissionFeignClient permissions) { this.permissions=permissions; }
+    public static UserInfoInTokenBO identity(int type) {
+        var auth=AuthUserContext.get();
+        if(auth==null || auth.getUserId()==null || auth.getUserId()<=0 || !Objects.equals(auth.getSysType(),type)
+                || (type==1 && (auth.getTenantId()==null || auth.getTenantId()<=0))
+                || (type==2 && auth.getTenantId()!=null && auth.getTenantId()!=0)) throw ApiV1Exception.rejected("FORBIDDEN");
+        return auth;
+    }
+    public static long consumer() { return identity(0).getUserId(); }
+    public UserInfoInTokenBO require(int type,String uri,int method) {
+        var auth=identity(type);
+        String resource=uri.startsWith("/mall4cloud_")?uri:"/"+applicationName+uri;
+        var result=permissions.checkPermission(auth.getUserId(),type,resource,auth.getIsAdmin(),auth.getTenantId(),method);
+        if(result==null || !result.isSuccess() || !Boolean.TRUE.equals(result.getData())) throw ApiV1Exception.rejected("FORBIDDEN");
+        return auth;
+    }
+}

@@ -170,7 +170,10 @@ SELECT
   (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema IN ('mall4cloud_order','mall4cloud_product','mall4cloud_biz') AND table_name IN ('checkout_submission','morrow_file_asset','consumer_review','order_aftersale','inventory_ledger')),
   (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='mall4cloud_auth' AND table_name='auth_account' AND index_name='uk_sys_type_username');
 "@
-    if (([int]$legacyShape[0] -gt 0 -or [int]$legacyShape[1] -gt 0) -and $baseline.Count -eq 0) {
+    # uk_sys_type_username is already part of database/mall4cloud-all.sql.
+    # It cannot distinguish an untouched fresh base from a migrated installation.
+    # The auth migration separately verifies its exact shape and is idempotent.
+    if ([int]$legacyShape[0] -gt 0 -and $baseline.Count -eq 0) {
         throw 'Legacy migrated database has no trustworthy ledger. Supply MORROW_LEGACY_MIGRATION_BASELINE_FILE after reviewing applied-version evidence; no historical SQL was replayed.'
     }
 }

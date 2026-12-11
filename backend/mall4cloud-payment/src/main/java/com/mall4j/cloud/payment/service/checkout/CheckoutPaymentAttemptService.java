@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory;
 
 @Service
 public class CheckoutPaymentAttemptService {
+    @Autowired private BalanceService balances;
     @Transactional(readOnly=true)
     public boolean hasUnresolvedRefunds(Long userId,String groupId) {
         requireOwner(loadGroup(groupId),userId);
@@ -74,13 +75,10 @@ public class CheckoutPaymentAttemptService {
         if ("OPEN".equals(group.getStatus()) && !expired && latest != null
                 && Set.of("FAILED", "CLOSED").contains(latest.getStatus())) status = "FAILED";
         Instant expiresAt = group.getExpiresAtEpochMs() == null ? Instant.EPOCH : Instant.ofEpochMilli(group.getExpiresAtEpochMs());
-        List<Channel> channels = List.of(
-                new Channel("ALIPAY", paymentAdapter.enabled(), paymentAdapter.enabled() ? "TEST" : "SANDBOX",
-                        paymentAdapter.enabled() ? null : "本地测试适配器未显式启用；官方支付宝沙箱未配置", false),
-                new Channel("WECHAT", false, "SANDBOX", "官方微信支付沙箱适配器尚未配置", false),
-                new Channel("PAYPAL", false, "SANDBOX", "官方 PayPal 沙箱适配器尚未配置", false),
-                new Channel("BALANCE", false, "TEST", "余额账户与支付密码能力尚未接入", true)
-        );
+        List<Channel> channels = java.util.stream.Stream.of("ALIPAY","WECHAT","PAYPAL","BALANCE").map(code -> {
+            boolean available=paymentAdapter.supports(code,"TEST");
+            return new Channel(code,available,"TEST",available?null:"该渠道尚未在当前环境启用",code.equals("BALANCE"));
+        }).toList();
         return new com.mall4j.cloud.payment.vo.CheckoutPaymentGroupVO(groupId, status, group.getPayableFee(), "CNY",
                 expiresAt, Instant.now(), channels, group.getTradeId() == null ? null : String.valueOf(group.getTradeId()),
                 group.getVersion() == null ? 1 : group.getVersion(),
@@ -103,12 +101,12 @@ public class CheckoutPaymentAttemptService {
             throw new CheckoutPaymentException("PAYMENT_PASSWORD_INVALID", "余额支付需要 6 至 20 位支付密码");
         }
         String operationPath = "/mall4cloud_payment/a/payment/groups/" + groupId + "/attempts";
-        String digest = sha256("POST\n" + operationPath + "\n{\"channel\":\""
-                + channel + "\",\"paymentPasswordDigest\":\"" + (paymentPassword == null ? "" : sha256(paymentPassword)) + "\"}");
+        String digest = sha256("POST\n" + operationPath + "\n" + channel);
         CheckoutPaymentAttempt existing = attemptMapper.getByKey(userId, operationPath, idempotencyKey);
         if (existing != null) {
-            if (!digest.equals(existing.getRequestDigest())) throw new CheckoutPaymentException("IDEMPOTENCY_CONFLICT", "该 Idempotency-Key 已用于不同的支付请求");
-            if ("CREATING".equals(existing.getStatus())) existing = intentService.dispatch(existing.getAttemptId(), userId);
+            String legacyDigest=sha256("POST\n"+operationPath+"\n{\"channel\":\""+channel+"\",\"paymentPasswordDigest\":\""+(paymentPassword==null?"":sha256(paymentPassword))+"\"}");
+            if (!digest.equals(existing.getRequestDigest()) && !legacyDigest.equals(existing.getRequestDigest())) throw new CheckoutPaymentException("IDEMPOTENCY_CONFLICT", "该 Idempotency-Key 已用于不同的支付请求");
+            if ("CREATING".equals(existing.getStatus())) { if("BALANCE".equals(channel)) authorizeBalance(existing,paymentPassword); existing = intentService.dispatch(existing.getAttemptId(), userId); }
             return toView(existing);
         }
         CheckoutPaymentGroupVO group = loadGroup(groupId);
@@ -126,9 +124,7 @@ public class CheckoutPaymentAttemptService {
         if (group.getPayableFee() == null || group.getPayableFee() <= 0) {
             throw new CheckoutPaymentException("PAYMENT_CURRENCY_UNSUPPORTED", "支付组金额或币种无效");
         }
-        if ("BALANCE".equals(channel) || !"ALIPAY".equals(channel) || !paymentAdapter.enabled()) {
-            throw new CheckoutPaymentException("PAYMENT_CHANNEL_UNAVAILABLE", "该渠道未配置可用的官方沙箱；本地 TEST 适配器仅映射到 ALIPAY 展示项");
-        }
+        if (!paymentAdapter.supports(channel,"TEST")) throw new CheckoutPaymentException("PAYMENT_CHANNEL_UNAVAILABLE","当前渠道未启用");
 
         PayInfoDTO payInfoDTO = new PayInfoDTO();
         payInfoDTO.setOrderIds(group.getOrderIds());
@@ -152,8 +148,16 @@ public class CheckoutPaymentAttemptService {
         attempt.setStatus("CREATING");
         attempt.setExpiresAtEpochMs(group.getExpiresAtEpochMs());
         CheckoutPaymentAttempt reserved = intentService.reserve(attempt, group);
-        if ("CREATING".equals(reserved.getStatus())) reserved = intentService.dispatch(reserved.getAttemptId(), userId);
+        if ("CREATING".equals(reserved.getStatus())) { if("BALANCE".equals(channel)) authorizeBalance(reserved,paymentPassword); reserved = intentService.dispatch(reserved.getAttemptId(), userId); }
         return toView(reserved);
+    }
+
+    private void authorizeBalance(CheckoutPaymentAttempt attempt,String password) {
+        try { balances.reserve(attempt,password); }
+        catch(com.mall4j.cloud.common.exception.ApiV1Exception error) {
+            if(java.util.Set.of("BALANCE_INSUFFICIENT","PAYMENT_PASSWORD_INVALID","ACCOUNT_LOCKED","PAYMENT_GROUP_CLOSED").contains(error.getCode())) intentService.rejectAuthorization(attempt,error.getCode());
+            throw error;
+        }
     }
 
     public CheckoutPaymentAttemptVO getAttempt(Long userId, String attemptId) {

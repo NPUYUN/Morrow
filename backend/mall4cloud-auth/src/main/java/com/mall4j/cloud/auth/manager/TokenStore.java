@@ -282,6 +282,12 @@ public class TokenStore {
 	/**
 	 * 删除全部的token
 	 */
+    public long activeSessions(UserInfoInTokenBO identity) {
+        Set<String> members=stringRedisTemplate.opsForSet().members(getUidToAccessKey(getApprovalKey(identity)));
+        if(members==null) return 0;
+        return members.stream().filter(value->{String[] pair=value.split(":",2);return pair.length==2 && Boolean.TRUE.equals(stringRedisTemplate.hasKey(getRefreshIdentityKey(pair[1])));}).count();
+    }
+
 	public void deleteAllToken(String appId, Long uid) {
 		String uidKey = getUidToAccessKey(getApprovalKey(appId, uid));
 		stringRedisTemplate.execute(REVOKE_ALL_TOKENS, List.of(uidKey),

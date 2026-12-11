@@ -46,6 +46,17 @@ $script:MorrowRepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Pat
 $script:MorrowComposeFile = Join-Path $script:MorrowRepoRoot 'infra\local\docker-compose.yml'
 $script:MorrowEnvFile = Join-Path $script:MorrowRepoRoot '.env'
 $script:MorrowRuntimeRoot = Join-Path $script:MorrowRepoRoot 'infra\local\.runtime'
+if ($env:MORROW_ENV_FILE) {
+    $script:MorrowEnvFile = [IO.Path]::GetFullPath($env:MORROW_ENV_FILE, $script:MorrowRepoRoot)
+}
+if ($env:MORROW_RUNTIME_ROOT) {
+    $runtimeBase = [IO.Path]::GetFullPath((Join-Path $script:MorrowRepoRoot 'infra/local/.runtime'))
+    $runtimeCandidate = [IO.Path]::GetFullPath($env:MORROW_RUNTIME_ROOT, $script:MorrowRepoRoot)
+    if (-not $runtimeCandidate.StartsWith($runtimeBase + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'A dedicated runtime must remain below infra/local/.runtime.'
+    }
+    $script:MorrowRuntimeRoot = $runtimeCandidate
+}
 
 function Import-MorrowEnv {
     $localDefaults = @{
@@ -110,7 +121,12 @@ function Import-MorrowEnv {
 function Invoke-MorrowCompose {
     param([string[]] $ComposeArgs)
     $unixArgs = @($ComposeArgs | ForEach-Object { $_.Replace("`r`n", "`n") })
-    & docker compose --env-file $script:MorrowEnvFile -f $script:MorrowComposeFile @unixArgs
+    $projectArgs = @()
+    if ($env:MORROW_COMPOSE_PROJECT) {
+        if ($env:MORROW_COMPOSE_PROJECT -notmatch '^[a-z0-9][a-z0-9_-]+$') { throw 'Invalid dedicated Compose project.' }
+        $projectArgs = @('--project-name', $env:MORROW_COMPOSE_PROJECT)
+    }
+    & docker compose --env-file $script:MorrowEnvFile -f $script:MorrowComposeFile @projectArgs @unixArgs
     if ($LASTEXITCODE -ne 0) { throw "docker compose failed (exit $LASTEXITCODE)." }
 }
 
