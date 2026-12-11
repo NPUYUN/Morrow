@@ -2413,7 +2413,7 @@
       "name": "PROMO-007 创建专用积分兑换订单",
       "request": {
         "method": "POST",
-        "description": "不叠券/现金折扣、不发消费积分；商品仅积分，运费若非0单独支付，失败/取消按原批次返还。",
+        "description": "R08权威规则：POINT_EXCHANGE专用订单，商品/运费零现金，不叠券，不发消费奖励；原积分批次及普通库存原子预占/消费，无外部支付尝试。",
         "header": [
           {
             "key": "locale",
@@ -9975,7 +9975,7 @@
       "name": "P-SHOP-03 平台创建自营店/开通账号",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "已弃用并保持FORBIDDEN，不能直接绕过资质/审核建店。替代为申请人SHOP-002/003、平台P-APP-03审核以及AUTH-016本人短信激活；不重开旧不安全写。",
         "header": [
           {
             "key": "locale",
@@ -11088,7 +11088,7 @@
       "name": "P-EXCHANGE-01 积分兑换商品分页",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "header": [
           {
             "key": "locale",
@@ -11144,7 +11144,7 @@
       "name": "P-EXCHANGE-02 积分兑换商品详情",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "header": [
           {
             "key": "locale",
@@ -11181,7 +11181,7 @@
       "name": "P-EXCHANGE-03 新增积分兑换商品",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "header": [
           {
             "key": "locale",
@@ -11224,7 +11224,7 @@
       "name": "P-EXCHANGE-04 修改积分兑换商品",
       "request": {
         "method": "PUT",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "header": [
           {
             "key": "locale",
@@ -11267,7 +11267,7 @@
       "name": "P-EXCHANGE-05 删除积分兑换商品",
       "request": {
         "method": "DELETE",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "header": [
           {
             "key": "locale",
@@ -13583,6 +13583,37 @@
             "1001",
             "qualifications",
             "9401"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-EXCHANGE-DETAIL 本人兑换意图状态",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/a/exchange-orders/1001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "a",
+            "exchange-orders",
+            "1001"
           ],
           "query": []
         }

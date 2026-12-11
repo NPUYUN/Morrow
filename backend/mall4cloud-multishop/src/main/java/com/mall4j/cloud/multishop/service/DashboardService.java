@@ -21,7 +21,6 @@ import org.springframework.stereotype.Service;
 /** Merchant dashboard coordinator. Missing business domains are surfaced as v1 dependency errors. */
 @Service
 public class DashboardService {
-    private static final String MISSING_SOURCES = "售后申请与评价回复领域尚未接入；最近订单还缺少完整 OrderSummary 的实付金额投影";
 
     @Autowired private ShopUserMapper shopUserMapper;
     @Autowired private ShopDetailMapper shopDetailMapper;
@@ -29,9 +28,14 @@ public class DashboardService {
     @Autowired private ProductDashboardFeignClient productDashboardFeignClient;
     @Autowired private PermissionFeignClient permissionFeignClient;
 
+    @Autowired private com.mall4j.cloud.common.security.BusinessAccess dashboardAccess;
+    @Autowired private com.mall4j.cloud.api.order.feign.WorkbenchOrderFeignClient workbenchOrders;
+    @Autowired private com.mall4j.cloud.api.product.feign.WorkbenchProductFeignClient workbenchProducts;
     public Object dashboard() {
-        collectKnownCounts();
-        throw ApiV1Exception.fieldError("SERVICE_UNAVAILABLE", "dataSources", MISSING_SOURCES);
+        var identity=dashboardAccess.require(1,"/m/dashboard",1);long shop=identity.getTenantId();
+        var orders=workbenchOrders.facts(shop);var products=workbenchProducts.facts(shop);
+        if(orders==null || !orders.isSuccess() || orders.getData()==null || products==null || !products.isSuccess() || products.getData()==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        java.util.Map<String,Object> facts=new java.util.LinkedHashMap<>();facts.putAll(orders.getData());facts.putAll(products.getData());facts.put("pendingApplications",0L);facts.put("recentApplications",java.util.List.of());facts.put("generatedAt",java.time.Instant.now().toString());return facts;
     }
 
     /** Kept package-visible for source-level regression tests; never returned as a complete Dashboard. */

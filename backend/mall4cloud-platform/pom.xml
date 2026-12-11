@@ -14,6 +14,7 @@
     <packaging>jar</packaging>
 
     <dependencies>
+        <dependency><groupId>com.mall4j.cloud</groupId><artifactId>mall4cloud-api-order</artifactId><version>${project.version}</version></dependency>
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>

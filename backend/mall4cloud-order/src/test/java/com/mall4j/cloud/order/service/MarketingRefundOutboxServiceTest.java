@@ -36,10 +36,13 @@ class MarketingRefundOutboxServiceTest {
         service=new MarketingRefundOutboxService(jdbc,json,points,coupons);
         jdbc.execute("CREATE TABLE order_marketing_paid_state(payment_group_id VARCHAR(100) PRIMARY KEY,user_id BIGINT,original_paid_goods_fee BIGINT,status VARCHAR(16) DEFAULT 'PENDING',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
         jdbc.execute("CREATE TABLE order_marketing_refund_outbox(outbox_id BIGINT AUTO_INCREMENT PRIMARY KEY,business_key VARCHAR(128) UNIQUE,refund_id VARCHAR(64) UNIQUE,payment_group_id VARCHAR(100),user_id BIGINT,payload_json VARCHAR(20000),status VARCHAR(16) DEFAULT 'PENDING',result_json VARCHAR(20000),attempts INT DEFAULT 0,last_error_code VARCHAR(64),next_attempt_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+        jdbc.execute("CREATE TABLE morrow_exchange_order(order_item_id BIGINT PRIMARY KEY,user_id BIGINT,payment_group_id VARCHAR(100),points_used BIGINT)");
         jdbc.execute("CREATE TABLE checkout_payment_group_order(payment_group_id VARCHAR(100),order_id BIGINT,active INT)");
         jdbc.execute("CREATE TABLE order_item(order_item_id BIGINT PRIMARY KEY,order_id BIGINT,user_id BIGINT,count INT)");
         jdbc.execute("CREATE TABLE order_item_marketing_allocation(order_item_id BIGINT PRIMARY KEY,order_id BIGINT,user_id BIGINT,shop_id BIGINT,quote_id VARCHAR(80),goods_fee BIGINT,points_fee BIGINT,shop_coupon_fee BIGINT,platform_coupon_fee BIGINT,paid_goods_fee BIGINT,shop_coupon_instance_id BIGINT,platform_coupon_instance_id BIGINT)");
         jdbc.execute("CREATE TABLE order_item_settlement_snapshot(order_item_id BIGINT PRIMARY KEY,order_id BIGINT,user_id BIGINT,shop_id BIGINT,quote_id VARCHAR(80),source VARCHAR(40),quantity INT,paid_goods_fee BIGINT)");
+        jdbc.execute("CREATE VIEW effective_order_item_marketing_allocation AS SELECT * FROM order_item_marketing_allocation");
+        jdbc.execute("CREATE VIEW effective_order_item_settlement_snapshot AS SELECT * FROM order_item_settlement_snapshot");
         jdbc.execute("CREATE TABLE order_item_refund_ledger(aftersale_id BIGINT,user_id BIGINT,order_item_id BIGINT,quantity INT,refund_goods_fee BIGINT,status VARCHAR(16))");
         jdbc.update("INSERT INTO checkout_payment_group_order VALUES('paid-group',100,1),('paid-group',101,1)");
         jdbc.update("INSERT INTO order_item VALUES(1000,100,7,3),(1001,101,7,1)");
@@ -138,6 +141,10 @@ class MarketingRefundOutboxServiceTest {
         tx(()->{service.dispatchOne(1);return null;});assertEquals("UNKNOWN",status(1));verifyNoInteractions(points,coupons);
     }
 
+    @Test void exchangeCompensationCarriesPointsSeparatelyFromZeroCnySnapshot() throws Exception {
+        jdbc.update("UPDATE order_item_marketing_allocation SET goods_fee=0,points_fee=0,shop_coupon_fee=0,platform_coupon_fee=0,paid_goods_fee=0,shop_coupon_instance_id=NULL,platform_coupon_instance_id=NULL");jdbc.update("UPDATE order_item_settlement_snapshot SET paid_goods_fee=0,source='POINT_EXCHANGE_SNAPSHOT'");jdbc.update("INSERT INTO morrow_exchange_order VALUES(1000,7,'paid-group',300)");
+        tx(()->{service.beginPaid(7,"paid-group",0);service.completePaid(7,"paid-group");return null;});refund(1,1000,1,0,"SUCCEEDED");enqueue("zero-1");var first=payload(1);assertEquals(0L,first.points().originalGroupPaidGoodsFee());assertEquals(100L,first.points().lines().get(0).cumulativeRefundedPoints());assertTrue(first.coupons().coupons().isEmpty());
+    }
     private void paid(){tx(()->{service.beginPaid(7,"paid-group",280);service.completePaid(7,"paid-group");return null;});}
     private void refund(long id,long item,int quantity,long fee,String status){jdbc.update("INSERT INTO order_item_refund_ledger VALUES(?,7,?,?,?,?)",id,item,quantity,fee,status);}
     private void enqueue(String refund){tx(()->{service.enqueue(auth(),refund);return null;});}

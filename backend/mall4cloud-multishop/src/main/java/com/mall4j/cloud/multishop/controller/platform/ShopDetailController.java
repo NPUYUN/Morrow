@@ -31,6 +31,7 @@ import java.util.Objects;
 @RequestMapping("/platform/shop_detail")
 @Tag(name = "platform-店铺信息")
 public class ShopDetailController {
+    @Autowired private com.mall4j.cloud.multishop.service.ShopSettingsService settings;
 
     @Autowired
     private ShopDetailService shopDetailService;
@@ -39,18 +40,14 @@ public class ShopDetailController {
 
     @GetMapping("/page")
     @Operation(summary = "分页查询" , description = "分页查询")
-    public ServerResponseEntity<PageVO<ShopDetailVO>> getShopAuditingPage(PageDTO pageDTO, ShopDetailDTO shopDetailDTO) {
-        if (!Objects.equals(Constant.PLATFORM_SHOP_ID, AuthUserContext.get().getTenantId())) {
-            throw new Mall4cloudException(ResponseEnum.UNAUTHORIZED);
-        }
-        return ServerResponseEntity.success(shopDetailService.page(pageDTO, shopDetailDTO));
+    public ServerResponseEntity<java.util.Map<String,Object>> getShopAuditingPage(@RequestParam(value="pageNum",defaultValue="1") int page,@RequestParam(value="pageSize",defaultValue="20") int size,@RequestParam(value="keyword",required=false) String keyword,@RequestParam(value="businessStatus",required=false) String status) {
+        return ServerResponseEntity.success(settings.page(page,size,keyword,status));
     }
 
     @GetMapping("/info")
     @Operation(summary = "店铺详情" , description = "店铺详情")
-    public ServerResponseEntity<ShopDetailVO> getInfo(@RequestParam Long shopId) {
-        ShopDetailVO shopDetailVO = shopDetailService.getByShopId(shopId);
-        return ServerResponseEntity.success(shopDetailVO);
+    public ServerResponseEntity<java.util.Map<String,Object>> getInfo(@RequestParam Long shopId) {
+        return ServerResponseEntity.success(settings.detail(shopId));
     }
 
     /**
@@ -65,9 +62,8 @@ public class ShopDetailController {
 
     @PutMapping("/update_shop")
     @Operation(summary = "更新店铺" , description = "更新店铺")
-    public ServerResponseEntity<Void> updateShop(@RequestBody ShopDetailDTO shopDetailDTO) {
-        shopDetailService.update(BeanUtil.map(shopDetailDTO, ShopDetail.class));
-        return ServerResponseEntity.success();
+    public ServerResponseEntity<java.util.Map<String,Object>> updateShop(@RequestBody com.fasterxml.jackson.databind.JsonNode body) {
+        return ServerResponseEntity.success(settings.save(body,true));
     }
 
     @PutMapping("/reset_shop_password")

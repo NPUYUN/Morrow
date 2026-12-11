@@ -19,6 +19,8 @@ import java.util.Map;
 /** Server-to-server points lifecycle bridge. The insider prefix is authenticated by FeignInsideAuthConfig. */
 @FeignClient(value = "mall4cloud-user", contextId = "points")
 public interface PointsFeignClient {
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/insider/points/exchange-reserve")
+    ServerResponseEntity<Map<String,Object>> reserveExchange(@RequestBody PointsReservationRequest request);
     @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/points/replacement-preview")
     ServerResponseEntity<Map<String,Object>> replacementPreview(@RequestBody com.mall4j.cloud.api.user.dto.PointsReplacementPreviewRequest request);
     @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/points/replacement-reserve")

@@ -90,7 +90,7 @@ def run():
     for id in ids:
         if '## '+id+' ' not in guide:fail(id,'missing human-readable section')
     checklist=(OUT/'后端接口实施清单-v1.md').read_text(encoding='utf-8')
-    checklist_ids=re.findall(r'^\| ([A-Z]+(?:-[A-Z]+)*-\d+) \|',checklist,re.M)
+    checklist_ids=re.findall(r'^\| ([A-Z][A-Z0-9-]+) \|',checklist,re.M)
     if Counter(checklist_ids)!=Counter(ids):fail('checklist','missing/stale/duplicate operation rows')
     dictionary=(OUT/'数据模型字典-v1.md').read_text(encoding='utf-8')
     for name in spec['components']['schemas']:

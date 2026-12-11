@@ -282,6 +282,16 @@
       "order": 600,
       "id": "20261211_shop_application_activation.sql",
       "phase": "features"
+    },
+    {
+      "order": 610,
+      "id": "20261211_point_exchange_orders.sql",
+      "phase": "features"
+    },
+    {
+      "order": 620,
+      "id": "20261211_shop_settings_monitoring.sql",
+      "phase": "features"
     }
   ]
 }

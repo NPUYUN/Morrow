@@ -6,6 +6,13 @@ import java.util.Map;
 
 /** Truthful detail projection; fields without authoritative sources stay absent/null and are documented. */
 public class MerchantOrderDetailVO extends MerchantOrderSummaryVO {
+    private Map<String,Object> fees;
+    private java.util.List<com.mall4j.cloud.order.vo.app.OrderAllocationSnapshotVO> allocations=java.util.List.of();
+    private Map<String,Object> invoice;private String remarks;
+    public Map<String,Object> getFees(){return fees;}public void setFees(Map<String,Object> value){fees=value;}
+    public java.util.List<com.mall4j.cloud.order.vo.app.OrderAllocationSnapshotVO> getAllocations(){return allocations;}public void setAllocations(java.util.List<com.mall4j.cloud.order.vo.app.OrderAllocationSnapshotVO> value){allocations=value;}
+    public Map<String,Object> getInvoice(){return invoice;}public void setInvoice(Map<String,Object> value){invoice=value;}
+    public String getRemarks(){return remarks;}public void setRemarks(String value){remarks=value;}
     @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")
     private Date payTime;
     @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC")

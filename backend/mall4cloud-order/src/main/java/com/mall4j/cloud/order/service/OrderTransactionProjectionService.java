@@ -30,6 +30,7 @@ import java.util.Objects;
 /** Builds the consumer order projection from current order and verified payment-group rows. */
 @Service
 public class OrderTransactionProjectionService {
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate exchangeJdbc;
     private static final String AFTER_SALE_UNAVAILABLE = "订单缺少可核验的行成交分摊或售后台账，暂不能计算可退额度";
 
     @Autowired private CheckoutMapper checkoutMapper;
@@ -37,7 +38,13 @@ public class OrderTransactionProjectionService {
     @Autowired private ProductReviewStatusFeignClient reviewStatusClient;
     @Autowired private PaymentRefundGuard refundGuard;
 
+    private Long exchangePoints(Order order,long user){
+        if(!"POINT_EXCHANGE".equals(order.getOrderType()))return null;
+        var values=exchangeJdbc.queryForList("SELECT points_used FROM morrow_exchange_order WHERE order_id=? AND user_id=?",Long.class,order.getOrderId(),user);
+        if(values.size()!=1 || values.get(0)<=0)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");return values.get(0);
+    }
     public void enrich(OrderShopVO target, Order order, Long userId) {
+        target.setOrderType(order.getOrderType());target.setExchangePoints(exchangePoints(order,userId));
         CheckoutPaymentGroupVO group = checkoutMapper.getPaymentGroupByOrder(order.getOrderId(), userId);
         Projection projection = project(order, userId, group);
         target.setOrderId(order.getOrderId());
@@ -53,6 +60,7 @@ public class OrderTransactionProjectionService {
     }
 
     public void enrich(ConsumerOrderSummaryVO target, Order order, Long userId) {
+        target.setOrderType(order.getOrderType());target.setExchangePoints(exchangePoints(order,userId));
         CheckoutPaymentGroupVO group = checkoutMapper.getPaymentGroupByOrder(order.getOrderId(), userId);
         Projection projection = project(order, userId, group);
         target.setPaymentGroupId(projection.paymentGroupId());
@@ -284,7 +292,7 @@ public class OrderTransactionProjectionService {
                 || snapshot.getFreightFee() < 0 || snapshot.getPayableFee() < 0
                 || snapshot.getDiscountFee() > snapshot.getGoodsFee()
                 || snapshot.getPointsFee() > snapshot.getGoodsFee() - snapshot.getDiscountFee()
-                || snapshot.getQuoteId() == null || !"SERVER_CHECKOUT_SNAPSHOT".equals(snapshot.getSource())
+                || snapshot.getQuoteId() == null || !OrderSettlementSources.trusted(snapshot.getSource())
                 || !Objects.equals(snapshot.getOrderId(), order.getOrderId())
                 || !Objects.equals(snapshot.getUserId(), userId) || !Objects.equals(snapshot.getShopId(), order.getShopId())
                 || !Objects.equals(snapshot.getPayableFee(), group.getOrderPayableFee())
@@ -303,7 +311,7 @@ public class OrderTransactionProjectionService {
                         && row.getGrossGoodsFee() != null && row.getGrossGoodsFee() >= 0
                         && row.getPaidGoodsFee() != null && row.getPaidGoodsFee() >= 0
                         && Objects.equals(row.getQuantity(), item.getCount())
-                        && "SERVER_CHECKOUT_SNAPSHOT".equals(row.getSource())
+                        && OrderSettlementSources.trusted(row.getSource())
                         && Objects.equals(snapshot.getQuoteId(), row.getQuoteId());
             });
             return exactLines && snapshot.getGoodsFee() == grossGoods

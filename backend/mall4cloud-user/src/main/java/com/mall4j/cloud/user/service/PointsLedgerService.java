@@ -235,6 +235,15 @@ public class PointsLedgerService {
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> reserve(long userId, String businessKey, String paymentGroupId, long points,
                                        long postCouponGoodsFee, String requestDigest,List<PointsReservationLineDTO> lines) {
+        return reserveInternal(userId,businessKey,paymentGroupId,points,postCouponGoodsFee,requestDigest,lines,false);
+    }
+    @Transactional(rollbackFor=Exception.class)
+    public Map<String,Object> reserveExchange(long userId,String businessKey,String paymentGroupId,long points,String requestDigest,List<PointsReservationLineDTO> lines){
+        if(userId<=0 || points<1 || points>Integer.MAX_VALUE || paymentGroupId==null || !paymentGroupId.startsWith("exchange-"))throw field("body","兑换积分参数无效");
+        return reserveInternal(userId,businessKey,paymentGroupId,points,0,requestDigest,lines,true);
+    }
+    private Map<String,Object> reserveInternal(long userId,String businessKey,String paymentGroupId,long points,long postCouponGoodsFee,String requestDigest,List<PointsReservationLineDTO> lines,boolean exchange){
+        long cashFee=exchange?0:points;
         requireBusinessKey(businessKey); requireBusinessKey(paymentGroupId);
         if (points < 0) throw field("points", "积分不能为负数");
         if (points == 0) return Map.of("status", "NOT_REQUIRED", "points", 0L, "pointsFee", 0L);
@@ -243,7 +252,7 @@ public class PointsLedgerService {
         for(PointsReservationLineDTO line:lines){if(line==null||line.orderItemId()==null||line.points()==null||line.points()<0)throw field("lines","积分明细无效");long orderItemId=parsePositiveId(line.orderItemId());if(pointsByItem.putIfAbsent(orderItemId,line.points())!=null)throw field("lines","订单明细不能重复");}
         long lineTotal=pointsByItem.values().stream().mapToLong(Long::longValue).reduce(0L,Math::addExact);
         if(lineTotal!=points)throw field("lines","订单明细积分分摊与总积分不一致");
-        if (postCouponGoodsFee < 0 || points > PointsPolicy.maximumDeductiblePoints(postCouponGoodsFee)) throw ApiV1Exception.rejected("POINTS_LIMIT_EXCEEDED");
+        if (postCouponGoodsFee < 0 || !exchange && points > PointsPolicy.maximumDeductiblePoints(postCouponGoodsFee)) throw ApiV1Exception.rejected("POINTS_LIMIT_EXCEEDED");
         if (requestDigest == null || !requestDigest.matches("[0-9a-fA-F]{64}")) throw field("requestDigest", "必须为SHA-256摘要");
         lockUser(userId); ensureAccount(userId);
         expireDue(userId);
@@ -251,7 +260,8 @@ public class PointsLedgerService {
         if (existing != null) {
             if (number(existing.get("user_id"))!=userId
                     ||!Objects.equals(existing.get("payment_group_id"),paymentGroupId)
-                    ||number(existing.get("points"))!=points||number(existing.get("points_fee"))!=points
+                    ||number(existing.get("points"))!=points||number(existing.get("points_fee"))!=cashFee
+                    ||exchange!=Objects.equals(existing.get("purpose"),"POINT_EXCHANGE")
                     ||!requestDigest.equalsIgnoreCase(Objects.toString(existing.get("request_digest"))))
                 throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
             Map<Long, Long> persistedLines = new TreeMap<>();
@@ -273,7 +283,8 @@ public class PointsLedgerService {
         long remaining = points;
         for (Map<String, Object> batch : batches) { long take=Math.min(remaining,number(batch.get("available_points")));remaining-=take;if(remaining==0)break; }
         if (remaining != 0) throw ApiV1Exception.rejected("POINTS_INSUFFICIENT");
-        long reservationId = insertReservation(userId, businessKey, paymentGroupId, requestDigest, points, points);
+        long reservationId = insertReservation(userId, businessKey, paymentGroupId, requestDigest, points, cashFee);
+        if(exchange)jdbc.update("UPDATE morrow_points_reservation SET purpose='POINT_EXCHANGE' WHERE reservation_id=?",reservationId);
         Map<Long,Long> remainingByItem=new TreeMap<>(pointsByItem);long reservedTotal=0;
         for (Map<String, Object> batch : batches) {
             long batchRemaining=number(batch.get("available_points"));if(batchRemaining<=0)continue;
@@ -288,7 +299,7 @@ public class PointsLedgerService {
         }
         if(reservedTotal!=points||remainingByItem.values().stream().anyMatch(v->v!=0))throw ApiV1Exception.rejected("POINTS_INSUFFICIENT");
         updateAccount(userId, -points, points, 0);
-        return Map.of("reservationId", Long.toString(reservationId), "status", "RESERVED", "points", points, "pointsFee", points);
+        return Map.of("reservationId", Long.toString(reservationId), "status", "RESERVED", "points", points, "pointsFee", cashFee);
     }
 
     @Transactional(rollbackFor=Exception.class)
@@ -383,7 +394,8 @@ public class PointsLedgerService {
         updateAccount(userId, 0, -points, -points);
         if (jdbc.update("UPDATE morrow_points_reservation SET status='CONSUMED' WHERE reservation_id=? AND status='RESERVED'", reservationId) != 1)
             throw ApiV1Exception.rejected("VERSION_CONFLICT");
-        insertLedger(userId, null, "DEDUCTION", "points-paid-" + paymentGroupId, -points, "订单支付抵扣积分", null);
+        boolean exchange=Objects.equals(reservation.get("purpose"),"POINT_EXCHANGE");
+        insertLedger(userId, null, exchange?"EXCHANGE":"DEDUCTION", "points-paid-" + paymentGroupId, -points, exchange?"积分兑换确认":"订单支付抵扣积分", null);
         return reservationResult(reservationByGroup(userId, paymentGroupId));
     }
 

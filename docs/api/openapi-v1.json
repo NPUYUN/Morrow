@@ -3,9 +3,9 @@
   "info": {
     "title": "鑫动商城前后端完整开发契约",
     "version": "1.0.0",
-    "description": "2026-11-29冻结基准；已知响应修订与待双方确认项见响应差异修订记录。每个接口仍待真实后端验收；路由映射不代表字段/规则已实现。",
+    "description": "2026-11-29冻结基准；已知响应修订与待双方确认项见响应差异修订记录。接口验证状态见本地完整软件接口执行清单；路由映射不代表字段/规则已实现。",
     "contact": {
-      "name": "后端 Zxt-NWPU / 前端 Morrow"
+      "name": "Morrow 全量接管"
     }
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
@@ -566,8 +566,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -942,8 +942,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -1305,8 +1305,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -1676,8 +1676,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -2048,8 +2048,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -2426,8 +2426,8 @@
           "SMS_RATE_LIMITED",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -2842,8 +2842,8 @@
           "SMS_CODE_INVALID",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -3241,8 +3241,8 @@
           "SMS_CODE_INVALID",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -3617,8 +3617,8 @@
           "SMS_CODE_INVALID",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -4032,8 +4032,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -4408,8 +4408,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -4805,8 +4805,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -5186,8 +5186,8 @@
           "VALIDATION_FAILED",
           "WECHAT_CODE_INVALID"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -5610,8 +5610,8 @@
           "VALIDATION_FAILED",
           "WECHAT_CODE_INVALID"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -6021,8 +6021,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -6452,8 +6452,8 @@
           "SMS_CODE_INVALID",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -6944,8 +6944,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -7399,8 +7399,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -7794,8 +7794,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -8206,8 +8206,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -8851,8 +8851,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -9240,8 +9240,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -9621,8 +9621,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -10063,8 +10063,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -10523,8 +10523,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -10936,8 +10936,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -11370,8 +11370,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -11830,8 +11830,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -12252,8 +12252,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -12639,8 +12639,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -13039,8 +13039,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -13411,8 +13411,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -13826,8 +13826,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -14234,8 +14234,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -14623,8 +14623,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -15033,8 +15033,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -15467,8 +15467,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -15917,8 +15917,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -16300,8 +16300,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -16692,8 +16692,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -17059,8 +17059,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -17464,8 +17464,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -17862,8 +17862,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -18296,8 +18296,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -18724,8 +18724,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -19134,8 +19134,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -19530,8 +19530,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -19921,8 +19921,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -20346,8 +20346,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -20741,8 +20741,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -21118,8 +21118,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -21486,8 +21486,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -21893,8 +21893,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -22320,8 +22320,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -22758,8 +22758,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -23212,8 +23212,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -23661,8 +23661,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -24070,8 +24070,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -24195,7 +24195,12 @@
                             "availableStock": 10,
                             "perUserLimit": 1,
                             "status": 1,
-                            "version": 1
+                            "version": 1,
+                            "shopId": "2001",
+                            "skuName": "数码生活",
+                            "exchangeStock": 10,
+                            "reservedStock": 2,
+                            "soldStock": 10
                           }
                         ],
                         "total": 1,
@@ -24477,10 +24482,19 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/ua/exchanges/page",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+            "line": 13,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -24488,7 +24502,7 @@
       "post": {
         "operationId": "PROMO-007",
         "summary": "创建专用积分兑换订单",
-        "description": "不叠券/现金折扣、不发消费积分；商品仅积分，运费若非0单独支付，失败/取消按原批次返还。",
+        "description": "R08权威规则：POINT_EXCHANGE专用订单，商品/运费零现金，不叠券，不发消费奖励；原积分批次及普通库存原子预占/消费，无外部支付尝试。",
         "tags": [
           "积分兑换"
         ],
@@ -24573,10 +24587,12 @@
                         "exchangeOrderId": "1001",
                         "orderId": "9001",
                         "pointsUsed": 100,
-                        "freightFee": 800,
-                        "freightPaymentGroupId": "Q_demo_1001",
-                        "status": "WAIT_FREIGHT_PAYMENT",
-                        "createdAt": "2026-11-29T02:00:00Z"
+                        "freightFee": 0,
+                        "freightPaymentGroupId": null,
+                        "status": "PROCESSING",
+                        "createdAt": "2026-11-29T02:00:00Z",
+                        "version": 1,
+                        "orderType": "POINT_EXCHANGE"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -24896,10 +24912,19 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/a/exchange-orders",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+            "line": 10,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -25025,10 +25050,12 @@
                             "exchangeOrderId": "1001",
                             "orderId": "9001",
                             "pointsUsed": 100,
-                            "freightFee": 800,
-                            "freightPaymentGroupId": "Q_demo_1001",
-                            "status": "WAIT_FREIGHT_PAYMENT",
-                            "createdAt": "2026-11-29T02:00:00Z"
+                            "freightFee": 0,
+                            "freightPaymentGroupId": null,
+                            "status": "PROCESSING",
+                            "createdAt": "2026-11-29T02:00:00Z",
+                            "version": 1,
+                            "orderType": "POINT_EXCHANGE"
                           }
                         ],
                         "total": 1,
@@ -25308,10 +25335,19 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/a/exchange-orders/page",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+            "line": 11,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -25420,10 +25456,12 @@
                         "exchangeOrderId": "1001",
                         "orderId": "9001",
                         "pointsUsed": 100,
-                        "freightFee": 800,
-                        "freightPaymentGroupId": "Q_demo_1001",
-                        "status": "WAIT_FREIGHT_PAYMENT",
-                        "createdAt": "2026-11-29T02:00:00Z"
+                        "freightFee": 0,
+                        "freightPaymentGroupId": null,
+                        "status": "PROCESSING",
+                        "createdAt": "2026-11-29T02:00:00Z",
+                        "version": 1,
+                        "orderType": "POINT_EXCHANGE"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -25740,10 +25778,19 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}/cancel",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+            "line": 13,
+            "handler": "cancel",
+            "signature": "public ServerResponseEntity<Map<String,Object>> cancel(@PathVariable(\"exchangeOrderId\") String order,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -26229,8 +26276,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -26681,8 +26728,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -27146,8 +27193,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -27644,8 +27691,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -28082,8 +28129,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -28528,8 +28575,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -28924,8 +28971,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -29365,8 +29412,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -29919,8 +29966,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -30618,8 +30665,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -30981,8 +31028,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -31428,8 +31475,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -32177,8 +32224,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -32617,8 +32664,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -33059,8 +33106,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -33800,8 +33847,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -34218,8 +34265,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -34586,8 +34633,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -35033,8 +35080,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -35417,8 +35464,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -35889,8 +35936,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -36392,8 +36439,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -36823,8 +36870,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -37311,8 +37358,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -37814,8 +37861,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -38218,8 +38265,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -38739,8 +38786,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -39221,8 +39268,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -39706,8 +39753,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -40106,8 +40153,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -40551,8 +40598,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -41012,8 +41059,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -41472,8 +41519,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -41916,8 +41963,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -42351,8 +42398,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -42796,8 +42843,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -43187,8 +43234,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -43601,8 +43648,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -44053,8 +44100,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -44449,8 +44496,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -44586,24 +44633,12 @@
                         ],
                         "recentApplications": [
                           {
-                            "shopName": "",
-                            "contactName": "",
-                            "contactPhone": "",
-                            "categoryIds": [
-                              "1001"
-                            ],
-                            "description": "商品资料完整。",
-                            "businessAddress": "",
-                            "qualificationFileIds": [],
-                            "version": 1,
                             "applicationId": "1001",
-                            "status": "DRAFT",
+                            "shopName": "数码生活",
+                            "status": "SUBMITTED",
                             "submittedAt": "2026-11-29T02:00:00Z",
-                            "decisionAt": "2026-11-29T02:00:00Z",
-                            "rejectionReason": null,
                             "shopId": "2001",
-                            "merchantUserName": "morrow_staff",
-                            "merchantActivated": false
+                            "version": 1
                           }
                         ],
                         "generatedAt": "2026-11-29T02:00:00Z"
@@ -44670,24 +44705,12 @@
                         ],
                         "recentApplications": [
                           {
-                            "shopName": "",
-                            "contactName": "",
-                            "contactPhone": "",
-                            "categoryIds": [
-                              "1001"
-                            ],
-                            "description": "商品资料完整。",
-                            "businessAddress": "",
-                            "qualificationFileIds": [],
-                            "version": 1,
                             "applicationId": "1001",
-                            "status": "DRAFT",
+                            "shopName": "数码生活",
+                            "status": "SUBMITTED",
                             "submittedAt": "2026-11-29T02:00:00Z",
-                            "decisionAt": "2026-11-29T02:00:00Z",
-                            "rejectionReason": null,
                             "shopId": "2001",
-                            "merchantUserName": "morrow_staff",
-                            "merchantActivated": false
+                            "version": 1
                           }
                         ],
                         "generatedAt": "2026-11-29T02:00:00Z"
@@ -44964,8 +44987,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -45101,24 +45124,12 @@
                         ],
                         "recentApplications": [
                           {
-                            "shopName": "",
-                            "contactName": "",
-                            "contactPhone": "",
-                            "categoryIds": [
-                              "1001"
-                            ],
-                            "description": "商品资料完整。",
-                            "businessAddress": "",
-                            "qualificationFileIds": [],
-                            "version": 1,
                             "applicationId": "1001",
-                            "status": "DRAFT",
+                            "shopName": "数码生活",
+                            "status": "SUBMITTED",
                             "submittedAt": "2026-11-29T02:00:00Z",
-                            "decisionAt": "2026-11-29T02:00:00Z",
-                            "rejectionReason": null,
                             "shopId": "2001",
-                            "merchantUserName": "morrow_staff",
-                            "merchantActivated": false
+                            "version": 1
                           }
                         ],
                         "generatedAt": "2026-11-29T02:00:00Z"
@@ -45185,24 +45196,12 @@
                         ],
                         "recentApplications": [
                           {
-                            "shopName": "",
-                            "contactName": "",
-                            "contactPhone": "",
-                            "categoryIds": [
-                              "1001"
-                            ],
-                            "description": "商品资料完整。",
-                            "businessAddress": "",
-                            "qualificationFileIds": [],
-                            "version": 1,
                             "applicationId": "1001",
-                            "status": "DRAFT",
+                            "shopName": "数码生活",
+                            "status": "SUBMITTED",
                             "submittedAt": "2026-11-29T02:00:00Z",
-                            "decisionAt": "2026-11-29T02:00:00Z",
-                            "rejectionReason": null,
                             "shopId": "2001",
-                            "merchantUserName": "morrow_staff",
-                            "merchantActivated": false
+                            "version": 1
                           }
                         ],
                         "generatedAt": "2026-11-29T02:00:00Z"
@@ -45479,8 +45478,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -46037,8 +46036,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -46595,8 +46594,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -47059,8 +47058,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -47542,8 +47541,8 @@
           "SKU_COMBINATION_DUPLICATED",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -48066,8 +48065,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -48537,8 +48536,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -49024,8 +49023,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -49538,8 +49537,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -50087,8 +50086,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -50603,8 +50602,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -51134,8 +51133,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -51605,8 +51604,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -51982,8 +51981,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -52385,8 +52384,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -52808,8 +52807,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -53258,8 +53257,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -53635,8 +53634,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -54011,8 +54010,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -54416,8 +54415,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -54875,8 +54874,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -55265,8 +55264,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -55672,8 +55671,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -56103,8 +56102,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -56557,8 +56556,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -56955,8 +56954,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -57397,8 +57396,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -57785,8 +57784,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -58190,8 +58189,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -58617,8 +58616,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -59068,8 +59067,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -59475,8 +59474,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -59887,8 +59886,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -60341,8 +60340,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -60767,8 +60766,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -61211,8 +61210,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -61856,8 +61855,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -62661,8 +62660,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -63399,8 +63398,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -63835,8 +63834,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -64336,8 +64335,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -64765,8 +64764,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -65253,8 +65252,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -65765,8 +65764,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -66239,8 +66238,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -66646,8 +66645,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -67100,8 +67099,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -67502,8 +67501,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -67958,8 +67957,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -68340,17 +68339,17 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
             "method": "GET",
             "path": "/mall4cloud_multishop/m/shop_detail/info",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopDetailController.java",
-            "line": 26,
+            "line": 32,
             "handler": "info",
-            "signature": "public ServerResponseEntity<ShopDetailVO> info() {"
+            "signature": "public ServerResponseEntity<Map<String,Object>> info() {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -68744,10 +68743,19 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_multishop/m/shop_detail/info",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopDetailController.java",
+            "line": 37,
+            "handler": "save",
+            "signature": "public ServerResponseEntity<Map<String,Object>> save(@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -69125,8 +69133,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -69530,8 +69538,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -69934,8 +69942,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -70342,8 +70350,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -70802,8 +70810,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -71184,8 +71192,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -71583,8 +71591,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -71999,8 +72007,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -72444,8 +72452,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -72889,8 +72897,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -73280,8 +73288,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -73688,8 +73696,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -74118,8 +74126,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -74571,8 +74579,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -75020,8 +75028,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -75410,8 +75418,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -75817,8 +75825,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -76247,8 +76255,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -76700,8 +76708,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -77149,8 +77157,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -77539,8 +77547,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -77946,8 +77954,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -78376,8 +78384,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -78829,8 +78837,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -79266,8 +79274,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -79670,8 +79678,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -80091,8 +80099,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -80538,8 +80546,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -80986,8 +80994,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -81414,8 +81422,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -81818,8 +81826,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -82239,8 +82247,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -82686,8 +82694,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -83134,8 +83142,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -83574,8 +83582,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -84031,8 +84039,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -84494,8 +84502,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -84951,8 +84959,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -85436,8 +85444,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -85906,8 +85914,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -86382,8 +86390,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -86852,8 +86860,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -87300,8 +87308,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -87689,8 +87697,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -88095,8 +88103,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -88522,8 +88530,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -88972,8 +88980,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -89415,8 +89423,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -89804,8 +89812,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -90210,8 +90218,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -90637,8 +90645,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -91087,8 +91095,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -91468,8 +91476,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -91830,8 +91838,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -92246,8 +92254,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -92643,8 +92651,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -93005,8 +93013,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -93421,8 +93429,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -93876,8 +93884,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -94261,8 +94269,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -94663,8 +94671,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -95084,8 +95092,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -95533,8 +95541,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -95907,8 +95915,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -96380,8 +96388,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -96780,8 +96788,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -97197,8 +97205,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -97638,8 +97646,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -98089,8 +98097,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -98481,8 +98489,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -98893,8 +98901,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -99334,8 +99342,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -99717,8 +99725,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -100117,8 +100125,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -100537,8 +100545,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -100984,8 +100992,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -101382,8 +101390,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -101824,17 +101832,17 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
             "method": "GET",
             "path": "/mall4cloud_multishop/platform/shop_detail/page",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-            "line": 40,
+            "line": 41,
             "handler": "getShopAuditingPage",
-            "signature": "public ServerResponseEntity<PageVO<ShopDetailVO>> getShopAuditingPage(PageDTO pageDTO, ShopDetailDTO shopDetailDTO) {"
+            "signature": "public ServerResponseEntity<java.util.Map<String,Object>> getShopAuditingPage(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"businessStatus\",required=false) String status) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -102209,17 +102217,17 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
             "method": "GET",
             "path": "/mall4cloud_multishop/platform/shop_detail/info",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-            "line": 49,
+            "line": 47,
             "handler": "getInfo",
-            "signature": "public ServerResponseEntity<ShopDetailVO> getInfo(@RequestParam Long shopId) {"
+            "signature": "public ServerResponseEntity<java.util.Map<String,Object>> getInfo(@RequestParam Long shopId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -102229,7 +102237,7 @@
       "post": {
         "operationId": "P-SHOP-03",
         "summary": "平台创建自营店/开通账号",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "已弃用并保持FORBIDDEN，不能直接绕过资质/审核建店。替代为申请人SHOP-002/003、平台P-APP-03审核以及AUTH-016本人短信激活；不重开旧不安全写。",
         "tags": [
           "平台店铺"
         ],
@@ -102633,15 +102641,15 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
             "method": "POST",
             "path": "/mall4cloud_multishop/platform/shop_detail/create_shop",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-            "line": 59,
+            "line": 56,
             "handler": "createShop",
             "signature": "public ServerResponseEntity<Void> createShop(@RequestBody ShopDetailDTO shopDetailDTO) {"
           }
@@ -103061,17 +103069,17 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
             "method": "PUT",
             "path": "/mall4cloud_multishop/platform/shop_detail/update_shop",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-            "line": 66,
+            "line": 63,
             "handler": "updateShop",
-            "signature": "public ServerResponseEntity<Void> updateShop(@RequestBody ShopDetailDTO shopDetailDTO) {"
+            "signature": "public ServerResponseEntity<java.util.Map<String,Object>> updateShop(@RequestBody com.fasterxml.jackson.databind.JsonNode body) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -103523,10 +103531,19 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/platform/shops/{shopId}/business-status",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopBusinessStatusController.java",
+            "line": 10,
+            "handler": "status",
+            "signature": "public ServerResponseEntity<Map<String,Object>> status(@PathVariable(\"shopId\") String shop,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -103924,15 +103941,15 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
             "method": "PUT",
             "path": "/mall4cloud_multishop/platform/shop_detail/reset_shop_password",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-            "line": 73,
+            "line": 69,
             "handler": "resetShopPassword",
             "signature": "public ServerResponseEntity<Void> resetShopPassword(@Valid @RequestBody UpdateShopPasswordDTO updateShopPasswordDTO) {"
           }
@@ -104392,8 +104409,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -104787,8 +104804,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -105241,8 +105258,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -105766,8 +105783,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -106195,8 +106212,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -106686,8 +106703,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -107152,8 +107169,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -107162,7 +107179,7 @@
             "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
             "line": 18,
             "handler": "page",
-            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword) {"
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"status\",required=false) Integer status) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -107547,8 +107564,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -107978,8 +107995,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -108365,8 +108382,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -108725,8 +108742,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -109138,8 +109155,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -109525,8 +109542,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -109984,8 +110001,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -110384,8 +110401,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -110841,8 +110858,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -111271,8 +111288,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -111722,8 +111739,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -112151,8 +112168,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -112526,8 +112543,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -112918,8 +112935,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -113329,8 +113346,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -113768,8 +113785,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -113779,7 +113796,7 @@
       "get": {
         "operationId": "P-EXCHANGE-01",
         "summary": "积分兑换商品分页",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "tags": [
           "平台营销"
         ],
@@ -113918,7 +113935,12 @@
                             "availableStock": 10,
                             "perUserLimit": 1,
                             "status": 1,
-                            "version": 1
+                            "version": 1,
+                            "shopId": "2001",
+                            "skuName": "数码生活",
+                            "exchangeStock": 10,
+                            "reservedStock": 2,
+                            "soldStock": 10
                           }
                         ],
                         "total": 1,
@@ -114200,10 +114222,19 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/p/exchanges/page",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+            "line": 14,
+            "handler": "platformPage",
+            "signature": "public ServerResponseEntity<Map<String,Object>> platformPage(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"status\",required=false) Integer status){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -114211,7 +114242,7 @@
       "get": {
         "operationId": "P-EXCHANGE-02",
         "summary": "积分兑换商品详情",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "tags": [
           "平台营销"
         ],
@@ -114302,7 +114333,12 @@
                         "availableStock": 10,
                         "perUserLimit": 1,
                         "status": 1,
-                        "version": 1
+                        "version": 1,
+                        "shopId": "2001",
+                        "skuName": "数码生活",
+                        "exchangeStock": 10,
+                        "reservedStock": 2,
+                        "soldStock": 10
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -114578,16 +114614,25 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/p/exchanges",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+            "line": 15,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<ExchangeProductView> detail(@RequestParam(\"exchangeProductId\") String product){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "post": {
         "operationId": "P-EXCHANGE-03",
         "summary": "新增积分兑换商品",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "tags": [
           "平台营销"
         ],
@@ -114661,7 +114706,12 @@
                         "availableStock": 10,
                         "perUserLimit": 1,
                         "status": 1,
-                        "version": 1
+                        "version": 1,
+                        "shopId": "2001",
+                        "skuName": "数码生活",
+                        "exchangeStock": 10,
+                        "reservedStock": 2,
+                        "soldStock": 10
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -114973,10 +115023,19 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_product/p/exchanges",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+            "line": 16,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<ExchangeProductView> create(@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -114999,7 +115058,7 @@
       "put": {
         "operationId": "P-EXCHANGE-04",
         "summary": "修改积分兑换商品",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "tags": [
           "平台营销"
         ],
@@ -115073,7 +115132,12 @@
                         "availableStock": 10,
                         "perUserLimit": 1,
                         "status": 1,
-                        "version": 1
+                        "version": 1,
+                        "shopId": "2001",
+                        "skuName": "数码生活",
+                        "exchangeStock": 10,
+                        "reservedStock": 2,
+                        "soldStock": 10
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -115387,10 +115451,19 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_product/p/exchanges",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+            "line": 17,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<ExchangeProductView> update(@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -115415,7 +115488,7 @@
       "delete": {
         "operationId": "P-EXCHANGE-05",
         "summary": "删除积分兑换商品",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "tags": [
           "平台营销"
         ],
@@ -115826,10 +115899,19 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "DELETE",
+            "path": "/mall4cloud_product/p/exchanges",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+            "line": 18,
+            "handler": "delete",
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"exchangeProductId\") String product,@RequestParam(\"version\") int version){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -116236,8 +116318,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -116615,8 +116697,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -117016,8 +117098,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -117403,10 +117485,19 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_platform/p/monitoring",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MonitoringController.java",
+            "line": 8,
+            "handler": "read",
+            "signature": "public ServerResponseEntity<List<Map<String,Object>>> read(){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -117868,8 +117959,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -118285,8 +118376,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -118647,8 +118738,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -119025,8 +119116,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -119389,8 +119480,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -119787,8 +119878,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -120162,8 +120253,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -120591,8 +120682,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -121061,8 +121152,8 @@
           "SIGNATURE_INVALID",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -121536,8 +121627,8 @@
           "SIGNATURE_INVALID",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -121979,8 +122070,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -122410,8 +122501,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -122781,8 +122872,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -123159,8 +123250,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -123556,8 +123647,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -124006,8 +124097,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -124379,8 +124470,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -124736,8 +124827,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -125148,8 +125239,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -125581,8 +125672,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -126006,8 +126097,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -126422,8 +126513,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -126803,8 +126894,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -127164,8 +127255,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -127582,8 +127673,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -128021,8 +128112,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -128450,8 +128541,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -128866,8 +128957,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -129243,8 +129334,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -129600,8 +129691,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -130012,8 +130103,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -130445,8 +130536,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -130870,8 +130961,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -131286,8 +131377,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -131667,8 +131758,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -132028,8 +132119,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -132446,8 +132537,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -132885,8 +132976,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -133314,8 +133405,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -133730,8 +133821,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "NEW",
         "x-source-evidence": [],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -134130,8 +134221,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -134512,8 +134603,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -134932,8 +135023,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -135329,8 +135420,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -135764,8 +135855,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -136159,8 +136250,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -136594,8 +136685,8 @@
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -137001,8 +137092,8 @@
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED"
         ],
-        "x-backend-owner": "Zxt-NWPU",
-        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
         "x-source-status": "REUSE_EXTEND",
         "x-source-evidence": [
           {
@@ -137012,6 +137103,392 @@
             "line": 17,
             "handler": "qualification",
             "signature": "public ServerResponseEntity<Map<String,Object>> qualification(@PathVariable(\"applicationId\") String application,@PathVariable(\"fileId\") String file){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      }
+    },
+    "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}": {
+      "get": {
+        "operationId": "TAKE-EXCHANGE-DETAIL",
+        "summary": "本人兑换意图状态",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "tags": [
+          "积分兑换"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "exchangeOrderId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExchangeOrder"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "exchangeOrderId": "1001",
+                        "orderId": "9001",
+                        "pointsUsed": 100,
+                        "freightFee": 0,
+                        "freightPaymentGroupId": null,
+                        "status": "PROCESSING",
+                        "createdAt": "2026-11-29T02:00:00Z",
+                        "version": 1,
+                        "orderType": "POINT_EXCHANGE"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "CONSUMER"
+        ],
+        "x-permission": null,
+        "x-business-rules": [
+          "R08"
+        ],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+            "line": 12,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"exchangeOrderId\") String order){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -143716,6 +144193,33 @@
                 "type": "null"
               }
             ]
+          },
+          "orderType": {
+            "type": "string",
+            "description": "订单目的",
+            "enum": [
+              "PURCHASE",
+              "POINT_EXCHANGE"
+            ],
+            "examples": [
+              "PURCHASE"
+            ]
+          },
+          "exchangePoints": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -144629,6 +145133,33 @@
           },
           "logistics": {
             "$ref": "#/components/schemas/Logistics"
+          },
+          "orderType": {
+            "type": "string",
+            "description": "订单目的",
+            "enum": [
+              "PURCHASE",
+              "POINT_EXCHANGE"
+            ],
+            "examples": [
+              "PURCHASE"
+            ]
+          },
+          "exchangePoints": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -149564,22 +150095,36 @@
             ]
           },
           "contactPhone": {
-            "type": "string",
-            "description": "11位大陆手机号",
-            "minLength": 11,
-            "maxLength": 11,
-            "examples": [
-              "13800000000"
-            ],
-            "pattern": "^1[3-9][0-9]{9}$"
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "11位大陆手机号",
+                "minLength": 11,
+                "maxLength": 11,
+                "examples": [
+                  "13800000000"
+                ],
+                "pattern": "^1[3-9][0-9]{9}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "businessAddress": {
-            "type": "string",
-            "description": "经营地址",
-            "minLength": 1,
-            "maxLength": 200,
-            "examples": [
-              "示例路1号"
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "经营地址；历史未配置时null",
+                "minLength": 1,
+                "maxLength": 200,
+                "examples": [
+                  "示例路1号"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "returnAddressId": {
@@ -151452,9 +151997,9 @@
           },
           "recentApplications": {
             "type": "array",
-            "description": "最近入驻",
+            "description": "最近5条已提交申请；完整资料须独立入驻读取权限",
             "items": {
-              "$ref": "#/components/schemas/ShopApplication"
+              "$ref": "#/components/schemas/ShopApplicationSummary"
             },
             "minItems": 0,
             "maxItems": 5
@@ -152686,6 +153231,52 @@
             "examples": [
               1
             ]
+          },
+          "shopId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "skuName": {
+            "type": "string",
+            "description": "名称或标题",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "数码生活"
+            ]
+          },
+          "exchangeStock": {
+            "type": "integer",
+            "description": "非负整数数量",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "examples": [
+              10
+            ]
+          },
+          "reservedStock": {
+            "type": "integer",
+            "description": "非负整数数量",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "examples": [
+              10
+            ]
+          },
+          "soldStock": {
+            "type": "integer",
+            "description": "非负整数数量",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "examples": [
+              10
+            ]
           }
         },
         "required": [
@@ -152698,7 +153289,12 @@
           "availableStock",
           "perUserLimit",
           "status",
-          "version"
+          "version",
+          "shopId",
+          "skuName",
+          "exchangeStock",
+          "reservedStock",
+          "soldStock"
         ],
         "additionalProperties": false
       },
@@ -152805,7 +153401,7 @@
       },
       "ExchangeOrder": {
         "type": "object",
-        "description": "专用积分订单；不叠券/现金折扣、不返消费积分；仅运费可收现金，取消返原批次积分。",
+        "description": "原订单履约体系中的POINT_EXCHANGE订单；积分复用原批次预占/消费/退款，现金与运费0，不叠券，不发消费奖励。CANCELLING表示原零现金售后/权益补偿尚在完成。",
         "properties": {
           "exchangeOrderId": {
             "type": "string",
@@ -152838,42 +153434,26 @@
           },
           "freightFee": {
             "type": "integer",
-            "description": "人民币整数分，非元/浮点",
-            "minimum": 0,
-            "maximum": 1000000000000,
-            "examples": [
-              29900
-            ]
+            "const": 0,
+            "description": "R08零现金配送"
           },
           "freightPaymentGroupId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "description": "服务端不透明业务标识",
-                "minLength": 1,
-                "maxLength": 80,
-                "examples": [
-                  "Q_demo_1001"
-                ],
-                "pattern": "^[A-Za-z0-9_-]+$"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "null",
+            "description": "不创建外部运费付款"
           },
           "status": {
             "type": "string",
-            "description": "状态",
+            "description": "真实兑换处理状态",
             "enum": [
-              "WAIT_FREIGHT_PAYMENT",
+              "PROCESSING",
               "WAIT_SHIPMENT",
               "SHIPPED",
               "COMPLETED",
+              "CANCELLING",
               "CANCELLED"
             ],
             "examples": [
-              "WAIT_FREIGHT_PAYMENT"
+              "PROCESSING"
             ]
           },
           "createdAt": {
@@ -152885,6 +153465,25 @@
               "2026-11-29T02:00:00Z"
             ],
             "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          },
+          "orderType": {
+            "type": "string",
+            "description": "专用订单类型",
+            "enum": [
+              "POINT_EXCHANGE"
+            ],
+            "examples": [
+              "POINT_EXCHANGE"
+            ]
           }
         },
         "required": [
@@ -152894,7 +153493,9 @@
           "freightFee",
           "freightPaymentGroupId",
           "status",
-          "createdAt"
+          "createdAt",
+          "version",
+          "orderType"
         ],
         "additionalProperties": false
       },
@@ -157174,6 +157775,95 @@
         "required": [
           "fileId",
           "url"
+        ],
+        "additionalProperties": false
+      },
+      "ShopApplicationSummary": {
+        "type": "object",
+        "description": "工作台仅提供申请概况；不包含负责人电话、地址、资质ID或私有URL。",
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "shopName": {
+            "type": "string",
+            "description": "名称或标题",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "数码生活"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "已提交申请状态",
+            "enum": [
+              "SUBMITTED",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "examples": [
+              "SUBMITTED"
+            ]
+          },
+          "submittedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "UTC ISO8601，带Z或明确偏移",
+                "minLength": 1,
+                "maxLength": 35,
+                "examples": [
+                  "2026-11-29T02:00:00Z"
+                ],
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shopId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          }
+        },
+        "required": [
+          "applicationId",
+          "shopName",
+          "status",
+          "submittedAt",
+          "shopId",
+          "version"
         ],
         "additionalProperties": false
       },
@@ -162309,6 +162999,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "68fc2de007139bd21f0199fd5decf5ceffe5761921f23e56963eb8d78d3c87de",
+  "x-source-backend-fingerprint": "ad48a499610332babb53576addaa7f5f7463951db345714c0b1624a66aec7b3d",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

@@ -35,7 +35,7 @@ public class MemberService {
     }
     public List<Map<String,Object>> levels(boolean merchant) {
         access.require(merchant?1:2,merchant?"/m/member-levels":"/p/member-levels",1);
-        return jdbc.query("SELECT member_level_id,name,status,version FROM morrow_member_level ORDER BY member_level_id",(rs,n)->Map.<String,Object>of("memberLevelId",Long.toString(rs.getLong(1)),"name",rs.getString(2),"status",rs.getInt(3),"version",rs.getInt(4)));
+        return jdbc.query("SELECT member_level_id,name,status,version FROM morrow_member_level"+(merchant?" WHERE status=1":"")+" ORDER BY member_level_id",(rs,n)->Map.<String,Object>of("memberLevelId",Long.toString(rs.getLong(1)),"name",rs.getString(2),"status",rs.getInt(3),"version",rs.getInt(4)));
     }
     @Transactional public Map<String,Object> saveLevel(JsonNode body,boolean update) {
         var actor=access.require(2,"/p/member-levels",update?3:2);
@@ -58,10 +58,14 @@ public class MemberService {
         return Map.of("memberLevelId",Long.toString(level),"name",row.get("name"),"status",row.get("status"),"version",row.get("version"));
     }
     public Map<String,Object> page(int page,int size,String keyword) {
+        return page(page,size,keyword,null);
+    }
+    public Map<String,Object> page(int page,int size,String keyword,Integer status) {
         access.require(2,"/p/members",1);com.mall4j.cloud.common.util.BusinessInput.page(page,size);
         if(keyword!=null && keyword.length()>100) throw field("keyword","关键词过长");
         String filter=keyword==null || keyword.isBlank()?"":" AND (u.nick_name LIKE ? OR CAST(u.user_id AS CHAR)=?)";
         List<Object> args=new ArrayList<>();if(!filter.isEmpty()){args.add("%"+keyword+"%");args.add(keyword);}
+        if(status!=null){if(status!=0 && status!=1)throw field("status","状态无效");filter+=" AND u.status=?";args.add(status);}
         long total=jdbc.queryForObject("SELECT COUNT(*) FROM `user` u WHERE u.status IN(0,1)"+filter,Long.class,args.toArray());
         args.add(size);args.add((page-1)*size);
         var ids=jdbc.queryForList("SELECT u.user_id FROM `user` u WHERE u.status IN(0,1)"+filter+" ORDER BY u.user_id DESC LIMIT ? OFFSET ?",Long.class,args.toArray());

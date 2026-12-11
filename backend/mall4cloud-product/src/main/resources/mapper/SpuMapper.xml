@@ -354,10 +354,8 @@
   <select id="countDashboardProducts" resultType="long">
     SELECT COUNT(*)
     FROM spu
-    WHERE review_status = 'PENDING'
-    <if test="shopId != null">
-      AND shop_id = #{shopId}
-    </if>
+    WHERE status &lt;&gt; -1
+    <choose><when test="shopId != null">AND shop_id = #{shopId} AND status=0 AND review_status='APPROVED'</when><otherwise>AND review_status='PENDING'</otherwise></choose>
   </select>
 
 </mapper>

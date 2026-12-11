@@ -16,14 +16,18 @@ import org.springframework.stereotype.Service;
 /** Platform dashboard coordinator. It fails closed while required review domains are absent. */
 @Service
 public class DashboardService {
-    private static final String MISSING_SOURCES = "入驻申请、售后仲裁和评价审核领域尚未接入；最近申请列表当前没有权威数据源";
 
     @Autowired private ProductDashboardFeignClient productDashboardFeignClient;
     @Autowired private PermissionFeignClient permissionFeignClient;
 
+    @Autowired private com.mall4j.cloud.common.security.BusinessAccess dashboardAccess;
+    @Autowired private com.mall4j.cloud.api.order.feign.WorkbenchOrderFeignClient workbenchOrders;
+    @Autowired private com.mall4j.cloud.api.product.feign.WorkbenchProductFeignClient workbenchProducts;
+    @Autowired private com.mall4j.cloud.api.multishop.feign.WorkbenchApplicationFeignClient workbenchApplications;
     public Object dashboard() {
-        collectKnownCounts();
-        throw ApiV1Exception.fieldError("SERVICE_UNAVAILABLE", "dataSources", MISSING_SOURCES);
+        dashboardAccess.require(2,"/p/dashboard",1);var orders=workbenchOrders.facts(0);var products=workbenchProducts.facts(0);var applications=workbenchApplications.facts();
+        if(orders==null || !orders.isSuccess() || orders.getData()==null || products==null || !products.isSuccess() || products.getData()==null || applications==null || !applications.isSuccess() || applications.getData()==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        java.util.Map<String,Object> facts=new java.util.LinkedHashMap<>();facts.putAll(orders.getData());facts.putAll(products.getData());facts.putAll(applications.getData());facts.put("generatedAt",java.time.Instant.now().toString());return facts;
     }
 
     /** Kept package-visible for source-level regression tests; never returned as a complete Dashboard. */

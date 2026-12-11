@@ -317,3 +317,8 @@ a('TAKE-QUALIFICATION-READ','GET','/mall4cloud_multishop/p/shop_applications/{ap
 for operation in OPS:
     if operation['id'] in ['P-APP-01','P-APP-02']: operation['permission']='application:read'
     if operation['id']=='P-APP-03': operation['note']='审核仅账号名，可省略后自动生成；拒绝密码/status字段。APPROVE预建禁用账号与待激活店铺；申请人短信设密码后启用。重复原键恢复原审核结果，不能重复建店。'
+a('TAKE-EXCHANGE-DETAIL','GET','/mall4cloud_order/a/exchange-orders/{exchangeOrderId}','本人兑换意图状态','积分兑换',res='ExchangeOrder',rules=('R08',))
+for operation in OPS:
+    if operation['id']=='PROMO-007': operation['note']='R08权威规则：POINT_EXCHANGE专用订单，商品/运费零现金，不叠券，不发消费奖励；原积分批次及普通库存原子预占/消费，无外部支付尝试。'
+    if operation['id']=='P-SHOP-03': operation['note']='已弃用并保持FORBIDDEN，不能直接绕过资质/审核建店。替代为申请人SHOP-002/003、平台P-APP-03审核以及AUTH-016本人短信激活；不重开旧不安全写。'
+    if operation['id'].startswith('P-EXCHANGE'): operation['note']+=' 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。'

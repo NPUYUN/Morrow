@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "68fc2de007139bd21f0199fd5decf5ceffe5761921f23e56963eb8d78d3c87de",
+  "backendFingerprint": "ad48a499610332babb53576addaa7f5f7463951db345714c0b1624a66aec7b3d",
   "operations": [
     {
       "method": "POST",
@@ -435,6 +435,14 @@
       "signature": "public ServerResponseEntity<Map<String,Object>> review(@PathVariable(\"applicationId\") String application,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
     },
     {
+      "method": "POST",
+      "path": "/mall4cloud_multishop/platform/shops/{shopId}/business-status",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopBusinessStatusController.java",
+      "line": 10,
+      "handler": "status",
+      "signature": "public ServerResponseEntity<Map<String,Object>> status(@PathVariable(\"shopId\") String shop,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+    },
+    {
       "method": "GET",
       "path": "/mall4cloud_multishop/shop_user/account",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopUserAccountController.java",
@@ -662,9 +670,17 @@
       "method": "GET",
       "path": "/mall4cloud_multishop/m/shop_detail/info",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopDetailController.java",
-      "line": 26,
+      "line": 32,
       "handler": "info",
-      "signature": "public ServerResponseEntity<ShopDetailVO> info() {"
+      "signature": "public ServerResponseEntity<Map<String,Object>> info() {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/m/shop_detail/info",
+      "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopDetailController.java",
+      "line": 37,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<Map<String,Object>> save(@RequestBody JsonNode body){"
     },
     {
       "method": "GET",
@@ -766,23 +782,23 @@
       "method": "GET",
       "path": "/mall4cloud_multishop/platform/shop_detail/page",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-      "line": 40,
+      "line": 41,
       "handler": "getShopAuditingPage",
-      "signature": "public ServerResponseEntity<PageVO<ShopDetailVO>> getShopAuditingPage(PageDTO pageDTO, ShopDetailDTO shopDetailDTO) {"
+      "signature": "public ServerResponseEntity<java.util.Map<String,Object>> getShopAuditingPage(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"businessStatus\",required=false) String status) {"
     },
     {
       "method": "GET",
       "path": "/mall4cloud_multishop/platform/shop_detail/info",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-      "line": 49,
+      "line": 47,
       "handler": "getInfo",
-      "signature": "public ServerResponseEntity<ShopDetailVO> getInfo(@RequestParam Long shopId) {"
+      "signature": "public ServerResponseEntity<java.util.Map<String,Object>> getInfo(@RequestParam Long shopId) {"
     },
     {
       "method": "POST",
       "path": "/mall4cloud_multishop/platform/shop_detail/create_shop",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-      "line": 59,
+      "line": 56,
       "handler": "createShop",
       "signature": "public ServerResponseEntity<Void> createShop(@RequestBody ShopDetailDTO shopDetailDTO) {"
     },
@@ -790,15 +806,15 @@
       "method": "PUT",
       "path": "/mall4cloud_multishop/platform/shop_detail/update_shop",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-      "line": 66,
+      "line": 63,
       "handler": "updateShop",
-      "signature": "public ServerResponseEntity<Void> updateShop(@RequestBody ShopDetailDTO shopDetailDTO) {"
+      "signature": "public ServerResponseEntity<java.util.Map<String,Object>> updateShop(@RequestBody com.fasterxml.jackson.databind.JsonNode body) {"
     },
     {
       "method": "PUT",
       "path": "/mall4cloud_multishop/platform/shop_detail/reset_shop_password",
       "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-      "line": 73,
+      "line": 69,
       "handler": "resetShopPassword",
       "signature": "public ServerResponseEntity<Void> resetShopPassword(@Valid @RequestBody UpdateShopPasswordDTO updateShopPasswordDTO) {"
     },
@@ -937,6 +953,38 @@
       "line": 19,
       "handler": "logistics",
       "signature": "public ServerResponseEntity<ConsumerLogisticsVO> logistics(@PathVariable(\"orderId\") String orderId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_order/a/exchange-orders",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+      "line": 10,
+      "handler": "create",
+      "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/a/exchange-orders/page",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+      "line": 11,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+      "line": 12,
+      "handler": "detail",
+      "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"exchangeOrderId\") String order){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}/cancel",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+      "line": 13,
+      "handler": "cancel",
+      "signature": "public ServerResponseEntity<Map<String,Object>> cancel(@PathVariable(\"exchangeOrderId\") String order,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
     },
     {
       "method": "GET",
@@ -1460,6 +1508,14 @@
     },
     {
       "method": "GET",
+      "path": "/mall4cloud_platform/p/monitoring",
+      "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MonitoringController.java",
+      "line": 8,
+      "handler": "read",
+      "signature": "public ServerResponseEntity<List<Map<String,Object>>> read(){"
+    },
+    {
+      "method": "GET",
       "path": "/mall4cloud_platform/p/config/page",
       "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/SiteSettingsController.java",
       "line": 13,
@@ -1585,6 +1641,54 @@
       "line": 15,
       "handler": "mine",
       "signature": "public ServerResponseEntity<List<CommercialPrice>> mine(@RequestParam(\"skuIds\") String ids){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/ua/exchanges/page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+      "line": 13,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/p/exchanges/page",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+      "line": 14,
+      "handler": "platformPage",
+      "signature": "public ServerResponseEntity<Map<String,Object>> platformPage(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"status\",required=false) Integer status){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_product/p/exchanges",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+      "line": 15,
+      "handler": "detail",
+      "signature": "public ServerResponseEntity<ExchangeProductView> detail(@RequestParam(\"exchangeProductId\") String product){"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_product/p/exchanges",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+      "line": 16,
+      "handler": "create",
+      "signature": "public ServerResponseEntity<ExchangeProductView> create(@RequestBody JsonNode body){"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_product/p/exchanges",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+      "line": 17,
+      "handler": "update",
+      "signature": "public ServerResponseEntity<ExchangeProductView> update(@RequestBody JsonNode body){"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_product/p/exchanges",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+      "line": 18,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"exchangeProductId\") String product,@RequestParam(\"version\") int version){"
     },
     {
       "method": "GET",
@@ -2416,7 +2520,7 @@
       "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
       "line": 18,
       "handler": "page",
-      "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword) {"
+      "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"status\",required=false) Integer status) {"
     },
     {
       "method": "GET",

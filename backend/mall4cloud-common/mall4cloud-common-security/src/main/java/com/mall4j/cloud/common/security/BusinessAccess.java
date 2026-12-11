@@ -22,7 +22,7 @@ public class BusinessAccess {
     public static Long optionalConsumer() { var auth=AuthUserContext.get();return auth!=null && Objects.equals(auth.getSysType(),0)?consumer():null; }
     public UserInfoInTokenBO require(int type,String uri,int method) {
         var auth=identity(type);
-        String resource=uri.startsWith("/mall4cloud_")?uri:"/"+applicationName+uri;
+        String resource=uri.startsWith("/mall4cloud_")?uri:"/"+applicationName.replace('-','_')+uri;
         var result=permissions.checkPermission(auth.getUserId(),type,resource,auth.getIsAdmin(),auth.getTenantId(),method);
         if(result==null || !result.isSuccess() || !Boolean.TRUE.equals(result.getData())) throw ApiV1Exception.rejected("FORBIDDEN");
         return auth;

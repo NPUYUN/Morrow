@@ -382,3 +382,19 @@ S['ShopApplication']['properties']['qualificationFileIds']['minItems']=0
 obj('QualificationRead',{'fileId':ID,'url':URL},d='已验证申请范围和平台读取权限的短时私有链接，不写入申请快照或公共店铺资料。')
 S['MessageTarget']['properties']['type']['enum'].append('SHOP_APPLICATION')
 S['Message']['properties']['type']['enum'].append('SHOP_APPLICATION')
+
+# R08 exchange is a separate zero-CNY order purpose. It never requests freight cash.
+S['ExchangeProduct']['properties'].update(shopId=ID,skuName=NAME,exchangeStock=COUNT,reservedStock=COUNT,soldStock=COUNT)
+S['ExchangeProduct']['required']=list(S['ExchangeProduct']['properties'])
+S['ExchangeOrder']['properties'].update(status=en('真实兑换处理状态',['PROCESSING','WAIT_SHIPMENT','SHIPPED','COMPLETED','CANCELLING','CANCELLED']),version=VER,orderType=en('专用订单类型',['POINT_EXCHANGE']))
+S['ExchangeOrder']['properties']['freightFee']={'type':'integer','const':0,'description':'R08零现金配送'}
+S['ExchangeOrder']['properties']['freightPaymentGroupId']={'type':'null','description':'不创建外部运费付款'}
+S['ExchangeOrder']['required']=list(S['ExchangeOrder']['properties'])
+S['ExchangeOrder']['description']='原订单履约体系中的POINT_EXCHANGE订单；积分复用原批次预占/消费/退款，现金与运费0，不叠券，不发消费奖励。CANCELLING表示原零现金售后/权益补偿尚在完成。'
+for model in ['OrderSummary','OrderDetail']:
+    S[model]['properties'].update(orderType=en('订单目的',['PURCHASE','POINT_EXCHANGE']),exchangePoints=nullable(COUNT))
+    # Merchant/legacy projection may omit these optional fields; consumers carry the authoritative purpose.
+S['ShopSettings']['properties']['contactPhone']=nullable(PHONE)
+S['ShopSettings']['properties']['businessAddress']=nullable(st('经营地址；历史未配置时null','示例路1号',hi=200))
+obj('ShopApplicationSummary',{'applicationId':ID,'shopName':NAME,'status':en('已提交申请状态',['SUBMITTED','APPROVED','REJECTED']),'submittedAt':nullable(TIME),'shopId':nullable(ID),'version':VER},d='工作台仅提供申请概况；不包含负责人电话、地址、资质ID或私有URL。')
+S['Dashboard']['properties']['recentApplications']=arr(ref('ShopApplicationSummary'),'最近5条已提交申请；完整资料须独立入驻读取权限',hi=5)

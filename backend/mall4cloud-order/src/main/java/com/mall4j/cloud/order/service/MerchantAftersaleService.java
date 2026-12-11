@@ -66,6 +66,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class MerchantAftersaleService {
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.jdbc.core.JdbcTemplate exchangeJdbc;
     @org.springframework.beans.factory.annotation.Autowired private ConsumerMessageOutbox consumerMessages;
     private static final Logger logger = LoggerFactory.getLogger(MerchantAftersaleService.class);
     private static final Pattern ID=Pattern.compile("^[1-9][0-9]{0,18}$");
@@ -313,6 +314,19 @@ public class MerchantAftersaleService {
 
     /** Zero cash is an internal rights settlement, never a fabricated provider payment/refund. */
     @Transactional(rollbackFor=Exception.class)
+    public void approveExchangeCancellation(long aftersale,long user){
+        if(com.mall4j.cloud.common.security.BusinessAccess.consumer()!=user || !RootContext.inGlobalTransaction())throw ApiV1Exception.rejected("FORBIDDEN");
+        var visible=aftersaleMapper.getOwned(aftersale,user);if(visible==null)throw ApiV1Exception.rejected("NOT_FOUND");lockOrder(visible.getOrderId());var after=aftersaleMapper.lockMerchant(aftersale,visible.getShopId());
+        if(after==null || !"PENDING_REVIEW".equals(after.getStatus()) || !"REFUND_ONLY".equals(after.getType()) || !Objects.equals(after.getUserId(),user))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        long owned=exchangeJdbc.queryForObject("SELECT COUNT(*) FROM morrow_exchange_order x JOIN `order` o ON o.order_id=x.order_id WHERE x.order_id=? AND x.user_id=? AND o.order_type='POINT_EXCHANGE' AND o.status=2 AND o.is_payed=1 AND o.total=0",Long.class,after.getOrderId(),user);
+        if(owned!=1 || shippingMapper.getShipment(after.getOrderId(),after.getShopId())!=null || !aftersaleMapper.isFullUnshippedRefund(aftersale))throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
+        var auth=createAuthorization(after,after.getShopId(),after.getVersion()+1);if(auth.getAmountFee()!=0)throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+        if(aftersaleMapper.changeStatus(aftersale,after.getShopId(),after.getVersion(),"PENDING_REVIEW","REFUNDING",null,null,auth.getAuthorizationId())!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        var outbox=new AftersaleRefundOutbox();outbox.setAuthorizationId(auth.getAuthorizationId());outbox.setBusinessKey(auth.getBusinessKey());outbox.setStatus("PENDING_GLOBAL");outbox.setGlobalXid(RootContext.getXID());if(aftersaleMapper.insertRefundOutbox(outbox)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        addEvent(aftersale,"EXCHANGE_CANCEL_APPROVED","未履约兑换取消已受理","校验完整订单数量后进入原零现金权益和回库流程","CONSUMER");activateRefundOutboxAfterGlobalCommit(auth.getAuthorizationId(),RootContext.getXID());
+    }
+    /** Zero cash is an internal rights settlement, never a fabricated provider payment/refund. */
+    @Transactional(rollbackFor=Exception.class)
     public boolean settleZeroRefund(String businessKey,String authorizationId){
         var auth=aftersaleMapper.getRefundAuthorization(businessKey,authorizationId);
         if(auth==null || auth.getAmountFee()==null || auth.getAmountFee()!=0 || auth.getRefundGoodsFee()!=0 || auth.getRefundFreightFee()!=0 || !"CNY".equals(auth.getCurrency()))throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
@@ -368,7 +382,7 @@ public class MerchantAftersaleService {
         CheckoutPaymentGroupVO group=checkoutMapper.getPaymentGroupByOrder(order.getOrderId(),after.getUserId());
         OrderSettlementSnapshot snapshot=checkoutMapper.getOrderSettlementSnapshot(order.getOrderId(),after.getUserId());
         if(group==null||!"PAID".equals(group.getStatus())||group.getSettlementAttemptId()==null||group.getOrderPayableFee()==null
-                ||snapshot==null||!"SERVER_CHECKOUT_SNAPSHOT".equals(snapshot.getSource())||snapshot.getPayableFee()==null
+                ||snapshot==null||!OrderSettlementSources.trusted(snapshot.getSource())||snapshot.getPayableFee()==null
                 ||!Objects.equals(group.getOrderPayableFee(),snapshot.getPayableFee())||snapshot.getPointsFee()==null||snapshot.getDiscountFee()==null)
             throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
         boolean marketing=marketingRefundOutbox!=null&&marketingRefundOutbox.hasPaidMarketing(after.getUserId(),group.getPaymentGroupId());

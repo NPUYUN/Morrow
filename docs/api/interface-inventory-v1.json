@@ -34,8 +34,8 @@
         "$ref": "#/components/schemas/TokenInfo"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-002",
@@ -70,8 +70,8 @@
         "type": "null"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-003",
@@ -106,8 +106,8 @@
         "$ref": "#/components/schemas/TokenInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-004",
@@ -140,8 +140,8 @@
         "$ref": "#/components/schemas/CaptchaChallenge"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-005",
@@ -174,8 +174,8 @@
         "$ref": "#/components/schemas/CaptchaProof"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-006",
@@ -211,8 +211,8 @@
         "$ref": "#/components/schemas/SmsResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-007",
@@ -238,8 +238,8 @@
         "$ref": "#/components/schemas/TokenInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-008",
@@ -274,8 +274,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-009",
@@ -310,8 +310,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-010",
@@ -348,8 +348,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-011",
@@ -380,8 +380,8 @@
         "$ref": "#/components/schemas/SecurityInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-012",
@@ -416,8 +416,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-013",
@@ -443,8 +443,8 @@
         "$ref": "#/components/schemas/TokenInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-014",
@@ -470,8 +470,8 @@
         "$ref": "#/components/schemas/TokenInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-015",
@@ -497,8 +497,8 @@
         "$ref": "#/components/schemas/SecurityInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-016",
@@ -534,8 +534,8 @@
         "$ref": "#/components/schemas/MerchantActivationResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "FILE-001",
@@ -570,8 +570,8 @@
         "$ref": "#/components/schemas/UploadTicket"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "FILE-002",
@@ -606,8 +606,8 @@
         "$ref": "#/components/schemas/FileInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "FILE-003",
@@ -640,8 +640,8 @@
         "$ref": "#/components/schemas/FileInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "FILE-004",
@@ -674,8 +674,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-001",
@@ -763,8 +763,8 @@
         "additionalProperties": false
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-002",
@@ -803,8 +803,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-003",
@@ -841,8 +841,8 @@
         "maxItems": 20
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-004",
@@ -894,8 +894,8 @@
         ]
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-005",
@@ -930,8 +930,8 @@
         "$ref": "#/components/schemas/ProductDetail"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-006",
@@ -964,8 +964,8 @@
         "$ref": "#/components/schemas/ShopPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-007",
@@ -996,8 +996,8 @@
         "$ref": "#/components/schemas/PageShopPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-008",
@@ -1030,8 +1030,8 @@
         "$ref": "#/components/schemas/PageReviewPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-009",
@@ -1062,8 +1062,8 @@
         "$ref": "#/components/schemas/PageBrand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CART-001",
@@ -1097,8 +1097,8 @@
         "$ref": "#/components/schemas/Cart"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CART-002",
@@ -1134,8 +1134,8 @@
         "type": "null"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CART-003",
@@ -1174,8 +1174,8 @@
         "type": "null"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CART-004",
@@ -1221,8 +1221,8 @@
         "type": "null"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-001",
@@ -1261,8 +1261,8 @@
         "maxItems": 10
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-002",
@@ -1293,8 +1293,8 @@
         "$ref": "#/components/schemas/Address"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-003",
@@ -1329,8 +1329,8 @@
         "$ref": "#/components/schemas/Address"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-004",
@@ -1365,8 +1365,8 @@
         "$ref": "#/components/schemas/Address"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-005",
@@ -1397,8 +1397,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-006",
@@ -1435,8 +1435,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-001",
@@ -1467,8 +1467,8 @@
         "$ref": "#/components/schemas/AccountSummary"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-002",
@@ -1499,8 +1499,8 @@
         "$ref": "#/components/schemas/Profile"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-003",
@@ -1541,8 +1541,8 @@
         "$ref": "#/components/schemas/Profile"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-004",
@@ -1577,8 +1577,8 @@
         "$ref": "#/components/schemas/PointsAccount"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-005",
@@ -1612,8 +1612,8 @@
         "$ref": "#/components/schemas/PagePointsEntry"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-006",
@@ -1647,8 +1647,8 @@
         "$ref": "#/components/schemas/SignResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-007",
@@ -1679,8 +1679,8 @@
         "$ref": "#/components/schemas/PageProductCard"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-008",
@@ -1713,8 +1713,8 @@
         "$ref": "#/components/schemas/FavoriteResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-009",
@@ -1745,8 +1745,8 @@
         "$ref": "#/components/schemas/FavoriteResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-010",
@@ -1779,8 +1779,8 @@
         "$ref": "#/components/schemas/MessagePage"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-011",
@@ -1815,8 +1815,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MSG-001",
@@ -1849,8 +1849,8 @@
         "$ref": "#/components/schemas/MessageUnreadCount"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-012",
@@ -1884,8 +1884,8 @@
         "$ref": "#/components/schemas/Balance"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-013",
@@ -1916,8 +1916,8 @@
         "$ref": "#/components/schemas/PageBalanceEntry"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-001",
@@ -1951,8 +1951,8 @@
         "$ref": "#/components/schemas/PageCouponPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-002",
@@ -1985,8 +1985,8 @@
         "$ref": "#/components/schemas/PageCouponMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-003",
@@ -2020,8 +2020,8 @@
         "$ref": "#/components/schemas/CouponMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-004",
@@ -2056,8 +2056,8 @@
         "$ref": "#/components/schemas/PageActivityPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-005",
@@ -2092,8 +2092,8 @@
         "$ref": "#/components/schemas/ActivityPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-006",
@@ -2110,15 +2110,24 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_product/ua/exchanges/page",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 13,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageExchangeProduct"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-007",
@@ -2137,8 +2146,17 @@
       ],
       "idempotency": true,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_order/a/exchange-orders",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+          "line": 10,
+          "handler": "create",
+          "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ExchangeOrderInput"
       },
@@ -2146,8 +2164,8 @@
         "$ref": "#/components/schemas/ExchangeOrder"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-008",
@@ -2162,15 +2180,24 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/a/exchange-orders/page",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+          "line": 11,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageExchangeOrder"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-009",
@@ -2190,8 +2217,17 @@
       ],
       "idempotency": true,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}/cancel",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+          "line": 13,
+          "handler": "cancel",
+          "signature": "public ServerResponseEntity<Map<String,Object>> cancel(@PathVariable(\"exchangeOrderId\") String order,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/CancelInput"
       },
@@ -2199,8 +2235,8 @@
         "$ref": "#/components/schemas/ExchangeOrder"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TRD-001",
@@ -2243,8 +2279,8 @@
         "$ref": "#/components/schemas/Quote"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TRD-002",
@@ -2284,8 +2320,8 @@
         "$ref": "#/components/schemas/TradeCreated"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TRD-003",
@@ -2319,8 +2355,8 @@
         "$ref": "#/components/schemas/QuoteRecovery"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TRD-004",
@@ -2360,8 +2396,8 @@
         "$ref": "#/components/schemas/Quote"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PAY-001",
@@ -2396,8 +2432,8 @@
         "$ref": "#/components/schemas/PaymentGroup"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PAY-002",
@@ -2435,8 +2471,8 @@
         "$ref": "#/components/schemas/PaymentAttempt"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PAY-003",
@@ -2469,8 +2505,8 @@
         "$ref": "#/components/schemas/PaymentAttempt"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PAY-004",
@@ -2507,8 +2543,8 @@
         "$ref": "#/components/schemas/CloseGroupResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-001",
@@ -2542,8 +2578,8 @@
         "$ref": "#/components/schemas/PageOrderSummary"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-002",
@@ -2580,8 +2616,8 @@
         "$ref": "#/components/schemas/OrderDetail"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-003",
@@ -2612,8 +2648,8 @@
         "$ref": "#/components/schemas/OrderCounts"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-004",
@@ -2651,8 +2687,8 @@
         "$ref": "#/components/schemas/CancelResult"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-005",
@@ -2689,8 +2725,8 @@
         "$ref": "#/components/schemas/OrderDetail"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-006",
@@ -2721,8 +2757,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-007",
@@ -2750,8 +2786,8 @@
         "$ref": "#/components/schemas/CancelResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-008",
@@ -2778,8 +2814,8 @@
         "$ref": "#/components/schemas/OrderDetail"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-009",
@@ -2813,8 +2849,8 @@
         "$ref": "#/components/schemas/Logistics"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-010",
@@ -2853,8 +2889,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-011",
@@ -2890,8 +2926,8 @@
         "$ref": "#/components/schemas/AftersaleEligibility"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-012",
@@ -2915,8 +2951,8 @@
         "$ref": "#/components/schemas/InvoiceRecord"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-001",
@@ -2955,8 +2991,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-002",
@@ -2987,8 +3023,8 @@
         "$ref": "#/components/schemas/PageAftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-003",
@@ -3021,8 +3057,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-004",
@@ -3058,8 +3094,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-005",
@@ -3094,8 +3130,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-006",
@@ -3134,8 +3170,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-007",
@@ -3170,8 +3206,8 @@
         "$ref": "#/components/schemas/PickupResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PICKUP-001",
@@ -3212,8 +3248,8 @@
         ]
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-008",
@@ -3239,8 +3275,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-009",
@@ -3275,8 +3311,8 @@
         "$ref": "#/components/schemas/Refund"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-001",
@@ -3312,8 +3348,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-002",
@@ -3346,8 +3382,8 @@
         "$ref": "#/components/schemas/PageReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-003",
@@ -3382,8 +3418,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-004",
@@ -3409,8 +3445,8 @@
         "$ref": "#/components/schemas/ReviewPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-005",
@@ -3436,8 +3472,8 @@
         "$ref": "#/components/schemas/Created"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-006",
@@ -3463,8 +3499,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "SHOP-001",
@@ -3504,8 +3540,8 @@
         ]
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "SHOP-002",
@@ -3540,8 +3576,8 @@
         "$ref": "#/components/schemas/ShopApplication"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "SHOP-003",
@@ -3576,8 +3612,8 @@
         "$ref": "#/components/schemas/ShopApplication"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "SHOP-004",
@@ -3608,8 +3644,8 @@
         "$ref": "#/components/schemas/NameAvailability"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-DASH-01",
@@ -3640,8 +3676,8 @@
         "$ref": "#/components/schemas/Dashboard"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-DASH-01",
@@ -3672,8 +3708,8 @@
         "$ref": "#/components/schemas/Dashboard"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-01",
@@ -3706,8 +3742,8 @@
         "$ref": "#/components/schemas/PageProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-PROD-01",
@@ -3740,8 +3776,8 @@
         "$ref": "#/components/schemas/PageProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-PROD-02",
@@ -3776,8 +3812,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-03",
@@ -3814,8 +3850,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-04",
@@ -3852,8 +3888,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-05",
@@ -3886,8 +3922,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-06",
@@ -3922,8 +3958,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-07",
@@ -3958,8 +3994,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-PROD-08",
@@ -3992,8 +4028,8 @@
         "$ref": "#/components/schemas/PageProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-PROD-09",
@@ -4028,8 +4064,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-PROD-10",
@@ -4064,8 +4100,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-01",
@@ -4090,8 +4126,8 @@
         "$ref": "#/components/schemas/PageCategory"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-02",
@@ -4125,8 +4161,8 @@
         "$ref": "#/components/schemas/Category"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-03",
@@ -4162,8 +4198,8 @@
         "$ref": "#/components/schemas/Category"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-04",
@@ -4199,8 +4235,8 @@
         "$ref": "#/components/schemas/Category"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-05",
@@ -4234,8 +4270,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-06",
@@ -4275,8 +4311,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-CAT-07",
@@ -4315,8 +4351,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-08",
@@ -4352,8 +4388,8 @@
         "$ref": "#/components/schemas/Category"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-01",
@@ -4387,8 +4423,8 @@
         "$ref": "#/components/schemas/PageAttribute"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-02",
@@ -4422,8 +4458,8 @@
         "$ref": "#/components/schemas/Attribute"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-03",
@@ -4459,8 +4495,8 @@
         "$ref": "#/components/schemas/Attribute"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-04",
@@ -4496,8 +4532,8 @@
         "$ref": "#/components/schemas/Attribute"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-05",
@@ -4531,8 +4567,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-06",
@@ -4572,8 +4608,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-01",
@@ -4606,8 +4642,8 @@
         "$ref": "#/components/schemas/PageBrand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-02",
@@ -4640,8 +4676,8 @@
         "$ref": "#/components/schemas/Brand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-03",
@@ -4676,8 +4712,8 @@
         "$ref": "#/components/schemas/Brand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-04",
@@ -4712,8 +4748,8 @@
         "$ref": "#/components/schemas/Brand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-05",
@@ -4746,8 +4782,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-06",
@@ -4782,8 +4818,8 @@
         "$ref": "#/components/schemas/Brand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BRAND-07",
@@ -4823,8 +4859,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STOCK-01",
@@ -4858,8 +4894,8 @@
         "$ref": "#/components/schemas/PageInventory"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STOCK-02",
@@ -4895,8 +4931,8 @@
         "$ref": "#/components/schemas/Inventory"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STOCK-03",
@@ -4929,8 +4965,8 @@
         "$ref": "#/components/schemas/PageInventoryLedger"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ORD-01",
@@ -4961,8 +4997,8 @@
         "$ref": "#/components/schemas/PageOrderSummary"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ORD-02",
@@ -4993,8 +5029,8 @@
         "$ref": "#/components/schemas/OrderDetail"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ORD-03",
@@ -5030,8 +5066,8 @@
         "$ref": "#/components/schemas/OrderDetail"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ORD-04",
@@ -5057,8 +5093,8 @@
         "$ref": "#/components/schemas/InvoiceRecord"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-01",
@@ -5091,8 +5127,8 @@
         "$ref": "#/components/schemas/PageAftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-02",
@@ -5123,8 +5159,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-03",
@@ -5160,8 +5196,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-04",
@@ -5198,8 +5234,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-05",
@@ -5235,8 +5271,8 @@
         "$ref": "#/components/schemas/Refund"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-06",
@@ -5270,8 +5306,8 @@
         "$ref": "#/components/schemas/Refund"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-REV-01",
@@ -5304,8 +5340,8 @@
         "$ref": "#/components/schemas/PageReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-REV-02",
@@ -5338,8 +5374,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-REV-03",
@@ -5374,8 +5410,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-01",
@@ -5396,9 +5432,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/m/shop_detail/info",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopDetailController.java",
-          "line": 26,
+          "line": 32,
           "handler": "info",
-          "signature": "public ServerResponseEntity<ShopDetailVO> info() {"
+          "signature": "public ServerResponseEntity<Map<String,Object>> info() {"
         }
       ],
       "requestSchema": null,
@@ -5406,8 +5442,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-02",
@@ -5424,8 +5460,17 @@
       ],
       "idempotency": false,
       "permission": "shop:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_multishop/m/shop_detail/info",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopDetailController.java",
+          "line": 37,
+          "handler": "save",
+          "signature": "public ServerResponseEntity<Map<String,Object>> save(@RequestBody JsonNode body){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ShopSettingsUpdate"
       },
@@ -5433,8 +5478,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-03",
@@ -5467,8 +5512,8 @@
         "$ref": "#/components/schemas/FreightRule"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-04",
@@ -5503,8 +5548,8 @@
         "$ref": "#/components/schemas/FreightRule"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-05",
@@ -5544,8 +5589,8 @@
         ]
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-06",
@@ -5580,8 +5625,8 @@
         "$ref": "#/components/schemas/Address"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-HOT-01",
@@ -5613,8 +5658,8 @@
         "$ref": "#/components/schemas/PageHotSearch"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-HOT-02",
@@ -5646,8 +5691,8 @@
         "$ref": "#/components/schemas/HotSearch"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-HOT-03",
@@ -5681,8 +5726,8 @@
         "$ref": "#/components/schemas/HotSearch"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-HOT-04",
@@ -5716,8 +5761,8 @@
         "$ref": "#/components/schemas/HotSearch"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-HOT-05",
@@ -5749,8 +5794,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BANNER-01",
@@ -5785,8 +5830,8 @@
         "$ref": "#/components/schemas/PageBanner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BANNER-02",
@@ -5821,8 +5866,8 @@
         "$ref": "#/components/schemas/Banner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BANNER-03",
@@ -5859,8 +5904,8 @@
         "$ref": "#/components/schemas/Banner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BANNER-04",
@@ -5897,8 +5942,8 @@
         "$ref": "#/components/schemas/Banner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BANNER-05",
@@ -5933,8 +5978,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-01",
@@ -5968,8 +6013,8 @@
         "$ref": "#/components/schemas/PageCoupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-02",
@@ -6003,8 +6048,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-03",
@@ -6040,8 +6085,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-04",
@@ -6077,8 +6122,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-05",
@@ -6112,8 +6157,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-01",
@@ -6147,8 +6192,8 @@
         "$ref": "#/components/schemas/PageCoupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-02",
@@ -6182,8 +6227,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-03",
@@ -6219,8 +6264,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-04",
@@ -6256,8 +6301,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-05",
@@ -6291,8 +6336,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-01",
@@ -6318,8 +6363,8 @@
         "$ref": "#/components/schemas/PageActivity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-02",
@@ -6345,8 +6390,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-03",
@@ -6374,8 +6419,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-04",
@@ -6403,8 +6448,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-05",
@@ -6430,8 +6475,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-01",
@@ -6457,8 +6502,8 @@
         "$ref": "#/components/schemas/PageActivity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-02",
@@ -6484,8 +6529,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-03",
@@ -6513,8 +6558,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-04",
@@ -6542,8 +6587,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-05",
@@ -6569,8 +6614,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-06",
@@ -6607,8 +6652,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-07",
@@ -6644,8 +6689,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-06",
@@ -6682,8 +6727,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-07",
@@ -6719,8 +6764,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-06",
@@ -6748,8 +6793,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-07",
@@ -6776,8 +6821,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-06",
@@ -6805,8 +6850,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-07",
@@ -6833,8 +6878,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STAFF-01",
@@ -6867,8 +6912,8 @@
         "$ref": "#/components/schemas/PageEmployee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STAFF-02",
@@ -6901,8 +6946,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STAFF-03",
@@ -6937,8 +6982,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STAFF-04",
@@ -6973,8 +7018,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STAFF-05",
@@ -7007,8 +7052,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-STAFF-01",
@@ -7041,8 +7086,8 @@
         "$ref": "#/components/schemas/PageEmployee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-STAFF-02",
@@ -7075,8 +7120,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-STAFF-03",
@@ -7111,8 +7156,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-STAFF-04",
@@ -7147,8 +7192,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-STAFF-05",
@@ -7181,8 +7226,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACC-01",
@@ -7215,8 +7260,8 @@
         "$ref": "#/components/schemas/MACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACC-02",
@@ -7251,8 +7296,8 @@
         "$ref": "#/components/schemas/MACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACC-03",
@@ -7287,8 +7332,8 @@
         "$ref": "#/components/schemas/MACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACC-01",
@@ -7321,8 +7366,8 @@
         "$ref": "#/components/schemas/PACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACC-02",
@@ -7357,8 +7402,8 @@
         "$ref": "#/components/schemas/PACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACC-03",
@@ -7393,8 +7438,8 @@
         "$ref": "#/components/schemas/PACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-01",
@@ -7428,8 +7473,8 @@
         "$ref": "#/components/schemas/PageRole"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-02",
@@ -7463,8 +7508,8 @@
         "$ref": "#/components/schemas/Role"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-03",
@@ -7500,8 +7545,8 @@
         "$ref": "#/components/schemas/Role"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-04",
@@ -7537,8 +7582,8 @@
         "$ref": "#/components/schemas/Role"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-05",
@@ -7572,8 +7617,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-06",
@@ -7611,8 +7656,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MENU-01",
@@ -7643,8 +7688,8 @@
         "$ref": "#/components/schemas/PageMenu"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MENU-02",
@@ -7675,8 +7720,8 @@
         "$ref": "#/components/schemas/Menu"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MENU-03",
@@ -7709,8 +7754,8 @@
         "$ref": "#/components/schemas/Menu"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MENU-04",
@@ -7743,8 +7788,8 @@
         "$ref": "#/components/schemas/Menu"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MENU-05",
@@ -7775,8 +7820,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-MENU-06",
@@ -7814,8 +7859,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-MENU-07",
@@ -7853,8 +7898,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-RESOURCE-01",
@@ -7885,8 +7930,8 @@
         "$ref": "#/components/schemas/PagePermission"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-RESOURCE-02",
@@ -7917,8 +7962,8 @@
         "$ref": "#/components/schemas/Permission"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-RESOURCE-03",
@@ -7951,8 +7996,8 @@
         "$ref": "#/components/schemas/Permission"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-RESOURCE-04",
@@ -7985,8 +8030,8 @@
         "$ref": "#/components/schemas/Permission"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-RESOURCE-05",
@@ -8017,8 +8062,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-SESSION-01",
@@ -8052,8 +8097,8 @@
         "$ref": "#/components/schemas/PermissionSession"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-01",
@@ -8074,9 +8119,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/platform/shop_detail/page",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-          "line": 40,
+          "line": 41,
           "handler": "getShopAuditingPage",
-          "signature": "public ServerResponseEntity<PageVO<ShopDetailVO>> getShopAuditingPage(PageDTO pageDTO, ShopDetailDTO shopDetailDTO) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> getShopAuditingPage(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"businessStatus\",required=false) String status) {"
         }
       ],
       "requestSchema": null,
@@ -8084,8 +8129,8 @@
         "$ref": "#/components/schemas/PageShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-02",
@@ -8106,9 +8151,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/platform/shop_detail/info",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-          "line": 49,
+          "line": 47,
           "handler": "getInfo",
-          "signature": "public ServerResponseEntity<ShopDetailVO> getInfo(@RequestParam Long shopId) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> getInfo(@RequestParam Long shopId) {"
         }
       ],
       "requestSchema": null,
@@ -8116,8 +8161,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-03",
@@ -8141,7 +8186,7 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/platform/shop_detail/create_shop",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-          "line": 59,
+          "line": 56,
           "handler": "createShop",
           "signature": "public ServerResponseEntity<Void> createShop(@RequestBody ShopDetailDTO shopDetailDTO) {"
         }
@@ -8153,8 +8198,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-04",
@@ -8177,9 +8222,9 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/platform/shop_detail/update_shop",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-          "line": 66,
+          "line": 63,
           "handler": "updateShop",
-          "signature": "public ServerResponseEntity<Void> updateShop(@RequestBody ShopDetailDTO shopDetailDTO) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> updateShop(@RequestBody com.fasterxml.jackson.databind.JsonNode body) {"
         }
       ],
       "requestSchema": {
@@ -8189,8 +8234,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-05",
@@ -8208,8 +8253,17 @@
       ],
       "idempotency": true,
       "permission": "shop:status",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_multishop/platform/shops/{shopId}/business-status",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopBusinessStatusController.java",
+          "line": 10,
+          "handler": "status",
+          "signature": "public ServerResponseEntity<Map<String,Object>> status(@PathVariable(\"shopId\") String shop,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ShopBusinessStatus"
       },
@@ -8217,8 +8271,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-06",
@@ -8241,7 +8295,7 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/platform/shop_detail/reset_shop_password",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-          "line": 73,
+          "line": 69,
           "handler": "resetShopPassword",
           "signature": "public ServerResponseEntity<Void> resetShopPassword(@Valid @RequestBody UpdateShopPasswordDTO updateShopPasswordDTO) {"
         }
@@ -8253,8 +8307,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-APP-01",
@@ -8287,8 +8341,8 @@
         "$ref": "#/components/schemas/PageShopApplication"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-APP-02",
@@ -8321,8 +8375,8 @@
         "$ref": "#/components/schemas/ShopApplication"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-APP-03",
@@ -8358,8 +8412,8 @@
         "$ref": "#/components/schemas/ShopApplication"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-AFTER-01",
@@ -8392,8 +8446,8 @@
         "$ref": "#/components/schemas/PageAftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-AFTER-02",
@@ -8424,8 +8478,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-AFTER-03",
@@ -8462,8 +8516,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MEMBER-01",
@@ -8486,7 +8540,7 @@
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
           "line": 18,
           "handler": "page",
-          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword) {"
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"status\",required=false) Integer status) {"
         }
       ],
       "requestSchema": null,
@@ -8494,8 +8548,8 @@
         "$ref": "#/components/schemas/PageMemberAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MEMBER-02",
@@ -8526,8 +8580,8 @@
         "$ref": "#/components/schemas/MemberAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MEMBER-03",
@@ -8562,8 +8616,8 @@
         "$ref": "#/components/schemas/MemberAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MEMBER-04",
@@ -8600,8 +8654,8 @@
         "maxItems": 20
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-MEMBER-05",
@@ -8638,8 +8692,8 @@
         "maxItems": 20
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-REVIEW-01",
@@ -8672,8 +8726,8 @@
         "$ref": "#/components/schemas/PageReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-REVIEW-02",
@@ -8704,8 +8758,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-REVIEW-03",
@@ -8741,8 +8795,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-REVIEW-04",
@@ -8768,8 +8822,8 @@
         "$ref": "#/components/schemas/Created"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-REVIEW-05",
@@ -8793,8 +8847,8 @@
         "$ref": "#/components/schemas/PageReviewReportAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-NOTICE-01",
@@ -8818,8 +8872,8 @@
         "$ref": "#/components/schemas/PageNotice"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-NOTICE-02",
@@ -8843,8 +8897,8 @@
         "$ref": "#/components/schemas/Notice"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-NOTICE-03",
@@ -8870,8 +8924,8 @@
         "$ref": "#/components/schemas/Notice"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-NOTICE-04",
@@ -8897,8 +8951,8 @@
         "$ref": "#/components/schemas/Notice"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-NOTICE-05",
@@ -8922,8 +8976,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-EXCHANGE-01",
@@ -8940,15 +8994,24 @@
       ],
       "idempotency": false,
       "permission": "p-exchange:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_product/p/exchanges/page",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 14,
+          "handler": "platformPage",
+          "signature": "public ServerResponseEntity<Map<String,Object>> platformPage(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"status\",required=false) Integer status){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageExchangeProduct"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-EXCHANGE-02",
@@ -8965,15 +9028,24 @@
       ],
       "idempotency": false,
       "permission": "p-exchange:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_product/p/exchanges",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 15,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<ExchangeProductView> detail(@RequestParam(\"exchangeProductId\") String product){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/ExchangeProduct"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-EXCHANGE-03",
@@ -8990,8 +9062,17 @@
       ],
       "idempotency": false,
       "permission": "p-exchange:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_product/p/exchanges",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 16,
+          "handler": "create",
+          "signature": "public ServerResponseEntity<ExchangeProductView> create(@RequestBody JsonNode body){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ExchangeWrite"
       },
@@ -8999,8 +9080,8 @@
         "$ref": "#/components/schemas/ExchangeProduct"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-EXCHANGE-04",
@@ -9017,8 +9098,17 @@
       ],
       "idempotency": false,
       "permission": "p-exchange:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_product/p/exchanges",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 17,
+          "handler": "update",
+          "signature": "public ServerResponseEntity<ExchangeProductView> update(@RequestBody JsonNode body){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/PEXCHANGEUpdate"
       },
@@ -9026,8 +9116,8 @@
         "$ref": "#/components/schemas/ExchangeProduct"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-EXCHANGE-05",
@@ -9044,15 +9134,24 @@
       ],
       "idempotency": false,
       "permission": "p-exchange:delete",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "DELETE",
+          "path": "/mall4cloud_product/p/exchanges",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 18,
+          "handler": "delete",
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"exchangeProductId\") String product,@RequestParam(\"version\") int version){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-CONFIG-01",
@@ -9083,8 +9182,8 @@
         "$ref": "#/components/schemas/PageConfig"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-CONFIG-02",
@@ -9115,8 +9214,8 @@
         "$ref": "#/components/schemas/Config"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-CONFIG-03",
@@ -9149,8 +9248,8 @@
         "$ref": "#/components/schemas/Config"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MONITOR-01",
@@ -9165,8 +9264,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "monitor:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_platform/p/monitoring",
+          "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MonitoringController.java",
+          "line": 8,
+          "handler": "read",
+          "signature": "public ServerResponseEntity<List<Map<String,Object>>> read(){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "type": "array",
@@ -9178,8 +9286,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-AUDIT-01",
@@ -9201,8 +9309,8 @@
         "$ref": "#/components/schemas/PageAuditLog"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AUDIT-01",
@@ -9224,8 +9332,8 @@
         "$ref": "#/components/schemas/PageAuditLog"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "COMMON-001",
@@ -9256,8 +9364,8 @@
         "$ref": "#/components/schemas/SiteConfig"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "COMMON-002",
@@ -9288,8 +9396,8 @@
         "$ref": "#/components/schemas/LegalDocument"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "NOTICE-001",
@@ -9322,8 +9430,8 @@
         "$ref": "#/components/schemas/NotificationPreferences"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "NOTICE-002",
@@ -9358,8 +9466,8 @@
         "$ref": "#/components/schemas/NotificationPreferences"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "NOTICE-003",
@@ -9385,8 +9493,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-POINTS-01",
@@ -9422,8 +9530,8 @@
         "$ref": "#/components/schemas/PointsEntry"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "INT-001",
@@ -9461,8 +9569,8 @@
         "$ref": "#/components/schemas/EventAck"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "INT-002",
@@ -9500,8 +9608,8 @@
         "$ref": "#/components/schemas/EventAck"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-COUPON-01",
@@ -9532,8 +9640,8 @@
         "$ref": "#/components/schemas/PageProductCoupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-COUPON-02",
@@ -9564,8 +9672,8 @@
         "$ref": "#/components/schemas/PageProductCouponEligibility"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-HINTS",
@@ -9600,8 +9708,8 @@
         "$ref": "#/components/schemas/CartPromotionHints"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-POLICY-GET",
@@ -9632,8 +9740,8 @@
         "$ref": "#/components/schemas/ServicePolicy"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-POLICY-PUT",
@@ -9666,8 +9774,8 @@
         "$ref": "#/components/schemas/ServicePolicy"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-HOME",
@@ -9698,8 +9806,8 @@
         "$ref": "#/components/schemas/StorefrontHome"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-SECTIONS-READ",
@@ -9721,8 +9829,8 @@
         "$ref": "#/components/schemas/StorefrontSections"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-SECTIONS-CREATE",
@@ -9746,8 +9854,8 @@
         "$ref": "#/components/schemas/StorefrontSection"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-SECTIONS-UPDATE",
@@ -9771,8 +9879,8 @@
         "$ref": "#/components/schemas/StorefrontSection"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-SECTIONS-PUBLISH",
@@ -9796,8 +9904,8 @@
         "$ref": "#/components/schemas/StorefrontSection"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-SECTIONS-DISABLE",
@@ -9821,8 +9929,8 @@
         "$ref": "#/components/schemas/StorefrontSection"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-SECTIONS-DELETE",
@@ -9846,8 +9954,8 @@
         "$ref": "#/components/schemas/StorefrontDeleted"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-BANNERS-READ",
@@ -9869,8 +9977,8 @@
         "$ref": "#/components/schemas/StorefrontBanners"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-BANNERS-CREATE",
@@ -9894,8 +10002,8 @@
         "$ref": "#/components/schemas/StorefrontBanner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-BANNERS-UPDATE",
@@ -9919,8 +10027,8 @@
         "$ref": "#/components/schemas/StorefrontBanner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-BANNERS-PUBLISH",
@@ -9944,8 +10052,8 @@
         "$ref": "#/components/schemas/StorefrontBanner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-BANNERS-DISABLE",
@@ -9969,8 +10077,8 @@
         "$ref": "#/components/schemas/StorefrontBanner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-M-BANNERS-DELETE",
@@ -9994,8 +10102,8 @@
         "$ref": "#/components/schemas/StorefrontDeleted"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-SECTIONS-READ",
@@ -10017,8 +10125,8 @@
         "$ref": "#/components/schemas/StorefrontSections"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-SECTIONS-CREATE",
@@ -10042,8 +10150,8 @@
         "$ref": "#/components/schemas/StorefrontSection"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-SECTIONS-UPDATE",
@@ -10067,8 +10175,8 @@
         "$ref": "#/components/schemas/StorefrontSection"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-SECTIONS-PUBLISH",
@@ -10092,8 +10200,8 @@
         "$ref": "#/components/schemas/StorefrontSection"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-SECTIONS-DISABLE",
@@ -10117,8 +10225,8 @@
         "$ref": "#/components/schemas/StorefrontSection"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-SECTIONS-DELETE",
@@ -10142,8 +10250,8 @@
         "$ref": "#/components/schemas/StorefrontDeleted"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-BANNERS-READ",
@@ -10165,8 +10273,8 @@
         "$ref": "#/components/schemas/StorefrontBanners"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-BANNERS-CREATE",
@@ -10190,8 +10298,8 @@
         "$ref": "#/components/schemas/StorefrontBanner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-BANNERS-UPDATE",
@@ -10215,8 +10323,8 @@
         "$ref": "#/components/schemas/StorefrontBanner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-BANNERS-PUBLISH",
@@ -10240,8 +10348,8 @@
         "$ref": "#/components/schemas/StorefrontBanner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-BANNERS-DISABLE",
@@ -10265,8 +10373,8 @@
         "$ref": "#/components/schemas/StorefrontBanner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "OPS-P-BANNERS-DELETE",
@@ -10290,8 +10398,8 @@
         "$ref": "#/components/schemas/StorefrontDeleted"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TAKE-LEVEL-CREATE",
@@ -10324,8 +10432,8 @@
         "$ref": "#/components/schemas/MemberLevel"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TAKE-LEVEL-UPDATE",
@@ -10358,8 +10466,8 @@
         "$ref": "#/components/schemas/MemberLevel"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TAKE-PRICE",
@@ -10399,8 +10507,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TAKE-BALANCE-READ",
@@ -10431,8 +10539,8 @@
         "$ref": "#/components/schemas/Balance"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TAKE-BALANCE-CREDIT",
@@ -10465,8 +10573,8 @@
         "$ref": "#/components/schemas/Balance"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TAKE-TEST-PAYMENT-READ",
@@ -10497,8 +10605,8 @@
         "$ref": "#/components/schemas/TestPaymentState"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TAKE-TEST-PAYMENT-CONTROL",
@@ -10531,8 +10639,8 @@
         "$ref": "#/components/schemas/TestPaymentState"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TAKE-TEST-REFUND-READ",
@@ -10563,8 +10671,8 @@
         "$ref": "#/components/schemas/TestRefundState"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TAKE-TEST-REFUND-CONTROL",
@@ -10597,8 +10705,8 @@
         "$ref": "#/components/schemas/TestRefundState"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TAKE-QUALIFICATION-READ",
@@ -10629,8 +10737,42 @@
         "$ref": "#/components/schemas/QualificationRead"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-EXCHANGE-DETAIL",
+      "method": "GET",
+      "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}",
+      "title": "本人兑换意图状态",
+      "tag": "积分兑换",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R08"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+          "line": 12,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"exchangeOrderId\") String order){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/ExchangeOrder"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     }
   ]
 }

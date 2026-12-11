@@ -446,7 +446,7 @@ public class ConsumerAftersaleService {
                 || snapshot.getFreightFee() < 0 || snapshot.getPayableFee() < 0
                 || snapshot.getQuoteId() == null || !Objects.equals(snapshot.getOrderId(), order.getOrderId())
                 || !Objects.equals(snapshot.getUserId(), userId) || !Objects.equals(snapshot.getShopId(), order.getShopId())
-                || !"SERVER_CHECKOUT_SNAPSHOT".equals(snapshot.getSource())
+                || !OrderSettlementSources.trusted(snapshot.getSource())
                 || !Objects.equals(snapshot.getPayableFee(), group.getOrderPayableFee())) {
             throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
         }
@@ -464,7 +464,7 @@ public class ConsumerAftersaleService {
                     || !Objects.equals(allocation.getUserId(), userId)
                     || !Objects.equals(allocation.getShopId(), order.getShopId())
                     || !Objects.equals(item.getCount(), allocation.getQuantity())
-                    || !"SERVER_CHECKOUT_SNAPSHOT".equals(allocation.getSource())
+                    || !OrderSettlementSources.trusted(allocation.getSource())
                     || !Objects.equals(snapshot.getQuoteId(), allocation.getQuoteId())) {
                 throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
             }
