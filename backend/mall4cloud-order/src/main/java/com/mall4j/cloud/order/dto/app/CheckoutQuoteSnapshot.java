@@ -50,7 +50,13 @@ public record CheckoutQuoteSnapshot(
                        String imageUrl, int count, long unitPriceFee, long itemTotalFee,
                        Integer availableStock, String priceSource,long shopCouponEligibleFee,
                        long platformCouponEligibleFee,String shopCouponInstanceId,String platformCouponInstanceId,
-                       long shopCouponFee,long platformCouponFee) {
+                       long shopCouponFee,long platformCouponFee,com.mall4j.cloud.api.product.vo.CommercialPrice commercialPrice) {
+        public Item(String cartItemId,String spuId,String skuId,String name,String skuName,String imageUrl,int count,long unitPriceFee,long itemTotalFee,Integer availableStock,String priceSource,long shopCouponEligibleFee,long platformCouponEligibleFee,String shopCouponInstanceId,String platformCouponInstanceId,long shopCouponFee,long platformCouponFee){
+            this(cartItemId,spuId,skuId,name,skuName,imageUrl,count,unitPriceFee,itemTotalFee,availableStock,priceSource,shopCouponEligibleFee,platformCouponEligibleFee,shopCouponInstanceId,platformCouponInstanceId,shopCouponFee,platformCouponFee,null);
+        }
+        public Item(String cartItemId,String spuId,String skuId,String name,String skuName,String imageUrl,int count,long unitPriceFee,long itemTotalFee,Integer availableStock,String priceSource,com.mall4j.cloud.api.product.vo.CommercialPrice commercialPrice){
+            this(cartItemId,spuId,skuId,name,skuName,imageUrl,count,unitPriceFee,itemTotalFee,availableStock,priceSource,itemTotalFee,itemTotalFee,null,null,0,0,commercialPrice);
+        }
         public Item(String cartItemId,String spuId,String skuId,String name,String skuName,String imageUrl,int count,
                     long unitPriceFee,long itemTotalFee,Integer availableStock,String priceSource){
             this(cartItemId,spuId,skuId,name,skuName,imageUrl,count,unitPriceFee,itemTotalFee,availableStock,priceSource,itemTotalFee,itemTotalFee,null,null,0,0);

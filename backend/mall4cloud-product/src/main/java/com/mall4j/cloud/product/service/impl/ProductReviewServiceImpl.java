@@ -55,6 +55,7 @@ import java.util.regex.Pattern;
 
 @Service
 public class ProductReviewServiceImpl implements ProductReviewService {
+    @org.springframework.beans.factory.annotation.Autowired private com.mall4j.cloud.product.service.MemberSkuPriceService memberPrices;
     private static final Pattern LEAF_ID = Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("^[A-Za-z0-9_-]{16,128}$");
     private static final String LEGACY_UNVERIFIED = "LEGACY_UNVERIFIED";
@@ -307,7 +308,7 @@ public class ProductReviewServiceImpl implements ProductReviewService {
             edit.put("skuName", sku.getSkuName()); edit.put("properties", properties(sku));
             edit.put("priceFee", sku.getPriceFee()); edit.put("marketPriceFee", sku.getMarketPriceFee());
             edit.put("initialStock", 0); edit.put("merchantCode", sku.getPartyCode());
-            edit.put("skuId", String.valueOf(sku.getSkuId())); edit.put("memberPrices", List.of());
+            edit.put("skuId", String.valueOf(sku.getSkuId())); edit.put("memberPrices", memberPrices.configured(sku.getSkuId()));
             if (sku.getImgFileId() != null) edit.put("imgFileId", String.valueOf(sku.getImgFileId()));
             editableSkus.add(edit);
         }

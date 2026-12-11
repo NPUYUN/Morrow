@@ -11,6 +11,9 @@ import java.util.List;
  * @date 2020-10-28 15:27:24
  */
 public class SkuDTO{
+    private java.util.List<Object> memberPrices;
+    public java.util.List<Object> getMemberPrices(){return memberPrices;}
+    public void setMemberPrices(java.util.List<Object> value){memberPrices=value;}
 	private static final long serialVersionUID = 1L;
 
 	@Schema(description = "属性id" )

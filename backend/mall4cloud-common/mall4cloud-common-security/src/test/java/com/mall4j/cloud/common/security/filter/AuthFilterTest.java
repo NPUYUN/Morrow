@@ -276,4 +276,13 @@ class AuthFilterTest {
         user.setSysType(sysType); user.setUserId(userId); user.setTenantId(tenantId); user.setIsAdmin(0);
         return user;
     }
+    @Test void publicReadUsesValidatedIdentityOnlyForTheCurrentRequest() throws Exception {
+        when(authConfigAdapter.excludePathPatterns()).thenReturn(List.of("/**/ua/**"));
+        var identity=user(0,17L,null);when(tokenClient.checkToken("consumer-session")).thenReturn(ServerResponseEntity.success(identity));
+        var request=new MockHttpServletRequest("GET","/ua/spu/prod_info");request.addHeader("Authorization","consumer-session");var response=new MockHttpServletResponse();
+        FilterChain chain=(req,resp)->org.junit.jupiter.api.Assertions.assertSame(identity,com.mall4j.cloud.common.security.AuthUserContext.get());
+        filter.doFilter(request,response,chain);
+        org.junit.jupiter.api.Assertions.assertNull(com.mall4j.cloud.common.security.AuthUserContext.get());org.junit.jupiter.api.Assertions.assertEquals("private, no-store",response.getHeader("Cache-Control"));verifyNoInteractions(permissionClient);
+        var anonymous=new MockHttpServletRequest("GET","/ua/spu/prod_info");filter.doFilter(anonymous,new MockHttpServletResponse(),(req,resp)->org.junit.jupiter.api.Assertions.assertNull(com.mall4j.cloud.common.security.AuthUserContext.get()));
+    }
 }

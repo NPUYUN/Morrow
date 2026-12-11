@@ -18,6 +18,7 @@ import java.time.*;
 
 @Service
 public class ActivityManagementService {
+    @org.springframework.beans.factory.annotation.Value("${morrow.marketing.transactions-enabled:false}") private boolean transactionsEnabled;
     @org.springframework.beans.factory.annotation.Autowired private FileReleaseOutboxService fileReleases;
     private final JdbcTemplate jdbc; private final PermissionFeignClient permissions; private final SegmentFeignClient leaf;
     private final FileReferenceFeignClient files; private final SkuFeignClient skus; private final ProductFeignClient products;
@@ -34,7 +35,7 @@ public class ActivityManagementService {
     private Map<String,Object> project(Map<String,Object> row,boolean publicRead){
         long activity=((Number)row.get("activity_id")).longValue();Map<String,Object> out=new LinkedHashMap<>();out.put("activityId",Long.toString(activity));out.put("name",row.get("name"));out.put("bannerFileId",row.get("banner_file_id").toString());out.put("bannerUrl",Objects.toString(row.get("banner_url"),""));out.put("startsAt",time(row.get("starts_at")).toString());out.put("endsAt",time(row.get("ends_at")).toString());
         String state=row.get("status").toString(); if(Set.of("ACTIVE","SCHEDULED").contains(state))state=Instant.now().isBefore(time(row.get("starts_at")))?"SCHEDULED":Instant.now().isBefore(time(row.get("ends_at")))?"ACTIVE":"ENDED";
-        out.put("shopId",row.get("shop_id")==null?null:row.get("shop_id").toString());out.put("scope",row.get("owner_scope"));out.put("status",state);out.put("version",row.get("version"));out.put("serverTime",Instant.now().toString());out.put("transactionEnabled",false);
+        out.put("shopId",row.get("shop_id")==null?null:row.get("shop_id").toString());out.put("scope",row.get("owner_scope"));out.put("status",state);out.put("version",row.get("version"));out.put("serverTime",Instant.now().toString());out.put("transactionEnabled",transactionsEnabled);
         var lines=jdbc.queryForList("SELECT sku_id,activity_price_fee,activity_stock,reserved_stock,sold_stock,per_user_limit FROM morrow_marketing_activity_sku WHERE activity_id=? ORDER BY sku_id",activity);
         out.put("skus",lines.stream().map(line->{Map<String,Object> result=new LinkedHashMap<>();result.put("skuId",line.get("sku_id").toString());result.put("activityPriceFee",line.get("activity_price_fee"));result.put("activityStock",line.get("activity_stock"));result.put("reservedStock",line.get("reserved_stock"));result.put("soldStock",line.get("sold_stock"));result.put("perUserLimit",line.get("per_user_limit"));return result;}).toList());
         out.put("products",List.of());out.put("productsStatus","NOT_REQUESTED");return out;

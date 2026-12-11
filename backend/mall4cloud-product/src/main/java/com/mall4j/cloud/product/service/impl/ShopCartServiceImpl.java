@@ -54,6 +54,7 @@ public class ShopCartServiceImpl implements ShopCartService {
 
     @Autowired
     private SkuService skuService;
+    @Autowired private com.mall4j.cloud.product.service.ConsumerPricingProjection consumerPrices;
 
     @Override
     @CacheEvict(cacheNames = CacheNames.SHOP_CART_ITEM_COUNT, key = "#userId")
@@ -326,6 +327,7 @@ public class ShopCartServiceImpl implements ShopCartService {
                 item.setUnavailableReason("商品所属店铺已变化，请刷新购物车后重试");
             }
             Long currentPrice = availability.getSkuPriceFee();
+            if(Boolean.TRUE.equals(availability.getAvailable()))currentPrice=consumerPrices.sku(item.getUserId(),item.getSkuId(),item.getCount()).effectivePriceFee();
             item.setSkuPriceFee(currentPrice == null ? item.getPriceFee() : currentPrice);
             item.setTotalAmount(item.getSkuPriceFee() == null ? 0L
                     : Math.multiplyExact(item.getSkuPriceFee(), item.getCount().longValue()));

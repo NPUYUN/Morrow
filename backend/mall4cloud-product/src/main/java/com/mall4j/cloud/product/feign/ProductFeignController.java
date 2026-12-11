@@ -29,6 +29,7 @@ public class ProductFeignController implements ProductFeignClient {
     private ProductAvailabilityService productAvailabilityService;
 
     @Autowired private com.mall4j.cloud.product.service.SkuService cardSkus;
+    @Autowired private com.mall4j.cloud.product.service.ConsumerPricingProjection cardPrices;
     @Override
     public ServerResponseEntity<List<com.mall4j.cloud.api.product.vo.ConsumerProductCardVO>> consumerCards(com.mall4j.cloud.api.product.dto.ConsumerCardQuery query) {
         if(query==null||query.kind()==null||!java.util.Set.of("SPU","SKU").contains(query.kind())||query.ids()==null||query.ids().size()>100||query.ids().stream().anyMatch(id->id==null||id<=0)||query.shopId()!=null&&query.shopId()<0)throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VALIDATION_FAILED");
@@ -46,7 +47,8 @@ public class ProductFeignController implements ProductFeignClient {
             boolean stock;
             if(sku!=null){var available=productAvailabilityService.checkAvailability(spuId,source,1);stock=available.getAvailableStock()!=null&&available.getAvailableStock()>0;}
             else {var extension=spuService.getSpuExtension(spuId);stock=extension!=null&&extension.getActualStock()!=null&&extension.getActualStock()>0;}
-            result.add(new com.mall4j.cloud.api.product.vo.ConsumerProductCardVO(source.toString(),spuId.toString(),spu.getShopId().toString(),spu.getName(),spu.getPriceFee(),spu.getMainImgUrl(),stock));
+            long effective=sku==null?cardPrices.minimum(query.userId(),spuId):cardPrices.sku(query.userId(),source,1).effectivePriceFee();
+            result.add(new com.mall4j.cloud.api.product.vo.ConsumerProductCardVO(source.toString(),spuId.toString(),spu.getShopId().toString(),spu.getName(),effective,spu.getMainImgUrl(),stock));
         }
         return ServerResponseEntity.success(result);
     }

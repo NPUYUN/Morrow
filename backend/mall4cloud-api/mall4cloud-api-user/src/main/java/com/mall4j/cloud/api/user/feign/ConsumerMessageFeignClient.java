@@ -9,6 +9,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 @FeignClient(value = "mall4cloud-user", contextId = "consumerMessages")
 public interface ConsumerMessageFeignClient {
-    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/consumer-messages/events")
+    @PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/consumer-messages/events")
     ServerResponseEntity<String> accept(@RequestBody ConsumerMessageEvent event);
 }

@@ -32,6 +32,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class CheckoutPricingService {
+    @Autowired private com.mall4j.cloud.api.product.feign.CommercialPricingFeignClient commercialPrices;
     @Autowired private ShopCartAdapter shopCartAdapter;
     @Autowired private ShopCartFeignClient shopCartFeignClient;
     @Autowired private ProductFeignClient productFeignClient;
@@ -94,6 +95,10 @@ public class CheckoutPricingService {
             throw unavailable(skuId, count, "商品价格暂不可确认");
         }
 
+        var commercial=commercialPrice(userId,skuId,count,List.of());
+        if(commercial.basePriceFee()!=priceFee || !commercial.shopId().equals(product.getShopId().toString()))throw new CheckoutException("PRICE_CHANGED","商品价格已变化，请重新报价");
+        priceFee=commercial.effectivePriceFee();
+
         ServerResponseEntity<EsProductBO> detailResult = productFeignClient.loadEsProductBO(sku.getSpuId());
         if (detailResult == null || !detailResult.isSuccess()) {
             throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法读取商品信息，请稍后重试");
@@ -142,7 +147,7 @@ public class CheckoutPricingService {
         shopOrder.setShopCartItemVO(List.of(line));
         CheckoutQuoteSnapshot.Item item = new CheckoutQuoteSnapshot.Item(null, String.valueOf(sku.getSpuId()),
                 String.valueOf(skuId), detail.getSpuName(), sku.getSkuName(), line.getImgUrl(), count,
-                priceFee, itemTotal, product.getAvailableStock(), "BASE");
+                priceFee, itemTotal, product.getAvailableStock(), commercial.priceSource(),commercial);
         CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop(String.valueOf(product.getShopId()),
                 detail.getShopName(), List.of(item), itemTotal, 0, 0, 0, itemTotal);
         shop=withFreight(shop,addressResult.getData().getProvinceId());
@@ -216,6 +221,9 @@ public class CheckoutPricingService {
             if (priceFee == null || priceFee < 0) {
                 throw new CheckoutException("PRODUCT_UNAVAILABLE", "商品价格无效，请稍后重试");
             }
+            var commercial=commercialPrice(userId,item.getSkuId(),item.getCount(),List.of());
+            if(commercial.basePriceFee()!=priceFee || !commercial.shopId().equals(product.getShopId().toString()))throw new CheckoutException("PRICE_CHANGED","商品价格已变化，请重新报价");
+            priceFee=commercial.effectivePriceFee();
             long itemTotal;
             try {
                 itemTotal = Math.multiplyExact(priceFee, item.getCount().longValue());
@@ -231,7 +239,7 @@ public class CheckoutPricingService {
             currentItems.add(item);
             snapshotItems.add(new CheckoutQuoteSnapshot.Item(String.valueOf(cartItemId), String.valueOf(item.getSpuId()),
                     String.valueOf(item.getSkuId()), item.getSpuName(), item.getSkuName(), item.getImgUrl(), item.getCount(),
-                    priceFee, itemTotal, product.getAvailableStock(), "BASE"));
+                    priceFee, itemTotal, product.getAvailableStock(), commercial.priceSource(),commercial));
         }
 
         List<CheckoutQuoteSnapshot.Shop> shopSnapshots = new ArrayList<>();
@@ -421,7 +429,7 @@ public class CheckoutPricingService {
                 updatedItems.add(new CheckoutQuoteSnapshot.Item(item.cartItemId(),item.spuId(),item.skuId(),item.name(),item.skuName(),
                         item.imageUrl(),item.count(),item.unitPriceFee(),gross,item.availableStock(),item.priceSource(),
                         shopEligible.getOrDefault(Integer.toString(lineIndex),0L),platformEligible.getOrDefault(Integer.toString(lineIndex),0L),
-                        shopCouponIds.get(shop.shopId()),platformCouponId,shopFee,platformFee));
+                        shopCouponIds.get(shop.shopId()),platformCouponId,shopFee,platformFee,item.commercialPrice()));
                 lineIndex++;
             }
             long shopFee=shopDiscount.getOrDefault(shop.shopId(),0L);
@@ -526,6 +534,12 @@ public class CheckoutPricingService {
         } catch (IllegalArgumentException ex) {
             return false;
         }
+    }
+
+    public com.mall4j.cloud.api.product.vo.CommercialPrice commercialPrice(Long user,Long sku,int quantity,List<Long> retainedItems){
+        var response=commercialPrices.price(new com.mall4j.cloud.api.product.dto.CommercialPriceRequest(user,sku,quantity,retainedItems));
+        if(response==null || !response.isSuccess() || response.getData()==null)throw new CheckoutException(response!=null && Set.of("PRODUCT_UNAVAILABLE","PURCHASE_LIMIT","OUT_OF_STOCK","ACTIVITY_NOT_ACTIVE","PRICE_CHANGED").contains(response.getCode())?response.getCode():"SERVICE_UNAVAILABLE","商品优惠价格暂不可核验");
+        var value=response.getData();if(!sku.toString().equals(value.skuId()) || value.effectivePriceFee()<0 || value.effectivePriceFee()>1_000_000_000_000L)throw new CheckoutException("SERVICE_UNAVAILABLE","商品价格投影无效");return value;
     }
 
     public static Long parsePositiveId(String raw, String field) {

@@ -272,6 +272,11 @@
       "order": 580,
       "id": "20261211_balance_persistent_channels.sql",
       "phase": "features"
+    },
+    {
+      "order": 590,
+      "id": "20261211_member_prices_activity_transactions.sql",
+      "phase": "features"
     }
   ]
 }

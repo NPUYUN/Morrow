@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.*;
 
 @FeignClient(value="mall4cloud-user",contextId="memberIdentity")
 public interface MemberFeignClient {
-    @GetMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/members/identity")
+    @GetMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/insider/members/active-level-ids")
+    ServerResponseEntity<java.util.List<String>> activeLevelIds();
+    @GetMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/insider/members/identity")
     ServerResponseEntity<MemberIdentity> identity(@RequestParam("userId") long userId);
 }

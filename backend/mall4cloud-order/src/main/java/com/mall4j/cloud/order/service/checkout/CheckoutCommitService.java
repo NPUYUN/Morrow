@@ -45,6 +45,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class CheckoutCommitService {
+    @Autowired private com.mall4j.cloud.order.service.CommercialSettlementService commercialSettlement;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate commercialJdbc;
     @Autowired private CheckoutMapper checkoutMapper;
     @Autowired private CheckoutQuoteFactory quoteFactory;
     @Autowired private CheckoutPricingService pricingService;
@@ -132,6 +134,7 @@ public class CheckoutCommitService {
         reserveCoupons(userId,groupId,oldSnapshot);
         List<com.mall4j.cloud.api.user.dto.PointsReservationLineDTO> pointLines=settlementAllocationService.persist(userId, oldSnapshot, orderIds);
         reservePoints(userId,quoteId,groupId,oldSnapshot,pointLines);
+        commercialSettlement.reserve(userId,groupId,null,oldSnapshot,orderIds);
         String status = settleFreePayment(userId, group, orderIds);
         checkoutMapper.setTradeActiveGroup(trade.getTradeId(), groupId, status);
         if (marketingTransactionsEnabled && "SUCCEEDED".equals(status)) marketingSettlementService.confirmPaid(orderIds);
@@ -270,8 +273,17 @@ public class CheckoutCommitService {
             if(order.getStatus()==null || order.getStatus()!=1 || Objects.equals(order.getIsPayed(),1)) throw new CheckoutException("ORDER_NOT_PAYABLE","剩余子订单已变化");
             var previous=checkoutMapper.getOrderSettlementSnapshot(orderId,userId);
             if(previous==null || !Objects.equals(order.getTotal(),previous.getPayableFee()) || !Objects.equals(String.valueOf(order.getShopId()),priced.shopId())
-                    || previous.getGoodsFee()==null || previous.getGoodsFee()!=priced.goodsFee() || priced.freightBasis()==null)
+                    || previous.getGoodsFee()==null || priced.freightBasis()==null)
                 throw new CheckoutException("PRICE_CHANGED","订单结算依据已变化，请重新报价");
+            var storedItems=commercialJdbc.queryForList("SELECT order_item_id,sku_id,`count`,price,spu_total_amount FROM order_item WHERE order_id=? AND user_id=? FOR UPDATE",orderId,userId);
+            long originalGoods=storedItems.stream().mapToLong(row->((Number)row.get("spu_total_amount")).longValue()).reduce(0L,Math::addExact);
+            if(previous.getGoodsFee()!=originalGoods || storedItems.size()!=priced.items().size())throw new CheckoutException("PRICE_CHANGED","原商品分摊依据已变化");
+            for(var item:priced.items()){
+                var matches=storedItems.stream().filter(row->row.get("sku_id").toString().equals(item.skuId())).toList();
+                if(matches.size()!=1 || ((Number)matches.get(0).get("count")).intValue()!=item.count() || Math.multiplyExact(item.unitPriceFee(),(long)item.count())!=item.itemTotalFee())throw new CheckoutException("PRICE_CHANGED","剩余商品已变化");
+                if(!prepared){var fact=pricingService.commercialPrice(userId,Long.valueOf(item.skuId()),item.count(),List.of(((Number)matches.get(0).get("order_item_id")).longValue()));
+                    if(!fact.equals(item.commercialPrice()))throw new CheckoutException("PRICE_CHANGED","会员或活动价格已变化，请重新报价");}
+            }
             if(!prepared){
             var current=freightPricing.require(order.getShopId(),address.getData().getProvinceId(),priced.goodsFee());
             var basis=new CheckoutQuoteSnapshot.FreightBasis(current.ruleVersion(),current.provinceId(),current.basisFee(),current.thresholdFee(),current.fee());
@@ -307,6 +319,7 @@ public class CheckoutCommitService {
             Long orderId=sourceOrderIds.get(i); var priced=snapshot.shops().get(i);
             Order existing=orderService.getOrderByOrderIdAndUserId(orderId,userId);
             if(checkoutMapper.updateUnpaidOrderTotal(orderId,userId,existing.getTotal(),priced.payableFee())!=1)throw new CheckoutException("PRICE_CHANGED","订单金额已变化，请重新报价");
+            for(var item:priced.items())if(commercialJdbc.update("UPDATE order_item SET price=?,spu_total_amount=? WHERE order_id=? AND user_id=? AND sku_id=? AND `count`=?",item.unitPriceFee(),item.itemTotalFee(),orderId,userId,Long.valueOf(item.skuId()),item.count())!=1)throw new CheckoutException("PRICE_CHANGED","剩余商品已变化");
             Order order = new Order(); order.setOrderId(orderId); order.setOrderAddrId(orderAddr.getOrderAddrId()); orderService.update(order);
         }
 
@@ -321,6 +334,7 @@ public class CheckoutCommitService {
         group.setOrderIds(sourceOrderIds);
         checkoutMapper.insertPaymentGroup(group);
         var replacementLines=settlementAllocationService.persistReplacement(userId,snapshot,sourceOrderIds);
+        commercialSettlement.reserve(userId,groupId,oldGroup.getPaymentGroupId(),snapshot,sourceOrderIds);
         if(marketingTransactionsEnabled||prepared||snapshot.discountFee()>0||snapshot.pointsFee()>0){
             reserveCoupons(userId,groupId,snapshot,oldGroup.getPaymentGroupId());
             reservePoints(userId,quote.getQuoteId(),groupId,snapshot,replacementLines,oldGroup.getPaymentGroupId());

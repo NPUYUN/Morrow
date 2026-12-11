@@ -19,6 +19,7 @@ public class BusinessAccess {
         return auth;
     }
     public static long consumer() { return identity(0).getUserId(); }
+    public static Long optionalConsumer() { var auth=AuthUserContext.get();return auth!=null && Objects.equals(auth.getSysType(),0)?consumer():null; }
     public UserInfoInTokenBO require(int type,String uri,int method) {
         var auth=identity(type);
         String resource=uri.startsWith("/mall4cloud_")?uri:"/"+applicationName+uri;

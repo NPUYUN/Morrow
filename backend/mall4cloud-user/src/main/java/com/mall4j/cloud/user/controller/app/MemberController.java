@@ -12,6 +12,7 @@ import static com.mall4j.cloud.common.util.BusinessInput.id;
 @RestController
 public class MemberController implements MemberFeignClient {
     private final MemberService service;
+    @Override public ServerResponseEntity<java.util.List<String>> activeLevelIds(){return ServerResponseEntity.success(service.activeLevelIds());}
     public MemberController(MemberService service) { this.service=service; }
     @Override public ServerResponseEntity<MemberIdentity> identity(long userId) { return ServerResponseEntity.success(service.identity(userId)); }
     @GetMapping("/p/members/page") public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value="pageNum",defaultValue="1") int page,@RequestParam(value="pageSize",defaultValue="20") int size,@RequestParam(value="keyword",required=false) String keyword) { return ServerResponseEntity.success(service.page(page,size,keyword)); }

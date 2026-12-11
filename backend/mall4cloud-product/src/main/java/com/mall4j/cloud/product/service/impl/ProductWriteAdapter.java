@@ -69,9 +69,7 @@ public class ProductWriteAdapter {
         for (ProductSkuWriteDTO sku : request.getSkuList()) {
             if (sku == null) throw field("skuList", "SKU字段不完整");
             if (sku.getImgFileId() != null) allFileIds.add(parseId(sku.getImgFileId(), "skuList.imgFileId"));
-            if (sku.getMemberPrices() != null && !sku.getMemberPrices().isEmpty()) {
-                throw field("skuList.memberPrices", "当前后端尚无会员价配置能力，不能保存未兑现的会员价");
-            }
+            if (sku.getMemberPrices() != null && sku.getMemberPrices().size()>20) throw field("skuList.memberPrices","会员价最多20档");
         }
         List<Long> distinctFileIds = allFileIds.stream().distinct().toList();
         Map<Long, ProductFileMetadataVO> files = productFileService.requireOwnedProductImages(identity.getTenantId(), distinctFileIds);
@@ -127,6 +125,7 @@ public class ProductWriteAdapter {
                     .map(item -> String.valueOf(item.getAttrId())).collect(Collectors.joining(",")));
             sku.setImgUrl(files.get(imageId).getFileUrl()); sku.setPriceFee(input.getPriceFee());
             sku.setImgFileId(imageId);
+            sku.setMemberPrices(input.getMemberPrices());
             sku.setMarketPriceFee(input.getMarketPriceFee()); sku.setStock(input.getInitialStock());
             sku.setPartyCode(input.getMerchantCode()); sku.setSpuSkuAttrValues(skuAttrs);
             skuList.add(sku);

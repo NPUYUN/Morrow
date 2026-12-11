@@ -50,6 +50,7 @@ public class SpuController {
 
     @Autowired
     private ConsumerReviewService consumerReviewService;
+    @Autowired private com.mall4j.cloud.product.service.ConsumerPricingProjection consumerPrices;
 
     @Autowired
     private CategoryMapper categoryMapper;
@@ -103,6 +104,11 @@ public class SpuController {
         com.mall4j.cloud.api.product.vo.ProductAvailabilityVO saleability = productAvailabilityService.getSpuSaleability(spuId);
         spuAppVO.setSaleStatus(saleability.getSaleStatus());
         spuAppVO.setUnavailableReason(saleability.getUnavailableReason());
+        if(Boolean.TRUE.equals(saleability.getAvailable())){
+            Long user=com.mall4j.cloud.common.security.BusinessAccess.optionalConsumer();
+            for(var sku:skuAppVO)sku.setPriceFee(consumerPrices.sku(user,sku.getSkuId(),1).effectivePriceFee());
+            if(!skuAppVO.isEmpty())spuAppVO.setPriceFee(skuAppVO.stream().mapToLong(SkuAppVO::getPriceFee).min().orElseThrow());
+        }
         spuAppVO.setReviewSummary(consumerReviewService.summary(spuId));
         return ServerResponseEntity.success(spuAppVO);
     }

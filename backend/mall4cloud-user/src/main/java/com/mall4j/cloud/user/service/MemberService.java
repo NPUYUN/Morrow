@@ -18,6 +18,7 @@ import static com.mall4j.cloud.common.util.BusinessInput.*;
 
 @Service
 public class MemberService {
+    public java.util.List<String> activeLevelIds(){return jdbc.queryForList("SELECT CAST(member_level_id AS CHAR) FROM morrow_member_level WHERE status=1 ORDER BY member_level_id",String.class);}
     private final JdbcTemplate jdbc;private final BusinessAccess access;private final AccountFeignClient auth;
     private final PointsLedgerService points;private final ObjectMapper json;
     public MemberService(JdbcTemplate jdbc,BusinessAccess access,AccountFeignClient auth,PointsLedgerService points,ObjectMapper json) {

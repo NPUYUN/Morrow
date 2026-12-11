@@ -195,16 +195,20 @@ public class CheckoutReplacementService {
                 throw new CheckoutException("ORDER_NOT_PAYABLE", "剩余子订单已变化，不能重建支付组");
             }
             List<CheckoutQuoteSnapshot.Item> items = new ArrayList<>();
+            long originalGoods=0;
             for (OrderItem item : orderItemService.listOrderItemsByOrderId(orderId)) {
-                long lineTotal = item.getSpuTotalAmount() == null ? Math.multiplyExact(item.getPrice(), item.getCount().longValue()) : item.getSpuTotalAmount();
+                originalGoods=Math.addExact(originalGoods,item.getSpuTotalAmount()==null?Math.multiplyExact(item.getPrice(),item.getCount().longValue()):item.getSpuTotalAmount());
+                var commercial=pricing.commercialPrice(userId,item.getSkuId(),item.getCount(),List.of(item.getOrderItemId()));
+                if(!commercial.shopId().equals(String.valueOf(order.getShopId())))throw new CheckoutException("PRICE_CHANGED","商品所属店铺已变化");
+                long lineTotal = Math.multiplyExact(commercial.effectivePriceFee(),item.getCount().longValue());
                 items.add(new CheckoutQuoteSnapshot.Item(null, String.valueOf(item.getSpuId()),
                         String.valueOf(item.getSkuId()), item.getSpuName(), item.getSkuName(), item.getPic(),
-                        item.getCount(), item.getPrice(), lineTotal, null, "BASE"));
+                        item.getCount(), commercial.effectivePriceFee(), lineTotal, null, commercial.priceSource(),commercial));
             }
             var settled=checkoutMapper.getOrderSettlementSnapshot(orderId,userId);
             long itemTotal=items.stream().mapToLong(CheckoutQuoteSnapshot.Item::itemTotalFee).reduce(0L,Math::addExact);
             if(settled==null || settled.getGoodsFee()==null || settled.getDiscountFee()==null || settled.getPointsFee()==null || settled.getPayableFee()==null
-                    || settled.getGoodsFee()!=itemTotal || !Objects.equals(order.getTotal(),settled.getPayableFee()))
+                    || settled.getGoodsFee()!=originalGoods || !Objects.equals(order.getTotal(),settled.getPayableFee()))
                 throw new CheckoutException("SERVICE_UNAVAILABLE","原订单结算依据不完整，暂不能重报价");
             if (!marketingTransactionsEnabled && (settled.getDiscountFee()!=0 || settled.getPointsFee()!=0))
                 throw new CheckoutException("COUPON_UNAVAILABLE","营销交易尚未开放");

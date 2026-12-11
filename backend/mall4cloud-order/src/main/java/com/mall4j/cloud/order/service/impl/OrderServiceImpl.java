@@ -61,6 +61,7 @@ import java.util.Objects;
  */
 @Service
 public class OrderServiceImpl implements OrderService {
+    @Autowired private com.mall4j.cloud.order.service.CommercialSettlementService commercialSettlement;
     @org.springframework.beans.factory.annotation.Autowired private com.mall4j.cloud.order.service.ConsumerMessageOutbox consumerMessages;
     private static final Logger log = LoggerFactory.getLogger(OrderServiceImpl.class);
 
@@ -181,6 +182,7 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @io.seata.spring.annotation.GlobalTransactional(name="cancel-orders-with-activity",rollbackFor=Exception.class)
     public void cancelOrderAndGetCancelOrderIds(List<Long> orderIds) {
         List<OrderStatusBO> ordersStatus = orderMapper.getOrdersStatus(orderIds);
         List<Long> cancelOrderIds = new ArrayList<>();
@@ -197,16 +199,19 @@ public class OrderServiceImpl implements OrderService {
             return;
         }
         // 解锁库存状态
+        commercialSettlement.releaseClosed(cancelOrderIds);
         cancelOrderIds.forEach(id -> consumerMessages.order(id,"CANCELLED"));
         notifyStockReleaseAfterCommit(cancelOrderIds);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @io.seata.spring.annotation.GlobalTransactional(name="cancel-order-with-activity",rollbackFor=Exception.class)
     public void cancelOrderAtVersion(Long orderId, Long userId, Long version) {
         int changed = orderMapper.cancelOrderAtVersion(orderId, userId, version);
         if (changed != 1) throw new com.mall4j.cloud.order.service.checkout.CheckoutException(
                 "VERSION_CONFLICT", "订单状态或版本已变化，请刷新后重试");
+        commercialSettlement.releaseClosed(List.of(orderId));
         consumerMessages.order(orderId,"CANCELLED");
         notifyStockReleaseAfterCommit(List.of(orderId));
     }

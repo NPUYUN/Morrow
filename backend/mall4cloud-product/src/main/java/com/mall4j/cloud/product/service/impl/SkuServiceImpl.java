@@ -45,6 +45,7 @@ import java.util.stream.Collectors;
  */
 @Service
 public class SkuServiceImpl implements SkuService {
+    @Autowired private com.mall4j.cloud.product.service.MemberSkuPriceService memberPrices;
 
     @Autowired
     private SkuMapper skuMapper;
@@ -68,6 +69,7 @@ public class SkuServiceImpl implements SkuService {
         });
         // 处理数据，保存库存、属性
         skuMapper.saveBatch(skuList);
+        for(SkuDTO sku:skuList)memberPrices.replace(sku.getSkuId(),sku.getMemberPrices());
         List<SkuStock> skuStocks = new ArrayList<>();
         List<SpuSkuAttrValue> spuSkuAttrValues = new ArrayList<>();
         for (SkuDTO skuDTO : skuList) {
@@ -134,6 +136,7 @@ public class SkuServiceImpl implements SkuService {
                     throw ApiV1Exception.rejected("VERSION_CONFLICT");
                 }
             }
+            for(SkuDTO sku:updateSkus)memberPrices.replace(sku.getSkuId(),sku.getMemberPrices());
             // ProductUpdate supplies the complete attribute set for retained
             // SKUs too. Replacing only the basic SKU row would keep old colors,
             // sizes, etc. after a successful edit and subsequent review.

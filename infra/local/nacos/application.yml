@@ -60,3 +60,7 @@ seata:
     type: file
   config:
     type: file
+
+morrow:
+  marketing:
+    transactions-enabled: ${MORROW_MARKETING_TRANSACTIONS_ENABLED:false}
