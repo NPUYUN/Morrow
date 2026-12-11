@@ -1,8 +1,15 @@
 import { remoteMode } from '../../services/config'
 import { profile, readCart, updateBadge } from '../../services/customer'
-import { accountEra, sameAccount, signOut, signedIn, protectedRequest } from '../../services/session'
+import {
+  accountEra,
+  sameAccount,
+  signOut,
+  signedIn,
+  protectedRequest,
+} from '../../services/session'
 import { favoritePage } from '../../services/storefront'
 import { message, row, integer } from '../../services/transport'
+import { unreadMessages } from '../../services/notifications'
 
 Page({
   data: {
@@ -13,6 +20,7 @@ Page({
     cartCount: null as number | null,
     favoriteCount: null as number | null,
     couponCount: null as number | null,
+    unreadCount: null as number | null,
     busy: false,
     error: '',
   },
@@ -32,6 +40,7 @@ Page({
       cartCount: null,
       favoriteCount: null,
       couponCount: null,
+      unreadCount: null,
       avatar: '',
       error: '',
     })
@@ -39,11 +48,16 @@ Page({
       updateBadge(0)
       return
     }
-    const [user, basket, favorites, coupons] = await Promise.allSettled([
+    const [user, basket, favorites, coupons, messages] = await Promise.allSettled([
       remoteMode ? profile() : Promise.resolve(null),
       readCart(),
       favoritePage(),
-      remoteMode ? protectedRequest('GET', '/mall4cloud_user/a/coupons/page', { query: { pageNum: 1, pageSize: 1, instanceStatus: 'AVAILABLE' } }).then(value => integer(row(value).total)) : Promise.resolve(null),
+      remoteMode
+        ? protectedRequest('GET', '/mall4cloud_user/a/coupons/page', {
+            query: { pageNum: 1, pageSize: 1, instanceStatus: 'AVAILABLE' },
+          }).then((value) => integer(row(value).total))
+        : Promise.resolve(null),
+      remoteMode ? unreadMessages() : Promise.resolve(null),
     ])
     if (!this.alive || !sameAccount(expected)) {
       if (this.alive && remoteMode && !signedIn()) {
@@ -65,6 +79,7 @@ Page({
       cartCount,
       favoriteCount: favorites.status === 'fulfilled' ? favorites.value.total : null,
       couponCount: coupons.status === 'fulfilled' ? coupons.value : null,
+      unreadCount: messages.status === 'fulfilled' ? messages.value : null,
     })
     if (basket.status === 'fulfilled' && cartCount !== null) updateBadge(cartCount)
   },

@@ -31,6 +31,7 @@ import java.util.regex.Pattern;
 /** Platform decisions reuse the original reservations and refund authorization, never a second money path. */
 @Service
 public class PlatformAftersaleService {
+    @org.springframework.beans.factory.annotation.Autowired private ConsumerMessageOutbox consumerMessages;
     private static final Pattern ID=Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final Pattern KEY=Pattern.compile("^[A-Za-z0-9_-]{16,128}$");
     private static final long MAX_FEE=9_007_199_254_740_991L;
@@ -133,6 +134,7 @@ public class PlatformAftersaleService {
         AftersaleEventEntity event=new AftersaleEventEntity();event.setAftersaleId(id);event.setCode("PLATFORM_"+request.getDecision());
         event.setTitle(title);event.setContent(request.getReason());event.setActorType("PLATFORM");
         if(aftersales.insertEvent(event)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        consumerMessages.aftersale(event.getEventId());
         // Persist only a result reference. Expiring private URLs are always reauthorized on every read/replay.
         if(checkout.completeOrderOperation(identity.getUserId(),path,key,stringify(Map.of("aftersaleId",Long.toString(id))))!=1)
             throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");

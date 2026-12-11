@@ -256,6 +256,61 @@ export interface LogisticsCarrier {
   trackingPattern: string
   enabled: boolean
 }
+
+export interface PickupResult {
+  appointmentId: string
+  aftersaleId: string
+  timeSlotId: string
+  requestKey: string
+  status: 'PENDING' | 'BOOKED' | 'CANCELLED' | 'FAILED'
+  startsAt: string
+  endsAt: string
+  address: {
+    addrId: string
+    consignee: string
+    mobile: string
+    province: string
+    city: string
+    area: string
+    addr: string
+  }
+  logistics: Logistics
+}
+function invalidPickup(): never {
+  throw new ApiError('取件响应不完整，请重新读取预约结果。', 'INVALID_RESPONSE', 502, {
+    operationState: 'UNKNOWN',
+  })
+}
+function parsePickup(value: unknown, aftersaleId: string): PickupResult {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return invalidPickup()
+  const row = value as PickupResult
+  const validId = (id: unknown) => typeof id === 'string' && /^[1-9]\d{0,18}$/.test(id)
+  if (
+    !validId(row.appointmentId) ||
+    row.aftersaleId !== aftersaleId ||
+    !validId(row.timeSlotId) ||
+    typeof row.requestKey !== 'string' ||
+    !/^[A-Za-z0-9_-]{16,128}$/.test(row.requestKey) ||
+    !['PENDING', 'BOOKED', 'CANCELLED', 'FAILED'].includes(row.status) ||
+    !Number.isFinite(Date.parse(row.startsAt)) ||
+    !Number.isFinite(Date.parse(row.endsAt)) ||
+    Date.parse(row.endsAt) <= Date.parse(row.startsAt) ||
+    !row.address ||
+    !validId(row.address.addrId) ||
+    !['consignee', 'mobile', 'province', 'city', 'area', 'addr'].every(
+      (key) => typeof row.address[key as keyof typeof row.address] === 'string',
+    )
+  )
+    return invalidPickup()
+  const logistics = parseLogistics(row.logistics)
+  if (
+    logistics.mode !== 'TEST' ||
+    logistics.carrierCode !== 'TEST_PICKUP' ||
+    !logistics.trackingNumber?.startsWith('TESTPU')
+  )
+    return invalidPickup()
+  return { ...row, logistics }
+}
 export interface AftersaleApply {
   orderId: Id
   items: AftersaleLine[]
@@ -275,16 +330,52 @@ export interface ReturnSubmit {
 const order = '/mall4cloud_order'
 const product = '/mall4cloud_product'
 export const serviceApi = {
-  pickupSlots: (id: Id) =>
-    request<{ timeSlotId: string; startsAt: string; endsAt: string; available: boolean }[]>(
+  pickupSlots: async (id: Id) => {
+    const value = await request<
+      { timeSlotId: string; startsAt: string; endsAt: string; available: boolean }[]
+    >('GET', `${order}/a/aftersales/${encodeURIComponent(id)}/pickup-slots`)
+    if (
+      !Array.isArray(value) ||
+      !value.every(
+        (slot) =>
+          slot &&
+          typeof slot.timeSlotId === 'string' &&
+          /^[1-9]\d{0,18}$/.test(slot.timeSlotId) &&
+          typeof slot.available === 'boolean' &&
+          Number.isFinite(Date.parse(slot.startsAt)) &&
+          Date.parse(slot.endsAt) > Date.parse(slot.startsAt),
+      )
+    )
+      return invalidPickup()
+    return value
+  },
+  pickup: async (
+    id: Id,
+    data: { addressId: string; timeSlotId: string; version: number },
+    key: string,
+  ) => {
+    const value = parsePickup(
+      await request<unknown>('POST', `${order}/a/aftersales/${encodeURIComponent(id)}/pickup`, {
+        data,
+        headers: { 'Idempotency-Key': key },
+      }),
+      id,
+    )
+    if (
+      value.requestKey !== key ||
+      value.timeSlotId !== data.timeSlotId ||
+      value.address.addrId !== data.addressId
+    )
+      return invalidPickup()
+    return value
+  },
+  pickupResult: async (id: Id) => {
+    const value = await request<unknown>(
       'GET',
-      `${order}/a/aftersales/${encodeURIComponent(id)}/pickup-slots`,
-    ),
-  pickup: (id: Id, data: { addressId: string; timeSlotId: string; version: number }, key: string) =>
-    request<Aftersale>('POST', `${order}/a/aftersales/${encodeURIComponent(id)}/pickup`, {
-      data,
-      headers: { 'Idempotency-Key': key },
-    }),
+      `${order}/a/aftersales/${encodeURIComponent(id)}/pickup`,
+    )
+    return value === null ? null : parsePickup(value, id)
+  },
   platformReview: (id: Id, data: { reason: string; version: number }, key: string) =>
     request<Aftersale>('POST', `${order}/a/aftersales/${encodeURIComponent(id)}/platform-review`, {
       data,

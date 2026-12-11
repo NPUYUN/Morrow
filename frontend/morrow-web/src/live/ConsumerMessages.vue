@@ -1,15 +1,25 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { consumerCenter, type AccountMessage } from '../api/consumer-center'
 import { errorMessage } from '../api/client'
 import { displayTime } from '../lib/trade'
 import PageState from '../components/PageState.vue'
 import ConsumerPager from './ConsumerPager.vue'
 import { useConsumerPagination, useConsumerProjection } from './useConsumerProjection'
+import { readSessionId } from '../lib/session-credentials'
+import { useSession } from '../stores/session'
 
 const unread = ref(false)
 const busy = ref('')
 const notice = ref('')
+const session = useSession()
+watch(
+  () => session.sessionId,
+  () => {
+    busy.value = ''
+    notice.value = ''
+  },
+)
 const { page, changePage } = useConsumerPagination()
 const { value, loading, error, load } = useConsumerProjection(
   (signal) => consumerCenter.messages(page.value, unread.value, signal),
@@ -22,22 +32,48 @@ function target(message: AccountMessage) {
   if (message.target.type === 'ORDER') return `/orders/${id}`
   if (message.target.type === 'AFTERSALE') return `/aftersales/${id}`
 }
-async function read(id: string) {
+async function read(id: string, all = false) {
   if (busy.value) return
+  const owner = readSessionId()
   busy.value = id
   notice.value = ''
   try {
-    await consumerCenter.readMessages([id])
+    await consumerCenter.readMessages(
+      all
+        ? []
+        : id === 'page'
+          ? (value.value?.list.filter((item) => !item.readAt).map((item) => item.messageId) ?? [])
+          : [id],
+      all,
+    )
+    if (readSessionId() !== owner) return
     await load()
   } catch (reason) {
-    notice.value = errorMessage(reason)
+    if (readSessionId() === owner) notice.value = errorMessage(reason)
   } finally {
-    busy.value = ''
+    if (readSessionId() === owner) busy.value = ''
   }
 }
 </script>
 <template>
   <div class="cx-account-section cx-account-messages">
+    <div class="form-actions">
+      <span v-if="value">未读 {{ value.unreadCount }}</span>
+      <button
+        class="button"
+        :disabled="loading || !!busy || !value?.list.some((item) => !item.readAt)"
+        @click="read('page')"
+      >
+        本页已读
+      </button>
+      <button
+        class="button"
+        :disabled="loading || !!busy || !value?.unreadCount"
+        @click="read('all', true)"
+      >
+        全部已读
+      </button>
+    </div>
     <label class="check-label"
       ><input v-model="unread" type="checkbox" @change="changePage(1)" />只看未读</label
     >

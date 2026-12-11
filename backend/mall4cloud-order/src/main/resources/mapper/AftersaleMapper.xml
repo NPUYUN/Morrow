@@ -132,7 +132,7 @@
                carrier_code AS carrierCode,tracking_number AS trackingNumber,shipment_mode AS shipmentMode,
                submitted_at AS submittedAt,inspection_received AS inspectionReceived,
                inspection_resellable AS inspectionResellable,CAST(inspection_json AS CHAR) AS inspectionJson,
-               inspected_at AS inspectedAt FROM order_aftersale_return WHERE aftersale_id=#{aftersaleId}
+               inspected_at AS inspectedAt,pickup_appointment_id AS pickupAppointmentId FROM order_aftersale_return WHERE aftersale_id=#{aftersaleId}
     </select>
     <insert id="insertReturnSnapshot">
         INSERT INTO order_aftersale_return(aftersale_id,return_address_json)

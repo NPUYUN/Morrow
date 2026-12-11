@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "7fe83a3c7635cbf20f455db8a8b85749518d66549500b0e5147d183e2edd4514",
+  "backendFingerprint": "4f53e633c99734f58bfe84ebe729bf6b9a882be526f44cbaadd4dab75b5d8be1",
   "operations": [
     {
       "method": "POST",
@@ -937,6 +937,30 @@
       "line": 115,
       "handler": "getOrderPayInfoByOrderNumber",
       "signature": "public ServerResponseEntity<SubmitOrderPayInfoVO> getOrderPayInfoByOrderNumber(@RequestParam(\"orderIds\") String orderIds) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup-slots",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/TestPickupController.java",
+      "line": 14,
+      "handler": "slots",
+      "signature": "public ServerResponseEntity<List<Map<String,Object>>> slots(@PathVariable(\"aftersaleId\") String aftersaleId) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/TestPickupController.java",
+      "line": 15,
+      "handler": "current",
+      "signature": "public ServerResponseEntity<Map<String,Object>> current(@PathVariable(\"aftersaleId\") String aftersaleId) {"
+    },
+    {
+      "method": "POST",
+      "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/TestPickupController.java",
+      "line": 16,
+      "handler": "book",
+      "signature": "public ServerResponseEntity<Map<String,Object>> book(@PathVariable(\"aftersaleId\") String aftersaleId,@RequestBody JsonNode input,@RequestHeader(value=\"Idempotency-Key\",required=false) String key) {"
     },
     {
       "method": "POST",
@@ -2193,6 +2217,30 @@
       "line": 33,
       "handler": "claim",
       "signature": "public ServerResponseEntity<Map<String,Object>> claim(@PathVariable String couponId,@RequestHeader(\"Idempotency-Key\")String key){"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/a/messages/page",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerMessageController.java",
+      "line": 14,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int pageNum, @RequestParam(value=\"pageSize\",defaultValue=\"20\") int pageSize, @RequestParam(value=\"unreadOnly\",defaultValue=\"false\") boolean unreadOnly) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_user/a/messages/unread-count",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerMessageController.java",
+      "line": 19,
+      "handler": "count",
+      "signature": "public ServerResponseEntity<Map<String,Long>> count() {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_user/a/messages/read",
+      "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerMessageController.java",
+      "line": 21,
+      "handler": "read",
+      "signature": "public ServerResponseEntity<Void> read(@RequestBody JsonNode input) {"
     },
     {
       "method": "GET",

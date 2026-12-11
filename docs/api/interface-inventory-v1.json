@@ -1727,11 +1727,20 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/a/messages/page",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerMessageController.java",
+          "line": 14,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int pageNum, @RequestParam(value=\"pageSize\",defaultValue=\"20\") int pageSize, @RequestParam(value=\"unreadOnly\",defaultValue=\"false\") boolean unreadOnly) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
-        "$ref": "#/components/schemas/PageMessage"
+        "$ref": "#/components/schemas/MessagePage"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_BACKEND_ACCEPTANCE",
@@ -1752,13 +1761,56 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_user/a/messages/read",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerMessageController.java",
+          "line": 21,
+          "handler": "read",
+          "signature": "public ServerResponseEntity<Void> read(@RequestBody JsonNode input) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ReadMessages"
       },
       "responseSchema": {
         "type": "null"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "MSG-001",
+      "method": "GET",
+      "path": "/mall4cloud_user/a/messages/unread-count",
+      "title": "本人可见消息未读数",
+      "tag": "消息",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R20"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/a/messages/unread-count",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerMessageController.java",
+          "line": 19,
+          "handler": "count",
+          "signature": "public ServerResponseEntity<Map<String,Long>> count() {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/MessageUnreadCount"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_BACKEND_ACCEPTANCE",
@@ -3006,8 +3058,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup-slots",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/TestPickupController.java",
+          "line": 14,
+          "handler": "slots",
+          "signature": "public ServerResponseEntity<List<Map<String,Object>>> slots(@PathVariable(\"aftersaleId\") String aftersaleId) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "type": "array",
@@ -3037,13 +3098,64 @@
       ],
       "idempotency": true,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/TestPickupController.java",
+          "line": 16,
+          "handler": "book",
+          "signature": "public ServerResponseEntity<Map<String,Object>> book(@PathVariable(\"aftersaleId\") String aftersaleId,@RequestBody JsonNode input,@RequestHeader(value=\"Idempotency-Key\",required=false) String key) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/PickupInput"
       },
       "responseSchema": {
         "$ref": "#/components/schemas/PickupResult"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "PICKUP-001",
+      "method": "GET",
+      "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup",
+      "title": "查询本人TEST预约与轨迹，恢复未知结果",
+      "tag": "售后",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R12",
+        "R20"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/TestPickupController.java",
+          "line": 15,
+          "handler": "current",
+          "signature": "public ServerResponseEntity<Map<String,Object>> current(@PathVariable(\"aftersaleId\") String aftersaleId) {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/PickupResult"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_BACKEND_ACCEPTANCE",

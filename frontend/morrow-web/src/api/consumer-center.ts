@@ -242,7 +242,12 @@ export const consumerCenter = {
   coupons: (number: number, signal?: AbortSignal) =>
     page<Coupon>(`${promo}/coupons/page`, number, {}, signal),
   productCoupons: (spuId: string, loggedIn: boolean, signal?: AbortSignal) =>
-    page<Coupon>(loggedIn ? `${user}/coupons/eligibility` : `${promo}/coupons/available`, 1, { spuId: pathId(spuId) }, signal),
+    page<Coupon>(
+      loggedIn ? `${user}/coupons/eligibility` : `${promo}/coupons/available`,
+      1,
+      { spuId: pathId(spuId) },
+      signal,
+    ),
   myCoupons: (number: number, instanceStatus: string, signal?: AbortSignal) =>
     page<Coupon>(
       `${user}/coupons/page`,
@@ -269,10 +274,45 @@ export const consumerCenter = {
     data: { exchangeProductId: string; addressId: string; quantity: number },
     key: string,
   ) => idempotent<ExchangeOrder>(`${order}/exchange-orders`, key, data),
-  messages: (number: number, unreadOnly: boolean, signal?: AbortSignal) =>
-    page<AccountMessage>(`${user}/messages/page`, number, { unreadOnly }, signal),
-  readMessages: (ids: string[]) =>
-    request<null>('PUT', `${user}/messages/read`, { data: { ids, all: false } }),
+  messages: async (number: number, unreadOnly: boolean, signal?: AbortSignal) => {
+    const value = await page<AccountMessage>(
+      `${user}/messages/page`,
+      number,
+      { unreadOnly },
+      signal,
+    )
+    const unreadCount = (value as ConsumerPage<AccountMessage> & { unreadCount: number })
+      .unreadCount
+    if (!Number.isSafeInteger(unreadCount) || unreadCount < 0) throw invalid()
+    for (const item of value.list) {
+      if (
+        !item ||
+        typeof item.messageId !== 'string' ||
+        !validPublicId(item.messageId) ||
+        typeof item.title !== 'string' ||
+        typeof item.content !== 'string' ||
+        !['ORDER', 'AFTERSALE', 'POINTS_EXPIRY', 'SYSTEM'].includes(item.type) ||
+        !Number.isFinite(Date.parse(item.createdAt)) ||
+        (item.readAt !== null && !Number.isFinite(Date.parse(item.readAt))) ||
+        !item.target ||
+        !['ORDER', 'AFTERSALE', 'POINTS', 'NONE'].includes(item.target.type) ||
+        (['ORDER', 'AFTERSALE'].includes(item.target.type)
+          ? typeof item.target.id !== 'string' || !validPublicId(item.target.id)
+          : item.target.id !== null)
+      )
+        throw invalid()
+    }
+    return { ...value, unreadCount }
+  },
+  unreadMessages: async (signal?: AbortSignal) => {
+    const value = await request<{ unreadCount: number }>('GET', `${user}/messages/unread-count`, {
+      signal,
+    })
+    if (!value || !Number.isSafeInteger(value.unreadCount) || value.unreadCount < 0) throw invalid()
+    return value.unreadCount
+  },
+  readMessages: (ids: string[], all = false) =>
+    request<null>('PUT', `${user}/messages/read`, { data: { ids, all } }),
   preferences: (signal?: AbortSignal) =>
     request<Preferences>('GET', `${user}/notification-preferences`, { signal }),
   updatePreferences: (data: Preferences) =>

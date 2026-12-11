@@ -66,6 +66,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class MerchantAftersaleService {
+    @org.springframework.beans.factory.annotation.Autowired private ConsumerMessageOutbox consumerMessages;
     private static final Logger logger = LoggerFactory.getLogger(MerchantAftersaleService.class);
     private static final Pattern ID=Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final Pattern IDEM=Pattern.compile("^[A-Za-z0-9_-]{16,128}$");
@@ -410,6 +411,7 @@ public class MerchantAftersaleService {
         if(Objects.equals(order.getStatus(),OrderStatus.PADYED.value())){
             if(!aftersaleMapper.isFullUnshippedRefund(after.getAftersaleId()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
             if(orderWriteMapper.closePaidUnshippedAtVersion(order.getOrderId(),after.getUserId(),order.getVersion())!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+            consumerMessages.order(order.getOrderId(),"CANCELLED");
         }
     }
 
@@ -474,7 +476,7 @@ public class MerchantAftersaleService {
         if(locked==null||!Objects.equals(locked.getOrderId(),reference.getOrderId()))throw ApiV1Exception.rejected("NOT_FOUND");
         return locked;
     }
-    private void addEvent(long id,String code,String title,String content,String actor){AftersaleEventEntity e=new AftersaleEventEntity();e.setAftersaleId(id);e.setCode(code);e.setTitle(title);e.setContent(content==null?"":content);e.setActorType(actor);if(aftersaleMapper.insertEvent(e)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
+    private void addEvent(long id,String code,String title,String content,String actor){AftersaleEventEntity e=new AftersaleEventEntity();e.setAftersaleId(id);e.setCode(code);e.setTitle(title);e.setContent(content==null?"":content);e.setActorType(actor);if(aftersaleMapper.insertEvent(e)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");consumerMessages.aftersale(e.getEventId());}
     private CheckoutOrderOperation begin(long user,String path,String key,String hash){CheckoutOrderOperation op=new CheckoutOrderOperation();op.setUserId(user);op.setOperationPath(path);op.setIdempotencyKey(key);op.setRequestDigest(hash);try{checkoutMapper.insertOrderOperation(op);}catch(DuplicateKeyException ignored){}
         CheckoutOrderOperation saved=checkoutMapper.lockOrderOperation(user,path,key);if(saved==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");if(!MessageDigest.isEqual(saved.getRequestDigest().getBytes(StandardCharsets.US_ASCII),hash.getBytes(StandardCharsets.US_ASCII)))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");if(!Set.of("PROCESSING","COMPLETED").contains(saved.getStatus()))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");return saved;}
     private void complete(long user,String path,String key,AftersaleVO result){try{if(checkoutMapper.completeOrderOperation(user,path,key,objectMapper.writeValueAsString(result))!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}catch(ApiV1Exception e){throw e;}catch(Exception e){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}}

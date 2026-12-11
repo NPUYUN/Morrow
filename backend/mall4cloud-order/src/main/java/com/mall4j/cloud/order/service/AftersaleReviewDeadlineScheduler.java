@@ -13,6 +13,7 @@ import java.util.List;
 /** Moves expired reviews to platform handling only; this job never creates a refund. */
 @Component
 public class AftersaleReviewDeadlineScheduler {
+    @org.springframework.beans.factory.annotation.Autowired private ConsumerMessageOutbox consumerMessages;
     private final AftersaleMapper mapper;
     private final Clock clock;
     @Autowired
@@ -31,6 +32,7 @@ public class AftersaleReviewDeadlineScheduler {
             AftersaleEventEntity event=new AftersaleEventEntity();event.setAftersaleId(id);event.setCode("REVIEW_DEADLINE_EXPIRED");
             event.setTitle("审核超时，已转平台处理");event.setContent("商家未在48小时内完成审核；系统未自动退款");event.setActorType("SYSTEM");
             if(mapper.insertEvent(event)!=1)throw new IllegalStateException("cannot persist aftersale timeout event");
+            consumerMessages.aftersale(event.getEventId());
         }
     }
 }

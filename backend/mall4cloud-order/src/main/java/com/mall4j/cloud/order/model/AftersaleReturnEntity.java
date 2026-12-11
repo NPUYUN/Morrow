@@ -4,6 +4,9 @@ import java.util.Date;
 
 public class AftersaleReturnEntity {
     private Long aftersaleId;
+    private Long pickupAppointmentId;
+    public Long getPickupAppointmentId(){return pickupAppointmentId;}
+    public void setPickupAppointmentId(Long value){pickupAppointmentId=value;}
     private String returnAddressJson;
     private String carrierCode;
     private String trackingNumber;

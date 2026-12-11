@@ -1,5 +1,7 @@
 # Morrow 本机后端联调环境
 
+2026-12-10 消息/TEST取件新增迁移560 `20261210_consumer_messages_pickup.sql`，需更新 user/order 并发布 order Nacos 的 `morrow.pickup.test-enabled` 配置。代码默认关闭，本地模板显式开启 TEST；本轮没有执行迁移或重启服务。详见[交付说明](../../docs/交接/站内消息与TEST取件交付-2026-12-10.md)。
+
 2026-12-10 重构接入新增迁移550 `20261210_hot_search_management.sql`，供新版热搜管理version CAS使用；需更新multishop/rbac并显式授权adm-hot:read/write/delete。既有460—540仍是运营与权益恢复前置。本轮均未执行，详情见[重构交付](../../docs/交接/消费者重构与运营接入交付-2026-12-10.md)。
 
 ## 2026-12-10 运营与权益恢复迁移

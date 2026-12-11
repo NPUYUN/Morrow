@@ -237,6 +237,7 @@
     { "order": 520, "id": "20261210_storefront_content.sql", "phase": "features" },
     { "order": 530, "id": "20261210_replacement_allocation_history.sql", "phase": "features" },
     { "order": 540, "id": "20261210_replacement_recovery.sql", "phase": "features" },
-    { "order": 550, "id": "20261210_hot_search_management.sql", "phase": "features" }
+    { "order": 550, "id": "20261210_hot_search_management.sql", "phase": "features" },
+    { "order": 560, "id": "20261210_consumer_messages_pickup.sql", "phase": "features" }
   ]
 }

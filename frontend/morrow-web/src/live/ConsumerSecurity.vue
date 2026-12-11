@@ -105,13 +105,16 @@ async function savePreferences() {
       </p>
       <template v-else-if="prefs">
         <label class="check-label"
-          ><input v-model="prefs.siteMessages" type="checkbox" />保留站内消息</label
+          ><input v-model="prefs.siteMessages" type="checkbox" />接收站内消息</label
         >
         <label class="check-label"
-          ><input v-model="prefs.smsExpiryReminder" type="checkbox" />短信积分到期提醒</label
+          ><input v-model="prefs.smsExpiryReminder" type="checkbox" />积分到期短信测试提醒</label
         >
         <label class="check-label"
-          ><input v-model="prefs.wechatExpiryReminder" type="checkbox" />微信积分到期提醒</label
+          ><input
+            v-model="prefs.wechatExpiryReminder"
+            type="checkbox"
+          />微信积分到期提醒（需订阅授权）</label
         >
         <p v-if="preferenceNotice" role="status">{{ preferenceNotice }}</p>
         <button type="submit" class="button primary" :disabled="preferenceBusy">保存偏好</button>
