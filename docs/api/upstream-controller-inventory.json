@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "101826b170fd2d796332706c162639b7d6992bfaf2809dc360280e4609d0504c",
+  "backendFingerprint": "f7bd6fef140e9d29ca920e09cf4cef750dfcda9e1ecd764ecb1b12ddb6ff3b0a",
   "operations": [
     {
       "method": "POST",

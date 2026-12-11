@@ -162999,6 +162999,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "101826b170fd2d796332706c162639b7d6992bfaf2809dc360280e4609d0504c",
+  "x-source-backend-fingerprint": "f7bd6fef140e9d29ca920e09cf4cef750dfcda9e1ecd764ecb1b12ddb6ff3b0a",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

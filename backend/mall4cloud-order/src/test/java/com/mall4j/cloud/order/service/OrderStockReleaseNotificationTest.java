@@ -160,12 +160,15 @@ class OrderStockReleaseNotificationTest {
     void realOwnerRollbackAfterParticipantReturnsCannotPublish() {
         when(orderMapper.cancelOrderAtVersion(501L, 7L, 1L)).thenReturn(1);
 
-        assertThrows(TransactionalExecutor.ExecutionException.class, () -> runOwner(() -> {
+        var failure = assertThrows(TransactionalExecutor.ExecutionException.class, () -> runOwner(() -> {
             executeTemplate(() -> service.cancelOrderAtVersion(501L, 7L, 1L));
             service.notifyStockReleaseAfterCommit(List.of(501L));
             throw new IllegalStateException("later owning transaction work failed");
         }, Completion.ROLLBACK));
 
+        assertEquals(TransactionalExecutor.Code.RollbackDone, failure.getCode());
+        assertInstanceOf(IllegalStateException.class, failure.getOriginalException());
+        verify(orderMapper).cancelOrderAtVersion(501L, 7L, 1L);
         verifyNoInteractions(stockMqTemplate);
         assertTrue(TransactionHookManager.getHooks().isEmpty());
     }
@@ -174,11 +177,13 @@ class OrderStockReleaseNotificationTest {
     void realOwnerCommitTransportUnknownAfterParticipantReturnsCannotPublish() {
         when(orderMapper.cancelOrderAtVersion(501L, 7L, 1L)).thenReturn(1);
 
-        assertThrows(TransactionalExecutor.ExecutionException.class, () -> runOwner(() -> {
+        var failure = assertThrows(TransactionalExecutor.ExecutionException.class, () -> runOwner(() -> {
             executeTemplate(() -> service.cancelOrderAtVersion(501L, 7L, 1L));
             service.notifyStockReleaseAfterCommit(List.of(501L));
         }, Completion.UNKNOWN));
 
+        assertEquals(TransactionalExecutor.Code.CommitFailure, failure.getCode());
+        verify(orderMapper).cancelOrderAtVersion(501L, 7L, 1L);
         verifyNoInteractions(stockMqTemplate);
         assertTrue(TransactionHookManager.getHooks().isEmpty());
     }
@@ -198,8 +203,10 @@ class OrderStockReleaseNotificationTest {
     }
 
     private void runOwner(Work work, Completion completion) throws Throwable {
-        // Mock only the TC network boundary. Both the owning and nested participant
-        // execute the real Seata template, including commit decisions and cleanup.
+        // Mock the transaction lookup/TC boundary, not the template. Calling real
+        // GlobalTransactionContext factories initializes DefaultGlobalTransaction's
+        // external ConfigurationFactory before Boot has provided any environment.
+        // Both roles still execute the real Seata template and participant cleanup.
         GlobalTransaction owner = mock(GlobalTransaction.class, withSettings()
                 .strictness(org.mockito.quality.Strictness.LENIENT));
         when(owner.getGlobalTransactionRole()).thenReturn(GlobalTransactionRole.Launcher);
@@ -212,8 +219,15 @@ class OrderStockReleaseNotificationTest {
             RootContext.unbind(); return null;
         }).when(owner).commit();
         doAnswer(call -> { RootContext.unbind(); return null; }).when(owner).rollback();
-        try (MockedStatic<GlobalTransactionContext> transactions = mockStatic(GlobalTransactionContext.class, CALLS_REAL_METHODS)) {
-            transactions.when(GlobalTransactionContext::createNew).thenReturn(owner);
+        GlobalTransaction participant = mock(GlobalTransaction.class, withSettings()
+                .strictness(org.mockito.quality.Strictness.LENIENT));
+        when(participant.getGlobalTransactionRole()).thenReturn(GlobalTransactionRole.Participant);
+        when(participant.getXid()).thenReturn("127.0.0.1:8091:hook-owner");
+        try (MockedStatic<GlobalTransactionContext> transactions = mockStatic(GlobalTransactionContext.class)) {
+            transactions.when(GlobalTransactionContext::getCurrent)
+                    .thenAnswer(call -> RootContext.getXID() == null ? null : participant);
+            transactions.when(GlobalTransactionContext::getCurrentOrCreate)
+                    .thenAnswer(call -> RootContext.getXID() == null ? owner : participant);
             executeTemplate(work);
         }
     }
