@@ -471,7 +471,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"smsRequestId\": \"Q_demo_1001\",\n  \"smsCode\": \"123456\",\n  \"newPassword\": \"Example#123\"\n}",
+          "raw": "{\n  \"smsRequestId\": \"Q_demo_1001\",\n  \"smsCode\": \"123456\",\n  \"newPassword\": \"Example#123\",\n  \"version\": 0\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -10247,7 +10247,7 @@
       "name": "P-APP-03 入驻审核并原子开通店铺账号",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "审核仅账号名，可省略后自动生成；拒绝密码/status字段。APPROVE预建禁用账号与待激活店铺；申请人短信设密码后启用。重复原键恢复原审核结果，不能重复建店。",
         "header": [
           {
             "key": "locale",
@@ -13185,6 +13185,406 @@
               "language": "json"
             }
           }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-LEVEL-CREATE 维护显式会员等级",
+      "request": {
+        "method": "POST",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_user/p/member-levels",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_user",
+            "p",
+            "member-levels"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"校园会员\",\n  \"status\": 1,\n  \"reason\": \"演示会员等级\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-LEVEL-UPDATE 按版本修改会员等级",
+      "request": {
+        "method": "PUT",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_user/p/member-levels",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_user",
+            "p",
+            "member-levels"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"校园会员\",\n  \"status\": 1,\n  \"reason\": \"演示会员等级\",\n  \"memberLevelId\": \"1001\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-PRICE 本人SKU实时最低价",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_product/a/sku-prices",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_product",
+            "a",
+            "sku-prices"
+          ],
+          "query": [
+            {
+              "key": "skuIds",
+              "value": "1001,1002",
+              "disabled": false,
+              "description": "逗号分隔SKU字符串ID"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-BALANCE-READ 平台只读余额账本",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/p/balance/accounts/1001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "p",
+            "balance",
+            "accounts",
+            "1001"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-BALANCE-CREDIT 受控测试资金入账",
+      "request": {
+        "method": "POST",
+        "description": "源码默认关闭，仅专用本地环境开启；需独立写权限、版本、原幂等键和原因。真实余额账本，禁止覆盖余额。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "0f5a52be-1414-4abe-9f3c-e2c232068001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/p/balance/test-credits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "p",
+            "balance",
+            "test-credits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"1001\",\n  \"amountFee\": 28600,\n  \"reason\": \"专用合成业务自检资金\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-TEST-PAYMENT-READ 读取本人原TEST结果",
+      "request": {
+        "method": "GET",
+        "description": "仅TEST控制环境可用；绑定原业务、本人和CNY金额，持久化结果。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/a/payment/attempts/PA_9001/test-result",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "a",
+            "payment",
+            "attempts",
+            "PA_9001",
+            "test-result"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-TEST-PAYMENT-CONTROL 确认本人原TEST结果",
+      "request": {
+        "method": "POST",
+        "description": "显式TEST操作，不是实际供应商回调；终态不可改写，UNKNOWN只查原业务。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "0f5a52be-1414-4abe-9f3c-e2c232068001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/a/payment/attempts/PA_9001/test-result",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "a",
+            "payment",
+            "attempts",
+            "PA_9001",
+            "test-result"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"outcome\": \"PENDING\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-TEST-REFUND-READ 读取本人原TEST结果",
+      "request": {
+        "method": "GET",
+        "description": "仅TEST控制环境可用；绑定原业务、本人和CNY金额，持久化结果。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/a/payment/test-refunds/9301",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "a",
+            "payment",
+            "test-refunds",
+            "9301"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-TEST-REFUND-CONTROL 确认本人原TEST结果",
+      "request": {
+        "method": "POST",
+        "description": "显式TEST操作，不是实际供应商回调；终态不可改写，UNKNOWN只查原业务。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "0f5a52be-1414-4abe-9f3c-e2c232068001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/a/payment/test-refunds/9301",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "a",
+            "payment",
+            "test-refunds",
+            "9301"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"outcome\": \"PENDING\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-QUALIFICATION-READ 审核范围内私有资质短时读取",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/shop_applications/1001/qualifications/9401",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "shop_applications",
+            "1001",
+            "qualifications",
+            "9401"
+          ],
+          "query": []
         }
       },
       "response": []

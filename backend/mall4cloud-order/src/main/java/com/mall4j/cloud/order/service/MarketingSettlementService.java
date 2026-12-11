@@ -32,7 +32,7 @@ public class MarketingSettlementService {
 
     public void confirmPaid(List<Long> orderIds) {
         // Do not issue irreversible purchase rewards before R09 reversal is available.
-        if (!marketingTransactionsEnabled&&(refundOutbox==null||!refundOutbox.requiresPaidSettlement(orderIds))) return;
+        if (!marketingTransactionsEnabled&&(refundOutbox==null||!refundOutbox.requiresPaidSettlement(orderIds)) && !commercialSettlement.hasActivity(orderIds)) return;
         confirmPaidObligation(orderIds);
     }
 

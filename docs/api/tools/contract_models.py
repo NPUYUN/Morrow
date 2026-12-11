@@ -347,3 +347,38 @@ for model in ['Activity','ActivityPublic']:
     S[model]['properties'].update(transactionEnabled={'type':'boolean','const':False},productsStatus=en('商品读取状态',['NOT_REQUESTED','AVAILABLE','EMPTY','UNAVAILABLE']),products=arr(ref('ConsumerProductCard'),'详情批量投影，列表不读取',hi=100),skus=arr(ref('ActivitySku'),'真实配置及预占/已售字段',lo=1,hi=100))
     S[model]['required']=list(S[model]['properties'])
 S['ActivityWrite']['properties']['skus']['maxItems']=100
+
+# Local takeover: durable wallet, per-business TEST controls, member security and R07 prices.
+S['SecurityInfo']['properties']['paymentPasswordVersion']=num('支付密码修订号，未设置0',0,hi=2147483647)
+S['SecurityInfo']['required'].append('paymentPasswordVersion')
+S['PaymentPasswordInput']['properties']['version']=num('首次0，重置时回传安全状态修订号',0,hi=2147483646)
+S['PaymentPasswordInput']['required'].append('version')
+S['MemberAdmin']['properties']['memberLevelId']=ID
+S['MemberAdmin']['required'].append('memberLevelId')
+S['MemberLevel']['properties']['version']=VER
+S['MemberLevel']['required'].append('version')
+obj('MemberLevelWrite',{'name':st('等级名称','校园会员',hi=30),'status':STATUS,'reason':st('维护依据','演示会员等级',hi=200)})
+extend('MemberLevelUpdate','MemberLevelWrite',{'memberLevelId':ID,'version':VER})
+S['Balance']['properties'].update(availableFee=FEE,version=VER,mode=en('本地余额账本模式',['TEST']))
+S['Balance']['required']=list(S['Balance']['properties'])
+S['BalanceEntry']['properties'].update(type=en('真实账本动作',['RESERVE','RELEASE','PAYMENT','REFUND','TEST_CREDIT']),businessId=st('唯一账本业务号','reserve-attempt-1',hi=160),reservedAfterFee=FEE,remark=st('账本依据','支付意图预留',lo=0,hi=200))
+S['BalanceEntry']['required']=list(S['BalanceEntry']['properties'])
+obj('BalanceTestCredit',{'userId':ID,'amountFee':num('受控TEST入账，整数CNY分',10000,lo=1,hi=1000000000),'reason':st('测试资金依据','专用合成业务自检资金',hi=200),'version':VER})
+obj('TestChannelControl',{'outcome':en('仅本笔TEST渠道结果',['PENDING','SUCCEEDED','FAILED','UNKNOWN']),'version':VER})
+obj('TestPaymentState',{'attemptId':KEY,'status':PAY,'amountFee':FEE,'currency':en('币种',['CNY']),'version':VER,'mode':en('模式',['TEST'])})
+extend('TestRefundState','TestPaymentState',{'refundId':st('原退款业务号','refund-1001',hi=128)},omit=['attemptId'])
+obj('CommercialPrice',{'skuId':ID,'shopId':ID,'basePriceFee':FEE,'memberPriceFee':nullable(FEE),'memberLevelId':nullable(ID),'memberPriceVersion':nullable(VER),'activityId':nullable(ID),'activityVersion':nullable(VER),'activityPriceFee':nullable(FEE),'effectivePriceFee':FEE,'priceSource':en('R07本次合格最低价',['BASE','MEMBER','ACTIVITY'])})
+for model in ['Activity','ActivityPublic']:
+    S[model]['properties']['transactionEnabled']=flag('权威配置投影；源码默认关闭，专用环境通过必要检查后启用',False)
+
+obj('MerchantAccountProvision',{'userName':ACCOUNT},d='审批仅指定账号名；不接受密码或启用状态。申请人短信设置独立商家密码后激活。')
+S['ApplicationDecision']['properties']['merchantAccount']=ref('MerchantAccountProvision')
+S['ApplicationDecision']['description']='审批按原幂等键和申请版本原子开店；merchantAccount可选，省略时生成唯一账号。账号保持禁用，申请人本人短信激活；驳回需原因且不得传账号字段。'
+for field,maxlen in [('shopName',30),('contactName',20),('businessAddress',200)]:
+    S['ShopApplication']['properties'][field]=st('草稿可为空；提交时按Write完整校验','',lo=0,hi=maxlen)
+S['ShopApplication']['properties']['contactPhone']=st('草稿可为空；提交需有效手机号','',lo=0,hi=11,pattern=r'^(|1[3-9][0-9]{9})$')
+S['ShopApplication']['properties']['categoryIds']['minItems']=0
+S['ShopApplication']['properties']['qualificationFileIds']['minItems']=0
+obj('QualificationRead',{'fileId':ID,'url':URL},d='已验证申请范围和平台读取权限的短时私有链接，不写入申请快照或公共店铺资料。')
+S['MessageTarget']['properties']['type']['enum'].append('SHOP_APPLICATION')
+S['Message']['properties']['type']['enum'].append('SHOP_APPLICATION')

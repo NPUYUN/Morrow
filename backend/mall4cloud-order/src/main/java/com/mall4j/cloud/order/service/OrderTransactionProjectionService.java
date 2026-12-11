@@ -265,7 +265,7 @@ public class OrderTransactionProjectionService {
             boolean stateAllowsAfterSale = Objects.equals(order.getStatus(), OrderStatus.PADYED.value())
                     || Objects.equals(order.getStatus(), OrderStatus.CONSIGNMENT.value())
                     || Objects.equals(order.getStatus(), OrderStatus.SUCCESS.value());
-            item.setAfterSaleEligible(stateAllowsAfterSale && refundableQuantity > 0 && refundableFee > 0);
+            item.setAfterSaleEligible(stateAllowsAfterSale && refundableQuantity > 0 && (refundableFee > 0 || allocation.getPaidGoodsFee()==0));
             item.setAfterSaleUnavailableReason(item.getAfterSaleEligible() ? null
                     : refundableQuantity == 0 ? "该明细数量已全部退款或被在途申请占用"
                     : "当前订单状态或明细金额不支持新增现金退款");

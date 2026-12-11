@@ -304,3 +304,16 @@ for operation in OPS:
     if operation['id']=='CAT-003': operation['response']=arr(R('HotSearchPublic'),'启用热搜；最多20个',hi=20)
     if operation['id'].startswith('ADM-HOT'):
         operation['note']+=' 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。'
+
+a('TAKE-LEVEL-CREATE','POST','/mall4cloud_user/p/member-levels','维护显式会员等级','平台会员','MemberLevelWrite','MemberLevel',PLAT,permission='member:write')
+a('TAKE-LEVEL-UPDATE','PUT','/mall4cloud_user/p/member-levels','按版本修改会员等级','平台会员','MemberLevelUpdate','MemberLevel',PLAT,permission='member:write',errors=('VERSION_CONFLICT','RESOURCE_IN_USE'))
+a('TAKE-PRICE','GET','/mall4cloud_product/a/sku-prices','本人SKU实时最低价','统一计价',res=arr(R('CommercialPrice'),'最多100个SKU'),params=[q('skuIds',st('逗号分隔SKU字符串ID','1001,1002',hi=2000),True)],rules=('R07','R19'))
+a('TAKE-BALANCE-READ','GET','/mall4cloud_payment/p/balance/accounts/{userId}','平台只读余额账本','平台资金',res='Balance',roles=PLAT,permission='balance:read')
+a('TAKE-BALANCE-CREDIT','POST','/mall4cloud_payment/p/balance/test-credits','受控测试资金入账','平台资金','BalanceTestCredit','Balance',PLAT,idem=True,permission='balance:test-credit',note='源码默认关闭，仅专用本地环境开启；需独立写权限、版本、原幂等键和原因。真实余额账本，禁止覆盖余额。')
+for resource,model,path in [('PAYMENT','TestPaymentState','attempts/{attemptId}/test-result'),('REFUND','TestRefundState','test-refunds/{refundId}')]:
+    a('TAKE-TEST-'+resource+'-READ','GET','/mall4cloud_payment/a/payment/'+path,'读取本人原TEST结果','测试渠道',res=model,note='仅TEST控制环境可用；绑定原业务、本人和CNY金额，持久化结果。')
+    a('TAKE-TEST-'+resource+'-CONTROL','POST','/mall4cloud_payment/a/payment/'+path,'确认本人原TEST结果','测试渠道','TestChannelControl',model,idem=True,errors=('VERSION_CONFLICT','IDEMPOTENCY_CONFLICT','ORDER_STATE_CONFLICT'),note='显式TEST操作，不是实际供应商回调；终态不可改写，UNKNOWN只查原业务。')
+a('TAKE-QUALIFICATION-READ','GET','/mall4cloud_multishop/p/shop_applications/{applicationId}/qualifications/{fileId}','审核范围内私有资质短时读取','平台入驻',res='QualificationRead',roles=PLAT,permission='application:read')
+for operation in OPS:
+    if operation['id'] in ['P-APP-01','P-APP-02']: operation['permission']='application:read'
+    if operation['id']=='P-APP-03': operation['note']='审核仅账号名，可省略后自动生成；拒绝密码/status字段。APPROVE预建禁用账号与待激活店铺；申请人短信设密码后启用。重复原键恢复原审核结果，不能重复建店。'

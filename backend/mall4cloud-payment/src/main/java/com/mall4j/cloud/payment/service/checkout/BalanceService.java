@@ -30,7 +30,7 @@ public class BalanceService {
         var row=jdbc.queryForMap("SELECT balance_fee,reserved_fee,version FROM morrow_balance_account WHERE user_id=?",user);
         var configured=credentials.configured(user);if(configured==null || !configured.isSuccess() || configured.getData()==null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         long balance=number(row.get("balance_fee")),reserved=number(row.get("reserved_fee"));
-        return Map.of("balanceFee",balance,"availableFee",balance-reserved,"reservedFee",reserved,"paymentPasswordSet",configured.getData(),"version",row.get("version"),"mode","TEST");
+        return Map.of("balanceFee",balance,"availableFee",balance-reserved,"reservedFee",reserved,"paymentPasswordSet",configured.getData(),"version",row.get("version"),"mode","TEST","currency","CNY");
     }
     public Map<String,Object> platformAccount(long user){access.require(2,"/p/balance/accounts/"+user,1);return account(user);}
     public Map<String,Object> ledger(long user,int page,int size) {

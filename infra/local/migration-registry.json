@@ -277,6 +277,11 @@
       "order": 590,
       "id": "20261211_member_prices_activity_transactions.sql",
       "phase": "features"
+    },
+    {
+      "order": 600,
+      "id": "20261211_shop_application_activation.sql",
+      "phase": "features"
     }
   ]
 }

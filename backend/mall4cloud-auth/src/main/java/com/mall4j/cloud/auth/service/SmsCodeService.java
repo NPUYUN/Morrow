@@ -51,6 +51,13 @@ public class SmsCodeService {
     private static final DefaultRedisScript<Long> RATE_LIMIT_SCRIPT = new DefaultRedisScript<>(RATE_LIMIT_LUA, Long.class);
     private static final DefaultRedisScript<Long> CREATE_OTP_SCRIPT = new DefaultRedisScript<>(CREATE_OTP_LUA, Long.class);
     private static final DefaultRedisScript<Long> CONSUME_OTP_SCRIPT = new DefaultRedisScript<>(CONSUME_OTP_LUA, Long.class);
+    private static final DefaultRedisScript<Long> CONSUME_BOUND_SCRIPT = new DefaultRedisScript<>(
+            "if redis.call('EXISTS',KEYS[1])==0 then return -2 end; " +
+            "if redis.call('HGET',KEYS[1],'phoneHash')~=ARGV[1] or redis.call('HGET',KEYS[1],'scene')~=ARGV[2] then return -1 end; " +
+            "if redis.call('HGET',KEYS[1],'consumed')=='1' then if redis.call('HGET',KEYS[1],'boundOperation')==ARGV[5] and redis.call('HGET',KEYS[1],'boundProof')==ARGV[4] then return 1 end; return -1 end; " +
+            "if tonumber(ARGV[3])>=tonumber(redis.call('HGET',KEYS[1],'expiresAt') or '0') then return -2 end; " +
+            "if redis.call('HGET',KEYS[1],'codeHash')~=ARGV[4] then local n=redis.call('HINCRBY',KEYS[1],'failedAttempts',1); if n>=5 then redis.call('HSET',KEYS[1],'consumed','1'); redis.call('HDEL',KEYS[1],'codeHash'); end; return -1 end; " +
+            "redis.call('HSET',KEYS[1],'consumed','1','boundOperation',ARGV[5],'boundProof',ARGV[4]); redis.call('HDEL',KEYS[1],'codeHash'); return 1",Long.class);
     private static final List<String> ALLOWED_SCENES = List.of("REGISTER", "LOGIN", "RESET_PASSWORD", "CHANGE_PHONE",
             "PAYMENT_PASSWORD", "BIND_WECHAT", "ACTIVATE_MERCHANT");
 
@@ -145,6 +152,15 @@ public class SmsCodeService {
         catch (ApiV1Exception exception) { throw exception; }
         catch (RuntimeException exception) { throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE"); }
     }
+    /** Only the same authenticated activation intent can recover a consumed OTP after a DB rollback. */
+    public void consumeForMerchantActivation(SmsCodeConsumeRequest request,String operationHmac) {
+        if(request==null || !"ACTIVATE_MERCHANT".equals(request.getScene()) || operationHmac==null || !operationHmac.matches("[a-f0-9]{64}"))throw ApiV1Exception.rejected("SMS_CODE_INVALID");
+        validatePhone(request.getPhone());ensureHmacConfigured();
+        if(request.getRequestId()==null || !request.getRequestId().matches("[A-Za-z0-9_-]{1,80}") || request.getCode()==null || !request.getCode().matches("[0-9]{6}"))throw ApiV1Exception.rejected("SMS_CODE_INVALID");
+        Long result;try{result=redis.execute(CONSUME_BOUND_SCRIPT,List.of(otpKey(request.getRequestId())),digest("phone:"+request.getPhone(),hmacSecret),request.getScene(),Long.toString(Instant.now().getEpochSecond()),codeHash(request.getPhone(),request.getScene(),request.getRequestId(),request.getCode()),operationHmac);}catch(RuntimeException unavailable){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
+        if(result==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");if(result==-2L)throw ApiV1Exception.rejected("SMS_CODE_EXPIRED");if(result!=1L)throw ApiV1Exception.rejected("SMS_CODE_INVALID");
+    }
+    public String activationDigest(String request){ensureHmacConfigured();return digest("merchant-activation:"+request,hmacSecret);}
 
     static List<String> rateKeys(String phone, String scene, String clientIp, String hmacSecret) {
         String phoneHash = digest("phone:" + phone, hmacSecret);

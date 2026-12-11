@@ -334,7 +334,7 @@ public class ConsumerAftersaleService {
             if (line == null) throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
             long remainingFee = line.paidFee() - line.refundedFee() - line.reservedFee();
             int remainingQuantity = item.getCount() - line.refundedQuantity() - line.reservedQuantity();
-            boolean available = remainingFee > 0 && remainingQuantity > 0 && eligibleOrderStatus(order.getStatus());
+            boolean available = (remainingFee > 0 || line.paidFee()==0) && remainingQuantity > 0 && eligibleOrderStatus(order.getStatus());
             String unavailable = available ? null : remainingQuantity <= 0
                     ? "该明细数量已全部退款或被在途申请占用"
                     : "订单状态或权威成交金额不支持新增现金售后";
@@ -421,7 +421,7 @@ public class ConsumerAftersaleService {
             long remainingFee = line.paidFee() - line.refundedFee() - line.reservedFee();
             long quantityCap = feeForUnitRange(remainingFee, remainingQuantity, 0, quantity);
             if (requestedFee > remainingFee || requestedFee > quantityCap) throw ApiV1Exception.rejected("REFUND_EXCEEDS_PAID");
-            if (requestedFee == 0) {
+            if (requestedFee == 0 && line.paidFee()!=0) {
                 throw ApiV1Exception.fieldError("VALIDATION_FAILED", path + ".refundGoodsFee",
                         "现金售后商品退款金额必须大于0");
             }

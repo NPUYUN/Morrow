@@ -2,11 +2,14 @@ function Get-MorrowArtifactBackupRoot {
     $repoRoot = [System.IO.Path]::GetFullPath($script:MorrowRepoRoot)
     $expectedRuntime = [System.IO.Path]::GetFullPath((Join-Path $repoRoot 'infra/local/.runtime'))
     $actualRuntime = [System.IO.Path]::GetFullPath($script:MorrowRuntimeRoot).TrimEnd('\', '/')
-    if (-not $actualRuntime.Equals($expectedRuntime, [StringComparison]::OrdinalIgnoreCase)) {
+    if (-not $actualRuntime.Equals($expectedRuntime, [StringComparison]::OrdinalIgnoreCase) -and
+        -not $actualRuntime.StartsWith($expectedRuntime + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Artifact backups must stay inside this repository infra/local/.runtime directory.'
     }
-    $backupRoot = Join-Path $expectedRuntime 'artifact-backup'
-    foreach ($path in @($repoRoot, (Join-Path $repoRoot 'infra'), (Join-Path $repoRoot 'infra/local'), $expectedRuntime, $backupRoot)) {
+    $backupRoot = Join-Path $actualRuntime 'artifact-backup'
+    $parents = @(); $cursor = $actualRuntime
+    while (-not $cursor.Equals($expectedRuntime, [StringComparison]::OrdinalIgnoreCase)) { $parents += $cursor; $cursor = [IO.Path]::GetDirectoryName($cursor) }
+    foreach ($path in (@($repoRoot, (Join-Path $repoRoot 'infra'), (Join-Path $repoRoot 'infra/local'), $expectedRuntime, $backupRoot) + $parents)) {
         if (Test-Path -LiteralPath $path) {
             $item = Get-Item -LiteralPath $path -Force
             if (-not $item.PSIsContainer -or ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {

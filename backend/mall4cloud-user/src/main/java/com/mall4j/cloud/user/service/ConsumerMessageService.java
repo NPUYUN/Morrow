@@ -58,13 +58,13 @@ public class ConsumerMessageService {
     }
     @Transactional
     public String acceptOrderEvent(ConsumerMessageEvent event) {
-        if(event==null || !Set.of("ORDER","AFTERSALE").contains(event.type()==null?"":event.type())
+        if(event==null || !Set.of("ORDER","AFTERSALE","SHOP_APPLICATION").contains(event.type()==null?"":event.type())
                 || !Objects.equals(event.type(),event.targetType()) || event.userId()==null || event.userId()<=0) throw invalid("event","消息事件无效");
         id(event.targetId());
         if(event.eventKey()==null || !event.eventKey().matches("[A-Za-z0-9:_-]{1,160}")) throw invalid("eventKey","事件编号无效");
         validateText(event.eventKey(),160,"eventKey"); validateText(event.title(),100,"title"); validateText(event.content(),2000,"content");
         try { Instant.parse(event.occurredAt()); } catch(Exception ex) { throw invalid("occurredAt","事件时间无效"); }
-        return accept("ORDER",event,false);
+        return accept("SHOP_APPLICATION".equals(event.type())?"MULTISHOP":"ORDER",event,false);
     }
     private String accept(String source,ConsumerMessageEvent event,boolean expiry) {
         lockUser(event.userId());
@@ -118,7 +118,7 @@ public class ConsumerMessageService {
         return user;
     }
     private void lockUser(long user) {
-        if(jdbc.queryForList("SELECT user_id FROM `user` WHERE user_id=? AND status=1 FOR UPDATE",Long.class,user).isEmpty()) throw ApiV1Exception.rejected("NOT_FOUND");
+        if(jdbc.queryForList("SELECT user_id FROM `user` WHERE user_id=? AND status IN (0,1) FOR UPDATE",Long.class,user).isEmpty()) throw ApiV1Exception.rejected("NOT_FOUND");
     }
     private long id(String text) {
         try { if(text==null || !text.matches("[1-9][0-9]{0,18}")) throw new IllegalArgumentException(); return Long.parseLong(text); }

@@ -44,6 +44,7 @@ public class CommercialSettlementService {
         if(result==null || !result.isSuccess() || result.getData()==null || !"RESERVED".equals(result.getData().get("status")))throw ApiV1Exception.rejected(result!=null && Set.of("ACTIVITY_NOT_ACTIVE","PRICE_CHANGED","PURCHASE_LIMIT","OUT_OF_STOCK","IDEMPOTENCY_CONFLICT").contains(result.getCode())?result.getCode():"SERVICE_UNAVAILABLE");
     }
     public void consume(List<Long> orderIds){settle(orderIds,true,false);}
+    public boolean hasActivity(List<Long> orderIds){if(orderIds==null || orderIds.isEmpty())return false;String marks=String.join(",",Collections.nCopies(orderIds.size(),"?"));return jdbc.queryForObject("SELECT COUNT(*) FROM order_item_commercial_price WHERE order_id IN ("+marks+") AND JSON_UNQUOTE(JSON_EXTRACT(price_json,'$.priceSource'))='ACTIVITY'",Long.class,orderIds.toArray())>0;}
     public void releaseClosed(List<Long> orderIds){settle(orderIds,false,true);}
     private void settle(List<Long> orderIds,boolean consume,boolean onlyClosed){
         if(orderIds==null || orderIds.isEmpty())return;

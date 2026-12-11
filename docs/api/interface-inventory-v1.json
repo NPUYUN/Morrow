@@ -364,8 +364,17 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_auth/a/security",
+          "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/ConsumerSecurityController.java",
+          "line": 19,
+          "handler": "security",
+          "signature": "public ServerResponseEntity<Map<String,Object>> security() {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/SecurityInfo"
@@ -389,8 +398,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_auth/a/payment-password",
+          "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/ConsumerSecurityController.java",
+          "line": 24,
+          "handler": "set",
+          "signature": "public ServerResponseEntity<Void> set(@RequestBody JsonNode body) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/PaymentPasswordInput"
       },
@@ -498,8 +516,17 @@
       ],
       "idempotency": true,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_auth/a/merchant-activation",
+          "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/MerchantActivationController.java",
+          "line": 12,
+          "handler": "activate",
+          "signature": "public ServerResponseEntity<Map<String,Object>> activate(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/MerchantActivationInput"
       },
@@ -671,7 +698,7 @@
           "method": "GET",
           "path": "/mall4cloud_search/ua/search/simple_page",
           "source": "backend/mall4cloud-search/src/main/java/com/mall4j/cloud/search/controller/app/ProductSearchController.java",
-          "line": 51,
+          "line": 52,
           "handler": "simplePage",
           "signature": "public ServerResponseEntity<EsPageVO<ProductSearchVO>> simplePage(@Valid EsPageDTO pageDTO, ProductSearchDTO productSearchDTO) {"
         }
@@ -893,7 +920,7 @@
           "method": "GET",
           "path": "/mall4cloud_product/ua/spu/prod_info",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SpuController.java",
-          "line": 62,
+          "line": 63,
           "handler": "prodInfo",
           "signature": "public ServerResponseEntity<SpuAppVO> prodInfo(@RequestParam(\"spuId\") Long spuId) {"
         }
@@ -1424,8 +1451,17 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/a/member/summary",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberSummaryController.java",
+          "line": 13,
+          "handler": "summary",
+          "signature": "public ServerResponseEntity<Map<String,Object>> summary(){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/AccountSummary"
@@ -1832,8 +1868,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/a/balance",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+          "line": 15,
+          "handler": "account",
+          "signature": "public ServerResponseEntity<Map<String,Object>> account(){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/Balance"
@@ -1855,8 +1900,17 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/a/balance/ledger",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+          "line": 16,
+          "handler": "ledger",
+          "signature": "public ServerResponseEntity<Map<String,Object>> ledger(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageBalanceEntry"
@@ -3427,8 +3481,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/a/shop-application",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 12,
+          "handler": "mine",
+          "signature": "public ServerResponseEntity<Map<String,Object>> mine(){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "anyOf": [
@@ -3459,8 +3522,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_multishop/a/shop-application/draft",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 13,
+          "handler": "draft",
+          "signature": "public ServerResponseEntity<Map<String,Object>> draft(@RequestBody JsonNode body){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ApplicationDraft"
       },
@@ -3486,8 +3558,17 @@
       ],
       "idempotency": true,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_multishop/a/shop-application/submit",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 14,
+          "handler": "submit",
+          "signature": "public ServerResponseEntity<Map<String,Object>> submit(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ShopApplicationWrite"
       },
@@ -8189,9 +8270,18 @@
         "R14"
       ],
       "idempotency": false,
-      "permission": "application:review",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "permission": "application:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/p/shop_applications/page",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 15,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"status\",required=false) String status,@RequestParam(value=\"keyword\",required=false) String keyword){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageShopApplication"
@@ -8214,9 +8304,18 @@
         "R14"
       ],
       "idempotency": false,
-      "permission": "application:review",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "permission": "application:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 16,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"applicationId\") String application){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/ShopApplication"
@@ -8241,8 +8340,17 @@
       ],
       "idempotency": true,
       "permission": "application:review",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}/review",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 18,
+          "handler": "review",
+          "signature": "public ServerResponseEntity<Map<String,Object>> review(@PathVariable(\"applicationId\") String application,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ApplicationDecision"
       },
@@ -8370,8 +8478,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "member:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/p/members/page",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 18,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageMemberAdmin"
@@ -8393,8 +8510,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "member:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/p/members/{userId}",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 19,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"userId\") String user) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/MemberAdmin"
@@ -8418,8 +8544,17 @@
       ],
       "idempotency": false,
       "permission": "member:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_user/p/members/{userId}",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 20,
+          "handler": "update",
+          "signature": "public ServerResponseEntity<Map<String,Object>> update(@PathVariable(\"userId\") String user,@RequestBody JsonNode body) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/MemberUpdate"
       },
@@ -8443,8 +8578,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "member:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/p/member-levels",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 21,
+          "handler": "platformLevels",
+          "signature": "public ServerResponseEntity<List<Map<String,Object>>> platformLevels() {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "type": "array",
@@ -8472,8 +8616,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "product:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/m/member-levels",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 22,
+          "handler": "merchantLevels",
+          "signature": "public ServerResponseEntity<List<Map<String,Object>>> merchantLevels() {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "type": "array",
@@ -10135,6 +10288,345 @@
       },
       "responseSchema": {
         "$ref": "#/components/schemas/StorefrontDeleted"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "TAKE-LEVEL-CREATE",
+      "method": "POST",
+      "path": "/mall4cloud_user/p/member-levels",
+      "title": "维护显式会员等级",
+      "tag": "平台会员",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "member:write",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_user/p/member-levels",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 23,
+          "handler": "createLevel",
+          "signature": "public ServerResponseEntity<Map<String,Object>> createLevel(@RequestBody JsonNode body) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/MemberLevelWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/MemberLevel"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "TAKE-LEVEL-UPDATE",
+      "method": "PUT",
+      "path": "/mall4cloud_user/p/member-levels",
+      "title": "按版本修改会员等级",
+      "tag": "平台会员",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "member:write",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_user/p/member-levels",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 24,
+          "handler": "updateLevel",
+          "signature": "public ServerResponseEntity<Map<String,Object>> updateLevel(@RequestBody JsonNode body) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/MemberLevelUpdate"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/MemberLevel"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "TAKE-PRICE",
+      "method": "GET",
+      "path": "/mall4cloud_product/a/sku-prices",
+      "title": "本人SKU实时最低价",
+      "tag": "统一计价",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R07",
+        "R19"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_product/a/sku-prices",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/CommercialPricingController.java",
+          "line": 15,
+          "handler": "mine",
+          "signature": "public ServerResponseEntity<List<CommercialPrice>> mine(@RequestParam(\"skuIds\") String ids){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "type": "array",
+        "description": "最多100个SKU",
+        "items": {
+          "$ref": "#/components/schemas/CommercialPrice"
+        },
+        "minItems": 0,
+        "maxItems": 100
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "TAKE-BALANCE-READ",
+      "method": "GET",
+      "path": "/mall4cloud_payment/p/balance/accounts/{userId}",
+      "title": "平台只读余额账本",
+      "tag": "平台资金",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "balance:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/p/balance/accounts/{userId}",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+          "line": 17,
+          "handler": "platformAccount",
+          "signature": "public ServerResponseEntity<Map<String,Object>> platformAccount(@PathVariable(\"userId\") String user){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/Balance"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "TAKE-BALANCE-CREDIT",
+      "method": "POST",
+      "path": "/mall4cloud_payment/p/balance/test-credits",
+      "title": "受控测试资金入账",
+      "tag": "平台资金",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": true,
+      "permission": "balance:test-credit",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_payment/p/balance/test-credits",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+          "line": 18,
+          "handler": "credit",
+          "signature": "public ServerResponseEntity<Map<String,Object>> credit(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/BalanceTestCredit"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/Balance"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "TAKE-TEST-PAYMENT-READ",
+      "method": "GET",
+      "path": "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result",
+      "title": "读取本人原TEST结果",
+      "tag": "测试渠道",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+          "line": 15,
+          "handler": "payment",
+          "signature": "public ServerResponseEntity<Map<String,Object>> payment(@PathVariable(\"attemptId\") String id){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/TestPaymentState"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "TAKE-TEST-PAYMENT-CONTROL",
+      "method": "POST",
+      "path": "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result",
+      "title": "确认本人原TEST结果",
+      "tag": "测试渠道",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [],
+      "idempotency": true,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+          "line": 16,
+          "handler": "payment",
+          "signature": "public ServerResponseEntity<Map<String,Object>> payment(@PathVariable(\"attemptId\") String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/TestChannelControl"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/TestPaymentState"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "TAKE-TEST-REFUND-READ",
+      "method": "GET",
+      "path": "/mall4cloud_payment/a/payment/test-refunds/{refundId}",
+      "title": "读取本人原TEST结果",
+      "tag": "测试渠道",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/a/payment/test-refunds/{refundId}",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+          "line": 17,
+          "handler": "refund",
+          "signature": "public ServerResponseEntity<Map<String,Object>> refund(@PathVariable(\"refundId\") String id){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/TestRefundState"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "TAKE-TEST-REFUND-CONTROL",
+      "method": "POST",
+      "path": "/mall4cloud_payment/a/payment/test-refunds/{refundId}",
+      "title": "确认本人原TEST结果",
+      "tag": "测试渠道",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [],
+      "idempotency": true,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_payment/a/payment/test-refunds/{refundId}",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+          "line": 18,
+          "handler": "refund",
+          "signature": "public ServerResponseEntity<Map<String,Object>> refund(@PathVariable(\"refundId\") String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/TestChannelControl"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/TestRefundState"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_BACKEND_ACCEPTANCE",
+      "owner": "Zxt-NWPU"
+    },
+    {
+      "id": "TAKE-QUALIFICATION-READ",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}/qualifications/{fileId}",
+      "title": "审核范围内私有资质短时读取",
+      "tag": "平台入驻",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "application:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}/qualifications/{fileId}",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 17,
+          "handler": "qualification",
+          "signature": "public ServerResponseEntity<Map<String,Object>> qualification(@PathVariable(\"applicationId\") String application,@PathVariable(\"fileId\") String file){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/QualificationRead"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_BACKEND_ACCEPTANCE",

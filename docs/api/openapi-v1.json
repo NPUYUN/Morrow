@@ -165,6 +165,15 @@
     },
     {
       "name": "运营"
+    },
+    {
+      "name": "统一计价"
+    },
+    {
+      "name": "平台资金"
+    },
+    {
+      "name": "测试渠道"
     }
   ],
   "paths": {
@@ -4124,7 +4133,8 @@
                       "data": {
                         "maskedPhone": "138****0000",
                         "paymentPasswordSet": true,
-                        "sessions": 1
+                        "sessions": 1,
+                        "paymentPasswordVersion": 0
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -4400,8 +4410,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_auth/a/security",
+            "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/ConsumerSecurityController.java",
+            "line": 19,
+            "handler": "security",
+            "signature": "public ServerResponseEntity<Map<String,Object>> security() {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -4788,8 +4807,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_auth/a/payment-password",
+            "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/ConsumerSecurityController.java",
+            "line": 24,
+            "handler": "set",
+            "signature": "public ServerResponseEntity<Void> set(@RequestBody JsonNode body) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -4801,7 +4829,8 @@
               "example": {
                 "smsRequestId": "Q_demo_1001",
                 "smsCode": "123456",
-                "newPassword": "Example#123"
+                "newPassword": "Example#123",
+                "version": 0
               }
             }
           }
@@ -5675,7 +5704,8 @@
                       "data": {
                         "maskedPhone": "138****0000",
                         "paymentPasswordSet": true,
-                        "sessions": 1
+                        "sessions": 1,
+                        "paymentPasswordVersion": 0
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -6424,8 +6454,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_auth/a/merchant-activation",
+            "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/MerchantActivationController.java",
+            "line": 12,
+            "handler": "activate",
+            "signature": "public ServerResponseEntity<Map<String,Object>> activate(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -8820,7 +8859,7 @@
             "method": "GET",
             "path": "/mall4cloud_search/ua/search/simple_page",
             "source": "backend/mall4cloud-search/src/main/java/com/mall4j/cloud/search/controller/app/ProductSearchController.java",
-            "line": 51,
+            "line": 52,
             "handler": "simplePage",
             "signature": "public ServerResponseEntity<EsPageVO<ProductSearchVO>> simplePage(@Valid EsPageDTO pageDTO, ProductSearchDTO productSearchDTO) {"
           }
@@ -10492,7 +10531,7 @@
             "method": "GET",
             "path": "/mall4cloud_product/ua/spu/prod_info",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SpuController.java",
-            "line": 62,
+            "line": 63,
             "handler": "prodInfo",
             "signature": "public ServerResponseEntity<SpuAppVO> prodInfo(@RequestParam(\"spuId\") Long spuId) {"
           }
@@ -16655,8 +16694,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/a/member/summary",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberSummaryController.java",
+            "line": 13,
+            "handler": "summary",
+            "signature": "public ServerResponseEntity<Map<String,Object>> summary(){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -21158,7 +21206,10 @@
                         "balanceFee": 50000,
                         "reservedFee": 0,
                         "currency": "CNY",
-                        "paymentPasswordSet": true
+                        "paymentPasswordSet": true,
+                        "availableFee": 29900,
+                        "version": 1,
+                        "mode": "TEST"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -21437,8 +21488,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_payment/a/balance",
+            "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+            "line": 15,
+            "handler": "account",
+            "signature": "public ServerResponseEntity<Map<String,Object>> account(){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -21547,11 +21607,13 @@
                         "list": [
                           {
                             "entryId": "1001",
-                            "businessId": "Q_demo_1001",
-                            "type": "PAYMENT",
+                            "businessId": "reserve-attempt-1",
+                            "type": "RESERVE",
                             "deltaFee": -29900,
                             "balanceAfterFee": 29900,
-                            "createdAt": "2026-11-29T02:00:00Z"
+                            "createdAt": "2026-11-29T02:00:00Z",
+                            "reservedAfterFee": 29900,
+                            "remark": "支付意图预留"
                           }
                         ],
                         "total": 1,
@@ -21833,8 +21895,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_payment/a/balance/ledger",
+            "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+            "line": 16,
+            "handler": "ledger",
+            "signature": "public ServerResponseEntity<Map<String,Object>> ledger(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -42823,17 +42894,15 @@
                     "value": {
                       "code": "00000",
                       "data": {
-                        "shopName": "校园数码店",
-                        "contactName": "周同学",
-                        "contactPhone": "13800000000",
+                        "shopName": "",
+                        "contactName": "",
+                        "contactPhone": "",
                         "categoryIds": [
                           "1001"
                         ],
                         "description": "商品资料完整。",
-                        "businessAddress": "示例路1号",
-                        "qualificationFileIds": [
-                          "1001"
-                        ],
+                        "businessAddress": "",
+                        "qualificationFileIds": [],
                         "version": 1,
                         "applicationId": "1001",
                         "status": "DRAFT",
@@ -43120,8 +43189,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/a/shop-application",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+            "line": 12,
+            "handler": "mine",
+            "signature": "public ServerResponseEntity<Map<String,Object>> mine(){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -43194,17 +43272,15 @@
                     "value": {
                       "code": "00000",
                       "data": {
-                        "shopName": "校园数码店",
-                        "contactName": "周同学",
-                        "contactPhone": "13800000000",
+                        "shopName": "",
+                        "contactName": "",
+                        "contactPhone": "",
                         "categoryIds": [
                           "1001"
                         ],
                         "description": "商品资料完整。",
-                        "businessAddress": "示例路1号",
-                        "qualificationFileIds": [
-                          "1001"
-                        ],
+                        "businessAddress": "",
+                        "qualificationFileIds": [],
                         "version": 1,
                         "applicationId": "1001",
                         "status": "DRAFT",
@@ -43527,8 +43603,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_multishop/a/shop-application/draft",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+            "line": 13,
+            "handler": "draft",
+            "signature": "public ServerResponseEntity<Map<String,Object>> draft(@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -43631,17 +43716,15 @@
                     "value": {
                       "code": "00000",
                       "data": {
-                        "shopName": "校园数码店",
-                        "contactName": "周同学",
-                        "contactPhone": "13800000000",
+                        "shopName": "",
+                        "contactName": "",
+                        "contactPhone": "",
                         "categoryIds": [
                           "1001"
                         ],
                         "description": "商品资料完整。",
-                        "businessAddress": "示例路1号",
-                        "qualificationFileIds": [
-                          "1001"
-                        ],
+                        "businessAddress": "",
+                        "qualificationFileIds": [],
                         "version": 1,
                         "applicationId": "1001",
                         "status": "DRAFT",
@@ -43972,8 +44055,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/a/shop-application/submit",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+            "line": 14,
+            "handler": "submit",
+            "signature": "public ServerResponseEntity<Map<String,Object>> submit(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -44494,17 +44586,15 @@
                         ],
                         "recentApplications": [
                           {
-                            "shopName": "校园数码店",
-                            "contactName": "周同学",
-                            "contactPhone": "13800000000",
+                            "shopName": "",
+                            "contactName": "",
+                            "contactPhone": "",
                             "categoryIds": [
                               "1001"
                             ],
                             "description": "商品资料完整。",
-                            "businessAddress": "示例路1号",
-                            "qualificationFileIds": [
-                              "1001"
-                            ],
+                            "businessAddress": "",
+                            "qualificationFileIds": [],
                             "version": 1,
                             "applicationId": "1001",
                             "status": "DRAFT",
@@ -44580,17 +44670,15 @@
                         ],
                         "recentApplications": [
                           {
-                            "shopName": "校园数码店",
-                            "contactName": "周同学",
-                            "contactPhone": "13800000000",
+                            "shopName": "",
+                            "contactName": "",
+                            "contactPhone": "",
                             "categoryIds": [
                               "1001"
                             ],
                             "description": "商品资料完整。",
-                            "businessAddress": "示例路1号",
-                            "qualificationFileIds": [
-                              "1001"
-                            ],
+                            "businessAddress": "",
+                            "qualificationFileIds": [],
                             "version": 1,
                             "applicationId": "1001",
                             "status": "DRAFT",
@@ -45013,17 +45101,15 @@
                         ],
                         "recentApplications": [
                           {
-                            "shopName": "校园数码店",
-                            "contactName": "周同学",
-                            "contactPhone": "13800000000",
+                            "shopName": "",
+                            "contactName": "",
+                            "contactPhone": "",
                             "categoryIds": [
                               "1001"
                             ],
                             "description": "商品资料完整。",
-                            "businessAddress": "示例路1号",
-                            "qualificationFileIds": [
-                              "1001"
-                            ],
+                            "businessAddress": "",
+                            "qualificationFileIds": [],
                             "version": 1,
                             "applicationId": "1001",
                             "status": "DRAFT",
@@ -45099,17 +45185,15 @@
                         ],
                         "recentApplications": [
                           {
-                            "shopName": "校园数码店",
-                            "contactName": "周同学",
-                            "contactPhone": "13800000000",
+                            "shopName": "",
+                            "contactName": "",
+                            "contactPhone": "",
                             "categoryIds": [
                               "1001"
                             ],
                             "description": "商品资料完整。",
-                            "businessAddress": "示例路1号",
-                            "qualificationFileIds": [
-                              "1001"
-                            ],
+                            "businessAddress": "",
+                            "qualificationFileIds": [],
                             "version": 1,
                             "applicationId": "1001",
                             "status": "DRAFT",
@@ -104009,17 +104093,15 @@
                       "data": {
                         "list": [
                           {
-                            "shopName": "校园数码店",
-                            "contactName": "周同学",
-                            "contactPhone": "13800000000",
+                            "shopName": "",
+                            "contactName": "",
+                            "contactPhone": "",
                             "categoryIds": [
                               "1001"
                             ],
                             "description": "商品资料完整。",
-                            "businessAddress": "示例路1号",
-                            "qualificationFileIds": [
-                              "1001"
-                            ],
+                            "businessAddress": "",
+                            "qualificationFileIds": [],
                             "version": 1,
                             "applicationId": "1001",
                             "status": "DRAFT",
@@ -104296,7 +104378,7 @@
         "x-roles": [
           "PLATFORM"
         ],
-        "x-permission": "application:review",
+        "x-permission": "application:read",
         "x-business-rules": [
           "R14"
         ],
@@ -104312,8 +104394,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/p/shop_applications/page",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+            "line": 15,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"status\",required=false) String status,@RequestParam(value=\"keyword\",required=false) String keyword){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -104403,17 +104494,15 @@
                     "value": {
                       "code": "00000",
                       "data": {
-                        "shopName": "校园数码店",
-                        "contactName": "周同学",
-                        "contactPhone": "13800000000",
+                        "shopName": "",
+                        "contactName": "",
+                        "contactPhone": "",
                         "categoryIds": [
                           "1001"
                         ],
                         "description": "商品资料完整。",
-                        "businessAddress": "示例路1号",
-                        "qualificationFileIds": [
-                          "1001"
-                        ],
+                        "businessAddress": "",
+                        "qualificationFileIds": [],
                         "version": 1,
                         "applicationId": "1001",
                         "status": "DRAFT",
@@ -104684,7 +104773,7 @@
         "x-roles": [
           "PLATFORM"
         ],
-        "x-permission": "application:review",
+        "x-permission": "application:read",
         "x-business-rules": [
           "R14"
         ],
@@ -104700,8 +104789,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+            "line": 16,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"applicationId\") String application){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -104709,7 +104807,7 @@
       "post": {
         "operationId": "P-APP-03",
         "summary": "入驻审核并原子开通店铺账号",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "审核仅账号名，可省略后自动生成；拒绝密码/status字段。APPROVE预建禁用账号与待激活店铺；申请人短信设密码后启用。重复原键恢复原审核结果，不能重复建店。",
         "tags": [
           "平台入驻"
         ],
@@ -104807,17 +104905,15 @@
                     "value": {
                       "code": "00000",
                       "data": {
-                        "shopName": "校园数码店",
-                        "contactName": "周同学",
-                        "contactPhone": "13800000000",
+                        "shopName": "",
+                        "contactName": "",
+                        "contactPhone": "",
                         "categoryIds": [
                           "1001"
                         ],
                         "description": "商品资料完整。",
-                        "businessAddress": "示例路1号",
-                        "qualificationFileIds": [
-                          "1001"
-                        ],
+                        "businessAddress": "",
+                        "qualificationFileIds": [],
                         "version": 1,
                         "applicationId": "1001",
                         "status": "DRAFT",
@@ -105147,8 +105243,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}/review",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+            "line": 18,
+            "handler": "review",
+            "signature": "public ServerResponseEntity<Map<String,Object>> review(@PathVariable(\"applicationId\") String application,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -106766,7 +106871,8 @@
                             },
                             "memberLevel": "普通会员",
                             "joinedAt": "2026-11-29T02:00:00Z",
-                            "version": 1
+                            "version": 1,
+                            "memberLevelId": "1001"
                           }
                         ],
                         "total": 1,
@@ -107048,8 +107154,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/p/members/page",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+            "line": 18,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -107157,7 +107272,8 @@
                         },
                         "memberLevel": "普通会员",
                         "joinedAt": "2026-11-29T02:00:00Z",
-                        "version": 1
+                        "version": 1,
+                        "memberLevelId": "1001"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -107433,8 +107549,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/p/members/{userId}",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+            "line": 19,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"userId\") String user) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "put": {
@@ -107540,7 +107665,8 @@
                         },
                         "memberLevel": "普通会员",
                         "joinedAt": "2026-11-29T02:00:00Z",
-                        "version": 1
+                        "version": 1,
+                        "memberLevelId": "1001"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -107854,8 +107980,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_user/p/members/{userId}",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+            "line": 20,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@PathVariable(\"userId\") String user,@RequestBody JsonNode body) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -107954,7 +108089,8 @@
                         {
                           "memberLevelId": "1001",
                           "name": "普通会员",
-                          "status": 1
+                          "status": 1,
+                          "version": 1
                         }
                       ],
                       "msg": "ok",
@@ -108231,9 +108367,808 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/p/member-levels",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+            "line": 21,
+            "handler": "platformLevels",
+            "signature": "public ServerResponseEntity<List<Map<String,Object>>> platformLevels() {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      },
+      "post": {
+        "operationId": "TAKE-LEVEL-CREATE",
+        "summary": "维护显式会员等级",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "tags": [
+          "平台会员"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MemberLevel"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "memberLevelId": "1001",
+                        "name": "普通会员",
+                        "status": 1,
+                        "version": 1
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "PLATFORM"
+        ],
+        "x-permission": "member:write",
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Zxt-NWPU",
+        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_user/p/member-levels",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+            "line": 23,
+            "handler": "createLevel",
+            "signature": "public ServerResponseEntity<Map<String,Object>> createLevel(@RequestBody JsonNode body) {"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberLevelWrite"
+              },
+              "example": {
+                "name": "校园会员",
+                "status": 1,
+                "reason": "演示会员等级"
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "TAKE-LEVEL-UPDATE",
+        "summary": "按版本修改会员等级",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "tags": [
+          "平台会员"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MemberLevel"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "memberLevelId": "1001",
+                        "name": "普通会员",
+                        "status": 1,
+                        "version": 1
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RESOURCE_IN_USE / VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RESOURCE_IN_USE",
+                            "VERSION_CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RESOURCE_IN_USE",
+                  "msg": "记录正在被引用不能删除",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "PLATFORM"
+        ],
+        "x-permission": "member:write",
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "RESOURCE_IN_USE",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "x-backend-owner": "Zxt-NWPU",
+        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_user/p/member-levels",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+            "line": 24,
+            "handler": "updateLevel",
+            "signature": "public ServerResponseEntity<Map<String,Object>> updateLevel(@RequestBody JsonNode body) {"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberLevelUpdate"
+              },
+              "example": {
+                "name": "校园会员",
+                "status": 1,
+                "reason": "演示会员等级",
+                "memberLevelId": "1001",
+                "version": 1
+              }
+            }
+          }
+        }
       }
     },
     "/mall4cloud_user/m/member-levels": {
@@ -108314,7 +109249,8 @@
                         {
                           "memberLevelId": "1001",
                           "name": "普通会员",
-                          "status": 1
+                          "status": 1,
+                          "version": 1
                         }
                       ],
                       "msg": "ok",
@@ -108591,8 +109527,17 @@
         ],
         "x-backend-owner": "Zxt-NWPU",
         "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/m/member-levels",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+            "line": 22,
+            "handler": "merchantLevels",
+            "signature": "public ServerResponseEntity<List<Map<String,Object>>> merchantLevels() {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -132804,6 +133749,3273 @@
           }
         }
       }
+    },
+    "/mall4cloud_product/a/sku-prices": {
+      "get": {
+        "operationId": "TAKE-PRICE",
+        "summary": "本人SKU实时最低价",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "tags": [
+          "统一计价"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "skuIds",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "逗号分隔SKU字符串ID",
+              "minLength": 1,
+              "maxLength": 2000,
+              "examples": [
+                "1001,1002"
+              ]
+            },
+            "description": "逗号分隔SKU字符串ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "type": "array",
+                      "description": "最多100个SKU",
+                      "items": {
+                        "$ref": "#/components/schemas/CommercialPrice"
+                      },
+                      "minItems": 0,
+                      "maxItems": 100
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": [
+                        {
+                          "skuId": "5001",
+                          "shopId": "2001",
+                          "basePriceFee": 29900,
+                          "memberPriceFee": 29900,
+                          "memberLevelId": "1001",
+                          "memberPriceVersion": 1,
+                          "activityId": "1001",
+                          "activityVersion": 1,
+                          "activityPriceFee": 29900,
+                          "effectivePriceFee": 29900,
+                          "priceSource": "BASE"
+                        }
+                      ],
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "CONSUMER"
+        ],
+        "x-permission": null,
+        "x-business-rules": [
+          "R07",
+          "R19"
+        ],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Zxt-NWPU",
+        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/a/sku-prices",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/CommercialPricingController.java",
+            "line": 15,
+            "handler": "mine",
+            "signature": "public ServerResponseEntity<List<CommercialPrice>> mine(@RequestParam(\"skuIds\") String ids){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      }
+    },
+    "/mall4cloud_payment/p/balance/accounts/{userId}": {
+      "get": {
+        "operationId": "TAKE-BALANCE-READ",
+        "summary": "平台只读余额账本",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "tags": [
+          "平台资金"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Balance"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "balanceFee": 50000,
+                        "reservedFee": 0,
+                        "currency": "CNY",
+                        "paymentPasswordSet": true,
+                        "availableFee": 29900,
+                        "version": 1,
+                        "mode": "TEST"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "PLATFORM"
+        ],
+        "x-permission": "balance:read",
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Zxt-NWPU",
+        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_payment/p/balance/accounts/{userId}",
+            "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+            "line": 17,
+            "handler": "platformAccount",
+            "signature": "public ServerResponseEntity<Map<String,Object>> platformAccount(@PathVariable(\"userId\") String user){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      }
+    },
+    "/mall4cloud_payment/p/balance/test-credits": {
+      "post": {
+        "operationId": "TAKE-BALANCE-CREDIT",
+        "summary": "受控测试资金入账",
+        "description": "源码默认关闭，仅专用本地环境开启；需独立写权限、版本、原幂等键和原因。真实余额账本，禁止覆盖余额。",
+        "tags": [
+          "平台资金"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "16—128位随机业务幂等键；同用户/方法/路径/键只允许同一请求摘要，成功结果至少24小时可恢复。",
+            "schema": {
+              "type": "string",
+              "description": "幂等键",
+              "minLength": 16,
+              "maxLength": 128,
+              "examples": [
+                "0f5a52be-1414-4abe-9f3c-e2c232068001"
+              ],
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Balance"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "balanceFee": 50000,
+                        "reservedFee": 0,
+                        "currency": "CNY",
+                        "paymentPasswordSet": true,
+                        "availableFee": 29900,
+                        "version": 1,
+                        "mode": "TEST"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_CONFLICT / VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "IDEMPOTENCY_CONFLICT",
+                            "VERSION_CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "IDEMPOTENCY_CONFLICT",
+                  "msg": "同一幂等键不能对应不同请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "PLATFORM"
+        ],
+        "x-permission": "balance:test-credit",
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "IDEMPOTENCY_CONFLICT",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "x-backend-owner": "Zxt-NWPU",
+        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_payment/p/balance/test-credits",
+            "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+            "line": 18,
+            "handler": "credit",
+            "signature": "public ServerResponseEntity<Map<String,Object>> credit(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BalanceTestCredit"
+              },
+              "example": {
+                "userId": "1001",
+                "amountFee": 28600,
+                "reason": "专用合成业务自检资金",
+                "version": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result": {
+      "get": {
+        "operationId": "TAKE-TEST-PAYMENT-READ",
+        "summary": "读取本人原TEST结果",
+        "description": "仅TEST控制环境可用；绑定原业务、本人和CNY金额，持久化结果。",
+        "tags": [
+          "测试渠道"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "description": "服务端不透明业务标识",
+            "schema": {
+              "type": "string",
+              "description": "服务端不透明业务标识",
+              "minLength": 1,
+              "maxLength": 80,
+              "examples": [
+                "Q_demo_1001"
+              ],
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TestPaymentState"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "attemptId": "PA_9001",
+                        "status": "PENDING",
+                        "amountFee": 28600,
+                        "currency": "CNY",
+                        "version": 1,
+                        "mode": "TEST"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "CONSUMER"
+        ],
+        "x-permission": null,
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Zxt-NWPU",
+        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result",
+            "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+            "line": 15,
+            "handler": "payment",
+            "signature": "public ServerResponseEntity<Map<String,Object>> payment(@PathVariable(\"attemptId\") String id){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      },
+      "post": {
+        "operationId": "TAKE-TEST-PAYMENT-CONTROL",
+        "summary": "确认本人原TEST结果",
+        "description": "显式TEST操作，不是实际供应商回调；终态不可改写，UNKNOWN只查原业务。",
+        "tags": [
+          "测试渠道"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "description": "服务端不透明业务标识",
+            "schema": {
+              "type": "string",
+              "description": "服务端不透明业务标识",
+              "minLength": 1,
+              "maxLength": 80,
+              "examples": [
+                "Q_demo_1001"
+              ],
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "16—128位随机业务幂等键；同用户/方法/路径/键只允许同一请求摘要，成功结果至少24小时可恢复。",
+            "schema": {
+              "type": "string",
+              "description": "幂等键",
+              "minLength": 16,
+              "maxLength": 128,
+              "examples": [
+                "0f5a52be-1414-4abe-9f3c-e2c232068001"
+              ],
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TestPaymentState"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "attemptId": "PA_9001",
+                        "status": "PENDING",
+                        "amountFee": 28600,
+                        "currency": "CNY",
+                        "version": 1,
+                        "mode": "TEST"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_CONFLICT / ORDER_STATE_CONFLICT / VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "IDEMPOTENCY_CONFLICT",
+                            "ORDER_STATE_CONFLICT",
+                            "VERSION_CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "IDEMPOTENCY_CONFLICT",
+                  "msg": "同一幂等键不能对应不同请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "CONSUMER"
+        ],
+        "x-permission": null,
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "IDEMPOTENCY_CONFLICT",
+          "NOT_FOUND",
+          "ORDER_STATE_CONFLICT",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "x-backend-owner": "Zxt-NWPU",
+        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result",
+            "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+            "line": 16,
+            "handler": "payment",
+            "signature": "public ServerResponseEntity<Map<String,Object>> payment(@PathVariable(\"attemptId\") String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestChannelControl"
+              },
+              "example": {
+                "outcome": "PENDING",
+                "version": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mall4cloud_payment/a/payment/test-refunds/{refundId}": {
+      "get": {
+        "operationId": "TAKE-TEST-REFUND-READ",
+        "summary": "读取本人原TEST结果",
+        "description": "仅TEST控制环境可用；绑定原业务、本人和CNY金额，持久化结果。",
+        "tags": [
+          "测试渠道"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "refundId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TestRefundState"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "status": "PENDING",
+                        "amountFee": 28600,
+                        "currency": "CNY",
+                        "version": 1,
+                        "mode": "TEST",
+                        "refundId": "9301"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "CONSUMER"
+        ],
+        "x-permission": null,
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Zxt-NWPU",
+        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_payment/a/payment/test-refunds/{refundId}",
+            "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+            "line": 17,
+            "handler": "refund",
+            "signature": "public ServerResponseEntity<Map<String,Object>> refund(@PathVariable(\"refundId\") String id){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      },
+      "post": {
+        "operationId": "TAKE-TEST-REFUND-CONTROL",
+        "summary": "确认本人原TEST结果",
+        "description": "显式TEST操作，不是实际供应商回调；终态不可改写，UNKNOWN只查原业务。",
+        "tags": [
+          "测试渠道"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "refundId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "16—128位随机业务幂等键；同用户/方法/路径/键只允许同一请求摘要，成功结果至少24小时可恢复。",
+            "schema": {
+              "type": "string",
+              "description": "幂等键",
+              "minLength": 16,
+              "maxLength": 128,
+              "examples": [
+                "0f5a52be-1414-4abe-9f3c-e2c232068001"
+              ],
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TestRefundState"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "status": "PENDING",
+                        "amountFee": 28600,
+                        "currency": "CNY",
+                        "version": 1,
+                        "mode": "TEST",
+                        "refundId": "9301"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_CONFLICT / ORDER_STATE_CONFLICT / VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "IDEMPOTENCY_CONFLICT",
+                            "ORDER_STATE_CONFLICT",
+                            "VERSION_CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "IDEMPOTENCY_CONFLICT",
+                  "msg": "同一幂等键不能对应不同请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "CONSUMER"
+        ],
+        "x-permission": null,
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "IDEMPOTENCY_CONFLICT",
+          "NOT_FOUND",
+          "ORDER_STATE_CONFLICT",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "x-backend-owner": "Zxt-NWPU",
+        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_payment/a/payment/test-refunds/{refundId}",
+            "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+            "line": 18,
+            "handler": "refund",
+            "signature": "public ServerResponseEntity<Map<String,Object>> refund(@PathVariable(\"refundId\") String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestChannelControl"
+              },
+              "example": {
+                "outcome": "PENDING",
+                "version": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mall4cloud_multishop/p/shop_applications/{applicationId}/qualifications/{fileId}": {
+      "get": {
+        "operationId": "TAKE-QUALIFICATION-READ",
+        "summary": "审核范围内私有资质短时读取",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "tags": [
+          "平台入驻"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QualificationRead"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "fileId": "9401",
+                        "url": "https://example.com/product.jpg"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "PLATFORM"
+        ],
+        "x-permission": "application:read",
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Zxt-NWPU",
+        "x-delivery-status": "PENDING_BACKEND_ACCEPTANCE",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}/qualifications/{fileId}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+            "line": 17,
+            "handler": "qualification",
+            "signature": "public ServerResponseEntity<Map<String,Object>> qualification(@PathVariable(\"applicationId\") String application,@PathVariable(\"fileId\") String file){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      }
     }
   },
   "components": {
@@ -133844,12 +138056,22 @@
             "examples": [
               1
             ]
+          },
+          "paymentPasswordVersion": {
+            "type": "integer",
+            "description": "支付密码修订号，未设置0",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "examples": [
+              0
+            ]
           }
         },
         "required": [
           "maskedPhone",
           "paymentPasswordSet",
-          "sessions"
+          "sessions",
+          "paymentPasswordVersion"
         ],
         "additionalProperties": false
       },
@@ -133887,12 +138109,22 @@
               "Example#123"
             ],
             "writeOnly": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "首次0，重置时回传安全状态修订号",
+            "minimum": 0,
+            "maximum": 2147483646,
+            "examples": [
+              0
+            ]
           }
         },
         "required": [
           "smsRequestId",
           "smsCode",
-          "newPassword"
+          "newPassword",
+          "version"
         ],
         "additionalProperties": false
       },
@@ -137178,7 +141410,10 @@
           },
           "transactionEnabled": {
             "type": "boolean",
-            "const": false
+            "description": "权威配置投影；源码默认关闭，专用环境通过必要检查后启用",
+            "examples": [
+              false
+            ]
           },
           "productsStatus": {
             "type": "string",
@@ -137224,7 +141459,8 @@
               "ORDER",
               "AFTERSALE",
               "POINTS",
-              "NONE"
+              "NONE",
+              "SHOP_APPLICATION"
             ],
             "examples": [
               "ORDER"
@@ -137293,7 +141529,8 @@
               "ORDER",
               "AFTERSALE",
               "POINTS_EXPIRY",
-              "SYSTEM"
+              "SYSTEM",
+              "SHOP_APPLICATION"
             ],
             "examples": [
               "ORDER"
@@ -143165,31 +147402,31 @@
         "properties": {
           "shopName": {
             "type": "string",
-            "description": "店名",
-            "minLength": 2,
+            "description": "草稿可为空；提交时按Write完整校验",
+            "minLength": 0,
             "maxLength": 30,
             "examples": [
-              "校园数码店"
+              ""
             ]
           },
           "contactName": {
             "type": "string",
-            "description": "负责人",
-            "minLength": 2,
+            "description": "草稿可为空；提交时按Write完整校验",
+            "minLength": 0,
             "maxLength": 20,
             "examples": [
-              "周同学"
+              ""
             ]
           },
           "contactPhone": {
             "type": "string",
-            "description": "11位大陆手机号",
-            "minLength": 11,
+            "description": "草稿可为空；提交需有效手机号",
+            "minLength": 0,
             "maxLength": 11,
             "examples": [
-              "13800000000"
+              ""
             ],
-            "pattern": "^1[3-9][0-9]{9}$"
+            "pattern": "^(|1[3-9][0-9]{9})$"
           },
           "categoryIds": {
             "type": "array",
@@ -143204,7 +147441,7 @@
               ],
               "pattern": "^[1-9][0-9]{0,18}$"
             },
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 20
           },
           "description": {
@@ -143218,11 +147455,11 @@
           },
           "businessAddress": {
             "type": "string",
-            "description": "经营地址",
-            "minLength": 5,
+            "description": "草稿可为空；提交时按Write完整校验",
+            "minLength": 0,
             "maxLength": 200,
             "examples": [
-              "示例路1号"
+              ""
             ]
           },
           "qualificationFileIds": {
@@ -143238,7 +147475,7 @@
               ],
               "pattern": "^[1-9][0-9]{0,18}$"
             },
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 9
           },
           "version": {
@@ -143387,7 +147624,7 @@
       },
       "ApplicationDecision": {
         "type": "object",
-        "description": "APPROVE必填merchantAccount且同申请仅开户一次；REJECT必填reason；不返回明文密码。",
+        "description": "审批按原幂等键和申请版本原子开店；merchantAccount可选，省略时生成唯一账号。账号保持禁用，申请人本人短信激活；驳回需原因且不得传账号字段。",
         "properties": {
           "decision": {
             "type": "string",
@@ -143419,7 +147656,7 @@
             ]
           },
           "merchantAccount": {
-            "$ref": "#/components/schemas/EmployeeAccountWrite"
+            "$ref": "#/components/schemas/MerchantAccountProvision"
           }
         },
         "required": [
@@ -147812,6 +152049,16 @@
             "examples": [
               1
             ]
+          },
+          "memberLevelId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
           }
         },
         "required": [
@@ -147822,7 +152069,8 @@
           "points",
           "memberLevel",
           "joinedAt",
-          "version"
+          "version",
+          "memberLevelId"
         ],
         "additionalProperties": false
       },
@@ -148688,13 +152936,44 @@
             "examples": [
               true
             ]
+          },
+          "availableFee": {
+            "type": "integer",
+            "description": "人民币整数分，非元/浮点",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "examples": [
+              29900
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "description": "本地余额账本模式",
+            "enum": [
+              "TEST"
+            ],
+            "examples": [
+              "TEST"
+            ]
           }
         },
         "required": [
           "balanceFee",
           "reservedFee",
           "currency",
-          "paymentPasswordSet"
+          "paymentPasswordSet",
+          "availableFee",
+          "version",
+          "mode"
         ],
         "additionalProperties": false
       },
@@ -148714,24 +152993,25 @@
           },
           "businessId": {
             "type": "string",
-            "description": "服务端不透明业务标识",
+            "description": "唯一账本业务号",
             "minLength": 1,
-            "maxLength": 80,
+            "maxLength": 160,
             "examples": [
-              "Q_demo_1001"
-            ],
-            "pattern": "^[A-Za-z0-9_-]+$"
+              "reserve-attempt-1"
+            ]
           },
           "type": {
             "type": "string",
-            "description": "流水",
+            "description": "真实账本动作",
             "enum": [
+              "RESERVE",
+              "RELEASE",
               "PAYMENT",
               "REFUND",
               "TEST_CREDIT"
             ],
             "examples": [
-              "PAYMENT"
+              "RESERVE"
             ]
           },
           "deltaFee": {
@@ -148761,6 +153041,24 @@
               "2026-11-29T02:00:00Z"
             ],
             "format": "date-time"
+          },
+          "reservedAfterFee": {
+            "type": "integer",
+            "description": "人民币整数分，非元/浮点",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "examples": [
+              29900
+            ]
+          },
+          "remark": {
+            "type": "string",
+            "description": "账本依据",
+            "minLength": 0,
+            "maxLength": 200,
+            "examples": [
+              "支付意图预留"
+            ]
           }
         },
         "required": [
@@ -148769,7 +153067,9 @@
           "type",
           "deltaFee",
           "balanceAfterFee",
-          "createdAt"
+          "createdAt",
+          "reservedAfterFee",
+          "remark"
         ],
         "additionalProperties": false
       },
@@ -149373,7 +153673,10 @@
           },
           "transactionEnabled": {
             "type": "boolean",
-            "const": false
+            "description": "权威配置投影；源码默认关闭，专用环境通过必要检查后启用",
+            "examples": [
+              false
+            ]
           },
           "productsStatus": {
             "type": "string",
@@ -149569,12 +153872,22 @@
             "examples": [
               1
             ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
           }
         },
         "required": [
           "memberLevelId",
           "name",
-          "status"
+          "status",
+          "version"
         ],
         "additionalProperties": false
       },
@@ -152305,6 +156618,562 @@
           "claimedCount",
           "canClaim",
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "MemberLevelWrite": {
+        "type": "object",
+        "description": "MemberLevelWrite",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "等级名称",
+            "minLength": 1,
+            "maxLength": 30,
+            "examples": [
+              "校园会员"
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "description": "1启用，0停用",
+            "minimum": 0,
+            "maximum": 1,
+            "examples": [
+              1
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "维护依据",
+            "minLength": 1,
+            "maxLength": 200,
+            "examples": [
+              "演示会员等级"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "MemberLevelUpdate": {
+        "type": "object",
+        "description": "MemberLevelUpdate",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "等级名称",
+            "minLength": 1,
+            "maxLength": 30,
+            "examples": [
+              "校园会员"
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "description": "1启用，0停用",
+            "minimum": 0,
+            "maximum": 1,
+            "examples": [
+              1
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "维护依据",
+            "minLength": 1,
+            "maxLength": 200,
+            "examples": [
+              "演示会员等级"
+            ]
+          },
+          "memberLevelId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "reason",
+          "memberLevelId",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "BalanceTestCredit": {
+        "type": "object",
+        "description": "BalanceTestCredit",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "amountFee": {
+            "type": "integer",
+            "description": "受控TEST入账，整数CNY分",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "examples": [
+              10000
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "测试资金依据",
+            "minLength": 1,
+            "maxLength": 200,
+            "examples": [
+              "专用合成业务自检资金"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "amountFee",
+          "reason",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "TestChannelControl": {
+        "type": "object",
+        "description": "TestChannelControl",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "description": "仅本笔TEST渠道结果",
+            "enum": [
+              "PENDING",
+              "SUCCEEDED",
+              "FAILED",
+              "UNKNOWN"
+            ],
+            "examples": [
+              "PENDING"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          }
+        },
+        "required": [
+          "outcome",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "TestPaymentState": {
+        "type": "object",
+        "description": "TestPaymentState",
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "description": "服务端不透明业务标识",
+            "minLength": 1,
+            "maxLength": 80,
+            "examples": [
+              "Q_demo_1001"
+            ],
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "status": {
+            "type": "string",
+            "description": "支付状态",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "SUCCEEDED",
+              "FAILED",
+              "UNKNOWN",
+              "CLOSED"
+            ],
+            "examples": [
+              "PENDING"
+            ]
+          },
+          "amountFee": {
+            "type": "integer",
+            "description": "人民币整数分，非元/浮点",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "examples": [
+              29900
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "description": "币种",
+            "enum": [
+              "CNY"
+            ],
+            "examples": [
+              "CNY"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "description": "模式",
+            "enum": [
+              "TEST"
+            ],
+            "examples": [
+              "TEST"
+            ]
+          }
+        },
+        "required": [
+          "attemptId",
+          "status",
+          "amountFee",
+          "currency",
+          "version",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "TestRefundState": {
+        "type": "object",
+        "description": "TestRefundState",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "支付状态",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "SUCCEEDED",
+              "FAILED",
+              "UNKNOWN",
+              "CLOSED"
+            ],
+            "examples": [
+              "PENDING"
+            ]
+          },
+          "amountFee": {
+            "type": "integer",
+            "description": "人民币整数分，非元/浮点",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "examples": [
+              29900
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "description": "币种",
+            "enum": [
+              "CNY"
+            ],
+            "examples": [
+              "CNY"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "description": "模式",
+            "enum": [
+              "TEST"
+            ],
+            "examples": [
+              "TEST"
+            ]
+          },
+          "refundId": {
+            "type": "string",
+            "description": "原退款业务号",
+            "minLength": 1,
+            "maxLength": 128,
+            "examples": [
+              "refund-1001"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "amountFee",
+          "currency",
+          "version",
+          "mode",
+          "refundId"
+        ],
+        "additionalProperties": false
+      },
+      "CommercialPrice": {
+        "type": "object",
+        "description": "CommercialPrice",
+        "properties": {
+          "skuId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "shopId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "basePriceFee": {
+            "type": "integer",
+            "description": "人民币整数分，非元/浮点",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "examples": [
+              29900
+            ]
+          },
+          "memberPriceFee": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "人民币整数分，非元/浮点",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "examples": [
+                  29900
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "memberLevelId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "memberPriceVersion": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "乐观锁版本；更新/动作回传",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "examples": [
+                  1
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activityId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activityVersion": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "乐观锁版本；更新/动作回传",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "examples": [
+                  1
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activityPriceFee": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "人民币整数分，非元/浮点",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "examples": [
+                  29900
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effectivePriceFee": {
+            "type": "integer",
+            "description": "人民币整数分，非元/浮点",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "examples": [
+              29900
+            ]
+          },
+          "priceSource": {
+            "type": "string",
+            "description": "R07本次合格最低价",
+            "enum": [
+              "BASE",
+              "MEMBER",
+              "ACTIVITY"
+            ],
+            "examples": [
+              "BASE"
+            ]
+          }
+        },
+        "required": [
+          "skuId",
+          "shopId",
+          "basePriceFee",
+          "memberPriceFee",
+          "memberLevelId",
+          "memberPriceVersion",
+          "activityId",
+          "activityVersion",
+          "activityPriceFee",
+          "effectivePriceFee",
+          "priceSource"
+        ],
+        "additionalProperties": false
+      },
+      "MerchantAccountProvision": {
+        "type": "object",
+        "description": "审批仅指定账号名；不接受密码或启用状态。申请人短信设置独立商家密码后激活。",
+        "properties": {
+          "userName": {
+            "type": "string",
+            "description": "员工账号4—16位字母数字下划线，不能纯数字",
+            "minLength": 4,
+            "maxLength": 16,
+            "examples": [
+              "morrow_staff"
+            ],
+            "pattern": "^(?![0-9]+$)[A-Za-z0-9_]{4,16}$"
+          }
+        },
+        "required": [
+          "userName"
+        ],
+        "additionalProperties": false
+      },
+      "QualificationRead": {
+        "type": "object",
+        "description": "已验证申请范围和平台读取权限的短时私有链接，不写入申请快照或公共店铺资料。",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "url": {
+            "type": "string",
+            "description": "HTTPS可访问URL；本机可loopback HTTP",
+            "minLength": 1,
+            "maxLength": 2048,
+            "examples": [
+              "https://example.com/product.jpg"
+            ],
+            "format": "uri"
+          }
+        },
+        "required": [
+          "fileId",
+          "url"
         ],
         "additionalProperties": false
       },
@@ -157440,6 +162309,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "4f53e633c99734f58bfe84ebe729bf6b9a882be526f44cbaadd4dab75b5d8be1",
+  "x-source-backend-fingerprint": "68fc2de007139bd21f0199fd5decf5ceffe5761921f23e56963eb8d78d3c87de",
   "x-rules-document": "../decisions/业务规则确认.md"
 }
