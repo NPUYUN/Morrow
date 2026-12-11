@@ -24,6 +24,7 @@ import java.util.regex.Pattern;
 
 @Service
 public class ConsumerOrderReceiptService {
+    @org.springframework.beans.factory.annotation.Autowired private ConsumerMessageOutbox consumerMessages;
     private static final Pattern LEAF_ID = Pattern.compile("[1-9][0-9]{0,18}");
     private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("[A-Za-z0-9_-]{16,128}");
     private static final String PATH_PREFIX = "/mall4cloud_order/p/myOrder/receipt/";
@@ -86,6 +87,7 @@ public class ConsumerOrderReceiptService {
                 || orderMapper.receiptOrder(orderId, userId, currentVersion) != 1) {
             throw ApiV1Exception.rejected("VERSION_CONFLICT");
         }
+        consumerMessages.order(orderId,"RECEIVED");
         Order current = queryMapper.selectOwnedOrderForUpdate(orderId, userId);
         if (current == null || !Objects.equals(current.getStatus(), OrderStatus.SUCCESS.value())) {
             throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");

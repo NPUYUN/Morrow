@@ -15,6 +15,9 @@ import java.util.List;
  */
 @FeignClient(value = "mall4cloud-product",contextId = "category")
 public interface CategoryFeignClient {
+    @GetMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/insider/category/consumerCategory")
+    ServerResponseEntity<CategoryVO> consumerCategory(@RequestParam("categoryId") Long categoryId);
+
 
     /**
      * 获取所有一级分类信息

@@ -1,13 +1,13 @@
-<view class="screen page-review"><navigation-bar title="评价晒单" back="{{true}}" color="#20272e" background="#fff"/><scroll-view class="main-scroll" scroll-y><view class="content">
+<view class="screen page-review"><navigation-bar title="评价晒单" back="{{true}}" color="#20272e" background="#fff"/><scroll-view class="main-scroll" scroll-y><view class="content cx-mini-content cx-mini-review">
 <text wx:if="{{error}}" class="error">{{error}}</text><text wx:if="{{notice}}">{{notice}}</text>
-<view wx:if="{{editing}}" class="panel">
- <view class="tag-row" wx:if="{{!append}}"><button size="mini" wx:for="{{[1,2,3,4,5]}}" wx:key="*this" data-value="{{item}}" bindtap="rating" disabled="{{busy}}">{{item}}星{{rating===item?' ✓':''}}</button></view>
+<view wx:if="{{editing}}" class="panel review-editor">
+ <view class="rating-options" wx:if="{{!append}}"><button size="mini" wx:for="{{[1,2,3,4,5]}}" wx:key="*this" class="button {{rating===item ? 'selected' : ''}}" data-value="{{item}}" bindtap="rating" disabled="{{busy}}">{{item}}星{{rating===item?' ✓':''}}</button></view>
  <textarea value="{{content}}" bindinput="content" maxlength="1000" placeholder="分享使用感受" disabled="{{busy}}"/>
  <view wx:if="{{!append}}">匿名评价<switch checked="{{anonymous}}" bindchange="anonymous" disabled="{{busy}}"/></view>
  <button class="button" bindtap="upload" disabled="{{busy}}">添加图片</button><button class="text-link" bindtap="refresh" disabled="{{busy}}">刷新图片状态</button>
- <view wx:for="{{files}}" wx:key="id">{{item.name}} {{item.status}}<button size="mini" data-id="{{item.id}}" bindtap="remove" disabled="{{busy}}">移除</button></view>
+ <view wx:for="{{files}}" wx:key="id" class="review-file">{{item.name}} {{item.status}}<button size="mini" data-id="{{item.id}}" bindtap="remove" disabled="{{busy}}">移除</button></view>
  <button class="button primary" bindtap="submit" disabled="{{busy}}">{{append?'提交追评':'提交评价'}}</button>
 </view>
-<view wx:else><view class="panel" wx:for="{{list}}" wx:key="reviewId"><text>{{item.content}}</text><view>{{item.rating}}星 · {{item.status}}</view><view wx:if="{{item.merchantReply}}">商家回复 {{item.merchantReply}}</view><view wx:if="{{item.appendContent}}">追评 {{item.appendContent}}</view></view><view wx:if="{{!list.length && !busy && !error}}">还没有评价</view></view>
+<view wx:else><view class="panel review-entry" wx:for="{{list}}" wx:key="reviewId"><text>{{item.content}}</text><view>{{item.rating}}星 · {{item.status}}</view><view wx:if="{{item.merchantReply}}">商家回复 {{item.merchantReply}}</view><view wx:if="{{item.appendContent}}">追评 {{item.appendContent}}</view></view><store-state wx:if="{{!list.length && !busy && !error}}" title="还没有评价" message="完成订单后可提交使用感受。" action="重新读取" bindretry="load"/></view>
 <button class="button" bindtap="load" disabled="{{busy}}">刷新</button>
 </view></scroll-view></view>

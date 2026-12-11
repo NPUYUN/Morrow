@@ -15,6 +15,7 @@ import java.util.Set;
 /** Retries with the same stable aftersale business key; payment deduplicates and revalidates authorization. */
 @Component
 public class AftersaleRefundOutboxDispatcher {
+    @org.springframework.beans.factory.annotation.Autowired private MerchantAftersaleService zeroSettlement;
     private final AftersaleMapper mapper;
     private final AftersaleRefundFeignClient payment;
     private final GlobalTransactionStatusResolver globalTransactions;
@@ -31,6 +32,8 @@ public class AftersaleRefundOutboxDispatcher {
         List<AftersaleRefundOutbox> batch=mapper.lockRefundOutbox(20);if(batch==null)return;
         for(AftersaleRefundOutbox item:batch){
             try{
+                var authorization=mapper.getRefundAuthorization(item.getBusinessKey(),item.getAuthorizationId());
+                if(authorization!=null && Long.valueOf(0).equals(authorization.getAmountFee())){zeroSettlement.settleZeroRefund(item.getBusinessKey(),item.getAuthorizationId());continue;}
                 ServerResponseEntity<AftersaleRefundVO> response=payment.createOrRecover(new AftersaleRefundCreateDTO(item.getBusinessKey(),item.getAuthorizationId()));
                 boolean accepted=response!=null&&response.isSuccess()&&response.getData()!=null
                         &&response.getData().refundId()!=null&&!response.getData().refundId().isBlank()

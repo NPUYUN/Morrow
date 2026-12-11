@@ -56,8 +56,9 @@ a('MEM-006','POST','/mall4cloud_user/a/points/sign-in','北京时间每日签到
 a('MEM-007','GET','/mall4cloud_product/a/favorites/page','收藏商品分页','收藏',res=('page','ProductCard'),params=PAGE,note='包含下架商品并标saleStatus/unavailableReason，不能悄悄丢失收藏记录。')
 a('MEM-008','PUT','/mall4cloud_product/a/favorites','设置收藏目标状态','收藏','FavoriteSet','FavoriteResult',note='selected是目标布尔状态，不使用翻转；重复调用无副作用。')
 a('MEM-009','GET','/mall4cloud_product/a/favorites/{spuId}','查询一个商品收藏状态','收藏',res='FavoriteResult')
-a('MEM-010','GET','/mall4cloud_user/a/messages/page','本人消息分页','消息',res=('page','Message'),params=PAGE+[q('unreadOnly',flag('只未读'))],rules=('R20',))
+a('MEM-010','GET','/mall4cloud_user/a/messages/page','本人消息分页','消息',res='MessagePage',params=PAGE+[q('unreadOnly',flag('只未读'))],rules=('R20',))
 a('MEM-011','PUT','/mall4cloud_user/a/messages/read','批量/全部标记已读','消息','ReadMessages',rules=('R20',))
+a('MSG-001','GET','/mall4cloud_user/a/messages/unread-count','本人可见消息未读数','消息',res='MessageUnreadCount',rules=('R20',))
 a('MEM-012','GET','/mall4cloud_payment/a/balance','余额账户状态','余额',res='Balance',rules=('R04','R05'))
 a('MEM-013','GET','/mall4cloud_payment/a/balance/ledger','余额流水','余额',res=('page','BalanceEntry'),params=PAGE)
 a('PROMO-001','GET','/mall4cloud_multishop/ua/coupons/page','公开领券中心','营销',res=('page','CouponPublic'),roles=PUB,params=PAGE+[q('shopId',ID)],rules=('R06','R20'))
@@ -97,7 +98,8 @@ a('AFTER-003','GET','/mall4cloud_order/a/aftersales/{aftersaleId}','本人售后
 a('AFTER-004','POST','/mall4cloud_order/a/aftersales/{aftersaleId}/cancel','撤销未退款售后','售后','ReasonInput','Aftersale',rules=('R09','R11'),errors=('ORDER_STATE_CONFLICT',),idem=True)
 a('AFTER-005','POST','/mall4cloud_order/a/aftersales/{aftersaleId}/return','提交自行寄回运单','售后','ReturnSubmit','Aftersale',rules=('R12',),errors=('TRACKING_INVALID','ORDER_STATE_CONFLICT'),idem=True)
 a('AFTER-006','GET','/mall4cloud_order/a/aftersales/{aftersaleId}/pickup-slots','可预约取件时段','售后',res=arr(R('PickupSlot'),'可预约时间'),rules=('R12',))
-a('AFTER-007','POST','/mall4cloud_order/a/aftersales/{aftersaleId}/pickup','预约测试取件','售后','PickupInput','PickupResult',rules=('R12',),errors=('PICKUP_UNAVAILABLE',),idem=True,note='TEST标记必须回传；不把虚构轨迹作为真实物流。')
+a('AFTER-007','POST','/mall4cloud_order/a/aftersales/{aftersaleId}/pickup','预约测试取件','售后','PickupInput','PickupResult',rules=('R12',),errors=('PICKUP_UNAVAILABLE','ADDRESS_REQUIRED','AFTERSALE_STATE_CONFLICT'),idem=True,note='仅本人WAIT_RETURN退货退款；地址归属、version CAS、时段容量、唯一预约与同键同体。返回PickupResult，不是Aftersale。预约进入RETURNING，TEST回放不执行收货验货/退款/回库。')
+a('PICKUP-001','GET','/mall4cloud_order/a/aftersales/{aftersaleId}/pickup','查询本人TEST预约与轨迹，恢复未知结果','售后',res=nullable(R('PickupResult')),rules=('R12','R20'),note='无预约返回null，不视为在途POST失败；已存在结果携带本人原requestKey，调用方仅在与本地意图相符时完成恢复。')
 a('AFTER-008','POST','/mall4cloud_order/a/aftersales/{aftersaleId}/platform-review','申请平台介入','售后','ReasonInput','Aftersale',rules=('R11',),idem=True)
 a('AFTER-009','GET','/mall4cloud_payment/a/refunds/{refundId}','本人退款渠道结果','售后',res='Refund',p='P0',rules=('R04','R09','R11'),note='UNKNOWN只查询/查证，不能用新退款单重复退钱。')
 a('REV-001','POST','/mall4cloud_product/a/reviews','提交订单明细主评价','评价','ReviewCreate','ReviewMine',rules=('R08','R13'),errors=('REVIEW_NOT_ALLOWED','REVIEW_ALREADY_EXISTS','FILE_NOT_READY'),idem=True)
@@ -260,3 +262,63 @@ for model in ['PACCWrite','PACCUpdate']:
 S['ShopPasswordReset']['properties']['newPassword']=deepcopy(merchant_password)
 S['SiteConfig']['properties']['notices']=arr(R('Notice'),'仅启用且serverTime在排期内的公告，最多20条，按起始时间倒序',hi=20)
 S['SiteConfig']['required'].append('notices')
+
+# Final operational routing and compatibility rules, 2026-12-10.
+for operation in OPS:
+    if operation['path'].startswith('/mall4cloud_platform/p/activities'):
+        operation['path']=operation['path'].replace('/mall4cloud_platform/','/mall4cloud_multishop/',1)
+    if operation['id']=='CAT-004':
+        operation['parameters'] += [q('client',en('新投影端别',['WEB','MINI'])),q('position',en('位置',['HERO','SIDE_A','SIDE_B','FLOOR']))]
+        operation['response']={'anyOf':[arr(R('Banner'),'未携带client的旧投影',hi=30),arr(R('StorefrontBanner'),'携带client的新投影',hi=30)]}
+    if operation['id']=='CAT-006': operation['parameters'].append(q('spuId',ID))
+    if operation['id']=='M-SHOP-04': operation['request']='FreightRuleWrite'
+    if operation['id']=='TRD-004':
+        operation['parameters'].append({'name':'Idempotency-Key','in':'header','required':False,'description':'新客户端固定键；同键同正文恢复同一报价，同键异正文409','schema':st('稳定重报价意图键','replacement-intent-0001',lo=16,hi=128,pattern=r'^[A-Za-z0-9_-]+$')})
+        operation['note']+=' 已接剩余商品券/积分重新分摊、原批次保留与差额调整；新结算版本追加保存，售后读取有效版本。未知提交使用原quoteId和提交key，由持久恢复任务重试；原支付截止不延长，过期需证明原组及孤立目标组均未支付才释放。营销开关默认关闭。'
+    if operation['id'].startswith('ADM-BANNER') and operation['method']!='GET':
+        operation['note']='旧写接口已拒绝；改用multishop的m/p storefront/banners版本化配置。'
+        operation['errors']+=['VALIDATION_FAILED']
+a('OPS-COUPON-01','GET','/mall4cloud_multishop/ua/coupons/available','商品适用候选券','运营',res=('page','ProductCoupon'),roles=PUB,params=PAGE+[q('spuId',ID,True)],note='范围过滤先于分页，不返回本人领取记录。')
+a('OPS-COUPON-02','GET','/mall4cloud_user/a/coupons/eligibility','本人商品券领取资格','运营',res=('page','ProductCouponEligibility'),params=PAGE+[q('spuId',ID,True)],note='本人来自Token；claimedCount是实际实例计数。领取沿用无body的claim接口及原幂等键。')
+a('OPS-HINTS','POST','/mall4cloud_order/a/cart/promotion-hints','勾选购物项逐店运费及凑单提示','运营','CartPromotionHintsInput','CartPromotionHints',rules=('R16',))
+a('OPS-POLICY-GET','GET','/mall4cloud_multishop/m/service-policy','本店服务政策','运营',res='ServicePolicy',roles=MER,permission='service-policy:read')
+a('OPS-POLICY-PUT','PUT','/mall4cloud_multishop/m/service-policy','CAS保存本店服务政策','运营','ServicePolicyWrite','ServicePolicy',MER,permission='service-policy:write')
+a('OPS-HOME','GET','/mall4cloud_multishop/ua/storefront/home','首页有界聚合','运营',res='StorefrontHome',roles=PUB,params=[q('shopId',ROOT),q('client',en('端别',['WEB','MINI']))],note='最多10层与100商品ID；失效商品过滤，人工顺序保留，失败和空结果分开。无可见楼层时客户端使用真实分类降级。')
+for role,roles in [('m',MER),('p',PLAT)]:
+    for resource,model,write,update,listing in [('sections','StorefrontSection','StorefrontSectionWrite','StorefrontSectionUpdate','StorefrontSections'),('banners','StorefrontBanner','StorefrontBannerWrite','StorefrontBannerUpdate','StorefrontBanners')]:
+        base='/mall4cloud_multishop/'+role+'/storefront/'+resource
+        prefix='OPS-'+role.upper()+'-'+resource.upper()
+        a(prefix+'-READ','GET',base,'读取首页配置','运营',res=listing,roles=roles,permission='storefront:read')
+        a(prefix+'-CREATE','POST',base,'新建首页配置草稿','运营',write,model,roles,permission='storefront:write',note='写结果未知须重新读取核对，不换意图重建。')
+        a(prefix+'-UPDATE','PUT',base,'CAS保存首页配置草稿','运营',update,model,roles,permission='storefront:write')
+        for action in ['publish','disable','delete']:
+            a(prefix+'-'+action.upper(),'POST',base+'/{id}/'+action,'首页配置'+action,'运营','VersionInput','StorefrontDeleted' if action=='delete' else model,roles,permission='storefront:write',note='动作按版本CAS，未知结果读取核对。发布不开放营销成交。')
+
+for operation in OPS:
+    if operation['id'] in ['M-ACT-01','P-ACT-01']: operation['parameters']=deepcopy(PAGE)
+    if operation['id'] in ['M-ACT-05','P-ACT-05']: operation['note']='只允许删除本店/平台草稿，版本CAS，释放受管图片引用。'
+
+# Hot-search management now implements the existing CAS contract; public projection stays minimal.
+obj('HotSearchPublic',{'hotSearchId':ID,'content':st('启用且按seq降序的热搜词','无线耳机',hi=30)})
+for operation in OPS:
+    if operation['id']=='CAT-003': operation['response']=arr(R('HotSearchPublic'),'启用热搜；最多20个',hi=20)
+    if operation['id'].startswith('ADM-HOT'):
+        operation['note']+=' 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。'
+
+a('TAKE-LEVEL-CREATE','POST','/mall4cloud_user/p/member-levels','维护显式会员等级','平台会员','MemberLevelWrite','MemberLevel',PLAT,permission='member:write')
+a('TAKE-LEVEL-UPDATE','PUT','/mall4cloud_user/p/member-levels','按版本修改会员等级','平台会员','MemberLevelUpdate','MemberLevel',PLAT,permission='member:write',errors=('VERSION_CONFLICT','RESOURCE_IN_USE'))
+a('TAKE-PRICE','GET','/mall4cloud_product/a/sku-prices','本人SKU实时最低价','统一计价',res=arr(R('CommercialPrice'),'最多100个SKU'),params=[q('skuIds',st('逗号分隔SKU字符串ID','1001,1002',hi=2000),True)],rules=('R07','R19'))
+a('TAKE-BALANCE-READ','GET','/mall4cloud_payment/p/balance/accounts/{userId}','平台只读余额账本','平台资金',res='Balance',roles=PLAT,permission='balance:read')
+a('TAKE-BALANCE-CREDIT','POST','/mall4cloud_payment/p/balance/test-credits','受控测试资金入账','平台资金','BalanceTestCredit','Balance',PLAT,idem=True,permission='balance:test-credit',note='源码默认关闭，仅专用本地环境开启；需独立写权限、版本、原幂等键和原因。真实余额账本，禁止覆盖余额。')
+for resource,model,path in [('PAYMENT','TestPaymentState','attempts/{attemptId}/test-result'),('REFUND','TestRefundState','test-refunds/{refundId}')]:
+    a('TAKE-TEST-'+resource+'-READ','GET','/mall4cloud_payment/a/payment/'+path,'读取本人原TEST结果','测试渠道',res=model,note='仅TEST控制环境可用；绑定原业务、本人和CNY金额，持久化结果。')
+    a('TAKE-TEST-'+resource+'-CONTROL','POST','/mall4cloud_payment/a/payment/'+path,'确认本人原TEST结果','测试渠道','TestChannelControl',model,idem=True,errors=('VERSION_CONFLICT','IDEMPOTENCY_CONFLICT','ORDER_STATE_CONFLICT'),note='显式TEST操作，不是实际供应商回调；终态不可改写，UNKNOWN只查原业务。')
+a('TAKE-QUALIFICATION-READ','GET','/mall4cloud_multishop/p/shop_applications/{applicationId}/qualifications/{fileId}','审核范围内私有资质短时读取','平台入驻',res='QualificationRead',roles=PLAT,permission='application:read')
+for operation in OPS:
+    if operation['id'] in ['P-APP-01','P-APP-02']: operation['permission']='application:read'
+    if operation['id']=='P-APP-03': operation['note']='审核仅账号名，可省略后自动生成；拒绝密码/status字段。APPROVE预建禁用账号与待激活店铺；申请人短信设密码后启用。重复原键恢复原审核结果，不能重复建店。'
+a('TAKE-EXCHANGE-DETAIL','GET','/mall4cloud_order/a/exchange-orders/{exchangeOrderId}','本人兑换意图状态','积分兑换',res='ExchangeOrder',rules=('R08',))
+for operation in OPS:
+    if operation['id']=='PROMO-007': operation['note']='R08权威规则：POINT_EXCHANGE专用订单，商品/运费零现金，不叠券，不发消费奖励；原积分批次及普通库存原子预占/消费，无外部支付尝试。'
+    if operation['id']=='P-SHOP-03': operation['note']='已弃用并保持FORBIDDEN，不能直接绕过资质/审核建店。替代为申请人SHOP-002/003、平台P-APP-03审核以及AUTH-016本人短信激活；不重开旧不安全写。'
+    if operation['id'].startswith('P-EXCHANGE'): operation['note']+=' 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。'

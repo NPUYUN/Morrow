@@ -26,6 +26,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class CheckoutServiceTest {
     private static final String KEY = "0123456789abcdef0123456789abcdef";
+    @Mock private ReplacementRecoveryJournal replacementRecovery;
     @Mock private CheckoutMapper checkoutMapper;
     @Mock private CheckoutQuoteFactory quoteFactory;
     @Mock private CheckoutCommitService commitService;
@@ -95,7 +96,8 @@ class CheckoutServiceTest {
         existing.setIdempotencyKey(KEY);
         existing.setStatus("COMPLETED");
         when(checkoutMapper.getSubmission(7L, uuid)).thenReturn(null);
-        when(checkoutMapper.getQuote("q1", 7L)).thenReturn(quote("q1", "legacy-submit-token-123456789"));
+        var originalQuote = quote("q1", "legacy-submit-token-123456789");
+        when(checkoutMapper.getQuote("q1", 7L)).thenReturn(originalQuote);
         when(checkoutMapper.getSubmissionByQuote(7L, "q1")).thenReturn(existing);
 
         CheckoutException error = assertThrows(CheckoutException.class, () -> service.submit(7L, "q1", uuid));
@@ -181,7 +183,9 @@ class CheckoutServiceTest {
 
         assertEquals("REQUEST_IN_PROGRESS", result.getReason());
         verify(checkoutMapper, never()).failSubmission(anyLong(), anyString(), anyString());
-        verifyNoInteractions(quoteFactory, objectMapper);
+        verify(quoteFactory).readSnapshot("snapshot");
+        verifyNoMoreInteractions(quoteFactory);
+        verifyNoInteractions(objectMapper);
     }
 
     @Test
@@ -232,6 +236,8 @@ class CheckoutServiceTest {
         quote.setQuoteId(quoteId);
         quote.setUserId(7L);
         quote.setSubmitToken(token);
+        quote.setSnapshotJson("snapshot");
+        lenient().when(quoteFactory.readSnapshot("snapshot")).thenReturn(buyNowSnapshot(quoteId));
         return quote;
     }
 

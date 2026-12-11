@@ -14,6 +14,11 @@ public class MarketingCouponController {
     private final MarketingCouponService coupons;
     public MarketingCouponController(MarketingCouponService coupons){this.coupons=coupons;}
 
+    @GetMapping("/ua/coupons/available")
+    public ServerResponseEntity<Map<String,Object>> available(@RequestParam String spuId, @RequestParam(defaultValue="1") int pageNum, @RequestParam(defaultValue="20") int pageSize) {
+        return ServerResponseEntity.success(coupons.availableForProduct(id(spuId,"spuId"), pageNum, pageSize, null));
+    }
+
     @GetMapping("/ua/coupons/page")
     public ServerResponseEntity<Map<String,Object>> publicPage(@RequestParam(defaultValue="1") int pageNum,
             @RequestParam(defaultValue="20") int pageSize,@RequestParam(required=false) String shopId){

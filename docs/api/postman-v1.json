@@ -471,7 +471,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"smsRequestId\": \"Q_demo_1001\",\n  \"smsCode\": \"123456\",\n  \"newPassword\": \"Example#123\"\n}",
+          "raw": "{\n  \"smsRequestId\": \"Q_demo_1001\",\n  \"smsCode\": \"123456\",\n  \"newPassword\": \"Example#123\",\n  \"version\": 0\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -1001,6 +1001,18 @@
               "value": "2001",
               "disabled": false,
               "description": "父ID；顶级字符串0，其余不超过Long.MAX_VALUE"
+            },
+            {
+              "key": "client",
+              "value": "WEB",
+              "disabled": true,
+              "description": "新投影端别"
+            },
+            {
+              "key": "position",
+              "value": "HERO",
+              "disabled": true,
+              "description": "位置"
             }
           ]
         }
@@ -1068,6 +1080,12 @@
               "key": "shopId",
               "value": "2001",
               "disabled": false,
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界"
+            },
+            {
+              "key": "spuId",
+              "value": "4001",
+              "disabled": true,
               "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界"
             }
           ]
@@ -2042,6 +2060,37 @@
       "response": []
     },
     {
+      "name": "MSG-001 本人可见消息未读数",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_user/a/messages/unread-count",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_user",
+            "a",
+            "messages",
+            "unread-count"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
       "name": "MEM-012 余额账户状态",
       "request": {
         "method": "GET",
@@ -2364,7 +2413,7 @@
       "name": "PROMO-007 创建专用积分兑换订单",
       "request": {
         "method": "POST",
-        "description": "不叠券/现金折扣、不发消费积分；商品仅积分，运费若非0单独支付，失败/取消按原批次返还。",
+        "description": "R08权威规则：POINT_EXCHANGE专用订单，商品/运费零现金，不叠券，不发消费奖励；原积分批次及普通库存原子预占/消费，无外部支付尝试。",
         "header": [
           {
             "key": "locale",
@@ -2628,7 +2677,7 @@
       "name": "TRD-004 关组确认后为剩余未付子单重报价",
       "request": {
         "method": "POST",
-        "description": "必须旧组已确认关闭且未扣款；orderIds恰好为原trade全部剩余有效未付子单。返回replacementOf=旧组ID；expiresAt=min(当前+5分钟,原支付截止)。用户确认后TRD-002提交同quote，不重复建订单/库存预占，原子更新剩余子单金额快照、替换组及券积分差额预占；tradeId/orderId不变，截止不延长。",
+        "description": "必须旧组已确认关闭且未扣款；orderIds恰好为原trade全部剩余有效未付子单。返回replacementOf=旧组ID；expiresAt=min(当前+5分钟,原支付截止)。用户确认后TRD-002提交同quote，不重复建订单/库存预占，原子更新剩余子单金额快照、替换组及券积分差额预占；tradeId/orderId不变，截止不延长。 已接剩余商品券/积分重新分摊、原批次保留与差额调整；新结算版本追加保存，售后读取有效版本。未知提交使用原quoteId和提交key，由持久恢复任务重试；原支付截止不延长，过期需证明原组及孤立目标组均未支付才释放。营销开关默认关闭。",
         "header": [
           {
             "key": "locale",
@@ -2637,6 +2686,10 @@
           {
             "key": "Authorization",
             "value": "{{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "replacement-intent-0001"
           },
           {
             "key": "Content-Type",
@@ -3568,7 +3621,7 @@
       "name": "AFTER-007 预约测试取件",
       "request": {
         "method": "POST",
-        "description": "TEST标记必须回传；不把虚构轨迹作为真实物流。",
+        "description": "仅本人WAIT_RETURN退货退款；地址归属、version CAS、时段容量、唯一预约与同键同体。返回PickupResult，不是Aftersale。预约进入RETURNING，TEST回放不执行收货验货/退款/回库。",
         "header": [
           {
             "key": "locale",
@@ -3603,12 +3656,44 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"addressId\": \"7001\",\n  \"timeSlotId\": \"Q_demo_1001\",\n  \"version\": 1\n}",
+          "raw": "{\n  \"addressId\": \"7001\",\n  \"timeSlotId\": \"1001\",\n  \"version\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PICKUP-001 查询本人TEST预约与轨迹，恢复未知结果",
+      "request": {
+        "method": "GET",
+        "description": "无预约返回null，不视为在途POST失败；已存在结果携带本人原requestKey，调用方仅在与本地意图相符时完成恢复。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/a/aftersales/9201/pickup",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "a",
+            "aftersales",
+            "9201",
+            "pickup"
+          ],
+          "query": []
         }
       },
       "response": []
@@ -6541,7 +6626,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"defaultFee\": 29900,\n  \"regions\": [\n    {\n      \"provinceIds\": [\n        \"1001\"\n      ],\n      \"fixedFee\": 29900\n    }\n  ],\n  \"freeThresholdFee\": 29900,\n  \"version\": 1\n}",
+          "raw": "{\n  \"defaultFee\": 29900,\n  \"regions\": [\n    {\n      \"provinceIds\": [\n        \"1001\"\n      ],\n      \"fixedFee\": 29900\n    }\n  ],\n  \"freeThresholdFee\": 29900,\n  \"version\": 0\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -6628,7 +6713,7 @@
       "name": "ADM-HOT-01 热搜词分页",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",
@@ -6684,7 +6769,7 @@
       "name": "ADM-HOT-02 热搜词详情",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",
@@ -6721,7 +6806,7 @@
       "name": "ADM-HOT-03 新增热搜词",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",
@@ -6764,7 +6849,7 @@
       "name": "ADM-HOT-04 修改热搜词",
       "request": {
         "method": "PUT",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",
@@ -6807,7 +6892,7 @@
       "name": "ADM-HOT-05 删除热搜词",
       "request": {
         "method": "DELETE",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",
@@ -6943,7 +7028,7 @@
       "name": "ADM-BANNER-03 新增轮播图",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "旧写接口已拒绝；改用multishop的m/p storefront/banners版本化配置。",
         "header": [
           {
             "key": "locale",
@@ -6986,7 +7071,7 @@
       "name": "ADM-BANNER-04 修改轮播图",
       "request": {
         "method": "PUT",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "旧写接口已拒绝；改用multishop的m/p storefront/banners版本化配置。",
         "header": [
           {
             "key": "locale",
@@ -7029,7 +7114,7 @@
       "name": "ADM-BANNER-05 删除轮播图",
       "request": {
         "method": "DELETE",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "旧写接口已拒绝；改用multishop的m/p storefront/banners版本化配置。",
         "header": [
           {
             "key": "locale",
@@ -7550,18 +7635,6 @@
               "value": "20",
               "disabled": true,
               "description": "每页数量，默认20，最大100"
-            },
-            {
-              "key": "keyword",
-              "value": "耳机",
-              "disabled": true,
-              "description": "关键词，精确字段过滤优先"
-            },
-            {
-              "key": "status",
-              "value": "DRAFT",
-              "disabled": true,
-              "description": "状态"
             }
           ]
         }
@@ -7695,7 +7768,7 @@
       "name": "M-ACT-05 删除店铺限时活动",
       "request": {
         "method": "DELETE",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "只允许删除本店/平台草稿，版本CAS，释放受管图片引用。",
         "header": [
           {
             "key": "locale",
@@ -7750,12 +7823,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/mall4cloud_platform/p/activities/page",
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/activities/page",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "mall4cloud_platform",
+            "mall4cloud_multishop",
             "p",
             "activities",
             "page"
@@ -7772,18 +7845,6 @@
               "value": "20",
               "disabled": true,
               "description": "每页数量，默认20，最大100"
-            },
-            {
-              "key": "keyword",
-              "value": "耳机",
-              "disabled": true,
-              "description": "关键词，精确字段过滤优先"
-            },
-            {
-              "key": "status",
-              "value": "DRAFT",
-              "disabled": true,
-              "description": "状态"
             }
           ]
         }
@@ -7806,12 +7867,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/mall4cloud_platform/p/activities",
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/activities",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "mall4cloud_platform",
+            "mall4cloud_multishop",
             "p",
             "activities"
           ],
@@ -7847,12 +7908,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/mall4cloud_platform/p/activities",
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/activities",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "mall4cloud_platform",
+            "mall4cloud_multishop",
             "p",
             "activities"
           ],
@@ -7890,12 +7951,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/mall4cloud_platform/p/activities",
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/activities",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "mall4cloud_platform",
+            "mall4cloud_multishop",
             "p",
             "activities"
           ],
@@ -7917,7 +7978,7 @@
       "name": "P-ACT-05 删除平台限时活动",
       "request": {
         "method": "DELETE",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "只允许删除本店/平台草稿，版本CAS，释放受管图片引用。",
         "header": [
           {
             "key": "locale",
@@ -7929,12 +7990,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/mall4cloud_platform/p/activities",
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/activities",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "mall4cloud_platform",
+            "mall4cloud_multishop",
             "p",
             "activities"
           ],
@@ -8274,12 +8335,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/mall4cloud_platform/p/activities/1001/publish",
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/activities/1001/publish",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "mall4cloud_platform",
+            "mall4cloud_multishop",
             "p",
             "activities",
             "1001",
@@ -8323,12 +8384,12 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/mall4cloud_platform/p/activities/1001/disable",
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/activities/1001/disable",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "mall4cloud_platform",
+            "mall4cloud_multishop",
             "p",
             "activities",
             "1001",
@@ -9914,7 +9975,7 @@
       "name": "P-SHOP-03 平台创建自营店/开通账号",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "已弃用并保持FORBIDDEN，不能直接绕过资质/审核建店。替代为申请人SHOP-002/003、平台P-APP-03审核以及AUTH-016本人短信激活；不重开旧不安全写。",
         "header": [
           {
             "key": "locale",
@@ -10186,7 +10247,7 @@
       "name": "P-APP-03 入驻审核并原子开通店铺账号",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "审核仅账号名，可省略后自动生成；拒绝密码/status字段。APPROVE预建禁用账号与待激活店铺；申请人短信设密码后启用。重复原键恢复原审核结果，不能重复建店。",
         "header": [
           {
             "key": "locale",
@@ -11027,7 +11088,7 @@
       "name": "P-EXCHANGE-01 积分兑换商品分页",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "header": [
           {
             "key": "locale",
@@ -11083,7 +11144,7 @@
       "name": "P-EXCHANGE-02 积分兑换商品详情",
       "request": {
         "method": "GET",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "header": [
           {
             "key": "locale",
@@ -11120,7 +11181,7 @@
       "name": "P-EXCHANGE-03 新增积分兑换商品",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "header": [
           {
             "key": "locale",
@@ -11163,7 +11224,7 @@
       "name": "P-EXCHANGE-04 修改积分兑换商品",
       "request": {
         "method": "PUT",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": " 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "header": [
           {
             "key": "locale",
@@ -11206,7 +11267,7 @@
       "name": "P-EXCHANGE-05 删除积分兑换商品",
       "request": {
         "method": "DELETE",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。",
         "header": [
           {
             "key": "locale",
@@ -11843,6 +11904,1718 @@
               "language": "json"
             }
           }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-COUPON-01 商品适用候选券",
+      "request": {
+        "method": "GET",
+        "description": "范围过滤先于分页，不返回本人领取记录。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/ua/coupons/available",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "ua",
+            "coupons",
+            "available"
+          ],
+          "query": [
+            {
+              "key": "pageNum",
+              "value": "1",
+              "disabled": true,
+              "description": "页码，从1开始"
+            },
+            {
+              "key": "pageSize",
+              "value": "20",
+              "disabled": true,
+              "description": "每页数量，默认20，最大100"
+            },
+            {
+              "key": "spuId",
+              "value": "4001",
+              "disabled": false,
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-COUPON-02 本人商品券领取资格",
+      "request": {
+        "method": "GET",
+        "description": "本人来自Token；claimedCount是实际实例计数。领取沿用无body的claim接口及原幂等键。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_user/a/coupons/eligibility",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_user",
+            "a",
+            "coupons",
+            "eligibility"
+          ],
+          "query": [
+            {
+              "key": "pageNum",
+              "value": "1",
+              "disabled": true,
+              "description": "页码，从1开始"
+            },
+            {
+              "key": "pageSize",
+              "value": "20",
+              "disabled": true,
+              "description": "每页数量，默认20，最大100"
+            },
+            {
+              "key": "spuId",
+              "value": "4001",
+              "disabled": false,
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-HINTS 勾选购物项逐店运费及凑单提示",
+      "request": {
+        "method": "POST",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/a/cart/promotion-hints",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "a",
+            "cart",
+            "promotion-hints"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cartItemIds\": [\n    \"6001\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-POLICY-GET 本店服务政策",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/service-policy",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "service-policy"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-POLICY-PUT CAS保存本店服务政策",
+      "request": {
+        "method": "PUT",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/service-policy",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "service-policy"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sevenDayEnabled\": true,\n  \"invoiceRequestEnabled\": true,\n  \"customerServiceHours\": \"示例\",\n  \"version\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-HOME 首页有界聚合",
+      "request": {
+        "method": "GET",
+        "description": "最多10层与100商品ID；失效商品过滤，人工顺序保留，失败和空结果分开。无可见楼层时客户端使用真实分类降级。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/ua/storefront/home",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "ua",
+            "storefront",
+            "home"
+          ],
+          "query": [
+            {
+              "key": "shopId",
+              "value": "2001",
+              "disabled": true,
+              "description": "父ID；顶级字符串0，其余不超过Long.MAX_VALUE"
+            },
+            {
+              "key": "client",
+              "value": "WEB",
+              "disabled": true,
+              "description": "端别"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-SECTIONS-READ 读取首页配置",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/sections",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "sections"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-SECTIONS-CREATE 新建首页配置草稿",
+      "request": {
+        "method": "POST",
+        "description": "写结果未知须重新读取核对，不换意图重建。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/sections",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "sections"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"数码生活\",\n  \"client\": \"WEB\",\n  \"seq\": 1,\n  \"startsAt\": \"2026-11-29T01:00:00Z\",\n  \"endsAt\": \"2026-12-29T02:00:00Z\",\n  \"type\": \"CATEGORY\",\n  \"limit\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-SECTIONS-UPDATE CAS保存首页配置草稿",
+      "request": {
+        "method": "PUT",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/sections",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "sections"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"数码生活\",\n  \"client\": \"WEB\",\n  \"seq\": 1,\n  \"startsAt\": \"2026-11-29T01:00:00Z\",\n  \"endsAt\": \"2026-12-29T02:00:00Z\",\n  \"type\": \"CATEGORY\",\n  \"limit\": 5,\n  \"sectionId\": \"1001\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-SECTIONS-PUBLISH 首页配置publish",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/sections/1001/publish",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "sections",
+            "1001",
+            "publish"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-SECTIONS-DISABLE 首页配置disable",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/sections/1001/disable",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "sections",
+            "1001",
+            "disable"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-SECTIONS-DELETE 首页配置delete",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/sections/1001/delete",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "sections",
+            "1001",
+            "delete"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-BANNERS-READ 读取首页配置",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/banners",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "banners"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-BANNERS-CREATE 新建首页配置草稿",
+      "request": {
+        "method": "POST",
+        "description": "写结果未知须重新读取核对，不换意图重建。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/banners",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "banners"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"数码生活\",\n  \"client\": \"WEB\",\n  \"position\": \"HERO\",\n  \"linkType\": \"SPU\",\n  \"linkValue\": \"示例\",\n  \"fileId\": \"9401\",\n  \"seq\": 1,\n  \"startsAt\": \"2026-11-29T01:00:00Z\",\n  \"endsAt\": \"2026-12-29T02:00:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-BANNERS-UPDATE CAS保存首页配置草稿",
+      "request": {
+        "method": "PUT",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/banners",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "banners"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"数码生活\",\n  \"client\": \"WEB\",\n  \"position\": \"HERO\",\n  \"linkType\": \"SPU\",\n  \"linkValue\": \"示例\",\n  \"fileId\": \"9401\",\n  \"seq\": 1,\n  \"startsAt\": \"2026-11-29T01:00:00Z\",\n  \"endsAt\": \"2026-12-29T02:00:00Z\",\n  \"imgId\": \"1001\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-BANNERS-PUBLISH 首页配置publish",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/banners/1001/publish",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "banners",
+            "1001",
+            "publish"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-BANNERS-DISABLE 首页配置disable",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/banners/1001/disable",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "banners",
+            "1001",
+            "disable"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-M-BANNERS-DELETE 首页配置delete",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/m/storefront/banners/1001/delete",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "m",
+            "storefront",
+            "banners",
+            "1001",
+            "delete"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-SECTIONS-READ 读取首页配置",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/sections",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "sections"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-SECTIONS-CREATE 新建首页配置草稿",
+      "request": {
+        "method": "POST",
+        "description": "写结果未知须重新读取核对，不换意图重建。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/sections",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "sections"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"数码生活\",\n  \"client\": \"WEB\",\n  \"seq\": 1,\n  \"startsAt\": \"2026-11-29T01:00:00Z\",\n  \"endsAt\": \"2026-12-29T02:00:00Z\",\n  \"type\": \"CATEGORY\",\n  \"limit\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-SECTIONS-UPDATE CAS保存首页配置草稿",
+      "request": {
+        "method": "PUT",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/sections",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "sections"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"数码生活\",\n  \"client\": \"WEB\",\n  \"seq\": 1,\n  \"startsAt\": \"2026-11-29T01:00:00Z\",\n  \"endsAt\": \"2026-12-29T02:00:00Z\",\n  \"type\": \"CATEGORY\",\n  \"limit\": 5,\n  \"sectionId\": \"1001\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-SECTIONS-PUBLISH 首页配置publish",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/sections/1001/publish",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "sections",
+            "1001",
+            "publish"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-SECTIONS-DISABLE 首页配置disable",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/sections/1001/disable",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "sections",
+            "1001",
+            "disable"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-SECTIONS-DELETE 首页配置delete",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/sections/1001/delete",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "sections",
+            "1001",
+            "delete"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-BANNERS-READ 读取首页配置",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/banners",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "banners"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-BANNERS-CREATE 新建首页配置草稿",
+      "request": {
+        "method": "POST",
+        "description": "写结果未知须重新读取核对，不换意图重建。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/banners",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "banners"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"数码生活\",\n  \"client\": \"WEB\",\n  \"position\": \"HERO\",\n  \"linkType\": \"SPU\",\n  \"linkValue\": \"示例\",\n  \"fileId\": \"9401\",\n  \"seq\": 1,\n  \"startsAt\": \"2026-11-29T01:00:00Z\",\n  \"endsAt\": \"2026-12-29T02:00:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-BANNERS-UPDATE CAS保存首页配置草稿",
+      "request": {
+        "method": "PUT",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/banners",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "banners"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"数码生活\",\n  \"client\": \"WEB\",\n  \"position\": \"HERO\",\n  \"linkType\": \"SPU\",\n  \"linkValue\": \"示例\",\n  \"fileId\": \"9401\",\n  \"seq\": 1,\n  \"startsAt\": \"2026-11-29T01:00:00Z\",\n  \"endsAt\": \"2026-12-29T02:00:00Z\",\n  \"imgId\": \"1001\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-BANNERS-PUBLISH 首页配置publish",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/banners/1001/publish",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "banners",
+            "1001",
+            "publish"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-BANNERS-DISABLE 首页配置disable",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/banners/1001/disable",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "banners",
+            "1001",
+            "disable"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "OPS-P-BANNERS-DELETE 首页配置delete",
+      "request": {
+        "method": "POST",
+        "description": "动作按版本CAS，未知结果读取核对。发布不开放营销成交。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/storefront/banners/1001/delete",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "storefront",
+            "banners",
+            "1001",
+            "delete"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-LEVEL-CREATE 维护显式会员等级",
+      "request": {
+        "method": "POST",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_user/p/member-levels",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_user",
+            "p",
+            "member-levels"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"校园会员\",\n  \"status\": 1,\n  \"reason\": \"演示会员等级\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-LEVEL-UPDATE 按版本修改会员等级",
+      "request": {
+        "method": "PUT",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_user/p/member-levels",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_user",
+            "p",
+            "member-levels"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"校园会员\",\n  \"status\": 1,\n  \"reason\": \"演示会员等级\",\n  \"memberLevelId\": \"1001\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-PRICE 本人SKU实时最低价",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_product/a/sku-prices",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_product",
+            "a",
+            "sku-prices"
+          ],
+          "query": [
+            {
+              "key": "skuIds",
+              "value": "1001,1002",
+              "disabled": false,
+              "description": "逗号分隔SKU字符串ID"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-BALANCE-READ 平台只读余额账本",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/p/balance/accounts/1001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "p",
+            "balance",
+            "accounts",
+            "1001"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-BALANCE-CREDIT 受控测试资金入账",
+      "request": {
+        "method": "POST",
+        "description": "源码默认关闭，仅专用本地环境开启；需独立写权限、版本、原幂等键和原因。真实余额账本，禁止覆盖余额。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "0f5a52be-1414-4abe-9f3c-e2c232068001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/p/balance/test-credits",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "p",
+            "balance",
+            "test-credits"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"1001\",\n  \"amountFee\": 28600,\n  \"reason\": \"专用合成业务自检资金\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-TEST-PAYMENT-READ 读取本人原TEST结果",
+      "request": {
+        "method": "GET",
+        "description": "仅TEST控制环境可用；绑定原业务、本人和CNY金额，持久化结果。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/a/payment/attempts/PA_9001/test-result",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "a",
+            "payment",
+            "attempts",
+            "PA_9001",
+            "test-result"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-TEST-PAYMENT-CONTROL 确认本人原TEST结果",
+      "request": {
+        "method": "POST",
+        "description": "显式TEST操作，不是实际供应商回调；终态不可改写，UNKNOWN只查原业务。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "0f5a52be-1414-4abe-9f3c-e2c232068001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/a/payment/attempts/PA_9001/test-result",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "a",
+            "payment",
+            "attempts",
+            "PA_9001",
+            "test-result"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"outcome\": \"PENDING\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-TEST-REFUND-READ 读取本人原TEST结果",
+      "request": {
+        "method": "GET",
+        "description": "仅TEST控制环境可用；绑定原业务、本人和CNY金额，持久化结果。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/a/payment/test-refunds/9301",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "a",
+            "payment",
+            "test-refunds",
+            "9301"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-TEST-REFUND-CONTROL 确认本人原TEST结果",
+      "request": {
+        "method": "POST",
+        "description": "显式TEST操作，不是实际供应商回调；终态不可改写，UNKNOWN只查原业务。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "0f5a52be-1414-4abe-9f3c-e2c232068001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_payment/a/payment/test-refunds/9301",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_payment",
+            "a",
+            "payment",
+            "test-refunds",
+            "9301"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"outcome\": \"PENDING\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-QUALIFICATION-READ 审核范围内私有资质短时读取",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_multishop/p/shop_applications/1001/qualifications/9401",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_multishop",
+            "p",
+            "shop_applications",
+            "1001",
+            "qualifications",
+            "9401"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TAKE-EXCHANGE-DETAIL 本人兑换意图状态",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/a/exchange-orders/1001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "a",
+            "exchange-orders",
+            "1001"
+          ],
+          "query": []
         }
       },
       "response": []

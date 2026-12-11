@@ -20,10 +20,14 @@ class MarketingSettlementServiceTest {
         var points = mock(PointsFeignClient.class);
         var coupons = mock(CouponFeignClient.class);
         var service = new MarketingSettlementService(mapper, points, coupons);
+        var commercial = mock(CommercialSettlementService.class);
+        ReflectionTestUtils.setField(service, "commercialSettlement", commercial);
 
         service.confirmPaid(List.of(101L));
 
         verifyNoInteractions(mapper, points, coupons);
+        verify(commercial).hasActivity(List.of(101L));
+        verify(commercial, never()).consume(anyList());
     }
 
     @Test
@@ -31,6 +35,7 @@ class MarketingSettlementServiceTest {
         var mapper=mock(MarketingSettlementMapper.class);var points=mock(PointsFeignClient.class);
         var coupons=mock(CouponFeignClient.class);var outbox=mock(MarketingRefundOutboxService.class);
         var service=new MarketingSettlementService(mapper,points,coupons);ReflectionTestUtils.setField(service,"refundOutbox",outbox);
+        var commercial=mock(CommercialSettlementService.class);ReflectionTestUtils.setField(service,"commercialSettlement",commercial);
         when(outbox.requiresPaidSettlement(List.of(101L))).thenReturn(true);
         var facts=new MarketingPaymentFacts();facts.setUserId(7L);facts.setPaymentGroupId("group");facts.setSettlementAttemptId("attempt");
         when(mapper.getPaidGroupForOrders(List.of(101L),1)).thenReturn(facts);when(mapper.sumPaidGoodsFee(List.of(101L))).thenReturn(200L);
@@ -39,6 +44,7 @@ class MarketingSettlementServiceTest {
         when(coupons.confirmPaid(any())).thenReturn(ServerResponseEntity.success(Map.of("status","USED")));
         when(points.grant(any())).thenReturn(ServerResponseEntity.success(Map.of("delta",2L)));
         service.confirmPaid(List.of(101L));
+        verify(commercial).consume(List.of(101L));
         var sequence=inOrder(outbox,points,coupons);
         sequence.verify(outbox).beginPaid(7,"group",200);sequence.verify(outbox).paidRights(7,"group");
         sequence.verify(points).confirmPaid(any());sequence.verify(coupons).confirmPaid(any());sequence.verify(points).grant(any());

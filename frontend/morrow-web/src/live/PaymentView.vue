@@ -364,7 +364,7 @@ onUnmounted(() => {
     error
     @retry="load"
   />
-  <section v-else-if="group" class="payment-panel trade-section">
+  <section v-else-if="group" class="payment-panel trade-section" :data-status="status">
     <div class="payment-heading">
       <h2 role="status">{{ paymentStatus(status) }}</h2>
       <strong class="price">{{ money(group.payableFee) }}</strong>

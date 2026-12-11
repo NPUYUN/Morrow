@@ -1234,7 +1234,7 @@ onBeforeUnmount(() => {
         <section v-if="selected.returnInfo" class="management-section">
           <h3>消费者寄回信息</h3>
           <p>
-            {{ selected.returnInfo.method || '自行寄回' }} ·
+            {{ selected.returnInfo.method === 'PICKUP' ? 'TEST 预约取件' : '自行寄回' }} ·
             {{ selected.returnInfo.carrierCode || '承运商未提供' }} ·
             {{ selected.returnInfo.trackingNumber || '运单未提供' }}
           </p>

@@ -33,6 +33,7 @@ public class PermissionFeignController implements PermissionFeignClient {
 			@RequestParam("sysType") Integer sysType, @RequestParam("uri") String uri,
 			@RequestParam("isAdmin") Integer isAdmin, @RequestParam(value = "tenantId", required = false) Long tenantId,
 			@RequestParam("method") Integer method) {
+		if (uri == null || userId == null || userId <= 0 || sysType == null || method == null) return forbidden();
 		boolean platformManagement = isPlatformManagementUri(uri);
 		if (platformManagement && !Integer.valueOf(2).equals(sysType)) {
 			return forbidden();
@@ -65,6 +66,48 @@ public class PermissionFeignController implements PermissionFeignClient {
 			return ServerResponseEntity.success(Boolean.TRUE);
 		}
 
+        MetadataGrant deliveryGrant = deliveryRouteGrant(uri, method, sysType, tenantId);
+        if (deliveryGrant.matched()) {
+            return deliveryGrant.permissions().stream().anyMatch(userPermissions::contains)
+                    ? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+        }
+
+		if ("/m/service-policy".equals(uri) || "/mall4cloud_multishop/m/service-policy".equals(uri)) {
+			if (!Integer.valueOf(1).equals(sysType) || tenantId == null || tenantId <= 0 || userId == null || userId <= 0) return forbidden();
+			String policyPermission = Integer.valueOf(1).equals(method) ? "service-policy:read" : Integer.valueOf(3).equals(method) ? "service-policy:write" : null;
+			return policyPermission != null && userPermissions.contains(policyPermission) ? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
+        if ("/m/freight-rule".equals(uri) || "/mall4cloud_multishop/m/freight-rule".equals(uri)) {
+            if (!Integer.valueOf(1).equals(sysType) || tenantId == null || tenantId <= 0 || userId == null || userId <= 0) return forbidden();
+            String grant = Integer.valueOf(1).equals(method) ? "freight:read" : Integer.valueOf(3).equals(method) ? "freight:write" : null;
+            return grant != null && userPermissions.contains(grant) ? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+        }
+        String operationsUri=uri.startsWith("/mall4cloud_multishop/")?uri.substring("/mall4cloud_multishop".length()):uri;
+        if(operationsUri.matches("^/admin/hot_search(?:/page)?$")){
+            if(!Integer.valueOf(1).equals(sysType)&&!Integer.valueOf(2).equals(sysType))return forbidden();
+            if(operationsUri.endsWith("/page")&&!Integer.valueOf(1).equals(method))return forbidden();
+            String grant=Integer.valueOf(1).equals(method)?"adm-hot:read":Integer.valueOf(2).equals(method)||Integer.valueOf(3).equals(method)?"adm-hot:write":Integer.valueOf(4).equals(method)?"adm-hot:delete":null;
+            String legacy=(Integer.valueOf(1).equals(sysType)?"shop":"platform")+":hotSearch:"+(Integer.valueOf(2).equals(method)?"save":Integer.valueOf(3).equals(method)?"update":Integer.valueOf(4).equals(method)?"delete":"read");
+            return grant!=null&&(userPermissions.contains(grant)||userPermissions.contains(legacy))?ServerResponseEntity.success(Boolean.TRUE):forbidden();
+        }
+        if(operationsUri.matches("^/[mp]/storefront(?:/(?:sections|banners)(?:/[1-9][0-9]{0,18}/(?:publish|disable|delete))?)?$")){
+            boolean merchant=operationsUri.startsWith("/m/");if(!Integer.valueOf(merchant?1:2).equals(sysType))return forbidden();
+            boolean action=operationsUri.matches(".*/[1-9][0-9]{0,18}/(?:publish|disable|delete)$");
+            boolean root=operationsUri.endsWith("/storefront")||operationsUri.endsWith("/sections")||operationsUri.endsWith("/banners");
+            String grant=Integer.valueOf(1).equals(method)&&root?"storefront:read":(root&&(Integer.valueOf(2).equals(method)||Integer.valueOf(3).equals(method)||Integer.valueOf(4).equals(method))||action&&Integer.valueOf(2).equals(method))?"storefront:write":null;
+            return grant!=null&&userPermissions.contains(grant)?ServerResponseEntity.success(Boolean.TRUE):forbidden();
+        }
+        if(operationsUri.matches("^/[mp]/activities(?:/page|/(?:[1-9][0-9]{0,18}/)?(?:publish|disable))?$")){
+            boolean merchant=operationsUri.startsWith("/m/");if(!Integer.valueOf(merchant?1:2).equals(sysType))return forbidden();
+            String prefix=merchant?"m-act:":"p-act:";
+            if(operationsUri.endsWith("/publish")||operationsUri.endsWith("/disable")){
+                String action=operationsUri.endsWith("/publish")?"promotion:publish":"promotion:disable";
+                return Integer.valueOf(2).equals(method)&&userPermissions.contains(prefix+"write")&&userPermissions.contains(action)?ServerResponseEntity.success(Boolean.TRUE):forbidden();
+            }
+            if(operationsUri.endsWith("/page")&&!Integer.valueOf(1).equals(method))return forbidden();
+            String suffix=Integer.valueOf(1).equals(method)?"read":Integer.valueOf(2).equals(method)||Integer.valueOf(3).equals(method)?"write":Integer.valueOf(4).equals(method)?"delete":null;
+            return suffix!=null&&userPermissions.contains(prefix+suffix)?ServerResponseEntity.success(Boolean.TRUE):forbidden();
+        }
 		// Role routes have different read/list/write/delete grants. Resolve this
 		// family before generic URI mappings so the role-list grant cannot authorize edits.
 		RoleRouteGrant roleGrant = rbacRouteGrant(uri, method, sysType);
@@ -240,6 +283,53 @@ public class PermissionFeignController implements PermissionFeignClient {
 
 	private record RoleRouteGrant(boolean matched, String permission) { }
 	private record MetadataGrant(boolean matched, List<String> permissions) { }
+
+    /** The same capability can protect several exact endpoints. Resolve before the single-URI legacy catalog. */
+    private MetadataGrant deliveryRouteGrant(String uri, Integer method, Integer type, Long tenant) {
+        String path = localPath(uri), id = "[1-9][0-9]{0,18}";
+        boolean platform = Integer.valueOf(2).equals(type) && (tenant == null || tenant == 0);
+        boolean merchant = Integer.valueOf(1).equals(type) && tenant != null && tenant > 0;
+        boolean get = Integer.valueOf(1).equals(method), post = Integer.valueOf(2).equals(method);
+        boolean put = Integer.valueOf(3).equals(method), delete = Integer.valueOf(4).equals(method);
+        String service = null, grant = null;
+        List<String> grants = List.of();
+        if (path.equals("/p/dashboard") || path.startsWith("/p/dashboard/")) {
+            service = "platform"; if (platform && get && path.equals("/p/dashboard")) grant = "dashboard:read";
+        } else if (path.equals("/m/dashboard") || path.startsWith("/m/dashboard/")) {
+            service = "multishop"; if (merchant && get && path.equals("/m/dashboard")) grant = "dashboard:read";
+        } else if (path.equals("/p/monitoring") || path.startsWith("/p/monitoring/")) {
+            service = "platform"; if (platform && get && path.equals("/p/monitoring")) grant = "monitor:read";
+        } else if (path.equals("/p/members") || path.startsWith("/p/members/") || path.equals("/p/member-levels") || path.startsWith("/p/member-levels/")) {
+            service = "user";
+            if (platform && get && (path.equals("/p/members") || path.equals("/p/members/page") || path.matches("/p/members/"+id) || path.equals("/p/member-levels"))) grant="member:read";
+            if (platform && (put && (path.equals("/p/members") || path.matches("/p/members/"+id)) || (put || post) && path.equals("/p/member-levels"))) grant="member:write";
+        } else if (path.equals("/m/member-levels") || path.startsWith("/m/member-levels/")) {
+            service="user"; if (merchant && get && path.equals("/m/member-levels")) grant="member-level:read";
+        } else if (path.equals("/p/exchanges") || path.startsWith("/p/exchanges/")) {
+            service="product";
+            if (platform && get && (path.equals("/p/exchanges") || path.equals("/p/exchanges/page"))) grant="p-exchange:read";
+            if (platform && (post || put) && path.equals("/p/exchanges")) grant="p-exchange:write";
+            if (platform && delete && path.equals("/p/exchanges")) grant="p-exchange:delete";
+        } else if (path.equals("/p/balance") || path.startsWith("/p/balance/")) {
+            service="payment";
+            if (platform && get && path.matches("/p/balance/accounts/"+id)) grant="balance:read";
+            if (platform && post && path.equals("/p/balance/test-credits")) grant="balance:test-credit";
+        } else if (path.equals("/p/shop_applications") || path.startsWith("/p/shop_applications/")) {
+            service="multishop";
+            if (platform && get && (path.equals("/p/shop_applications/page") || path.matches("/p/shop_applications/"+id))) grants=List.of("application:read", "application:review");
+            if (platform && post && path.matches("/p/shop_applications/"+id+"/review")) grant="application:review";
+        } else if (path.equals("/m/shop_detail/info")) {
+            service="multishop"; if (merchant && (get || put)) grant=get?"shop:read":"shop:write";
+        } else if (path.equals("/platform/shop_detail") || path.startsWith("/platform/shop_detail/") || path.equals("/platform/shops") || path.startsWith("/platform/shops/")) {
+            service="multishop";
+            if (platform && get && (path.equals("/platform/shop_detail/page") || path.equals("/platform/shop_detail/info"))) grant="shop:read";
+            if (platform && put && (path.equals("/platform/shop_detail/update_shop") || path.equals("/platform/shop_detail/reset_shop_password"))) grant="shop:write";
+            if (platform && post && path.matches("/platform/shops/"+id+"/business-status")) grant="shop:status";
+        }
+        if (service == null) return new MetadataGrant(false, List.of());
+        if (!servicePathMatches(uri, path, service)) return new MetadataGrant(true, List.of());
+        return new MetadataGrant(true, grant == null ? grants : List.of(grant));
+    }
 
 	/** Product dictionaries use different read/create/update/delete rights; never accept a legacy wrong-method row. */
 	private MetadataGrant metadataRouteGrant(String uri, Integer method, Integer sysType, Long tenantId) {

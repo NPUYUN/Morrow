@@ -187,6 +187,21 @@ class AuthFilterTest {
     }
 
     @Test
+    void emptyTokenServiceReplyIsRejectedBeforeReachingBusinessCode() throws Exception {
+        when(authConfigAdapter.excludePathPatterns()).thenReturn(Collections.emptyList());
+        for (String value : List.of("missing-envelope", "empty-identity")) {
+            when(tokenClient.checkToken(value)).thenReturn(value.equals("missing-envelope") ? null : ServerResponseEntity.success(null));
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/login_out");
+            request.addHeader("Authorization", value);
+            FilterChain chain = mock(FilterChain.class);
+            filter.doFilter(request, new MockHttpServletResponse(), chain);
+            verifyNoInteractions(chain);
+        }
+        verifyNoInteractions(permissionClient);
+        verify(httpHandler, times(2)).printServerResponseToWeb(any());
+    }
+
+    @Test
     void sessionPermissionExceptionDoesNotAllowOtherMethodsOrNestedManagementRoutes() {
         UserInfoInTokenBO platform = user(SysTypeEnum.PLATFORM.value(), 22L, null);
         when(permissionClient.checkPermission(anyLong(), anyInt(), anyString(), anyInt(), isNull(), anyInt()))
@@ -275,5 +290,14 @@ class AuthFilterTest {
         UserInfoInTokenBO user = new UserInfoInTokenBO();
         user.setSysType(sysType); user.setUserId(userId); user.setTenantId(tenantId); user.setIsAdmin(0);
         return user;
+    }
+    @Test void publicReadUsesValidatedIdentityOnlyForTheCurrentRequest() throws Exception {
+        when(authConfigAdapter.excludePathPatterns()).thenReturn(List.of("/**/ua/**"));
+        var identity=user(0,17L,null);when(tokenClient.checkToken("consumer-session")).thenReturn(ServerResponseEntity.success(identity));
+        var request=new MockHttpServletRequest("GET","/ua/spu/prod_info");request.addHeader("Authorization","consumer-session");var response=new MockHttpServletResponse();
+        FilterChain chain=(req,resp)->org.junit.jupiter.api.Assertions.assertSame(identity,com.mall4j.cloud.common.security.AuthUserContext.get());
+        filter.doFilter(request,response,chain);
+        org.junit.jupiter.api.Assertions.assertNull(com.mall4j.cloud.common.security.AuthUserContext.get());org.junit.jupiter.api.Assertions.assertEquals("private, no-store",response.getHeader("Cache-Control"));verifyNoInteractions(permissionClient);
+        var anonymous=new MockHttpServletRequest("GET","/ua/spu/prod_info");filter.doFilter(anonymous,new MockHttpServletResponse(),(req,resp)->org.junit.jupiter.api.Assertions.assertNull(com.mall4j.cloud.common.security.AuthUserContext.get()));
     }
 }

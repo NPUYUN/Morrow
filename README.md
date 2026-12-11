@@ -1,6 +1,6 @@
 # 鑫动商城 · Morrow
 
-基于 Mall4Cloud 3.4 的互联网课程项目，前端已同步`c82ee7d`（Web0.18.0、原生消费者小程序0.4.0）。本轮整合收藏、店铺搜索、本人资料和通知偏好，补齐分类/属性/品牌、菜单及公开配置管理，修复首次资料保存的Seata异常和迁移编码。Java762项、前端176项单元测试及104项真实接口检查通过，12个服务已运行新构建。零现金售后、营销重组及其他未完成领域继续保留门禁。查看[当前进度](docs/progress.md)、[任务清单](docs/任务清单.md)与[本轮验收](docs/testing/消费者与管理接口统一收尾-2026-12-09.md)。交付范围为消费者Web/小程序/App、商家和平台Web。
+基于 Mall4Cloud 3.4 的互联网课程项目，2026-12-11 从后端`0874624`整合前端`581a41e`（Web0.18.0、原生消费者小程序0.4.0），直接在 Morrow 修改。已接入运营、消息/TEST取件、会员与支付基础、入驻、兑换等源码，并修复汇总、权限、缓存及交易恢复问题。Java822项、前端176项回归、44项真实整合检查及新构建的9项取消回归通过，库存自动恢复；活动/兑换/零现金等金融全链路尚未全部验收，营销成交保持关闭。查看[当前进度](docs/progress.md)、[任务清单](docs/任务清单.md)与[本轮记录](docs/testing/581a41e整合与后端修复-2026-12-11.md)。交付范围为消费者Web/小程序/App、商家和平台Web。
 
 ## 开始开发
 
@@ -20,7 +20,7 @@ pnpm dev:consumer
 - [任务清单](docs/任务清单.md)：每轮完成项、待办、依赖及交接。
 - [前后端接口交接](docs/api/前后端接口交接.md)：当前字段、权限、幂等与各接口的交付边界。
 - [协作开发](docs/协作开发.md)：分支、提交、运行配置及提交边界。
-- [当前进度](docs/progress.md) · [最新统一验收](docs/testing/消费者与管理接口统一收尾-2026-12-09.md) · [MyBatis-Plus技术验收](docs/testing/MyBatis-Plus兼容接入验收-2026-12-07.md) · [演示路径](docs/演示路径.md)
+- [当前进度](docs/progress.md) · [最新整合记录](docs/testing/581a41e整合与后端修复-2026-12-11.md) · [MyBatis-Plus技术验收](docs/testing/MyBatis-Plus兼容接入验收-2026-12-07.md) · [演示路径](docs/演示路径.md)
 - [课程与项目文档](docs/README.md)
 
 当前主工作树包含消费者地址CRUD、商家验货凭证及评价回复幂等等增量。最新前端目录仅作只读参考；其中按旧分支记载的待办不覆盖Morrow现有源码和验收记录。各轮测试、真实接口检查和夹具结果分别记录在任务清单与专项验收中。
@@ -30,7 +30,7 @@ pnpm dev:consumer
 | 路径 | 内容 |
 | --- | --- |
 | `frontend/morrow-web` | 新消费者 PC 前端，Vue 3 / TypeScript / Vite / Pinia / Element Plus |
-| `frontend/morrow-consumer-miniprogram` | 原生消费者小程序0.2.1，当前为离线演示 |
+| `frontend/morrow-consumer-miniprogram` | 原生消费者小程序0.4.0，含17页与接口接入，真机发布尚未验收 |
 | `frontend/mall4cloud-uniapp` | 上游 H5、微信小程序 |
 | `frontend/mall4cloud-multishop` | 上游商家后台 |
 | `frontend/mall4cloud-platform` | 上游平台后台 |

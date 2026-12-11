@@ -46,6 +46,7 @@ class ConsumerSettingsServiceTest {
         jdbc.update("INSERT INTO user VALUES(1,'原昵称','',1),(2,'另一位','',1),(3,'禁用用户','',0)");
         jdbc.execute("CREATE TABLE consumer_profile(user_id BIGINT PRIMARY KEY,gender VARCHAR(16) DEFAULT 'UNDISCLOSED',birthday DATE,email VARCHAR(254) DEFAULT '',avatar_file_id BIGINT,avatar_url VARCHAR(2048),version INT DEFAULT 1)");
         jdbc.execute("CREATE TABLE consumer_notification_preference(user_id BIGINT PRIMARY KEY,site_messages BOOLEAN DEFAULT TRUE,sms_expiry_reminder BOOLEAN DEFAULT FALSE,wechat_expiry_reminder BOOLEAN DEFAULT FALSE,version INT DEFAULT 1)");
+        jdbc.execute("CREATE TABLE morrow_member_profile(user_id BIGINT PRIMARY KEY,version INT DEFAULT 1)");
         doAnswer(call -> {
             User user = call.getArgument(0);
             jdbc.update("UPDATE user SET nick_name=? WHERE user_id=?", user.getNickName(), user.getUserId());
@@ -55,6 +56,10 @@ class ConsumerSettingsServiceTest {
         var account = new AuthAccountVO(); account.setUsername("19900000099");
         when(accounts.getByUserIdAndSysType(anyLong(), eq(0), isNull())).thenReturn(ServerResponseEntity.success(account));
         service = new ConsumerSettingsService(jdbc, users, accounts, files, caches);
+        var members = mock(MemberService.class);
+        when(members.identity(anyLong())).thenAnswer(call -> new com.mall4j.cloud.api.user.vo.MemberIdentity(
+                Long.toString(call.getArgument(0)), "1", "基础会员", true, 1));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "members", members);
         identity(1, 0);
     }
     @AfterEach void clean() { AuthUserContext.clean(); }

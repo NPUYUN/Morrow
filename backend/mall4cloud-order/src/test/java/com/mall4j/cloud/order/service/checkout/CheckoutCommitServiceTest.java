@@ -36,6 +36,10 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class CheckoutCommitServiceTest {
     @Mock private CheckoutMapper checkoutMapper;
+    @Mock private ReplacementRecoveryJournal recovery;
+    @Mock private com.mall4j.cloud.order.service.CommercialSettlementService commercialSettlement;
+    @Mock private org.springframework.jdbc.core.JdbcTemplate commercialJdbc;
+    @Mock private FreightPricingService freightPricing;
     @Mock private CheckoutQuoteFactory quoteFactory;
     @Mock private CheckoutPricingService pricingService;
     @Mock private OrderService orderService;
@@ -49,7 +53,7 @@ class CheckoutCommitServiceTest {
     @Test
     void expiredQuoteDoesNotReachOrderSubmission() {
         CheckoutQuoteEntity quote = quote(Instant.now().minusSeconds(1).toEpochMilli());
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote);
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote);
 
         CheckoutException error = assertThrows(CheckoutException.class, () -> service.commit(7L, "q", "token-1234567890123456"));
 
@@ -61,7 +65,7 @@ class CheckoutCommitServiceTest {
     @Test
     void cachedMarketingQuoteCannotBypassTheDefaultOffTransactionBoundary() {
         CheckoutQuoteEntity quote = quote(Instant.now().plusSeconds(60).toEpochMilli());
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote);
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote);
         when(quoteFactory.readSnapshot(any())).thenReturn(new CheckoutQuoteSnapshot(
                 "q", "token", "9", List.of("11"), List.of(), 100, 10, 0, 0, 90,
                 List.of(), 0, Map.of(), Map.of(), "CART", null, null, null));
@@ -79,7 +83,7 @@ class CheckoutCommitServiceTest {
         CheckoutQuoteEntity quote = quote(Instant.now().plusSeconds(60).toEpochMilli());
         CheckoutQuoteSnapshot stored = snapshot(500L);
         CheckoutQuoteSnapshot current = snapshot(550L);
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote);
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote);
         when(quoteFactory.readRequest("request")).thenReturn(new CheckoutQuoteRequest());
         when(quoteFactory.readSnapshot("snapshot")).thenReturn(stored);
         when(pricingService.price(eq(7L), any(CheckoutQuoteRequest.class), eq("q"), eq("token-1234567890123456")))
@@ -96,7 +100,7 @@ class CheckoutCommitServiceTest {
     void childOrderSubmissionFailureCannotCreatePaymentGroup() {
         CheckoutQuoteEntity quote = quote(Instant.now().plusSeconds(60).toEpochMilli());
         CheckoutQuoteSnapshot same = snapshot(500L);
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote);
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote);
         when(quoteFactory.readRequest("request")).thenReturn(new CheckoutQuoteRequest());
         when(quoteFactory.readSnapshot("snapshot")).thenReturn(same);
         when(pricingService.price(eq(7L), any(CheckoutQuoteRequest.class), eq("q"), eq("token-1234567890123456")))
@@ -115,7 +119,7 @@ class CheckoutCommitServiceTest {
         String frontendKey = "51bcb39b-c4b8-4ad0-9c2e-543016c851a2";
         CheckoutQuoteEntity quote = quote(Instant.now().plusSeconds(60).toEpochMilli());
         CheckoutQuoteSnapshot twoShopSnapshot = twoShopSnapshot();
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote);
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote);
         when(quoteFactory.readRequest("request")).thenReturn(new CheckoutQuoteRequest());
         when(quoteFactory.readSnapshot("snapshot")).thenReturn(twoShopSnapshot);
         when(pricingService.price(eq(7L), any(CheckoutQuoteRequest.class), eq("q"), eq("token-1234567890123456")))
@@ -142,7 +146,7 @@ class CheckoutCommitServiceTest {
     void zeroPayableSubmissionConsumesStockAndCompletesWithoutAnExternalAttempt() throws Exception {
         String key = "zero-payable-frontend-key";
         CheckoutQuoteSnapshot free = snapshot(0L);
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
         when(quoteFactory.readRequest("request")).thenReturn(new CheckoutQuoteRequest());
         when(quoteFactory.readSnapshot("snapshot")).thenReturn(free);
         when(pricingService.price(eq(7L), any(), eq("q"), anyString()))
@@ -178,7 +182,7 @@ class CheckoutCommitServiceTest {
     @Test
     void freeSubmissionCannotCompleteWhenAStockReservationWasAlreadyReleased() {
         CheckoutQuoteSnapshot free = snapshot(0L);
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
         when(quoteFactory.readRequest("request")).thenReturn(new CheckoutQuoteRequest());
         when(quoteFactory.readSnapshot("snapshot")).thenReturn(free);
         when(pricingService.price(eq(7L), any(), eq("q"), anyString()))
@@ -203,7 +207,7 @@ class CheckoutCommitServiceTest {
         String key = "buy-now-client-key-123456";
         CheckoutQuoteEntity quote = quote(Instant.now().plusSeconds(60).toEpochMilli());
         CheckoutQuoteSnapshot buyNow = buyNowSnapshot(500L);
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote);
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote);
         when(quoteFactory.readSnapshot("snapshot")).thenReturn(buyNow);
         when(quoteFactory.readBuyNowRequest("request")).thenReturn(new BuyNowQuoteRequest());
         when(pricingService.priceBuyNow(eq(7L), any(BuyNowQuoteRequest.class), eq("q"), eq("token-1234567890123456")))
@@ -230,7 +234,7 @@ class CheckoutCommitServiceTest {
     @Test
     void losingBuyNowQuoteConsumptionRaceCannotCreateASecondOrder() {
         CheckoutQuoteSnapshot buyNow = buyNowSnapshot(500L);
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
         when(quoteFactory.readSnapshot("snapshot")).thenReturn(buyNow);
         when(quoteFactory.readBuyNowRequest("request")).thenReturn(new BuyNowQuoteRequest());
         when(pricingService.priceBuyNow(eq(7L), any(BuyNowQuoteRequest.class), eq("q"), anyString()))
@@ -249,7 +253,7 @@ class CheckoutCommitServiceTest {
     void buyNowPriceChangeRequiresNewQuoteBeforeAnyOrderIsCreated() {
         CheckoutQuoteSnapshot saved = buyNowSnapshot(500L);
         CheckoutQuoteSnapshot current = buyNowSnapshot(550L);
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
         when(quoteFactory.readSnapshot("snapshot")).thenReturn(saved);
         when(quoteFactory.readBuyNowRequest("request")).thenReturn(new BuyNowQuoteRequest());
         when(pricingService.priceBuyNow(eq(7L), any(BuyNowQuoteRequest.class), eq("q"), anyString()))
@@ -269,7 +273,7 @@ class CheckoutCommitServiceTest {
         request.setAddressId("9");
         CheckoutQuoteSnapshot replacement = replacementSnapshot();
         CheckoutPaymentGroupVO oldGroup = replacedGroup();
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
         when(quoteFactory.readRequest("request")).thenReturn(request);
         when(quoteFactory.readSnapshot("snapshot")).thenReturn(replacement);
         when(checkoutMapper.lockPaymentGroup("source-group")).thenReturn(oldGroup);
@@ -298,13 +302,25 @@ class CheckoutCommitServiceTest {
         order.setStatus(1);
         order.setIsPayed(0);
         order.setTotal(500L);
-        when(checkoutMapper.getQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
+        order.setShopId(1L);
+        when(checkoutMapper.lockQuote("q", 7L)).thenReturn(quote(Instant.now().plusSeconds(60).toEpochMilli()));
         when(quoteFactory.readRequest("request")).thenReturn(request);
         when(quoteFactory.readSnapshot("snapshot")).thenReturn(replacement);
         when(checkoutMapper.lockPaymentGroup("source-group")).thenReturn(oldGroup);
         when(checkoutMapper.lockPaymentGroupOrderIds("source-group")).thenReturn(List.of(101L));
-        when(userAddrFeignClient.getUserAddrByAddrId(9L)).thenReturn(ServerResponseEntity.success(new UserAddrVO()));
+        UserAddrVO address = new UserAddrVO(); address.setProvinceId(61L);
+        when(userAddrFeignClient.getUserAddrByAddrId(9L)).thenReturn(ServerResponseEntity.success(address));
         when(orderService.getOrderByOrderIdAndUserId(101L, 7L)).thenReturn(order);
+        var prior = new com.mall4j.cloud.order.model.OrderSettlementSnapshot();
+        prior.setGoodsFee(500L); prior.setPayableFee(500L);
+        when(checkoutMapper.getOrderSettlementSnapshot(101L, 7L)).thenReturn(prior);
+        when(commercialJdbc.queryForList(startsWith("SELECT order_item_id,sku_id"), eq(101L), eq(7L)))
+                .thenReturn(List.of(Map.of("order_item_id", 701L, "sku_id", 1001L, "count", 1, "price", 500L, "spu_total_amount", 500L)));
+        when(pricingService.commercialPrice(7L, 1001L, 1, List.of(701L))).thenReturn(replacement.shops().get(0).items().get(0).commercialPrice());
+        when(freightPricing.require(1L, 61L, 500L)).thenReturn(new FreightPricingService.Result("AVAILABLE", 0L, null, 500L, null, 1, "61"));
+        when(pricingService.replacementTerms(eq(7L), eq("source-group"), same(request), anyList())).thenReturn(replacement);
+        when(checkoutMapper.updateUnpaidOrderTotal(101L, 7L, 500L, 500L)).thenReturn(1);
+        when(commercialJdbc.update(startsWith("UPDATE order_item SET"), eq(500L), eq(500L), eq(101L), eq(7L), eq(1001L), eq(1))).thenReturn(1);
         when(checkoutMapper.markQuoteSubmitted("q", 7L)).thenReturn(1);
         when(objectMapper.writeValueAsString(any())).thenReturn("replacement-result");
         when(checkoutMapper.completeSubmission(7L, "replacement-client-key", "replacement-result")).thenReturn(1);
@@ -331,8 +347,12 @@ class CheckoutCommitServiceTest {
     }
 
     private CheckoutQuoteSnapshot replacementSnapshot() {
-        CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop("1", "shop", List.of(),
-                500L, 0, 0, 0, 500L);
+        var price = new com.mall4j.cloud.api.product.vo.CommercialPrice("1001", "1", 500L,
+                null, null, null, null, null, null, 500L, "BASE");
+        var item = new CheckoutQuoteSnapshot.Item(null, "11", "1001", "course", "standard", "image",
+                1, 500L, 500L, 3, "BASE", price);
+        CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop("1", "shop", List.of(item),
+                500L, 0, 0, 0, 500L, 0, 0, new CheckoutQuoteSnapshot.FreightBasis(1, "61", 500L, null, 0L));
         return new CheckoutQuoteSnapshot("q", "token-1234567890123456", "9", List.of(), List.of(shop),
                 500L, 0, 0, 0, 500L, List.of(), 0, Map.of(), Map.of(),
                 "REPLACEMENT", "source-group", List.of("101"), Instant.now().plusSeconds(600).toEpochMilli());

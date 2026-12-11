@@ -41,14 +41,31 @@ class CheckoutPricingServiceTest {
     @Mock private UserAddrFeignClient userAddrFeignClient;
     @Mock private PointsFeignClient pointsFeignClient;
     @Mock private CouponFeignClient couponFeignClient;
+    @Mock private com.mall4j.cloud.api.product.feign.CommercialPricingFeignClient commercialPrices;
+    @Mock private FreightPricingService freightPricing;
+    private final java.util.List<ProductAvailabilityVO> productFacts = new java.util.ArrayList<>();
+    private final java.util.Map<Long,Long> skuShops = new java.util.HashMap<>();
     @InjectMocks private CheckoutPricingService service;
 
     @BeforeEach
     void setAddress() {
         // Exercise the experimental calculation separately from its default-off release boundary.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "marketingTransactionsEnabled", true);
+        UserAddrVO address = new UserAddrVO(); address.setProvinceId(61L);
         lenient().when(userAddrFeignClient.getUserAddrByAddrId(9L))
-                .thenReturn(ServerResponseEntity.success(new UserAddrVO()));
+                .thenReturn(ServerResponseEntity.success(address));
+        // Both authoritative services confirm the unchanged base price and explicit free freight.
+        lenient().when(commercialPrices.price(any())).thenAnswer(invocation -> {
+            var request = (com.mall4j.cloud.api.product.dto.CommercialPriceRequest)invocation.getArgument(0);
+            var fact = productFacts.stream().filter(value -> request.skuId().equals(value.getSkuId())
+                    || value.getShopId().equals(skuShops.get(request.skuId())))
+                    .findFirst().orElseThrow(() -> new AssertionError("Missing commercial-price fixture for SKU " + request.skuId()));
+            return ServerResponseEntity.success(new com.mall4j.cloud.api.product.vo.CommercialPrice(
+                    request.skuId().toString(), fact.getShopId().toString(), fact.getSkuPriceFee(), null,
+                    null, null, null, null, null, fact.getSkuPriceFee(), "BASE"));
+        });
+        lenient().when(freightPricing.require(anyLong(), eq(61L), anyLong())).thenAnswer(invocation ->
+                new FreightPricingService.Result("AVAILABLE", 0L, null, invocation.getArgument(2), null, 1, "61"));
         lenient().when(pointsFeignClient.preview(any())).thenReturn(ServerResponseEntity.success(
                 Map.of("pointsFee",0L,"availablePoints",0L)));
         lenient().when(couponFeignClient.preview(any())).thenReturn(ServerResponseEntity.success(emptyCouponQuote()));
@@ -417,6 +434,7 @@ class CheckoutPricingServiceTest {
     }
 
     private ShopCartItemVO cartItem(long cartId, long spuId, long skuId, long shopId, int count) {
+        skuShops.put(skuId, shopId);
         ShopCartItemVO item = new ShopCartItemVO();
         item.setCartItemId(cartId);
         item.setSpuId(spuId);
@@ -434,6 +452,7 @@ class CheckoutPricingServiceTest {
         result.setSkuPriceFee(priceFee);
         result.setAvailableStock(stock);
         result.setAvailable(available);
+        productFacts.add(result);
         return result;
     }
 

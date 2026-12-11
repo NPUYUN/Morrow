@@ -1,4 +1,4 @@
-name: morrow-local
+name: ${MORROW_COMPOSE_PROJECT:-morrow-local}
 
 services:
   mysql:
@@ -19,8 +19,8 @@ services:
       - --collation-server=utf8mb4_general_ci
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./.runtime/mysql-init:/docker-entrypoint-initdb.d:ro
-      - ./.runtime/mysql-seed:/morrow-seed:ro
+      - ${MORROW_RUNTIME_DIR:-./.runtime}/mysql-init:/docker-entrypoint-initdb.d:ro
+      - ${MORROW_RUNTIME_DIR:-./.runtime}/mysql-seed:/morrow-seed:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
@@ -171,8 +171,8 @@ services:
     ports:
       - "127.0.0.1:11111:11111"
     volumes:
-      - ./.runtime/canal/conf/canal.properties:/home/admin/canal-server/conf/canal.properties:ro
-      - ./.runtime/canal/conf/example:/home/admin/canal-server/conf/example
+      - ${MORROW_RUNTIME_DIR:-./.runtime}/canal/conf/canal.properties:/home/admin/canal-server/conf/canal.properties:ro
+      - ${MORROW_RUNTIME_DIR:-./.runtime}/canal/conf/example:/home/admin/canal-server/conf/example
       - canal-logs:/home/admin/canal-server/logs
 
   seata:

@@ -19,6 +19,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * @author LGH
  */
 public class ShopHeadInfoVO {
+    private java.util.List<java.util.Map<String,String>> servicePromises = java.util.List.of();
+    public java.util.List<java.util.Map<String,String>> getServicePromises() { return servicePromises; }
+    public void setServicePromises(java.util.List<java.util.Map<String,String>> value) { servicePromises = value; }
 
 
     @Schema(description = "店铺id" )

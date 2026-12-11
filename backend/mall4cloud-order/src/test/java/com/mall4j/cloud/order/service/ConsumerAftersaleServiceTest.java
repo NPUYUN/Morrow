@@ -67,6 +67,7 @@ class ConsumerAftersaleServiceTest {
     void setUp() {
         service = new ConsumerAftersaleService(consumerOrderQueryService, orderQueryMapper, aftersaleMapper,
                 checkoutMapper, segmentFeignClient, fileReferenceFeignClient, new ObjectMapper());
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"consumerMessages",mock(ConsumerMessageOutbox.class));
         identity = new UserInfoInTokenBO(); identity.setUserId(USER_ID); identity.setSysType(0);
         lenient().when(consumerOrderQueryService.requireConsumerUserId(identity)).thenReturn(USER_ID);
         lenient().when(aftersaleMapper.lockFulfillmentGuard(anyLong())).thenAnswer(call -> call.getArgument(0));
@@ -212,7 +213,7 @@ class ConsumerAftersaleServiceTest {
         when(aftersaleMapper.insertApplication(any())).thenReturn(1);
         when(aftersaleMapper.insertItems(anyList())).thenReturn(1);
         when(aftersaleMapper.insertReservations(anyList())).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any())).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any())).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(aftersaleMapper.getOwned(9201L, USER_ID)).thenReturn(application(9201L, 6_950L));
         when(aftersaleMapper.listItems(List.of(9201L), USER_ID)).thenReturn(List.of(afterSaleLine(9201L, 701L, 1, 6_950L)));
         when(aftersaleMapper.listFiles(List.of(9201L), USER_ID)).thenReturn(List.of());
@@ -274,7 +275,7 @@ class ConsumerAftersaleServiceTest {
         when(aftersaleMapper.insertItems(anyList())).thenReturn(1);
         when(aftersaleMapper.insertReservations(anyList())).thenReturn(1);
         when(aftersaleMapper.insertFiles(anyList())).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any())).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any())).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         AftersaleEntity application = application(9202L, 6_950L);
         when(aftersaleMapper.getOwned(9202L, USER_ID)).thenReturn(application);
         when(aftersaleMapper.listItems(List.of(9202L), USER_ID)).thenReturn(List.of(afterSaleLine(9202L, 701L, 1, 6_950L)));
@@ -378,7 +379,7 @@ class ConsumerAftersaleServiceTest {
         when(aftersaleMapper.closePending(9203L, USER_ID, 1)).thenReturn(1);
         when(aftersaleMapper.releaseReservations(9203L, USER_ID)).thenReturn(1);
         when(aftersaleMapper.countReserved(9203L, USER_ID)).thenReturn(1, 0);
-        when(aftersaleMapper.insertEvent(any())).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any())).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         AftersaleEntity closed = application(9203L, 6_950L); closed.setStatus("CLOSED"); closed.setVersion(2);
         when(aftersaleMapper.getOwned(9203L, USER_ID)).thenReturn(closed);
         when(aftersaleMapper.listItems(List.of(9203L), USER_ID)).thenReturn(List.of(afterSaleLine(9203L, 701L, 1, 6_950L)));
@@ -410,6 +411,12 @@ class ConsumerAftersaleServiceTest {
         verify(aftersaleMapper, never()).releaseReservations(anyLong(), anyLong());
     }
 
+    @Test void verifiedZeroCashLineKeepsQuantityRightsAndCannotBeRefundedTwice(){
+        orderItems=List.of(item(701L,1,0L));when(orderQueryMapper.selectOwnedOrder(ORDER_ID,USER_ID)).thenReturn(order);when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID),USER_ID)).thenReturn(orderItems);stubFinancial(orderItems,List.of());
+        var eligible=service.eligibility(identity,"900");assertFalse(eligible.getItems().get(0).allowedTypes().isEmpty());assertEquals(0L,eligible.getItems().get(0).refundableFee());
+        when(checkoutMapper.getOrderItemRefundTotals(anyList(),eq(USER_ID))).thenReturn(List.of(refund(701L,0L,1,0L,0)));
+        assertTrue(service.eligibility(identity,"900").getItems().get(0).allowedTypes().isEmpty());
+    }
     private void stubApplyOrderAndFinancial(List<OrderItemRefundTotal> totals) {
         when(orderQueryMapper.selectOwnedOrderForUpdate(ORDER_ID, USER_ID)).thenReturn(order);
         when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID), USER_ID)).thenReturn(orderItems);

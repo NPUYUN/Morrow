@@ -63,6 +63,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class ConsumerAftersaleService {
+    @org.springframework.beans.factory.annotation.Autowired private ConsumerMessageOutbox consumerMessages;
+    @org.springframework.beans.factory.annotation.Value("${morrow.pickup.test-enabled:false}") private boolean testPickupEnabled;
     private static final String APPLY_PATH = "/mall4cloud_order/a/aftersales";
     private static final Set<String> APPLY_TYPES = Set.of("REFUND_ONLY", "RETURN_REFUND");
     private static final Set<String> REASONS = Set.of("QUALITY", "NOT_AS_DESCRIBED", "WRONG_ITEM", "NOT_RECEIVED",
@@ -167,6 +169,7 @@ public class ConsumerAftersaleService {
             event.setAftersaleId(aftersaleId); event.setCode("APPLICATION_SUBMITTED"); event.setTitle("已提交售后申请");
             event.setContent("申请已记录，退款金额和数量已预留，等待商家处理"); event.setActorType("CONSUMER");
             if (aftersaleMapper.insertEvent(event) != 1) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            consumerMessages.aftersale(event.getEventId());
 
             AftersaleVO result = ownedProjection(aftersaleId, userId);
             completeOperation(userId, APPLY_PATH, idempotencyKey, result);
@@ -253,6 +256,7 @@ public class ConsumerAftersaleService {
         event.setAftersaleId(aftersaleId); event.setCode("RETURN_SHIPMENT_SUBMITTED"); event.setTitle("已提交寄回运单");
         event.setContent(request.getCarrierCode() + " / " + request.getTrackingNumber()); event.setActorType("CONSUMER");
         if (aftersaleMapper.insertEvent(event) != 1) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        consumerMessages.aftersale(event.getEventId());
         AftersaleVO result = ownedProjection(aftersaleId, userId);
         completeOperation(userId, path, idempotencyKey, result);
         return result;
@@ -296,6 +300,7 @@ public class ConsumerAftersaleService {
         event.setAftersaleId(aftersaleId); event.setCode("APPLICATION_CANCELLED"); event.setTitle("已撤销售后申请");
         event.setContent(request.getReason()); event.setActorType("CONSUMER");
         if (aftersaleMapper.insertEvent(event) != 1) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        consumerMessages.aftersale(event.getEventId());
         AftersaleVO result = ownedProjection(aftersaleId, userId);
         completeOperation(userId, path, idempotencyKey, result);
         return result;
@@ -329,7 +334,7 @@ public class ConsumerAftersaleService {
             if (line == null) throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
             long remainingFee = line.paidFee() - line.refundedFee() - line.reservedFee();
             int remainingQuantity = item.getCount() - line.refundedQuantity() - line.reservedQuantity();
-            boolean available = remainingFee > 0 && remainingQuantity > 0 && eligibleOrderStatus(order.getStatus());
+            boolean available = (remainingFee > 0 || line.paidFee()==0) && remainingQuantity > 0 && eligibleOrderStatus(order.getStatus());
             String unavailable = available ? null : remainingQuantity <= 0
                     ? "该明细数量已全部退款或被在途申请占用"
                     : "订单状态或权威成交金额不支持新增现金售后";
@@ -416,7 +421,7 @@ public class ConsumerAftersaleService {
             long remainingFee = line.paidFee() - line.refundedFee() - line.reservedFee();
             long quantityCap = feeForUnitRange(remainingFee, remainingQuantity, 0, quantity);
             if (requestedFee > remainingFee || requestedFee > quantityCap) throw ApiV1Exception.rejected("REFUND_EXCEEDS_PAID");
-            if (requestedFee == 0) {
+            if (requestedFee == 0 && line.paidFee()!=0) {
                 throw ApiV1Exception.fieldError("VALIDATION_FAILED", path + ".refundGoodsFee",
                         "现金售后商品退款金额必须大于0");
             }
@@ -441,7 +446,7 @@ public class ConsumerAftersaleService {
                 || snapshot.getFreightFee() < 0 || snapshot.getPayableFee() < 0
                 || snapshot.getQuoteId() == null || !Objects.equals(snapshot.getOrderId(), order.getOrderId())
                 || !Objects.equals(snapshot.getUserId(), userId) || !Objects.equals(snapshot.getShopId(), order.getShopId())
-                || !"SERVER_CHECKOUT_SNAPSHOT".equals(snapshot.getSource())
+                || !OrderSettlementSources.trusted(snapshot.getSource())
                 || !Objects.equals(snapshot.getPayableFee(), group.getOrderPayableFee())) {
             throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
         }
@@ -459,7 +464,7 @@ public class ConsumerAftersaleService {
                     || !Objects.equals(allocation.getUserId(), userId)
                     || !Objects.equals(allocation.getShopId(), order.getShopId())
                     || !Objects.equals(item.getCount(), allocation.getQuantity())
-                    || !"SERVER_CHECKOUT_SNAPSHOT".equals(allocation.getSource())
+                    || !OrderSettlementSources.trusted(allocation.getSource())
                     || !Objects.equals(snapshot.getQuoteId(), allocation.getQuoteId())) {
                 throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
             }
@@ -517,13 +522,13 @@ public class ConsumerAftersaleService {
         AftersaleReturnEntity returnRow = aftersaleMapper.getReturnInfo(entity.getAftersaleId());
         vo.setReturnAddress(returnRow == null ? null : parseReturnAddress(returnRow.getReturnAddressJson()));
         vo.setReturnInfo(returnRow == null || returnRow.getCarrierCode() == null ? null
-                : new AftersaleVO.ReturnInfo("SELF_SEND", returnRow.getCarrierCode(), returnRow.getTrackingNumber(), null));
+                : new AftersaleVO.ReturnInfo(returnRow.getPickupAppointmentId()==null ? "SELF_SEND" : "PICKUP", returnRow.getCarrierCode(), returnRow.getTrackingNumber(), returnRow.getPickupAppointmentId()==null ? null : returnRow.getPickupAppointmentId().toString()));
         vo.setTimeline(events.stream().map(event -> new AftersaleVO.TimelineEvent(iso(event.getCreateTime()), event.getCode(),
                 event.getTitle(), event.getContent(), event.getActorType())).toList());
         boolean refundInProgress = aftersaleMapper.hasUnresolvedRefund(entity.getAftersaleId());
         vo.setRefundId(entity.getRefundId());
         if ("PENDING_REVIEW".equals(entity.getStatus()) && !refundInProgress) vo.setAvailableActions(List.of("CANCEL"));
-        else if ("WAIT_RETURN".equals(entity.getStatus()) && returnRow != null && returnRow.getSubmittedAt() == null) vo.setAvailableActions(List.of("SEND_RETURN"));
+        else if ("WAIT_RETURN".equals(entity.getStatus()) && returnRow != null && returnRow.getSubmittedAt() == null) vo.setAvailableActions(testPickupEnabled && "RETURN_REFUND".equals(entity.getType()) ? List.of("SEND_RETURN","BOOK_PICKUP") : List.of("SEND_RETURN"));
         else vo.setAvailableActions(List.of());
         vo.setRejectionReason(entity.getRejectionReason()); vo.setVersion(entity.getVersion());
         return vo;

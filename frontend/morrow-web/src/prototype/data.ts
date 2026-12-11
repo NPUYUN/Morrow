@@ -5,11 +5,28 @@ import sneakers from './assets/sneakers.jpg'
 import camera from './assets/camera.jpg'
 import perfume from './assets/perfume.jpg'
 import coffee from './assets/coffee.jpg'
+import backpack from './assets/backpack.jpg'
+import mug from './assets/mug.jpg'
+import candle from './assets/candle.jpg'
+import bottle from './assets/bottle.jpg'
+import tote from './assets/tote.jpg'
 import { merchantData } from './merchant-data'
 import { merchantResources, platformResources } from '../portal/schema'
 
 export const prototypeMarker = 'MORROW_PROTOTYPE_DATA_ONLY'
-export const pictures = [headphones, watch, sneakers, camera, perfume, coffee]
+export const pictures = [
+  headphones,
+  watch,
+  sneakers,
+  camera,
+  perfume,
+  coffee,
+  backpack,
+  mug,
+  candle,
+  bottle,
+  tote,
+]
 const names = [
   '无线头戴式耳机 轻盈佩戴 长续航',
   '简约腕表 日常通勤系列',
@@ -38,78 +55,219 @@ const descriptions = [
   '50ml日常香氛，适合少量喷洒于衣物外侧。请避开眼周与破损皮肤，并置于阴凉处保存。香调见对应款式。',
   '日常手冲风味拼配，独立包装方便分次取用。建议根据个人口味调整粉水比例，开封后密封避光保存。',
 ]
-const sales = [86, 213, 127, 59, 342, 198, 74, 168, 251, 32, 119, 407, 63, 95, 176, 48, 227, 17]
-const prices = [29900, 18900, 23900, 129900, 15900, 8900]
+/** 演示商品目录：一个 type 展开 3 个规格变体；leaf 为真实叶子类目 id */
+interface CatalogType {
+  leaf: string
+  name: string
+  img: string
+  price: number
+  desc: string
+  sales: number[]
+  variants: string[]
+}
+const CATALOG: CatalogType[] = [
+  {
+    leaf: '10',
+    name: '无线头戴式耳机',
+    img: headphones,
+    price: 29900,
+    desc: '头戴式设计，搭配柔软耳罩与可调节头梁。标准款适合日常聆听，礼盒装增加独立收纳包装。请根据所选规格查看价格与库存。',
+    sales: [86, 74, 63],
+    variants: ['轻盈佩戴 长续航', '便携折叠款', '柔软耳罩款'],
+  },
+  {
+    leaf: '13',
+    name: '便携数码相机',
+    img: camera,
+    price: 129900,
+    desc: '便携机身适合随身携带，记录旅行与生活片段。包装内容与套装配置以所选规格为准，使用前请阅读随附说明。',
+    sales: [59, 32, 48],
+    variants: ['旅行随拍套装', '街头随拍款', '周末旅行款'],
+  },
+  {
+    leaf: '11',
+    name: '简约腕表',
+    img: watch,
+    price: 18900,
+    desc: '简洁表盘搭配日常表带，适合通勤与休闲穿搭。取下后请保持干燥，避免与硬物摩擦。款式与包装以所选规格为准。',
+    sales: [213, 168, 95],
+    variants: ['日常通勤系列', '细表带系列', '方形表盘系列'],
+  },
+  {
+    leaf: '12',
+    name: '轻量运动鞋',
+    img: sneakers,
+    price: 23900,
+    desc: '轻量鞋身搭配透气织物鞋面，适合日常步行。建议参考商品参数选择款式，清洁后置于通风处自然晾干。',
+    sales: [127, 251, 176],
+    variants: ['透气休闲款', '城市漫步款', '日常训练款'],
+  },
+  {
+    leaf: '18',
+    name: '通勤双肩包',
+    img: backpack,
+    price: 25900,
+    desc: '分层收纳设计，可放入 14 英寸笔记本。肩带可调节，背板透气。容量与内袋结构以所选规格为准。',
+    sales: [42, 68, 31],
+    variants: ['标准通勤款', '轻量旅行款', '防泼水款'],
+  },
+  {
+    leaf: '14',
+    name: '清新淡香水 50ml',
+    img: perfume,
+    price: 15900,
+    desc: '50ml日常香氛，适合少量喷洒于衣物外侧。请避开眼周与破损皮肤，并置于阴凉处保存。香调见对应款式。',
+    sales: [342, 119, 227],
+    variants: ['日常香氛', '木质香调', '花果香调'],
+  },
+  {
+    leaf: '15',
+    name: '手冲咖啡 风味拼配',
+    img: coffee,
+    price: 8900,
+    desc: '日常手冲风味拼配，独立包装方便分次取用。建议根据个人口味调整粉水比例，开封后密封避光保存。',
+    sales: [198, 407, 17],
+    variants: ['中烘拼配', '浅烘拼配', '深烘拼配'],
+  },
+  {
+    leaf: '19',
+    name: '陶瓷马克杯',
+    img: mug,
+    price: 6900,
+    desc: '厚壁陶瓷杯身，握感温润，可微波炉加热。容量与包装数量以所选规格为准，建议手洗以延长釉面寿命。',
+    sales: [156, 88, 64],
+    variants: ['单只装 350ml', '情侣对杯', '办公带盖款'],
+  },
+  {
+    leaf: '19',
+    name: '香薰蜡烛',
+    img: candle,
+    price: 9900,
+    desc: '大豆蜡搭配棉芯，燃烧时间约 30 小时。首次点燃建议燃烧至表面完全融化，使用时请远离易燃物。',
+    sales: [92, 57, 120],
+    variants: ['小号 120g', '中号 220g', '礼盒装'],
+  },
+  {
+    leaf: '20',
+    name: '保温水壶',
+    img: bottle,
+    price: 12900,
+    desc: '双层真空内胆，冷热两用。杯盖可拆卸清洗，请勿放入微波炉或洗碗机。容量以所选规格为准。',
+    sales: [74, 51, 38],
+    variants: ['500ml', '750ml', '运动壶嘴款'],
+  },
+  {
+    leaf: '20',
+    name: '轻量跑鞋',
+    img: sneakers,
+    price: 29900,
+    desc: '缓震中底搭配透气鞋面，适合日常慢跑与健走。建议按实际脚长选择尺码，穿着后置于通风处晾干。',
+    sales: [66, 44, 29],
+    variants: ['缓震训练款', '越野抓地款', '轻量竞速款'],
+  },
+  {
+    leaf: '21',
+    name: '帆布托特包',
+    img: tote,
+    price: 4900,
+    desc: '加厚帆布包身，可容纳 A4 文件与日常随身物品。支持积分兑换，兑换规则以积分商城页面说明为准。',
+    sales: [210, 143, 76],
+    variants: ['小号', '大号', '加厚款'],
+  },
+]
+/** 叶子类目 -> 一级类目：供商品归属与首页楼层使用 */
+const PRIMARY_BY_LEAF: Record<string, string> = {
+  '10': '1',
+  '13': '1',
+  '11': '2',
+  '12': '3',
+  '18': '3',
+  '14': '4',
+  '15': '5',
+  '19': '6',
+  '20': '7',
+  '21': '8',
+}
 export function createState() {
-  const products = Array.from({ length: 18 }, (_, index) => ({
-    spuId: String(100 + index),
-    spuName: names[index],
-    name: names[index],
-    sellingPoint: ['适合通勤与日常聆听', '简洁设计，轻松搭配', '轻盈脚感，舒适出行'][index % 3],
-    priceFee: prices[index % 6],
-    marketPriceFee: prices[index % 6] + 6000,
-    mainImgUrl: pictures[index % 6],
-    imgUrls: pictures[index % 6],
-    hasStock: index !== 17,
-    saleNum: sales[index],
-    shopId: String((index % 2) + 1),
-    categoryId: String((index % 6) + 10),
-    primaryCategoryId: String((index % 2) + 1),
-    totalStock: index === 17 ? 0 : 104,
-    attributes: [
-      { name: '款式', value: '标准款 / 礼盒装' },
-      { name: '产地', value: '中国' },
-      { name: '包装', value: '独立包装' },
-    ],
-    reviews: [
-      {
-        id: 'r1',
-        nickname: '林同学',
-        rating: 5,
-        content: '包装完整，日常使用很合适。',
-        date: '2026-11-26',
-      },
-    ],
-    detail: descriptions[index % 6],
-    skus: [
-      {
-        skuId: String(200 + index * 3),
-        skuName: '标准款',
-        priceFee: prices[index % 6],
-        stock: index === 17 ? 0 : 80,
-        imgUrl: pictures[index % 6],
-      },
-      {
-        skuId: String(201 + index * 3),
-        skuName: '礼盒装',
-        priceFee: prices[index % 6] + 3000,
-        stock: index === 17 ? 0 : 24,
-        imgUrl: pictures[index % 6],
-      },
-      {
-        skuId: String(202 + index * 3),
-        skuName: '限定款',
-        priceFee: prices[index % 6] + 5000,
-        stock: 0,
-        imgUrl: pictures[index % 6],
-      },
-    ],
-  }))
+  const products = CATALOG.flatMap((type, typeIndex) =>
+    type.variants.map((variant, variantIndex) => {
+      const index = typeIndex * 3 + variantIndex
+      const priceFee = type.price + variantIndex * 1000
+      const hasStock = index !== 17 && index !== 29
+      return {
+        spuId: String(100 + index),
+        spuName: `${type.name} ${variant}`,
+        name: `${type.name} ${variant}`,
+        sellingPoint: ['适合通勤与日常使用', '简洁设计，轻松搭配', '轻盈手感，舒适体验'][
+          variantIndex
+        ],
+        priceFee,
+        marketPriceFee: priceFee + 6000,
+        mainImgUrl: type.img,
+        imgUrls: type.img,
+        hasStock,
+        saleNum: type.sales[variantIndex],
+        shopId: String((typeIndex % 2) + 1),
+        shopName: typeIndex % 2 ? '日常生活馆' : '鑫动数码生活馆',
+        categoryId: type.leaf,
+        primaryCategoryId: PRIMARY_BY_LEAF[type.leaf] ?? '1',
+        totalStock: hasStock ? 104 : 0,
+        attributes: [
+          { name: '款式', value: '标准款 / 礼盒装' },
+          { name: '产地', value: '中国' },
+          { name: '包装', value: '独立包装' },
+        ],
+        reviews: [
+          {
+            id: 'r1',
+            nickname: '林同学',
+            rating: 5,
+            content: '包装完整，日常使用很合适。',
+            date: '2026-11-26',
+          },
+        ],
+        detail: type.desc,
+        skus: [
+          {
+            skuId: String(200 + index * 3),
+            skuName: '标准款',
+            priceFee,
+            stock: hasStock ? 80 : 0,
+            imgUrl: type.img,
+          },
+          {
+            skuId: String(201 + index * 3),
+            skuName: '礼盒装',
+            priceFee: priceFee + 3000,
+            stock: hasStock ? 24 : 0,
+            imgUrl: type.img,
+          },
+          {
+            skuId: String(202 + index * 3),
+            skuName: '限定款',
+            priceFee: priceFee + 5000,
+            stock: 0,
+            imgUrl: type.img,
+          },
+        ],
+      }
+    }),
+  )
   const categories = [
     {
       categoryId: '1',
       parentId: '0',
       level: 0,
-      name: '数码生活',
+      name: '数码电器',
       categories: [
         {
-          categoryId: '3',
+          categoryId: '31',
           parentId: '1',
           level: 1,
           name: '影音与摄影',
           categories: [
-            { categoryId: '10', parentId: '3', level: 2, name: '耳机音响' },
-            { categoryId: '13', parentId: '3', level: 2, name: '摄影设备' },
+            { categoryId: '10', parentId: '31', level: 2, name: '耳机音响' },
+            { categoryId: '13', parentId: '31', level: 2, name: '摄影设备' },
           ],
         },
       ],
@@ -118,19 +276,107 @@ export function createState() {
       categoryId: '2',
       parentId: '0',
       level: 0,
-      name: '日常好物',
+      name: '腕表配饰',
       categories: [
         {
-          categoryId: '4',
+          categoryId: '32',
           parentId: '2',
           level: 1,
-          name: '生活方式',
+          name: '腕表与首饰',
+          categories: [{ categoryId: '11', parentId: '32', level: 2, name: '腕表' }],
+        },
+      ],
+    },
+    {
+      categoryId: '3',
+      parentId: '0',
+      level: 0,
+      name: '服饰鞋包',
+      categories: [
+        {
+          categoryId: '33',
+          parentId: '3',
+          level: 1,
+          name: '鞋靴箱包',
           categories: [
-            { categoryId: '11', parentId: '4', level: 2, name: '腕表配饰' },
-            { categoryId: '12', parentId: '4', level: 2, name: '服饰鞋包' },
-            { categoryId: '14', parentId: '4', level: 2, name: '美妆香氛' },
-            { categoryId: '15', parentId: '4', level: 2, name: '食品饮品' },
+            { categoryId: '12', parentId: '33', level: 2, name: '鞋靴' },
+            { categoryId: '18', parentId: '33', level: 2, name: '箱包' },
           ],
+        },
+      ],
+    },
+    {
+      categoryId: '4',
+      parentId: '0',
+      level: 0,
+      name: '美妆个护',
+      categories: [
+        {
+          categoryId: '34',
+          parentId: '4',
+          level: 1,
+          name: '香氛与护理',
+          categories: [{ categoryId: '14', parentId: '34', level: 2, name: '香氛' }],
+        },
+      ],
+    },
+    {
+      categoryId: '5',
+      parentId: '0',
+      level: 0,
+      name: '食品生鲜',
+      categories: [
+        {
+          categoryId: '35',
+          parentId: '5',
+          level: 1,
+          name: '冲饮与零食',
+          categories: [{ categoryId: '15', parentId: '35', level: 2, name: '咖啡冲饮' }],
+        },
+      ],
+    },
+    {
+      categoryId: '6',
+      parentId: '0',
+      level: 0,
+      name: '家居日用',
+      categories: [
+        {
+          categoryId: '36',
+          parentId: '6',
+          level: 1,
+          name: '居家好物',
+          categories: [{ categoryId: '19', parentId: '36', level: 2, name: '家居日用' }],
+        },
+      ],
+    },
+    {
+      categoryId: '7',
+      parentId: '0',
+      level: 0,
+      name: '运动户外',
+      categories: [
+        {
+          categoryId: '37',
+          parentId: '7',
+          level: 1,
+          name: '运动装备',
+          categories: [{ categoryId: '20', parentId: '37', level: 2, name: '运动装备' }],
+        },
+      ],
+    },
+    {
+      categoryId: '8',
+      parentId: '0',
+      level: 0,
+      name: '积分好物',
+      categories: [
+        {
+          categoryId: '38',
+          parentId: '8',
+          level: 1,
+          name: '积分兑换',
+          categories: [{ categoryId: '21', parentId: '38', level: 2, name: '积分好物' }],
         },
       ],
     },

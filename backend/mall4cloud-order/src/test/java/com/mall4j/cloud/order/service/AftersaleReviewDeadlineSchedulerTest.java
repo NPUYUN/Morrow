@@ -21,8 +21,9 @@ class AftersaleReviewDeadlineSchedulerTest {
         Instant instant=Instant.parse("2026-12-10T05:00:00.123Z");Date cutoff=Date.from(instant);
         when(mapper.overdueMerchantReviews(100,cutoff)).thenReturn(List.of(900L));
         when(mapper.moveOverdueToPlatform(900L,cutoff)).thenReturn(1,0);
-        when(mapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(mapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(event.getAftersaleId()+1000);return 1;});
         AftersaleReviewDeadlineScheduler worker=new AftersaleReviewDeadlineScheduler(mapper,Clock.fixed(instant,ZoneOffset.UTC));
+        var messages=mock(ConsumerMessageOutbox.class);org.springframework.test.util.ReflectionTestUtils.setField(worker,"consumerMessages",messages);
 
         worker.moveExpiredReviews();worker.moveExpiredReviews();
 
@@ -30,6 +31,7 @@ class AftersaleReviewDeadlineSchedulerTest {
                 &&"REVIEW_DEADLINE_EXPIRED".equals(event.getCode())));
         verify(mapper,never()).insertRefundAuthorization(any());
         verify(mapper,never()).insertRefundOutbox(any());
+        verify(messages).aftersale(1900L);
     }
 
     @Test void reviewDeadlineIsNotDueOneMillisecondBeforeTheDeadline(){
@@ -54,8 +56,9 @@ class AftersaleReviewDeadlineSchedulerTest {
             return deadlines.entrySet().stream().filter(e->!e.getValue().after(now)).map(Map.Entry::getKey).sorted().toList();
         });
         when(mapper.moveOverdueToPlatform(anyLong(),any(Date.class))).thenReturn(1);
-        when(mapper.insertEvent(any())).thenReturn(1);
-        new AftersaleReviewDeadlineScheduler(mapper,clock).moveExpiredReviews();
+        when(mapper.insertEvent(any())).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(event.getAftersaleId()+1000);return 1;});
+        var messages=mock(ConsumerMessageOutbox.class);var worker=new AftersaleReviewDeadlineScheduler(mapper,clock);
+        org.springframework.test.util.ReflectionTestUtils.setField(worker,"consumerMessages",messages);worker.moveExpiredReviews();
         var capture=org.mockito.ArgumentCaptor.forClass(Date.class);
         verify(mapper).overdueMerchantReviews(eq(100),capture.capture());
         assertEquals(cutoff,capture.getValue());
@@ -65,5 +68,6 @@ class AftersaleReviewDeadlineSchedulerTest {
         verify(mapper,never()).moveOverdueToPlatform(eq(901L),any(Date.class));
         verify(clock,times(1)).instant();verify(mapper,times(2)).insertEvent(any());
         verify(mapper,never()).insertRefundAuthorization(any());verify(mapper,never()).insertRefundOutbox(any());
+        verify(messages).aftersale(1899L);verify(messages).aftersale(1900L);
     }
 }

@@ -18,6 +18,9 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.ALWAYS)
 @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"updateTime","deliveryType"})
 public class OrderShopVO implements Serializable {
+    private String orderType="PURCHASE";private Long exchangePoints;
+    public String getOrderType(){return orderType;} public void setOrderType(String value){orderType=value;}
+    public Long getExchangePoints(){return exchangePoints;} public void setExchangePoints(Long value){exchangePoints=value;}
     private java.util.Map<String,Object> fees;
     private java.util.List<com.mall4j.cloud.order.vo.app.OrderAllocationSnapshotVO> allocations = java.util.List.of();
     private java.util.Map<String,Object> invoice;

@@ -38,6 +38,7 @@ class OrderShippingServiceTest {
     @Mock private ObjectMapper objectMapper;
     @Mock private PaymentRefundGuard refundGuard;
     @Mock private AftersaleMapper aftersaleMapper;
+    @Mock private ConsumerMessageOutbox consumerMessages;
 
     @BeforeEach
     void prepareAftersaleGuardDefaults() {
@@ -254,8 +255,10 @@ class OrderShippingServiceTest {
     }
 
     private OrderShippingService service() {
-        return new OrderShippingService(queryMapper, shippingMapper, orderMapper, checkoutMapper, queryService,
+        var service = new OrderShippingService(queryMapper, shippingMapper, orderMapper, checkoutMapper, queryService,
                 objectMapper,refundGuard,aftersaleMapper);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"consumerMessages",consumerMessages);
+        return service;
     }
 
     private UserInfoInTokenBO merchantIdentity() {

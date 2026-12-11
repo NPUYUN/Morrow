@@ -10,6 +10,8 @@ import { useCart } from './stores/cart'
 import ConsumerNav from './components/ConsumerNav.vue'
 import { prototypeMode } from './lib/mode'
 import './consumer.scss'
+import './consumer/consumer.scss'
+import './consumer/flows.scss'
 const route = useRoute(),
   router = useRouter(),
   session = useSession(),
@@ -17,6 +19,23 @@ const route = useRoute(),
 const notice = ref(''),
   busy = ref(false),
   accountMenu = ref<HTMLDetailsElement>()
+const surfaceClass = computed(() => {
+  const path = route.path
+  if (route.meta.notFound) return 'cx-error-page'
+  if (path === '/cart') return 'cx-task-page cx-cart-page'
+  if (path === '/checkout') return 'cx-task-page cx-checkout-page'
+  if (path.startsWith('/payment/')) return 'cx-task-page cx-payment-page'
+  if (path === '/orders') return 'cx-task-page cx-orders-page'
+  if (path.startsWith('/orders/') || path.startsWith('/aftersales'))
+    return 'cx-task-page cx-service-page'
+  if (path.startsWith('/account') || path === '/coupons' || path.startsWith('/promotions'))
+    return 'cx-account-page'
+  if (/^\/(login|register|forgot-password)$/.test(path)) return 'cx-auth-page'
+  if (path.startsWith('/shops/')) return 'cx-shop-page'
+  if (path === '/open-shop') return 'cx-application-page'
+  if (path.startsWith('/errors/')) return 'cx-error-page'
+  return ''
+})
 const authPage = computed(() => /\/(login|register|forgot-password)$/.test(route.path))
 watch(
   () => session.sessionId,
@@ -124,6 +143,7 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
           ><div
             :key="route.path === '/checkout' ? route.fullPath : route.path"
             class="route-surface"
+            :class="surfaceClass"
           >
             <component :is="Component" /></div
         ></Transition>

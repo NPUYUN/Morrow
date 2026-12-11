@@ -57,6 +57,7 @@ public class CheckoutPaymentIntentService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
+    @io.seata.spring.annotation.GlobalTransactional(name="morrow-payment-dispatch",rollbackFor=Exception.class)
     public CheckoutPaymentAttempt dispatch(String attemptId, Long userId) {
         CheckoutPaymentAttempt attempt = mapper.getById(attemptId, userId);
         if (attempt == null || !"CREATING".equals(attempt.getStatus())) return attempt;
@@ -86,6 +87,12 @@ public class CheckoutPaymentIntentService {
         else mapper.updateStatus(attemptId, "CREATING", normalize(result.status()), result.providerTradeNo(),
                 result.amount(), result.paidAt() == null ? null : result.paidAt().getTime(), result.failureReason());
         return mapper.getById(attemptId, userId);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
+    public void rejectAuthorization(CheckoutPaymentAttempt attempt,String reason) {
+        mapper.lockFence(attempt.getPaymentGroupId());
+        mapper.updateStatus(attempt.getAttemptId(),"CREATING","FAILED",null,null,null,reason);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)

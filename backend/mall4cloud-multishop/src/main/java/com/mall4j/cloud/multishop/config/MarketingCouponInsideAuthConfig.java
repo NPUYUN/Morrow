@@ -18,7 +18,7 @@ public class MarketingCouponInsideAuthConfig {
                 List<String> result = new ArrayList<>(super.excludePathPatterns(paths));
                 // AuthFilter still verifies the internal secret/socket before this
                 // session exemption. CouponFeignClient registers POST handlers only.
-                for (String operation : List.of("claim", "mine", "preview", "reserve",
+                for (String operation : List.of("claim", "mine", "eligibility", "preview", "reserve", "transfer-reservation", "replacement-preview", "replacement-reserve",
                         "confirm-paid", "release-unpaid", "query-result", "admin/page",
                         "admin/detail", "admin/create", "admin/update", "admin/delete",
                         "admin/publish", "admin/disable", "refunds/apply", "refunds/query-result")) {

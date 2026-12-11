@@ -2,6 +2,7 @@ package com.mall4j.cloud.multishop.feign;
 
 import com.mall4j.cloud.api.multishop.dto.CouponClaimRequest;
 import com.mall4j.cloud.api.multishop.dto.CouponMineRequest;
+import com.mall4j.cloud.api.multishop.dto.CouponEligibilityRequest;
 import com.mall4j.cloud.api.multishop.dto.CouponAdminRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponQuoteRequest;
 import com.mall4j.cloud.api.multishop.dto.MarketingCouponReservationRequest;
@@ -19,6 +20,16 @@ import java.util.Map;
 /** Feign-insider only. Consumer identity is supplied by the authenticated user service, never by a browser route. */
 @RestController
 public class CouponFeignController implements CouponFeignClient {
+    @Override public ServerResponseEntity<Map<String,Object>> replacementPreview(com.mall4j.cloud.api.multishop.dto.CouponReplacementPreviewRequest request){if(request==null||request.quote()==null)throw ApiV1Exception.rejected("VALIDATION_FAILED");return ServerResponseEntity.success(coupons.replacementPreview(request.sourceGroupId(),request.quote()));}
+    @Override public ServerResponseEntity<Map<String,Object>> replacementReserve(com.mall4j.cloud.api.multishop.dto.CouponReplacementReserveRequest request){if(request==null||request.reservation()==null)throw ApiV1Exception.rejected("VALIDATION_FAILED");return ServerResponseEntity.success(coupons.replacementReserve(request.sourceGroupId(),request.reservation()));}
+    @Override public ServerResponseEntity<Map<String,Object>> transferReservation(com.mall4j.cloud.api.multishop.dto.CouponReservationTransferRequest request) {
+        if(request==null || request.userId()==null)throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        return ServerResponseEntity.success(coupons.transferReservation(request.userId(),request.sourceGroupId(),request.targetGroupId(),request.requestDigest()));
+    }
+    @Override public ServerResponseEntity<Map<String,Object>> eligibility(CouponEligibilityRequest request) {
+        if (request == null || request.userId() == null || request.userId() <= 0 || request.spuId() == null) throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        return ServerResponseEntity.success(coupons.availableForProduct(request.spuId(), request.pageNum(), request.pageSize(), request.userId()));
+    }
     private final MarketingCouponService coupons;
     public CouponFeignController(MarketingCouponService coupons){this.coupons=coupons;}
     @Override public ServerResponseEntity<Map<String,Object>> claim(CouponClaimRequest request){

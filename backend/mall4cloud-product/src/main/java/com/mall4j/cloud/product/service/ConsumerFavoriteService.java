@@ -21,6 +21,7 @@ public class ConsumerFavoriteService {
     private final SpuMapper products;
     private final ProductAvailabilityService availability;
     private final ShopDetailFeignClient shops;
+    @org.springframework.beans.factory.annotation.Autowired private ConsumerPricingProjection prices;
 
     public ConsumerFavoriteService(ConsumerFavoriteMapper favorites, SpuMapper products,
                                    ProductAvailabilityService availability, ShopDetailFeignClient shops) {
@@ -77,8 +78,9 @@ public class ConsumerFavoriteService {
             reason = current.getUnavailableReason();
         }
         boolean hasStock = ProductSaleStatusEnum.ON_SALE.name().equals(status) && spu.getTotalStock() > 0;
+        long price=ProductSaleStatusEnum.ON_SALE.name().equals(status)?prices.minimum(consumer(),spu.getSpuId()):spu.getPriceFee();
         return new ConsumerFavoriteVO.Card(spu.getSpuId().toString(), spu.getName(), spu.getShopId().toString(),
-                spu.getShopName(), spu.getPriceFee(), spu.getMarketPriceFee(), spu.getMainImgUrl(), hasStock,
+                spu.getShopName(), price, spu.getMarketPriceFee(), spu.getMainImgUrl(), hasStock,
                 spu.getSaleNum(), status, spu.getCategoryId().toString(), reason);
     }
 

@@ -41,6 +41,7 @@ import java.util.Objects;
  */
 @Service
 public class UserServiceImpl implements UserService {
+    @Autowired private com.mall4j.cloud.user.service.MemberService members;
 
     @Autowired
     private UserMapper userMapper;
@@ -133,6 +134,7 @@ public class UserServiceImpl implements UserService {
         user.setStatus(1);
         // 这里保存之后才有用户id
         userMapper.save(user);
+        members.initialize(userId);
         userMapper.insertRegistrationConsent(userId, "TERMS", publishedTermsVersion, safeIp(registrationIp));
 
         if (serverResponse.getData() == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");

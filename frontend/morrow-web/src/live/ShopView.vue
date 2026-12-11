@@ -3,7 +3,8 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { publicCommerceApi, validPublicId, type ShopHeader } from '../api/public-commerce'
 import { errorMessage } from '../api/client'
-import type { Product } from '../api/shop'
+import { shopApi, type Product, type StorefrontHome } from '../api/shop'
+import StorefrontBanner from '../components/StorefrontBanner.vue'
 import ProductImage from '../components/ProductImage.vue'
 import ConsumerProductCard from '../components/ConsumerProductCard.vue'
 import PageState from '../components/PageState.vue'
@@ -13,6 +14,8 @@ const shop = ref<ShopHeader>(),
   products = ref<Product[]>([]),
   loading = ref(true),
   error = ref('')
+const storefront = ref<StorefrontHome>()
+const storefrontError = ref('')
 const total = ref(0),
   pages = ref(0),
   keyword = ref('')
@@ -22,6 +25,8 @@ async function load() {
   controller?.abort()
   const current = new AbortController()
   controller = current
+  storefront.value = undefined
+  storefrontError.value = ''
   shop.value = undefined
   products.value = []
   error.value = ''
@@ -40,6 +45,14 @@ async function load() {
     if (current.signal.aborted) return
     shop.value = header
     if (header.shopStatus !== 1) return
+    if (page.value === 1 && !keyword.value) {
+      try {
+        const home = await shopApi.home(current.signal, shopId)
+        if (!current.signal.aborted) storefront.value = home
+      } catch {
+        if (!current.signal.aborted) storefrontError.value = '店铺推荐暂不可读取'
+      }
+    }
     const result = await publicCommerceApi.products(
       shopId,
       page.value,
@@ -93,6 +106,29 @@ onUnmounted(() => controller?.abort())
         <p v-if="shop.intro" class="public-content">{{ shop.intro }}</p>
       </div>
     </header>
+    <p v-if="storefrontError" role="status">{{ storefrontError }}</p>
+    <template v-if="storefront"
+      ><StorefrontBanner
+        v-for="(banner, index) in storefront.banners"
+        :key="banner.imgUrl + index"
+        :banner="banner" />
+      <section
+        v-for="section in storefront.sections"
+        :key="section.sectionId"
+        class="trade-section"
+      >
+        <h2>{{ section.title }}</h2>
+        <p v-if="section.subtitle">{{ section.subtitle }}</p>
+        <p v-if="section.state === 'UNAVAILABLE'">推荐商品暂不可读取</p>
+        <p v-else-if="section.state === 'EMPTY'">暂无推荐商品</p>
+        <div v-else class="product-grid">
+          <ConsumerProductCard
+            v-for="product in section.products"
+            :key="product.spuId"
+            :product="product"
+          />
+        </div></section
+    ></template>
     <form class="public-shop-search" role="search" aria-label="店内搜索" @submit.prevent="search">
       <label for="shop-keyword">搜索本店商品</label
       ><input id="shop-keyword" v-model="keyword" type="search" maxlength="100" /><button

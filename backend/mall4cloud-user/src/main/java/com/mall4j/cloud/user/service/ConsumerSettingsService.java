@@ -26,6 +26,7 @@ import java.util.Set;
 
 @Service
 public class ConsumerSettingsService {
+    @org.springframework.beans.factory.annotation.Autowired private MemberService members;
     private static final Set<String> PROFILE_FIELDS = Set.of("nickname", "gender", "birthday", "email", "avatarFileId", "version");
     private static final Set<String> PREFERENCE_FIELDS = Set.of("siteMessages", "smsExpiryReminder", "wechatExpiryReminder", "version");
     private static final Set<String> GENDERS = Set.of("UNDISCLOSED", "MALE", "FEMALE");
@@ -106,6 +107,7 @@ public class ConsumerSettingsService {
         // UserService evicts during the write; evict once more after commit so a concurrent read
         // cannot leave the pre-commit nickname/avatar in the shared user cache.
         evictAfterCommit(userId);
+        jdbc.update("UPDATE morrow_member_profile SET version=version+1 WHERE user_id=? AND version<2147483647",userId);
         return profile(userId, row(userId), phone);
     }
 
@@ -169,7 +171,7 @@ public class ConsumerSettingsService {
     private Profile profile(long userId, ProfileRow row, String phone) {
         String nickname = row.nickname() == null || row.nickname().isBlank() ? "商城用户" : row.nickname();
         return new Profile(Long.toString(userId), nickname, phone, row.gender(), row.birthday(), row.email(),
-                row.avatarUrl(), "未设置", row.version());
+                row.avatarUrl(), members.identity(userId).memberLevel(), row.version());
     }
 
     private String phone(long userId) {

@@ -8,6 +8,7 @@ export interface ShopHeader {
   shopName: string
   intro: string
   shopLogo: string
+  servicePromises: { code: string; label: string; icon: string }[]
 }
 export interface PublicReview {
   reviewId: string
@@ -68,6 +69,7 @@ export function parseShopHeader(value: unknown, requestedId: string): ShopHeader
       shopName: '',
       intro: '',
       shopLogo: '',
+      servicePromises: [],
     }
   if (id(row.shopId) !== requestedId || !text(row.shopName).trim()) return invalid()
   return {
@@ -76,6 +78,12 @@ export function parseShopHeader(value: unknown, requestedId: string): ShopHeader
     shopName: text(row.shopName),
     intro: optionalText(row.intro) || '',
     shopLogo: optionalText(row.shopLogo) || '',
+    servicePromises: Array.isArray(row.servicePromises)
+      ? row.servicePromises.map((value) => {
+          const item = record(value)
+          return { code: text(item.code), label: text(item.label), icon: text(item.icon) }
+        })
+      : [],
   }
 }
 export function parseReviewPage(value: unknown, spuId: string, pageNum: number): ReviewPage {
@@ -107,10 +115,10 @@ export function parseReviewPage(value: unknown, spuId: string, pageNum: number):
   return { list, total, pages, pageNum, pageSize }
 }
 export const publicCommerceApi = {
-  shop: async (shopId: string, signal?: AbortSignal) =>
+  shop: async (shopId: string, signal?: AbortSignal, spuId?: string) =>
     parseShopHeader(
       await request<unknown>('GET', '/mall4cloud_multishop/ua/shop_detail/head_info', {
-        params: { shopId },
+        params: { shopId, spuId },
         signal,
       }),
       shopId,

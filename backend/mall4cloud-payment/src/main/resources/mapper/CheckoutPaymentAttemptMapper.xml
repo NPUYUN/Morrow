@@ -175,4 +175,7 @@
         select count(*) from checkout_payment_attempt
         where payment_group_id=#{paymentGroupId} and status in ('CREATING','PENDING','PROCESSING','UNKNOWN')
     </select>
+    <select id="countUnresolvedOrPaidByGroup" resultType="int">
+      SELECT COUNT(*) FROM checkout_payment_attempt WHERE payment_group_id=#{paymentGroupId} AND status NOT IN ('FAILED','CLOSED')
+    </select>
 </mapper>

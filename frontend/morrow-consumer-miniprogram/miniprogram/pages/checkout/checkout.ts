@@ -36,6 +36,27 @@ Page({
     addressIndex: -1,
     choices: [] as Address[],
     quote: null as Quote | null,
+    platformCouponLabel: '不使用平台券',
+    shopCouponLabels: {} as Record<string, string>,
+    platformCouponId: '',
+    shopCouponIds: {} as Record<string, string>,
+    pointsText: '',
+    remarks: {} as Record<string, string>,
+    platformChoices: [{ couponId: '', name: '不使用平台券' }],
+    shopChoices: [] as {
+      shopId: string
+      name: string
+      coupons: { couponId: string; name: string }[]
+    }[],
+    availablePoints: 0,
+    invoiceKinds: ['不开发票', '普通发票', '增值税专用发票'],
+    invoiceIndex: 0,
+    invoiceTitle: '',
+    invoiceTax: '',
+    invoiceBank: '',
+    invoiceBankAccount: '',
+    invoiceAddress: '',
+    invoicePhone: '',
     pending: false,
     canRetry: false,
     notice: '',
@@ -107,6 +128,22 @@ Page({
       this.owner = ''
       this.generation = expected
       this.setData({
+        platformCouponLabel: '不使用平台券',
+        shopCouponLabels: {},
+        platformCouponId: '',
+        shopCouponIds: {},
+        pointsText: '',
+        remarks: {},
+        availablePoints: 0,
+        platformChoices: [{ couponId: '', name: '不使用平台券' }],
+        shopChoices: [],
+        invoiceIndex: 0,
+        invoiceTitle: '',
+        invoiceTax: '',
+        invoiceBank: '',
+        invoiceBankAccount: '',
+        invoiceAddress: '',
+        invoicePhone: '',
         quote: null,
         choices: [],
         addressIndex: -1,
@@ -150,6 +187,60 @@ Page({
     }
     this.setData({ addressIndex, quote: null, error: '', notice: '' })
   },
+  optionInput(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    if (this.data.busy || this.data.pending) return
+    const field = String(event.currentTarget.dataset.field)
+    if (
+      ![
+        'pointsText',
+        'invoiceTitle',
+        'invoiceTax',
+        'invoiceBank',
+        'invoiceBankAccount',
+        'invoiceAddress',
+        'invoicePhone',
+      ].includes(field)
+    )
+      return
+    this.setData({ [field]: event.detail.value, quote: null })
+  },
+  couponChange(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    if (this.data.busy || this.data.pending) return
+    const shop = String(event.currentTarget.dataset.shop || ''),
+      index = Number(event.detail.value)
+    if (shop) {
+      const options = this.data.shopChoices.find((row) => row.shopId === shop)?.coupons
+      const selected = options?.[index]
+      if (!selected) return
+      const values = { ...this.data.shopCouponIds }
+      if (selected.couponId) values[shop] = selected.couponId
+      else delete values[shop]
+      this.setData({
+        shopCouponIds: values,
+        shopCouponLabels: { ...this.data.shopCouponLabels, [shop]: selected.name },
+        quote: null,
+      })
+    } else
+      this.setData({
+        platformCouponId: this.data.platformChoices[index]?.couponId || '',
+        platformCouponLabel: this.data.platformChoices[index]?.name || '不使用平台券',
+        quote: null,
+      })
+  },
+  invoiceChange(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    if (!this.data.busy && !this.data.pending)
+      this.setData({ invoiceIndex: Number(event.detail.value), quote: null })
+  },
+  remarkInput(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    if (!this.data.busy && !this.data.pending)
+      this.setData({
+        remarks: {
+          ...this.data.remarks,
+          [String(event.currentTarget.dataset.shop)]: event.detail.value,
+        },
+        quote: null,
+      })
+  },
   async requestQuote() {
     if (this.data.busy || this.data.pending || !promptLogin()) return
     const choice = this.data.choices[this.data.addressIndex]
@@ -180,8 +271,63 @@ Page({
         input = { cartItemIds, addressId: choice.id }
       }
       if (!sameAccount(expected)) return
+      const points = this.data.pointsText === '' ? 0 : Number(this.data.pointsText)
+      if (!Number.isSafeInteger(points) || points < 0 || points > this.data.availablePoints)
+        throw new Error('请填写可用范围内的整数积分。')
+      const invoiceIndex = this.data.invoiceIndex
+      let invoice: Record<string, string> | undefined
+      if (invoiceIndex) {
+        if (!this.data.invoiceTitle.trim()) throw new Error('请填写发票抬头。')
+        invoice = {
+          type: invoiceIndex === 1 ? 'ORDINARY' : 'VAT',
+          title: this.data.invoiceTitle.trim(),
+          taxNumber: this.data.invoiceTax.trim(),
+        }
+        if (invoiceIndex === 2) {
+          if (
+            !this.data.invoiceTax.trim() ||
+            !this.data.invoiceBank.trim() ||
+            !this.data.invoiceBankAccount.trim() ||
+            !this.data.invoiceAddress.trim() ||
+            !this.data.invoicePhone.trim()
+          )
+            throw new Error('请补齐专用发票资料。')
+          Object.assign(invoice, {
+            bankName: this.data.invoiceBank.trim(),
+            bankAccount: this.data.invoiceBankAccount.trim(),
+            companyAddress: this.data.invoiceAddress.trim(),
+            companyPhone: this.data.invoicePhone.trim(),
+          })
+        }
+      }
+      input = {
+        ...input,
+        ...(this.data.platformCouponId ? { platformCouponId: this.data.platformCouponId } : {}),
+        ...(Object.keys(this.data.shopCouponIds).length
+          ? { shopCouponIds: this.data.shopCouponIds }
+          : {}),
+        ...(points ? { points } : {}),
+        ...(invoice ? { invoice } : {}),
+        remarksByShop: this.data.remarks,
+      }
       const quote = await makeQuote(input)
-      if (this.alive && sameAccount(expected)) this.setData({ quote })
+      if (this.alive && sameAccount(expected))
+        this.setData({
+          quote,
+          availablePoints: quote.availablePoints,
+          platformChoices: [
+            { couponId: '', name: '不使用平台券' },
+            ...quote.availableCoupons.filter((item) => item.shopId === null && item.available),
+          ],
+          shopChoices: quote.shops.map((shop) => ({
+            shopId: shop.id,
+            name: shop.name,
+            coupons: [
+              { couponId: '', name: '不使用店铺券' },
+              ...quote.availableCoupons.filter((item) => item.shopId === shop.id && item.available),
+            ],
+          })),
+        })
     } catch (error) {
       if (this.alive) this.setData({ error: message(error), loginRequired: !signedIn() })
     } finally {

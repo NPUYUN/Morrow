@@ -10,6 +10,10 @@ import java.util.List;
 /** Current database order fields plus the same transaction projection used by order detail. */
 @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"allCount","payTime","deliveryTime","finallyTime","cancelTime","updateTime","deliveryType","closeType"})
 public class ConsumerOrderSummaryVO {
+    private String orderType="PURCHASE";
+    @JsonInclude(JsonInclude.Include.ALWAYS) private Long exchangePoints;
+    public String getOrderType(){return orderType;} public void setOrderType(String value){orderType=value;}
+    public Long getExchangePoints(){return exchangePoints;} public void setExchangePoints(Long value){exchangePoints=value;}
     private Long orderId;
     @JsonInclude(JsonInclude.Include.ALWAYS)
     private String paymentGroupId;

@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
 
 @Service
 public class OrderShippingService {
+    @org.springframework.beans.factory.annotation.Autowired private ConsumerMessageOutbox consumerMessages;
     private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("^[A-Za-z0-9_-]{16,128}$");
 
     private final MerchantOrderQueryMapper orderQueryMapper;
@@ -143,6 +144,7 @@ public class OrderShippingService {
         shipment.setCarrierName(carrier.getName()); shipment.setTrackingNumber(input.getTrackingNumber());
         shipment.setMode(carrier.getMode());
         if (shippingMapper.insertShipment(shipment) != 1) throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
+        consumerMessages.order(shipment.getOrderId(),"SHIPPED");
 
         MerchantOrderDetailVO result = queryService.detail(identity, Long.toString(orderId));
         try {

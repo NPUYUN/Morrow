@@ -66,6 +66,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class MerchantAftersaleService {
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.jdbc.core.JdbcTemplate exchangeJdbc;
+    @org.springframework.beans.factory.annotation.Autowired private ConsumerMessageOutbox consumerMessages;
     private static final Logger logger = LoggerFactory.getLogger(MerchantAftersaleService.class);
     private static final Pattern ID=Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final Pattern IDEM=Pattern.compile("^[A-Za-z0-9_-]{16,128}$");
@@ -296,15 +298,7 @@ public class MerchantAftersaleService {
         }
         if(!"REFUNDING".equals(after.getStatus()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
         if("SUCCEEDED".equals(input.status())){
-            if(aftersaleMapper.updateRefundOutcome(after.getAftersaleId(),auth.getAuthorizationId(),"COMPLETED",input.refundId())!=1)
-                throw ApiV1Exception.rejected("VERSION_CONFLICT");
-            if(aftersaleMapper.countHeldRefundLedger(after.getAftersaleId())<1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
-            aftersaleMapper.setRefundLedgerOutcome(after.getAftersaleId(),"SUCCEEDED");
-            // Production injection is mandatory. Legacy isolated unit constructors do not wire this collaborator.
-            if(marketingRefundOutbox!=null)marketingRefundOutbox.enqueue(auth,input.refundId());
-            createRestockOutbox(after);
-            closeFullyRefundedUnshippedOrder(after);
-            addEvent(after.getAftersaleId(),"REFUND_SUCCEEDED","退款已确认成功","支付服务已返回可信成功结果","SYSTEM");
+            completeSuccessfulRefund(after,auth,input.refundId(),false);
         }else{
             if(aftersaleMapper.countHeldRefundLedger(after.getAftersaleId())<1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
             aftersaleMapper.setRefundLedgerOutcome(after.getAftersaleId(),"UNKNOWN");
@@ -316,6 +310,45 @@ public class MerchantAftersaleService {
         }
         aftersaleMapper.updateRefundOutbox(auth.getAuthorizationId(),"SENT",null);
         return true;
+    }
+
+    /** Zero cash is an internal rights settlement, never a fabricated provider payment/refund. */
+    @Transactional(rollbackFor=Exception.class)
+    public void approveExchangeCancellation(long aftersale,long user){
+        if(com.mall4j.cloud.common.security.BusinessAccess.consumer()!=user || !RootContext.inGlobalTransaction())throw ApiV1Exception.rejected("FORBIDDEN");
+        var visible=aftersaleMapper.getOwned(aftersale,user);if(visible==null)throw ApiV1Exception.rejected("NOT_FOUND");lockOrder(visible.getOrderId());var after=aftersaleMapper.lockMerchant(aftersale,visible.getShopId());
+        if(after==null || !"PENDING_REVIEW".equals(after.getStatus()) || !"REFUND_ONLY".equals(after.getType()) || !Objects.equals(after.getUserId(),user))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        long owned=exchangeJdbc.queryForObject("SELECT COUNT(*) FROM morrow_exchange_order x JOIN `order` o ON o.order_id=x.order_id WHERE x.order_id=? AND x.user_id=? AND o.order_type='POINT_EXCHANGE' AND o.status=2 AND o.is_payed=1 AND o.total=0",Long.class,after.getOrderId(),user);
+        if(owned!=1 || shippingMapper.getShipment(after.getOrderId(),after.getShopId())!=null || !aftersaleMapper.isFullUnshippedRefund(aftersale))throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
+        var auth=createAuthorization(after,after.getShopId(),after.getVersion()+1);if(auth.getAmountFee()!=0)throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+        if(aftersaleMapper.changeStatus(aftersale,after.getShopId(),after.getVersion(),"PENDING_REVIEW","REFUNDING",null,null,auth.getAuthorizationId())!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        var outbox=new AftersaleRefundOutbox();outbox.setAuthorizationId(auth.getAuthorizationId());outbox.setBusinessKey(auth.getBusinessKey());outbox.setStatus("PENDING_GLOBAL");outbox.setGlobalXid(RootContext.getXID());if(aftersaleMapper.insertRefundOutbox(outbox)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        addEvent(aftersale,"EXCHANGE_CANCEL_APPROVED","未履约兑换取消已受理","校验完整订单数量后进入原零现金权益和回库流程","CONSUMER");activateRefundOutboxAfterGlobalCommit(auth.getAuthorizationId(),RootContext.getXID());
+    }
+    /** Zero cash is an internal rights settlement, never a fabricated provider payment/refund. */
+    @Transactional(rollbackFor=Exception.class)
+    public boolean settleZeroRefund(String businessKey,String authorizationId){
+        var auth=aftersaleMapper.getRefundAuthorization(businessKey,authorizationId);
+        if(auth==null || auth.getAmountFee()==null || auth.getAmountFee()!=0 || auth.getRefundGoodsFee()!=0 || auth.getRefundFreightFee()!=0 || !"CNY".equals(auth.getCurrency()))throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+        lockOrder(auth.getOrderId());var after=aftersaleMapper.lockMerchant(auth.getAftersaleId(),auth.getShopId());
+        if(after==null || !Objects.equals(after.getRefundAuthorizationId(),authorizationId))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        String refundId="zero-"+authorizationId;
+        if("COMPLETED".equals(after.getStatus())){if(!refundId.equals(after.getRefundId()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");return true;}
+        if(!"REFUNDING".equals(after.getStatus()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        var group=checkoutMapper.getPaymentGroupByOrder(auth.getOrderId(),auth.getUserId());
+        if(group==null || !"PAID".equals(group.getStatus()) || !Objects.equals(group.getPaymentGroupId(),auth.getPaymentGroupId()) || !Objects.equals(group.getSettlementAttemptId(),auth.getPaymentAttemptId()))throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+        var allocations=checkoutMapper.getOrderItemSettlementSnapshots(auth.getOrderId(),auth.getUserId());
+        var items=aftersaleMapper.listMerchantItems(List.of(auth.getAftersaleId()),auth.getShopId());
+        if(items==null || items.isEmpty() || allocations==null)throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+        for(var item:items){var matches=allocations.stream().filter(line->Objects.equals(line.getOrderItemId(),item.getOrderItemId())).toList();if(matches.size()!=1 || matches.get(0).getPaidGoodsFee()!=0 || item.getRefundGoodsFee()!=0)throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");}
+        completeSuccessfulRefund(after,auth,refundId,true);aftersaleMapper.updateRefundOutbox(authorizationId,"SENT",null);return true;
+    }
+    private void completeSuccessfulRefund(AftersaleEntity after,AftersaleRefundAuthorization auth,String refundId,boolean zero){
+        if(aftersaleMapper.updateRefundOutcome(after.getAftersaleId(),auth.getAuthorizationId(),"COMPLETED",refundId)!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        if(aftersaleMapper.countHeldRefundLedger(after.getAftersaleId())<1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");aftersaleMapper.setRefundLedgerOutcome(after.getAftersaleId(),"SUCCEEDED");
+        if(marketingRefundOutbox!=null)marketingRefundOutbox.enqueue(auth,refundId);
+        createRestockOutbox(after);closeFullyRefundedUnshippedOrder(after);
+        addEvent(after.getAftersaleId(),zero?"ZERO_RIGHTS_SETTLED":"REFUND_SUCCEEDED",zero?"零现金售后已结算":"退款已确认成功",zero?"本次现金退款为0；权益与可回库数量已进入原补偿流程":"支付服务已返回可信成功结果","SYSTEM");
     }
 
     private boolean sameResult(AftersaleRefundResultEvent old,RefundResultEventDTO input){
@@ -349,7 +382,7 @@ public class MerchantAftersaleService {
         CheckoutPaymentGroupVO group=checkoutMapper.getPaymentGroupByOrder(order.getOrderId(),after.getUserId());
         OrderSettlementSnapshot snapshot=checkoutMapper.getOrderSettlementSnapshot(order.getOrderId(),after.getUserId());
         if(group==null||!"PAID".equals(group.getStatus())||group.getSettlementAttemptId()==null||group.getOrderPayableFee()==null
-                ||snapshot==null||!"SERVER_CHECKOUT_SNAPSHOT".equals(snapshot.getSource())||snapshot.getPayableFee()==null
+                ||snapshot==null||!OrderSettlementSources.trusted(snapshot.getSource())||snapshot.getPayableFee()==null
                 ||!Objects.equals(group.getOrderPayableFee(),snapshot.getPayableFee())||snapshot.getPointsFee()==null||snapshot.getDiscountFee()==null)
             throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
         boolean marketing=marketingRefundOutbox!=null&&marketingRefundOutbox.hasPaidMarketing(after.getUserId(),group.getPaymentGroupId());
@@ -361,8 +394,10 @@ public class MerchantAftersaleService {
         List<AftersaleItemEntity> items=aftersaleMapper.listMerchantItems(List.of(after.getAftersaleId()),shop);
         if(items==null||items.isEmpty())throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
         for(AftersaleItemEntity item:items)if(item==null||item.getOrderItemId()==null||item.getOrderItemId()<=0
-                ||item.getQuantity()==null||item.getQuantity()<1||item.getRefundGoodsFee()==null||item.getRefundGoodsFee()<=0)
+                ||item.getQuantity()==null||item.getQuantity()<1||item.getRefundGoodsFee()==null||item.getRefundGoodsFee()<0)
             throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+        var allocations=checkoutMapper.getOrderItemSettlementSnapshots(order.getOrderId(),after.getUserId());
+        for(var item:items)if(item.getRefundGoodsFee()==0){if(allocations==null || allocations.stream().noneMatch(line->Objects.equals(line.getOrderItemId(),item.getOrderItemId()) && Long.valueOf(0).equals(line.getPaidGoodsFee())))throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");}
         final long goods;
         try{goods=items.stream().mapToLong(AftersaleItemEntity::getRefundGoodsFee).reduce(0L,Math::addExact);}
         catch(ArithmeticException ex){throw ApiV1Exception.rejected("REFUND_EXCEEDS_PAID");}
@@ -370,7 +405,7 @@ public class MerchantAftersaleService {
             throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
         final long amount;
         try{amount=Math.addExact(goods,after.getRefundFreightFee());}catch(ArithmeticException ex){throw ApiV1Exception.rejected("REFUND_EXCEEDS_PAID");}
-        if(amount<=0||amount>group.getOrderPayableFee())throw ApiV1Exception.rejected("REFUND_EXCEEDS_PAID");
+        if(amount<0||amount>group.getOrderPayableFee())throw ApiV1Exception.rejected("REFUND_EXCEEDS_PAID");
         List<Map<String,Object>> lines=new ArrayList<>();for(AftersaleItemEntity item:items){Map<String,Object> line=new HashMap<>();line.put("orderItemId",item.getOrderItemId());line.put("quantity",item.getQuantity());line.put("amountFee",item.getRefundGoodsFee());lines.add(line);}
         Map<String,Object> source=new HashMap<>();source.put("quoteId",snapshot.getQuoteId());source.put("source",snapshot.getSource());source.put("goodsFee",snapshot.getGoodsFee());source.put("discountFee",snapshot.getDiscountFee());source.put("pointsFee",snapshot.getPointsFee());source.put("freightFee",snapshot.getFreightFee());source.put("payableFee",snapshot.getPayableFee());source.put("financialSnapshotComplete",true);source.put("pureCashOnly",!marketing);source.put("marketingRefundSupported",marketing);
         AftersaleRefundAuthorization auth=new AftersaleRefundAuthorization();auth.setAuthorizationId(UUID.randomUUID().toString());auth.setBusinessKey("aftersale:"+after.getAftersaleId());auth.setAftersaleId(after.getAftersaleId());auth.setApprovalVersion(approvalVersion);
@@ -410,6 +445,7 @@ public class MerchantAftersaleService {
         if(Objects.equals(order.getStatus(),OrderStatus.PADYED.value())){
             if(!aftersaleMapper.isFullUnshippedRefund(after.getAftersaleId()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
             if(orderWriteMapper.closePaidUnshippedAtVersion(order.getOrderId(),after.getUserId(),order.getVersion())!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+            consumerMessages.order(order.getOrderId(),"CANCELLED");
         }
     }
 
@@ -474,7 +510,7 @@ public class MerchantAftersaleService {
         if(locked==null||!Objects.equals(locked.getOrderId(),reference.getOrderId()))throw ApiV1Exception.rejected("NOT_FOUND");
         return locked;
     }
-    private void addEvent(long id,String code,String title,String content,String actor){AftersaleEventEntity e=new AftersaleEventEntity();e.setAftersaleId(id);e.setCode(code);e.setTitle(title);e.setContent(content==null?"":content);e.setActorType(actor);if(aftersaleMapper.insertEvent(e)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
+    private void addEvent(long id,String code,String title,String content,String actor){AftersaleEventEntity e=new AftersaleEventEntity();e.setAftersaleId(id);e.setCode(code);e.setTitle(title);e.setContent(content==null?"":content);e.setActorType(actor);if(aftersaleMapper.insertEvent(e)!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");consumerMessages.aftersale(e.getEventId());}
     private CheckoutOrderOperation begin(long user,String path,String key,String hash){CheckoutOrderOperation op=new CheckoutOrderOperation();op.setUserId(user);op.setOperationPath(path);op.setIdempotencyKey(key);op.setRequestDigest(hash);try{checkoutMapper.insertOrderOperation(op);}catch(DuplicateKeyException ignored){}
         CheckoutOrderOperation saved=checkoutMapper.lockOrderOperation(user,path,key);if(saved==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");if(!MessageDigest.isEqual(saved.getRequestDigest().getBytes(StandardCharsets.US_ASCII),hash.getBytes(StandardCharsets.US_ASCII)))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");if(!Set.of("PROCESSING","COMPLETED").contains(saved.getStatus()))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");return saved;}
     private void complete(long user,String path,String key,AftersaleVO result){try{if(checkoutMapper.completeOrderOperation(user,path,key,objectMapper.writeValueAsString(result))!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}catch(ApiV1Exception e){throw e;}catch(Exception e){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}}

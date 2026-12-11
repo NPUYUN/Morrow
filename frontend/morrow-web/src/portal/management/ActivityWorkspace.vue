@@ -8,6 +8,7 @@ import { uploadFile, fileApi, type FileInfo } from '../../api/files'
 import { validPublicId } from '../../api/public-commerce'
 import { useManagementPage } from './useManagementPage'
 import { sendConsumerIntent } from '../../live/useConsumerProjection'
+import ManagedProductPicker from './ManagedProductPicker.vue'
 import './management.scss'
 import { useSession } from '../../stores/session'
 
@@ -30,7 +31,7 @@ const pageNum = computed(() =>
   Math.min(500, Math.max(1, Math.trunc(Number(route.query.pageNum) || 1))),
 )
 const base =
-  role === 'merchant' ? '/mall4cloud_multishop/m/activities' : '/mall4cloud_platform/p/activities'
+  role === 'merchant' ? '/mall4cloud_multishop/m/activities' : '/mall4cloud_multishop/p/activities'
 const prefix = role === 'merchant' ? 'm-act' : 'p-act'
 const page = useManagementPage(role, prefix + ':read', async (_session, ctx) =>
   request<{ list: Activity[]; pages: number }>('GET', base + '/page', {
@@ -47,6 +48,22 @@ const form = ref<{
   skus: { skuId: string; price: string; stock: number; limit: number }[]
 }>()
 const selected = ref<Activity>()
+const skuNames = ref<Record<string, string>>({})
+function chooseSku(value: { skuId?: string; name: string }) {
+  if (!form.value || !value.skuId) return
+  if (form.value.skus.length >= 100 && !form.value.skus.some((row) => !row.skuId)) {
+    notice.value = '最多选择100个规格。'
+    return
+  }
+  if (form.value.skus.some((row) => row.skuId === value.skuId)) {
+    notice.value = '该规格已选择。'
+    return
+  }
+  skuNames.value[value.skuId] = value.name
+  const empty = form.value.skus.find((row) => !row.skuId)
+  if (empty) empty.skuId = value.skuId
+  else form.value.skus.push({ skuId: value.skuId, price: '', stock: 0, limit: 1 })
+}
 const image = ref<FileInfo>()
 const busy = ref(false)
 const notice = ref('')
@@ -372,8 +389,17 @@ async function removeActivity() {
           {{ image.status }}
           <button type="button" class="text-button" @click="refreshImage">刷新图片状态</button>
         </p>
+        <ManagedProductPicker
+          :shop-id="role === 'merchant' ? page.permissionSession.value?.tenantId : '0'"
+          sku
+          :disabled="busy || unresolved"
+          @select="chooseSku"
+        />
         <div v-for="(sku, index) in form.skus" :key="index" class="managed-filters">
-          <label class="managed-field">规格编号<input v-model="sku.skuId" required /></label
+          <label class="managed-field"
+            >商品规格<input :value="skuNames[sku.skuId] || sku.skuId" readonly required /><small>{{
+              sku.skuId
+            }}</small></label
           ><label class="managed-field"
             >活动价格（元）<input v-model="sku.price" inputmode="decimal" required
           /></label>

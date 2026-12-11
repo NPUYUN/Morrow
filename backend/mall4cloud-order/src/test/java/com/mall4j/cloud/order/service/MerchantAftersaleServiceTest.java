@@ -69,6 +69,7 @@ class MerchantAftersaleServiceTest {
     @BeforeEach void setup(){
         service=new MerchantAftersaleService(merchantQuery,orderMapper,consumerOrderMapper,checkoutMapper,shippingMapper,
                 aftersaleMapper,projection,shopDetailClient,new ObjectMapper(),Clock.fixed(NOW,ZoneOffset.UTC));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"consumerMessages",mock(ConsumerMessageOutbox.class));
         identity=new UserInfoInTokenBO();identity.setUserId(MERCHANT);identity.setSysType(1);identity.setTenantId(SHOP);
         lenient().when(merchantQuery.requireMerchantShop(identity)).thenReturn(SHOP);
         lenient().when(aftersaleMapper.lockFulfillmentGuard(anyLong())).thenAnswer(call->call.getArgument(0));
@@ -136,7 +137,7 @@ class MerchantAftersaleServiceTest {
         AftersaleEntity row=after("PENDING_REVIEW","REFUND_ONLY");row.setReviewDeadline(Date.from(NOW));
         when(aftersaleMapper.lockMerchant(AFTER,SHOP)).thenReturn(row);
         when(aftersaleMapper.moveOverdueToPlatform(AFTER,Date.from(NOW))).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
 
@@ -156,7 +157,7 @@ class MerchantAftersaleServiceTest {
         Order received=new Order();received.setOrderId(ORDER);received.setUserId(CONSUMER);received.setShopId(SHOP);received.setStatus(5);received.setFinallyTime(Date.from(NOW.minusSeconds(168L*60*60)));
         when(orderMapper.selectOrder(ORDER,SHOP)).thenReturn(received);
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","PLATFORM_PENDING",null,null,null)).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
         AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
@@ -176,7 +177,7 @@ class MerchantAftersaleServiceTest {
         Order received=order(5);received.setFinallyTime(Date.from(NOW.minusSeconds(168L*60*60)));
         when(orderMapper.selectOrder(ORDER,SHOP)).thenReturn(received);
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","PLATFORM_PENDING",null,null,null)).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
         AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
@@ -195,7 +196,7 @@ class MerchantAftersaleServiceTest {
         Order inTransit=order(3);inTransit.setFinallyTime(null);when(orderMapper.selectOrder(ORDER,SHOP)).thenReturn(inTransit);
         when(shippingMapper.getShipment(ORDER,SHOP)).thenReturn(new OrderShipment());
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","PLATFORM_PENDING",null,null,null)).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
         AftersaleVO view=new AftersaleVO();view.setStatus("PLATFORM_PENDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
@@ -213,7 +214,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","REJECTED","超过退货期限",null,null)).thenReturn(1);
         when(aftersaleMapper.countReserved(AFTER,CONSUMER)).thenReturn(1);
         when(aftersaleMapper.releaseReservations(AFTER,CONSUMER)).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
         AftersaleVO view=new AftersaleVO();view.setStatus("REJECTED");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
@@ -248,7 +249,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.listMerchantItems(List.of(AFTER),SHOP)).thenReturn(List.of(line));
         when(aftersaleMapper.insertRefundAuthorization(any())).thenReturn(1);
         when(aftersaleMapper.changeStatus(eq(AFTER),eq(SHOP),eq(1),eq("PENDING_REVIEW"),eq("REFUNDING"),isNull(),isNull(),anyString())).thenReturn(1);
-        when(aftersaleMapper.insertRefundOutbox(any())).thenReturn(1);when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertRefundOutbox(any())).thenReturn(1);when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
         AftersaleVO view=new AftersaleVO();view.setStatus("REFUNDING");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
@@ -272,7 +273,7 @@ class MerchantAftersaleServiceTest {
         when(shopDetailClient.getReturnAddressByShopId(SHOP)).thenReturn(com.mall4j.cloud.common.response.ServerResponseEntity.success(address));
         when(aftersaleMapper.insertReturnSnapshot(eq(AFTER),anyString())).thenReturn(1);
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","WAIT_RETURN",null,null,null)).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
         AftersaleVO view=new AftersaleVO();view.setStatus("WAIT_RETURN");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
@@ -297,7 +298,7 @@ class MerchantAftersaleServiceTest {
         when(shopDetailClient.getReturnAddressByShopId(SHOP)).thenReturn(com.mall4j.cloud.common.response.ServerResponseEntity.success(address));
         when(aftersaleMapper.insertReturnSnapshot(eq(AFTER),anyString())).thenReturn(1);
         when(aftersaleMapper.changeStatus(AFTER,SHOP,1,"PENDING_REVIEW","WAIT_RETURN",null,null,null)).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(checkoutMapper.completeOrderOperation(eq(MERCHANT),eq(path),eq(KEY),anyString())).thenReturn(1);
         AftersaleVO view=new AftersaleVO();view.setStatus("WAIT_RETURN");when(projection.merchantProjection(AFTER,SHOP,identity)).thenReturn(view);
 
@@ -464,7 +465,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.countHeldRefundLedger(AFTER)).thenReturn(1);
         when(aftersaleMapper.updateRefundOutcome(AFTER,"auth-900","COMPLETED","rf-900")).thenReturn(1);
         when(orderMapper.selectOrder(ORDER,SHOP)).thenReturn(order(OrderStatusValue.SHIPPED));
-        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(aftersaleMapper.updateRefundOutbox("auth-900","SENT",null)).thenReturn(1);
         when(aftersaleMapper.getRefundResultEvent("ev-good")).thenReturn(null,resultEvent("ev-good","auth-900","rf-900",1000L));
 
@@ -486,7 +487,7 @@ class MerchantAftersaleServiceTest {
         when(aftersaleMapper.lockMerchant(AFTER,SHOP)).thenReturn(inProgress);
         when(aftersaleMapper.countHeldRefundLedger(AFTER)).thenReturn(1);
         when(aftersaleMapper.updateRefundOutcome(AFTER,"auth-900","REFUNDING","rf-900")).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(aftersaleMapper.updateRefundOutbox("auth-900","SENT",null)).thenReturn(1);
 
         assertTrue(service.receiveRefundResult(unknown));
@@ -533,7 +534,7 @@ class MerchantAftersaleServiceTest {
         AftersaleReturnEntity inspection=new AftersaleReturnEntity();inspection.setInspectionJson("{\"receivedQuantities\":[{\"orderItemId\":\"701\",\"quantity\":1,\"resellableQuantity\":1},{\"orderItemId\":\"702\",\"quantity\":1,\"resellableQuantity\":0}]}");
         when(aftersaleMapper.getReturnInfo(AFTER)).thenReturn(inspection);
         when(aftersaleMapper.insertRestockOutbox(anyList())).thenReturn(1);
-        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
         when(aftersaleMapper.updateRefundOutbox("auth-900","SENT",null)).thenReturn(1);
 
         assertTrue(service.receiveRefundResult(good));
@@ -545,6 +546,21 @@ class MerchantAftersaleServiceTest {
         assertEquals("aftersale:900:restock:701",restock.getBusinessId());
         assertEquals(1,restock.getQuantity());
         assertEquals(7001L,restock.getSkuId());
+    }
+
+    @Test void zeroCashSettlesRightsOnceWithoutFabricatingProviderEvents(){
+        var auth=authorization();auth.setAmountFee(0L);auth.setRefundGoodsFee(0L);auth.setRefundFreightFee(0L);auth.setPaymentGroupId("group-zero");auth.setPaymentAttemptId("zero-settlement");
+        when(aftersaleMapper.getRefundAuthorization("aftersale:900","auth-900")).thenReturn(auth);
+        var pending=after("REFUNDING","REFUND_ONLY");pending.setRefundAuthorizationId("auth-900");pending.setRefundGoodsFee(0L);var completed=after("COMPLETED","REFUND_ONLY");completed.setRefundAuthorizationId("auth-900");completed.setRefundId("zero-auth-900");
+        when(aftersaleMapper.lockMerchant(AFTER,SHOP)).thenReturn(pending,completed);
+        var group=new CheckoutPaymentGroupVO();group.setStatus("PAID");group.setPaymentGroupId("group-zero");group.setSettlementAttemptId("zero-settlement");when(checkoutMapper.getPaymentGroupByOrder(ORDER,CONSUMER)).thenReturn(group);
+        var allocation=new com.mall4j.cloud.order.model.OrderItemSettlementSnapshot();allocation.setOrderItemId(701L);allocation.setPaidGoodsFee(0L);when(checkoutMapper.getOrderItemSettlementSnapshots(ORDER,CONSUMER)).thenReturn(List.of(allocation));
+        var item=new AftersaleItemEntity();item.setOrderItemId(701L);item.setQuantity(1);item.setRefundGoodsFee(0L);when(aftersaleMapper.listMerchantItems(List.of(AFTER),SHOP)).thenReturn(List.of(item));
+        when(aftersaleMapper.updateRefundOutcome(AFTER,"auth-900","COMPLETED","zero-auth-900")).thenReturn(1);when(aftersaleMapper.countHeldRefundLedger(AFTER)).thenReturn(1);when(orderMapper.selectOrder(ORDER,SHOP)).thenReturn(order(3));
+        when(aftersaleMapper.insertEvent(any(AftersaleEventEntity.class))).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(100L);return 1;});
+        var rights=mock(MarketingRefundOutboxService.class);org.springframework.test.util.ReflectionTestUtils.setField(service,"marketingRefundOutbox",rights);
+        assertTrue(service.settleZeroRefund("aftersale:900","auth-900"));assertTrue(service.settleZeroRefund("aftersale:900","auth-900"));
+        verify(rights,times(1)).enqueue(auth,"zero-auth-900");verify(aftersaleMapper,times(1)).setRefundLedgerOutcome(AFTER,"SUCCEEDED");verify(aftersaleMapper,never()).insertRefundResultEvent(any());
     }
 
     private AftersaleEntity after(String status,String type){AftersaleEntity a=new AftersaleEntity();a.setAftersaleId(AFTER);a.setOrderId(ORDER);a.setUserId(CONSUMER);a.setShopId(SHOP);a.setStatus(status);a.setType(type);a.setVersion(1);a.setRefundGoodsFee(1000L);a.setRefundFreightFee(0L);return a;}

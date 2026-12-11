@@ -18,6 +18,8 @@ public class CheckoutPaymentFeignController {
         catch (CheckoutPaymentException ex) { return ServerResponseEntity.showFailMsg(ex.getMessage()); }
     }
 
+    @PostMapping("/{paymentGroupId}/fence-orphan")
+    public ServerResponseEntity<PaymentGroupFreezeVO> fenceOrphan(@PathVariable String paymentGroupId,@RequestParam Long userId){return ServerResponseEntity.success(paymentService.fenceOrphan(userId,paymentGroupId));}
     @PostMapping("/{paymentGroupId}/freeze")
     public ServerResponseEntity<PaymentGroupFreezeVO> freeze(@PathVariable String paymentGroupId,
                                                               @RequestParam Long userId) {

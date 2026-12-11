@@ -49,6 +49,7 @@ public class IndexImgController {
     @Operation(summary = "获取轮播图" , description = "根据imgId获取轮播图")
     public ServerResponseEntity<IndexImgVO> getByImgId(@RequestParam Long imgId) {
         IndexImgVO indexImg = indexImgService.getByImgId(imgId);
+        if(indexImg==null||!Objects.equals(indexImg.getShopId(),AuthUserContext.get().getTenantId()))throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");
         if (Objects.nonNull(indexImg.getSpuId())) {
             ServerResponseEntity<SpuVO> spuResponse = spuFeignClient.getById(indexImg.getSpuId());
             indexImg.setSpu(spuResponse.getData());
@@ -59,27 +60,18 @@ public class IndexImgController {
     @PostMapping
     @Operation(summary = "保存轮播图" , description = "保存轮播图")
     public ServerResponseEntity<Void> save(@Valid @RequestBody IndexImgDTO indexImgDTO) {
-        IndexImg indexImg = BeanUtil.map(indexImgDTO, IndexImg.class);
-        indexImg.setImgId(null);
-        indexImg.setShopId(AuthUserContext.get().getTenantId());
-        indexImg.setStatus(StatusEnum.ENABLE.value());
-        indexImgService.save(indexImg);
-        return ServerResponseEntity.success();
+        throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError("VALIDATION_FAILED","version","请使用带版本与文件引用的 storefront/banners 管理接口");
     }
 
     @PutMapping
     @Operation(summary = "更新轮播图" , description = "更新轮播图")
     public ServerResponseEntity<Void> update(@Valid @RequestBody IndexImgDTO indexImgDTO) {
-        IndexImg indexImg = BeanUtil.map(indexImgDTO, IndexImg.class);
-        indexImg.setShopId(AuthUserContext.get().getTenantId());
-        indexImgService.update(indexImg);
-        return ServerResponseEntity.success();
+        throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError("VALIDATION_FAILED","version","请使用带版本与文件引用的 storefront/banners 管理接口");
     }
 
     @DeleteMapping
     @Operation(summary = "删除轮播图" , description = "根据轮播图id删除轮播图")
     public ServerResponseEntity<Void> delete(@RequestParam Long imgId) {
-        indexImgService.deleteById(imgId, AuthUserContext.get().getTenantId());
-        return ServerResponseEntity.success();
+        throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError("VALIDATION_FAILED","version","请使用带版本的 storefront/banners 管理接口");
     }
 }

@@ -21,7 +21,17 @@ import java.util.Map;
 public class PointsFeignController implements PointsFeignClient {
     private final PointsLedgerService points;
     public PointsFeignController(PointsLedgerService points) { this.points=points; }
+    @Override public ServerResponseEntity<Map<String,Object>> reserveExchange(PointsReservationRequest request){
+        if(request==null || request.userId()==null || request.userId()<=0 || request.points()==null || request.points()<=0 || request.points()>Integer.MAX_VALUE || !Long.valueOf(0).equals(request.postCouponGoodsFee()) || request.paymentGroupId()==null || !request.paymentGroupId().startsWith("exchange-"))throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        return ServerResponseEntity.success(points.reserveExchange(request.userId(),request.businessKey(),request.paymentGroupId(),request.points(),request.requestDigest(),request.lines()));
+    }
 
+    @Override public ServerResponseEntity<Map<String,Object>> replacementPreview(com.mall4j.cloud.api.user.dto.PointsReplacementPreviewRequest request){if(request==null||request.userId()==null||request.points()==null||request.postCouponGoodsFee()==null)throw ApiV1Exception.rejected("VALIDATION_FAILED");return ServerResponseEntity.success(points.replacementPreview(request.userId(),request.sourceGroupId(),request.points(),request.postCouponGoodsFee()));}
+    @Override public ServerResponseEntity<Map<String,Object>> replacementReserve(com.mall4j.cloud.api.user.dto.PointsReplacementReserveRequest request){if(request==null||request.reservation()==null)throw ApiV1Exception.rejected("VALIDATION_FAILED");return ServerResponseEntity.success(points.replacementReserve(request.sourceGroupId(),request.reservation()));}
+    @Override public ServerResponseEntity<Map<String,Object>> transferReservation(com.mall4j.cloud.api.user.dto.PointsReservationTransferRequest request) {
+        if(request==null || request.userId()==null)throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        return ServerResponseEntity.success(points.transferReservation(request.userId(),request.sourceGroupId(),request.targetGroupId(),request.requestDigest()));
+    }
     @Override public ServerResponseEntity<Map<String,Object>> preview(PointsPreviewRequest request) {
         if(request==null||request.userId()==null||request.requestedPoints()==null||request.postCouponGoodsFee()==null)
             throw ApiV1Exception.fieldError("VALIDATION_FAILED","body","积分预览参数不完整");

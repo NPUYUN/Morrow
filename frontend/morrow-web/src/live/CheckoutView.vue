@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sendConsumerIntent } from './useConsumerProjection'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../api/client'
@@ -193,6 +194,11 @@ function validQuoteSnapshot(snapshot = checkoutSnapshot()): string | null {
   if (invoiceError) return invoiceError
   if (!Number.isSafeInteger(body.points ?? 0) || (body.points ?? 0) < 0)
     return '积分必须是非负整数。'
+  if (replacementGroup.value) {
+    if (!remainingOrderIds.value.length || !remainingOrderIds.value.every(isDecimalId))
+      return '剩余订单信息不完整，请刷新支付组。'
+    return null
+  }
   if (snapshot.source === 'BUY_NOW') {
     if (
       !isDecimalId(snapshot.input.spuId) ||
@@ -393,8 +399,7 @@ async function load(
       )
       if (pendingRequote) {
         requoteUncertain.value = true
-        notice.value =
-          '重新报价的请求结果尚未确认。当前契约没有 TRD-004 的恢复标识，已锁住重复请求。'
+        notice.value = '重新报价结果尚未确认，请使用“恢复原重报价”查询同一请求。'
       }
     }
     const recoveredQuoteId = typeof route.query.quoteId === 'string' ? route.query.quoteId : ''
@@ -419,6 +424,65 @@ async function load(
     scheduleAutoQuote()
 }
 
+function requestRequote(body: RequoteInput) {
+  return sendConsumerIntent(`requote.${body.paymentGroupId}`, body, async (data, key) => {
+    const result = await tradeApi.requote(data, key)
+    if (
+      !result ||
+      typeof result.quoteId !== 'string' ||
+      !result.quoteId ||
+      result.replacementOf !== data.paymentGroupId
+    )
+      throw new ApiError('原重报价结果尚未确认，请沿用同一意图恢复。', 'INVALID_RESPONSE', 502)
+    return result
+  })
+}
+async function recoverRequote() {
+  if (!replacementGroup.value || busy.value) return
+  const marker = siteStorageKey(`requote.unknown.${replacementGroup.value.paymentGroupId}`),
+    isCurrent = captureContext()
+  const raw = sessionStorage.getItem(marker)
+  if (!raw) return
+  busy.value = true
+  try {
+    const body = JSON.parse(raw) as RequoteInput
+    const result = await requestRequote(body)
+    if (!isCurrent()) return
+    addressId.value = body.addressId
+    platformCouponId.value = body.platformCouponId || ''
+    shopCouponValues.value = { ...body.shopCouponIds }
+    pointsText.value = body.points === undefined ? '' : String(body.points)
+    remarks.value = { ...body.remarksByShop }
+    invoiceType.value = body.invoice?.type || 'NONE'
+    invoiceTitle.value = body.invoice?.title || ''
+    invoiceTaxNumber.value = body.invoice?.taxNumber || ''
+    invoiceBankName.value = body.invoice?.bankName || ''
+    invoiceBankAccount.value = body.invoice?.bankAccount || ''
+    invoiceCompanyAddress.value = body.invoice?.companyAddress || ''
+    invoiceCompanyPhone.value = body.invoice?.companyPhone || ''
+    quote.value = result
+    quotedInputSnapshot.value = JSON.stringify(checkoutSnapshot())
+    sessionStorage.setItem(savedQuoteId, result.quoteId)
+    sessionStorage.setItem(
+      savedQuoteInput,
+      JSON.stringify({ quoteId: result.quoteId, snapshot: quotedInputSnapshot.value }),
+    )
+    sessionStorage.removeItem(marker)
+    requoteUncertain.value = false
+    notice.value = '已恢复原重报价。'
+  } catch (reason) {
+    if (isCurrent()) {
+      error.value = errorMessage(reason)
+      if (operationState(reason) === 'REJECTED') {
+        sessionStorage.removeItem(marker)
+        requoteUncertain.value = false
+        notice.value = '原请求已被明确拒绝，请刷新支付组后重新报价。'
+      }
+    }
+  } finally {
+    if (isCurrent()) busy.value = false
+  }
+}
 async function getQuote(automatic = false) {
   if (submissionPending.value) {
     notice.value = '原提交结果尚未确定，请先恢复同一报价。'
@@ -427,8 +491,7 @@ async function getQuote(automatic = false) {
   if (busy.value || quoteLoading.value || !addressId.value || (automatic && replacementGroup.value))
     return
   if (replacementGroup.value && requoteUncertain.value) {
-    notice.value =
-      '重新报价结果仍未知。请查询旧支付组；在获得 replacementQuoteId 前不会再次发送 TRD-004。'
+    notice.value = '重新报价结果仍未知，请先恢复原重报价。'
     return
   }
   const snapshot = checkoutSnapshot()
@@ -472,7 +535,7 @@ async function getQuote(automatic = false) {
         `requote.unknown.${replacementGroup.value.paymentGroupId}`,
       )
       sessionStorage.setItem(requoteMarker, JSON.stringify(replacement))
-      result = await tradeApi.requote(replacement)
+      result = await requestRequote(replacement)
       if (!isCurrent() || generation !== quoteGeneration) return
       sessionStorage.removeItem(requoteMarker)
       requoteUncertain.value = false
@@ -499,8 +562,7 @@ async function getQuote(automatic = false) {
       (operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING')
     ) {
       requoteUncertain.value = true
-      notice.value =
-        '重新报价结果暂未确认。当前契约没有 TRD-004 的恢复标识，已禁止重复请求；请查询旧支付组或等待服务端提供 replacementQuoteId。'
+      notice.value = '重新报价结果暂未确认，请使用“恢复原重报价”继续同一意图。'
     } else if (replacementGroup.value)
       sessionStorage.removeItem(
         siteStorageKey(`requote.unknown.${replacementGroup.value.paymentGroupId}`),
@@ -713,266 +775,300 @@ onUnmounted(() => {
     <p v-if="submissionPending" class="payment-note" role="status">
       订单提交结果尚未确认，请先查询结果，再决定是否重试。
     </p>
-    <section v-if="replacementGroup" class="trade-section">
-      <h2>更改未付款订单</h2>
-      <p>
-        待重新计算金额的订单
-        {{ remainingOrderIds.length }} 个。
-      </p>
-      <p v-if="!replacementReady">重新报价仅在支付服务确认所有旧支付尝试均已关闭且未扣款后开放。</p>
-      <button v-if="!replacementReady" class="button" :disabled="busy" @click="closeOldGroup">
-        {{ busy ? '正在关闭…' : '确认关闭旧支付组' }}
-      </button>
-      <button class="button" :disabled="busy" @click="recoverSubmit">查询旧支付组状态</button>
-    </section>
-    <section class="trade-section">
-      <h2>收货地址</h2>
-      <RouterLink to="/account/addresses?from=checkout" class="text-button"
-        >查看收货地址</RouterLink
-      >
-      <p v-if="!addresses.length" class="field-error">暂无收货地址，暂时无法提交订单。</p>
-      <label v-for="address in addresses" :key="address.addrId" class="address-option">
-        <input
-          v-model="addressId"
-          type="radio"
-          name="address"
-          :value="address.addrId"
-          :disabled="busy || submissionPending"
-        />
-        <span
-          >{{ address.consignee }}　{{ address.mobile }}　{{ address.province }} {{ address.city }}
-          {{ address.area }} {{ address.addr
-          }}{{ Number(address.isDefault) === 1 ? '（默认）' : '' }}</span
-        >
-      </label>
-    </section>
-    <section v-if="!replacementGroup" class="trade-section">
-      <h2>商品清单</h2>
-      <article v-if="directMode && buyNow && buyNowProduct" class="checkout-shop">
-        <ProductImage
-          :src="
-            buyNowProduct.skus.find((item) => item.skuId === buyNow?.skuId)?.imgUrl ||
-            buyNowProduct.mainImgUrl
-          "
-          :alt="buyNowProduct.name"
-        />
-        <div>
-          <h3>{{ buyNowProduct.name }}</h3>
+    <div class="cx-checkout-layout">
+      <div class="cx-checkout-main">
+        <section v-if="replacementGroup" class="trade-section">
+          <h2>更改未付款订单</h2>
           <p>
-            {{
-              buyNowProduct.skus.find((item) => item.skuId === buyNow?.skuId)?.skuName || '所选规格'
-            }}
-            × {{ buyNow.count }}
+            待重新计算金额的订单
+            {{ remainingOrderIds.length }} 个。
           </p>
-        </div>
-      </article>
-      <p v-else-if="directMode">正在校验直购商品…</p>
-      <p v-else-if="!selectedItems.length">购物车中没有已选商品。</p>
-      <article
-        v-for="shop in directMode ? [] : cart.shopCarts"
-        :key="shop.shopId"
-        class="checkout-shop"
-      >
-        <h3>{{ shop.shopName }}</h3>
-        <div
-          v-for="item in shop.shopCartItem.filter((row) => row.isChecked === 1)"
-          :key="item.cartItemId"
-          class="trade-item"
+          <p v-if="!replacementReady">
+            重新报价仅在支付服务确认所有旧支付尝试均已关闭且未扣款后开放。
+          </p>
+          <button v-if="!replacementReady" class="button" :disabled="busy" @click="closeOldGroup">
+            {{ busy ? '正在关闭…' : '确认关闭旧支付组' }}
+          </button>
+          <button class="button" :disabled="busy" @click="recoverSubmit">查询旧支付组状态</button>
+        </section>
+        <section class="trade-section">
+          <h2>收货地址</h2>
+          <RouterLink to="/account/addresses?from=checkout" class="text-button"
+            >查看收货地址</RouterLink
+          >
+          <p v-if="!addresses.length" class="field-error">暂无收货地址，暂时无法提交订单。</p>
+          <label
+            v-for="address in addresses"
+            :key="address.addrId"
+            class="address-option"
+            :class="{ selected: addressId === address.addrId }"
+          >
+            <input
+              v-model="addressId"
+              type="radio"
+              name="address"
+              :value="address.addrId"
+              :disabled="busy || submissionPending"
+            />
+            <span
+              >{{ address.consignee }}　{{ address.mobile }}　{{ address.province }}
+              {{ address.city }} {{ address.area }} {{ address.addr
+              }}{{ Number(address.isDefault) === 1 ? '（默认）' : '' }}</span
+            >
+          </label>
+        </section>
+        <section v-if="!replacementGroup" class="trade-section">
+          <h2>商品清单</h2>
+          <article v-if="directMode && buyNow && buyNowProduct" class="checkout-shop">
+            <ProductImage
+              :src="
+                buyNowProduct.skus.find((item) => item.skuId === buyNow?.skuId)?.imgUrl ||
+                buyNowProduct.mainImgUrl
+              "
+              :alt="buyNowProduct.name"
+            />
+            <div>
+              <h3>{{ buyNowProduct.name }}</h3>
+              <p>
+                {{
+                  buyNowProduct.skus.find((item) => item.skuId === buyNow?.skuId)?.skuName ||
+                  '所选规格'
+                }}
+                × {{ buyNow.count }}
+              </p>
+            </div>
+          </article>
+          <p v-else-if="directMode">正在校验直购商品…</p>
+          <p v-else-if="!selectedItems.length">购物车中没有已选商品。</p>
+          <article
+            v-for="shop in directMode ? [] : cart.shopCarts"
+            :key="shop.shopId"
+            class="checkout-shop"
+          >
+            <h3>{{ shop.shopName }}</h3>
+            <div
+              v-for="item in shop.shopCartItem.filter((row) => row.isChecked === 1)"
+              :key="item.cartItemId"
+              class="trade-item"
+            >
+              <ProductImage :src="item.imgUrl" :alt="item.spuName" />
+              <div>
+                <h3>{{ item.spuName }}</h3>
+                <p>{{ item.skuName }} × {{ item.count }}</p>
+                <p v-if="item.available !== true" class="field-error">
+                  {{ item.unavailableReason || '当前商品可售状态未知，请返回购物车刷新' }}；可售库存
+                  {{ item.availableStock ?? '未知' }}
+                </p>
+              </div>
+              <span>{{ money(item.skuPriceFee) }} × {{ item.count }}</span>
+            </div>
+          </article>
+          <p v-if="!directMode && !selectedItems.length" class="payment-note">
+            请返回购物车选择商品后继续。
+          </p>
+        </section>
+        <section class="trade-section">
+          <h2>优惠、积分和发票</h2>
+          <label class="form-row"
+            >优惠券
+            <select
+              aria-label="优惠券"
+              v-model="platformCouponId"
+              :disabled="
+                busy ||
+                submissionPending ||
+                !quote?.availableCoupons.some((c) => c.shopId === null && c.available)
+              "
+            >
+              <option value="">不使用优惠券</option>
+              <option
+                v-for="coupon in quote?.availableCoupons.filter((c) => c.shopId === null) || []"
+                :key="coupon.couponId"
+                :value="coupon.couponId"
+                :disabled="!coupon.available"
+              >
+                {{ coupon.name }}{{ !coupon.available ? '（不可用）' : '' }}
+              </option>
+            </select>
+          </label>
+          <p v-if="quote && !quote.availableCoupons.length" class="muted">暂无可用优惠券</p>
+          <label
+            v-for="shop in checkoutShops.filter((shop) =>
+              quote?.availableCoupons.some((c) => c.shopId === shop.shopId),
+            )"
+            :key="shop.shopId"
+            class="form-row"
+            >{{ shop.shopName }}优惠券
+            <select v-model="shopCouponValues[shop.shopId]" :disabled="busy || submissionPending">
+              <option value="">不使用店铺优惠券</option>
+              <option
+                v-for="coupon in quote?.availableCoupons.filter((c) => c.shopId === shop.shopId) ||
+                []"
+                :key="coupon.couponId"
+                :value="coupon.couponId"
+                :disabled="!coupon.available"
+              >
+                {{ coupon.name }}
+              </option>
+            </select>
+          </label>
+          <label class="form-row"
+            >使用积分
+            <input
+              v-model="pointsText"
+              inputmode="numeric"
+              type="number"
+              min="0"
+              step="1"
+              placeholder="0"
+              :max="quote?.availablePoints || 0"
+              :disabled="busy || submissionPending || !quote?.availablePoints"
+          /></label>
+          <label v-for="shop in checkoutShops" :key="`remark-${shop.shopId}`" class="form-row"
+            >{{ shop.shopName }} 备注
+            <input
+              v-model="remarks[shop.shopId]"
+              maxlength="200"
+              placeholder="选填"
+              :disabled="busy || submissionPending"
+          /></label>
+          <label class="form-row"
+            >发票类型
+            <select
+              aria-label="发票类型"
+              v-model="invoiceType"
+              :disabled="busy || submissionPending"
+            >
+              <option value="NONE">不开发票</option>
+              <option value="ORDINARY">普通发票</option>
+              <option value="VAT">增值税专用发票</option>
+            </select></label
+          >
+          <template v-if="invoiceType !== 'NONE'">
+            <label class="form-row"
+              >发票抬头
+              <input v-model="invoiceTitle" maxlength="100" :disabled="busy || submissionPending"
+            /></label>
+            <label class="form-row"
+              >纳税人识别号
+              <input
+                v-model="invoiceTaxNumber"
+                maxlength="30"
+                :disabled="busy || submissionPending"
+            /></label>
+          </template>
+          <template v-if="invoiceType === 'VAT'">
+            <label class="form-row"
+              >开户银行
+              <input
+                v-model="invoiceBankName"
+                maxlength="100"
+                :disabled="busy || submissionPending"
+            /></label>
+            <label class="form-row"
+              >银行账户
+              <input
+                v-model="invoiceBankAccount"
+                maxlength="40"
+                :disabled="busy || submissionPending"
+            /></label>
+            <label class="form-row"
+              >企业地址
+              <input
+                v-model="invoiceCompanyAddress"
+                maxlength="200"
+                :disabled="busy || submissionPending"
+            /></label>
+            <label class="form-row"
+              >企业电话
+              <input
+                v-model="invoiceCompanyPhone"
+                maxlength="30"
+                :disabled="busy || submissionPending"
+            /></label>
+          </template>
+          <p class="muted">优惠和积分抵扣以当前订单金额为准。</p>
+        </section>
+      </div>
+      <aside class="cx-checkout-aside">
+        <section
+          v-if="quote"
+          class="trade-section quote-preview"
+          :data-quote-id="quote.quoteId"
+          aria-live="polite"
         >
-          <ProductImage :src="item.imgUrl" :alt="item.spuName" />
-          <div>
-            <h3>{{ item.spuName }}</h3>
-            <p>{{ item.skuName }} × {{ item.count }}</p>
-            <p v-if="item.available !== true" class="field-error">
-              {{ item.unavailableReason || '当前商品可售状态未知，请返回购物车刷新' }}；可售库存
-              {{ item.availableStock ?? '未知' }}
+          <header>
+            <h2>订单金额</h2>
+            <span>有效至 {{ displayTime(quote.expiresAt) }}</span>
+          </header>
+          <p v-if="!quoteIsCurrent" class="payment-note" role="status">
+            当前金额来自上一份输入；新报价确认前不能提交。
+          </p>
+          <article v-for="shop in quote.shops" :key="shop.shopId" class="quote-shop">
+            <h3>{{ shop.shopName }}</h3>
+            <div v-for="item in shop.items" :key="item.skuId" class="quote-line">
+              <span>{{ item.name }} · {{ item.skuName }} × {{ item.count }}</span
+              ><strong>{{ money(item.itemTotalFee) }}</strong>
+            </div>
+            <p>
+              商品 {{ money(shop.goodsFee) }}　优惠 {{ money(shop.discountFee) }}　积分抵扣
+              {{ money(shop.pointsFee) }}　运费 {{ money(shop.freightFee) }}　应付
+              {{ money(shop.payableFee) }}
             </p>
-          </div>
-          <span>{{ money(item.skuPriceFee) }} × {{ item.count }}</span>
+          </article>
+          <strong class="quote-total">合计应付 {{ money(quote.payableFee) }}</strong>
+        </section>
+        <div class="trade-actions">
+          <button
+            class="button"
+            :disabled="
+              busy ||
+              quoteLoading ||
+              submissionPending ||
+              quoteDebouncing ||
+              requoteUncertain ||
+              !addressId ||
+              (replacementGroup
+                ? !replacementReady
+                : directMode
+                  ? !buyNow || Boolean(error)
+                  : !selectedItems.length || unavailableSelected.length > 0)
+            "
+            @click="getQuote()"
+          >
+            {{
+              busy
+                ? '正在处理…'
+                : quoteDebouncing
+                  ? '等待自动报价…'
+                  : quoteLoading
+                    ? '正在请求报价…'
+                    : replacementGroup
+                      ? '重新报价'
+                      : '获取报价'
+            }}
+          </button>
+          <button
+            class="button primary"
+            :disabled="
+              busy ||
+              quoteLoading ||
+              (!submissionPending && !quoteIsCurrent) ||
+              notice.includes('处理中')
+            "
+            @click="submit"
+          >
+            {{ busy ? '正在提交…' : submissionPending ? '重试原提交' : '提交订单' }}
+          </button>
+          <button v-if="requoteUncertain" class="button" :disabled="busy" @click="recoverRequote">
+            恢复原重报价
+          </button>
+          <button v-if="hasSavedQuote" class="button" :disabled="busy" @click="recoverSubmit">
+            查询订单结果
+          </button>
+          <RouterLink to="/cart" class="button">返回购物车</RouterLink>
         </div>
-      </article>
-      <p v-if="!directMode && !selectedItems.length" class="payment-note">
-        请返回购物车选择商品后继续。
-      </p>
-    </section>
-    <section class="trade-section">
-      <h2>优惠、积分和发票</h2>
-      <label class="form-row"
-        >优惠券
-        <select
-          aria-label="优惠券"
-          v-model="platformCouponId"
-          :disabled="
-            busy ||
-            submissionPending ||
-            !quote?.availableCoupons.some((c) => c.shopId === null && c.available)
-          "
-        >
-          <option value="">不使用优惠券</option>
-          <option
-            v-for="coupon in quote?.availableCoupons.filter((c) => c.shopId === null) || []"
-            :key="coupon.couponId"
-            :value="coupon.couponId"
-            :disabled="!coupon.available"
-          >
-            {{ coupon.name }}{{ !coupon.available ? '（不可用）' : '' }}
-          </option>
-        </select>
-      </label>
-      <p v-if="quote && !quote.availableCoupons.length" class="muted">暂无可用优惠券</p>
-      <label
-        v-for="shop in checkoutShops.filter((shop) =>
-          quote?.availableCoupons.some((c) => c.shopId === shop.shopId),
-        )"
-        :key="shop.shopId"
-        class="form-row"
-        >{{ shop.shopName }}优惠券
-        <select v-model="shopCouponValues[shop.shopId]" :disabled="busy || submissionPending">
-          <option value="">不使用店铺优惠券</option>
-          <option
-            v-for="coupon in quote?.availableCoupons.filter((c) => c.shopId === shop.shopId) || []"
-            :key="coupon.couponId"
-            :value="coupon.couponId"
-            :disabled="!coupon.available"
-          >
-            {{ coupon.name }}
-          </option>
-        </select>
-      </label>
-      <label class="form-row"
-        >使用积分
-        <input
-          v-model="pointsText"
-          inputmode="numeric"
-          type="number"
-          min="0"
-          step="1"
-          placeholder="0"
-          :max="quote?.availablePoints || 0"
-          :disabled="busy || submissionPending || !quote?.availablePoints"
-      /></label>
-      <label v-for="shop in checkoutShops" :key="`remark-${shop.shopId}`" class="form-row"
-        >{{ shop.shopName }} 备注
-        <input
-          v-model="remarks[shop.shopId]"
-          maxlength="200"
-          placeholder="选填"
-          :disabled="busy || submissionPending"
-      /></label>
-      <label class="form-row"
-        >发票类型
-        <select aria-label="发票类型" v-model="invoiceType" :disabled="busy || submissionPending">
-          <option value="NONE">不开发票</option>
-          <option value="ORDINARY">普通发票</option>
-          <option value="VAT">增值税专用发票</option>
-        </select></label
-      >
-      <template v-if="invoiceType !== 'NONE'">
-        <label class="form-row"
-          >发票抬头
-          <input v-model="invoiceTitle" maxlength="100" :disabled="busy || submissionPending"
-        /></label>
-        <label class="form-row"
-          >纳税人识别号
-          <input v-model="invoiceTaxNumber" maxlength="30" :disabled="busy || submissionPending"
-        /></label>
-      </template>
-      <template v-if="invoiceType === 'VAT'">
-        <label class="form-row"
-          >开户银行
-          <input v-model="invoiceBankName" maxlength="100" :disabled="busy || submissionPending"
-        /></label>
-        <label class="form-row"
-          >银行账户
-          <input v-model="invoiceBankAccount" maxlength="40" :disabled="busy || submissionPending"
-        /></label>
-        <label class="form-row"
-          >企业地址
-          <input
-            v-model="invoiceCompanyAddress"
-            maxlength="200"
-            :disabled="busy || submissionPending"
-        /></label>
-        <label class="form-row"
-          >企业电话
-          <input v-model="invoiceCompanyPhone" maxlength="30" :disabled="busy || submissionPending"
-        /></label>
-      </template>
-      <p class="muted">优惠和积分抵扣以当前订单金额为准。</p>
-    </section>
-    <div class="trade-actions">
-      <button
-        class="button"
-        :disabled="
-          busy ||
-          quoteLoading ||
-          submissionPending ||
-          quoteDebouncing ||
-          requoteUncertain ||
-          !addressId ||
-          (replacementGroup
-            ? !replacementReady
-            : directMode
-              ? !buyNow || Boolean(error)
-              : !selectedItems.length || unavailableSelected.length > 0)
-        "
-        @click="getQuote()"
-      >
-        {{
-          busy
-            ? '正在处理…'
-            : quoteDebouncing
-              ? '等待自动报价…'
-              : quoteLoading
-                ? '正在请求报价…'
-                : replacementGroup
-                  ? '重新报价'
-                  : '获取报价'
-        }}
-      </button>
-      <button
-        class="button primary"
-        :disabled="
-          busy ||
-          quoteLoading ||
-          (!submissionPending && !quoteIsCurrent) ||
-          notice.includes('处理中')
-        "
-        @click="submit"
-      >
-        {{ busy ? '正在提交…' : submissionPending ? '重试原提交' : '提交订单' }}
-      </button>
-      <button v-if="hasSavedQuote" class="button" :disabled="busy" @click="recoverSubmit">
-        查询订单结果
-      </button>
-      <RouterLink to="/cart" class="button">返回购物车</RouterLink>
+      </aside>
     </div>
-    <section
-      v-if="quote"
-      class="trade-section quote-preview"
-      :data-quote-id="quote.quoteId"
-      aria-live="polite"
-    >
-      <header>
-        <h2>订单金额</h2>
-        <span>有效至 {{ displayTime(quote.expiresAt) }}</span>
-      </header>
-      <p v-if="!quoteIsCurrent" class="payment-note" role="status">
-        当前金额来自上一份输入；新报价确认前不能提交。
-      </p>
-      <article v-for="shop in quote.shops" :key="shop.shopId" class="quote-shop">
-        <h3>{{ shop.shopName }}</h3>
-        <div v-for="item in shop.items" :key="item.skuId" class="quote-line">
-          <span>{{ item.name }} · {{ item.skuName }} × {{ item.count }}</span
-          ><strong>{{ money(item.itemTotalFee) }}</strong>
-        </div>
-        <p>
-          商品 {{ money(shop.goodsFee) }}　优惠 {{ money(shop.discountFee) }}　积分抵扣
-          {{ money(shop.pointsFee) }}　运费 {{ money(shop.freightFee) }}　应付
-          {{ money(shop.payableFee) }}
-        </p>
-      </article>
-      <strong class="quote-total">合计应付 {{ money(quote.payableFee) }}</strong>
-    </section>
   </template>
 </template>

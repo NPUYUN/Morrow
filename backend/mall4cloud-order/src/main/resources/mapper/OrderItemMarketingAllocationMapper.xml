@@ -9,4 +9,12 @@
       (#{r.orderItemId},#{r.orderId},#{r.userId},#{r.shopId},#{r.quoteId},#{r.goodsFee},#{r.shopCouponFee},#{r.platformCouponFee},#{r.pointsFee},#{r.paidGoodsFee},#{r.shopCouponInstanceId},#{r.platformCouponInstanceId})
     </foreach>
   </insert>
+  <insert id="insertReplacementBatch">
+    INSERT INTO order_replacement_marketing_allocation
+      (order_item_id,order_id,user_id,shop_id,quote_id,goods_fee,shop_coupon_fee,platform_coupon_fee,points_fee,paid_goods_fee,shop_coupon_instance_id,platform_coupon_instance_id)
+    VALUES
+    <foreach collection="rows" item="r" separator=",">
+      (#{r.orderItemId},#{r.orderId},#{r.userId},#{r.shopId},#{r.quoteId},#{r.goodsFee},#{r.shopCouponFee},#{r.platformCouponFee},#{r.pointsFee},#{r.paidGoodsFee},#{r.shopCouponInstanceId},#{r.platformCouponInstanceId})
+    </foreach>
+  </insert>
 </mapper>

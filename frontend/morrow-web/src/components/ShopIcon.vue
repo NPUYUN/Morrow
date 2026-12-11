@@ -13,6 +13,9 @@ const paths: Record<string, string> = {
   user: 'M20 21v-2a6 6 0 0 0-6-6h-4a6 6 0 0 0-6 6v2M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   share: 'M12 16V3m-5 5 5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7',
   check: 'M5 12l4 4L19 6',
+  truck: 'M3 7h11v9H3zM14 10h4l3 3v3h-7zM6 19a1.6 1.6 0 1 0 0-.1M17.5 19a1.6 1.6 0 1 0 0-.1',
+  return: 'M4 10a8 8 0 1 1 2.6 5.9M4 4v6h6',
+  shield: 'M12 3l7.5 3v6c0 4.2-3 7.6-7.5 9-4.5-1.4-7.5-4.8-7.5-9V6L12 3zM9 12l2.2 2.2L15.5 10',
 }
 </script>
 <template>

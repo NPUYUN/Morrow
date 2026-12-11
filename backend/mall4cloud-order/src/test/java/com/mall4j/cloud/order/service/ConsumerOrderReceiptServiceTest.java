@@ -37,6 +37,7 @@ class ConsumerOrderReceiptServiceTest {
     @Mock private OrderMapper orderMapper;
     @Mock private CheckoutMapper checkoutMapper;
     @Mock private ConsumerOrderDetailService detailService;
+    @Mock private ConsumerMessageOutbox consumerMessages;
 
     private ConsumerOrderReceiptService service;
     private UserInfoInTokenBO identity;
@@ -46,6 +47,7 @@ class ConsumerOrderReceiptServiceTest {
     void setUp() {
         service = new ConsumerOrderReceiptService(queryService, queryMapper, orderMapper, checkoutMapper,
                 detailService, new ObjectMapper());
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "consumerMessages", consumerMessages);
         identity = new UserInfoInTokenBO(); identity.setUserId(USER_ID); identity.setSysType(0);
         request = new VersionInput(); request.setVersion((int) VERSION);
         when(queryService.requireConsumerUserId(identity)).thenReturn(USER_ID);
@@ -67,6 +69,7 @@ class ConsumerOrderReceiptServiceTest {
         assertSame(detail, result);
         assertEquals(VERSION + 1, result.getVersion());
         verify(orderMapper).receiptOrder(ORDER_ID, USER_ID, VERSION);
+        verify(consumerMessages).order(ORDER_ID, "RECEIVED");
         verify(detailService).fromOwnedOrder(identity, after);
     }
 

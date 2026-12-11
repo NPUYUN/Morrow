@@ -4,5 +4,56 @@
   border-bottom: 1px solid var(--line);
 }
 
-.panel { border-radius: 18px; border-color: var(--line); }
-.picker-row { min-height: 48px; border-color: var(--line); }
+.panel {
+  border-radius: 18px;
+  border-color: var(--line);
+}
+.picker-row {
+  min-height: 48px;
+  border-color: var(--line);
+}
+
+/* Consumer layout and task hierarchy. */
+.address-entry {
+  position: relative;
+}
+.address-entry .h2 {
+  font-size: 16px;
+}
+.address-entry > .muted {
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 12px 0;
+}
+.address-default {
+  display: inline-block;
+  background: var(--brand-soft);
+  color: var(--action);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.address-editor .field {
+  margin: 0 0 16px;
+}
+.address-editor .field-label {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.address-editor .picker-row {
+  border: 1px solid var(--line);
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.address-form-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--page);
+  padding: 14px 0;
+  gap: 12px;
+}
+.address-form-actions .button {
+  flex: 1;
+}

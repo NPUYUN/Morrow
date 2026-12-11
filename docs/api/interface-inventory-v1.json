@@ -34,8 +34,8 @@
         "$ref": "#/components/schemas/TokenInfo"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-002",
@@ -70,8 +70,8 @@
         "type": "null"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-003",
@@ -106,8 +106,8 @@
         "$ref": "#/components/schemas/TokenInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-004",
@@ -140,8 +140,8 @@
         "$ref": "#/components/schemas/CaptchaChallenge"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-005",
@@ -174,8 +174,8 @@
         "$ref": "#/components/schemas/CaptchaProof"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-006",
@@ -211,8 +211,8 @@
         "$ref": "#/components/schemas/SmsResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-007",
@@ -238,8 +238,8 @@
         "$ref": "#/components/schemas/TokenInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-008",
@@ -274,8 +274,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-009",
@@ -310,8 +310,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-010",
@@ -348,8 +348,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-011",
@@ -364,15 +364,24 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_auth/a/security",
+          "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/ConsumerSecurityController.java",
+          "line": 19,
+          "handler": "security",
+          "signature": "public ServerResponseEntity<Map<String,Object>> security() {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/SecurityInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-012",
@@ -389,8 +398,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_auth/a/payment-password",
+          "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/ConsumerSecurityController.java",
+          "line": 24,
+          "handler": "set",
+          "signature": "public ServerResponseEntity<Void> set(@RequestBody JsonNode body) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/PaymentPasswordInput"
       },
@@ -398,8 +416,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-013",
@@ -425,8 +443,8 @@
         "$ref": "#/components/schemas/TokenInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-014",
@@ -452,8 +470,8 @@
         "$ref": "#/components/schemas/TokenInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-015",
@@ -479,8 +497,8 @@
         "$ref": "#/components/schemas/SecurityInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AUTH-016",
@@ -498,8 +516,17 @@
       ],
       "idempotency": true,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_auth/a/merchant-activation",
+          "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/MerchantActivationController.java",
+          "line": 12,
+          "handler": "activate",
+          "signature": "public ServerResponseEntity<Map<String,Object>> activate(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/MerchantActivationInput"
       },
@@ -507,8 +534,8 @@
         "$ref": "#/components/schemas/MerchantActivationResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "FILE-001",
@@ -543,8 +570,8 @@
         "$ref": "#/components/schemas/UploadTicket"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "FILE-002",
@@ -579,8 +606,8 @@
         "$ref": "#/components/schemas/FileInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "FILE-003",
@@ -613,8 +640,8 @@
         "$ref": "#/components/schemas/FileInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "FILE-004",
@@ -647,8 +674,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-001",
@@ -671,7 +698,7 @@
           "method": "GET",
           "path": "/mall4cloud_search/ua/search/simple_page",
           "source": "backend/mall4cloud-search/src/main/java/com/mall4j/cloud/search/controller/app/ProductSearchController.java",
-          "line": 51,
+          "line": 52,
           "handler": "simplePage",
           "signature": "public ServerResponseEntity<EsPageVO<ProductSearchVO>> simplePage(@Valid EsPageDTO pageDTO, ProductSearchDTO productSearchDTO) {"
         }
@@ -736,8 +763,8 @@
         "additionalProperties": false
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-002",
@@ -776,8 +803,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-003",
@@ -800,22 +827,22 @@
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/HotSearchController.java",
           "line": 28,
           "handler": "listByShopId",
-          "signature": "public ServerResponseEntity<List<HotSearchVO>> listByShopId(@RequestParam(\"shopId\") Long shopId) {"
+          "signature": "public ServerResponseEntity<List<java.util.Map<String,Object>>> listByShopId(@RequestParam(\"shopId\") Long shopId) {"
         }
       ],
       "requestSchema": null,
       "responseSchema": {
         "type": "array",
-        "description": "启用且本范围热搜",
+        "description": "启用热搜；最多20个",
         "items": {
-          "$ref": "#/components/schemas/HotSearch"
+          "$ref": "#/components/schemas/HotSearchPublic"
         },
         "minItems": 0,
-        "maxItems": 100
+        "maxItems": 20
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-004",
@@ -838,24 +865,37 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/ua/index_img/list",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/IndexImgController.java",
-          "line": 27,
+          "line": 28,
           "handler": "getList",
-          "signature": "public ServerResponseEntity<List<IndexImgVO>> getList(@RequestParam(\"shopId\") Long shopId) {"
+          "signature": "public ServerResponseEntity<?> getList(@RequestParam(\"shopId\") Long shopId,@RequestParam(required=false) String client,@RequestParam(required=false) String position) {"
         }
       ],
       "requestSchema": null,
       "responseSchema": {
-        "type": "array",
-        "description": "有效轮播",
-        "items": {
-          "$ref": "#/components/schemas/Banner"
-        },
-        "minItems": 0,
-        "maxItems": 9
+        "anyOf": [
+          {
+            "type": "array",
+            "description": "未携带client的旧投影",
+            "items": {
+              "$ref": "#/components/schemas/Banner"
+            },
+            "minItems": 0,
+            "maxItems": 30
+          },
+          {
+            "type": "array",
+            "description": "携带client的新投影",
+            "items": {
+              "$ref": "#/components/schemas/StorefrontBanner"
+            },
+            "minItems": 0,
+            "maxItems": 30
+          }
+        ]
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-005",
@@ -880,7 +920,7 @@
           "method": "GET",
           "path": "/mall4cloud_product/ua/spu/prod_info",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SpuController.java",
-          "line": 51,
+          "line": 63,
           "handler": "prodInfo",
           "signature": "public ServerResponseEntity<SpuAppVO> prodInfo(@RequestParam(\"spuId\") Long spuId) {"
         }
@@ -890,8 +930,8 @@
         "$ref": "#/components/schemas/ProductDetail"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-006",
@@ -914,9 +954,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/ua/shop_detail/head_info",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ShopDetailController.java",
-          "line": 34,
+          "line": 43,
           "handler": "getShopHeadInfo",
-          "signature": "public ServerResponseEntity<ShopHeadInfoVO> getShopHeadInfo(Long shopId) {"
+          "signature": "public ServerResponseEntity<ShopHeadInfoVO> getShopHeadInfo(Long shopId, @RequestParam(required=false) Long spuId) {"
         }
       ],
       "requestSchema": null,
@@ -924,8 +964,8 @@
         "$ref": "#/components/schemas/ShopPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-007",
@@ -956,8 +996,8 @@
         "$ref": "#/components/schemas/PageShopPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-008",
@@ -990,8 +1030,8 @@
         "$ref": "#/components/schemas/PageReviewPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CAT-009",
@@ -1022,8 +1062,8 @@
         "$ref": "#/components/schemas/PageBrand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CART-001",
@@ -1057,8 +1097,8 @@
         "$ref": "#/components/schemas/Cart"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CART-002",
@@ -1094,8 +1134,8 @@
         "type": "null"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CART-003",
@@ -1134,8 +1174,8 @@
         "type": "null"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "CART-004",
@@ -1181,8 +1221,8 @@
         "type": "null"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-001",
@@ -1221,8 +1261,8 @@
         "maxItems": 10
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-002",
@@ -1253,8 +1293,8 @@
         "$ref": "#/components/schemas/Address"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-003",
@@ -1289,8 +1329,8 @@
         "$ref": "#/components/schemas/Address"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-004",
@@ -1325,8 +1365,8 @@
         "$ref": "#/components/schemas/Address"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-005",
@@ -1357,8 +1397,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADDR-006",
@@ -1395,8 +1435,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-001",
@@ -1411,15 +1451,24 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/a/member/summary",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberSummaryController.java",
+          "line": 13,
+          "handler": "summary",
+          "signature": "public ServerResponseEntity<Map<String,Object>> summary(){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/AccountSummary"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-002",
@@ -1450,8 +1499,8 @@
         "$ref": "#/components/schemas/Profile"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-003",
@@ -1492,8 +1541,8 @@
         "$ref": "#/components/schemas/Profile"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-004",
@@ -1528,8 +1577,8 @@
         "$ref": "#/components/schemas/PointsAccount"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-005",
@@ -1563,8 +1612,8 @@
         "$ref": "#/components/schemas/PagePointsEntry"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-006",
@@ -1598,8 +1647,8 @@
         "$ref": "#/components/schemas/SignResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-007",
@@ -1630,8 +1679,8 @@
         "$ref": "#/components/schemas/PageProductCard"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-008",
@@ -1664,8 +1713,8 @@
         "$ref": "#/components/schemas/FavoriteResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-009",
@@ -1696,8 +1745,8 @@
         "$ref": "#/components/schemas/FavoriteResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-010",
@@ -1714,15 +1763,24 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/a/messages/page",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerMessageController.java",
+          "line": 14,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int pageNum, @RequestParam(value=\"pageSize\",defaultValue=\"20\") int pageSize, @RequestParam(value=\"unreadOnly\",defaultValue=\"false\") boolean unreadOnly) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
-        "$ref": "#/components/schemas/PageMessage"
+        "$ref": "#/components/schemas/MessagePage"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-011",
@@ -1739,8 +1797,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_user/a/messages/read",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerMessageController.java",
+          "line": 21,
+          "handler": "read",
+          "signature": "public ServerResponseEntity<Void> read(@RequestBody JsonNode input) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ReadMessages"
       },
@@ -1748,8 +1815,42 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "MSG-001",
+      "method": "GET",
+      "path": "/mall4cloud_user/a/messages/unread-count",
+      "title": "本人可见消息未读数",
+      "tag": "消息",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R20"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/a/messages/unread-count",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerMessageController.java",
+          "line": 19,
+          "handler": "count",
+          "signature": "public ServerResponseEntity<Map<String,Long>> count() {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/MessageUnreadCount"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-012",
@@ -1767,15 +1868,24 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/a/balance",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+          "line": 15,
+          "handler": "account",
+          "signature": "public ServerResponseEntity<Map<String,Object>> account(){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/Balance"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "MEM-013",
@@ -1790,15 +1900,24 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/a/balance/ledger",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+          "line": 16,
+          "handler": "ledger",
+          "signature": "public ServerResponseEntity<Map<String,Object>> ledger(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageBalanceEntry"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-001",
@@ -1822,7 +1941,7 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/ua/coupons/page",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 17,
+          "line": 22,
           "handler": "publicPage",
           "signature": "public ServerResponseEntity<Map<String,Object>> publicPage(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String shopId){"
         }
@@ -1832,8 +1951,8 @@
         "$ref": "#/components/schemas/PageCouponPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-002",
@@ -1856,7 +1975,7 @@
           "method": "GET",
           "path": "/mall4cloud_user/a/coupons/page",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerCouponController.java",
-          "line": 17,
+          "line": 24,
           "handler": "mine",
           "signature": "public ServerResponseEntity<Map<String,Object>> mine(@RequestParam(defaultValue=\"1\")int pageNum, @RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String instanceStatus){"
         }
@@ -1866,8 +1985,8 @@
         "$ref": "#/components/schemas/PageCouponMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-003",
@@ -1891,7 +2010,7 @@
           "method": "POST",
           "path": "/mall4cloud_user/a/coupons/{couponId}/claim",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerCouponController.java",
-          "line": 26,
+          "line": 33,
           "handler": "claim",
           "signature": "public ServerResponseEntity<Map<String,Object>> claim(@PathVariable String couponId,@RequestHeader(\"Idempotency-Key\")String key){"
         }
@@ -1901,8 +2020,8 @@
         "$ref": "#/components/schemas/CouponMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-004",
@@ -1921,15 +2040,24 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/ua/activities/page",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ActivityPublicController.java",
+          "line": 11,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageActivityPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-005",
@@ -1948,15 +2076,24 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/ua/activities/{activityId}",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ActivityPublicController.java",
+          "line": 12,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable String activityId){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/ActivityPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-006",
@@ -1973,15 +2110,24 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_product/ua/exchanges/page",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 13,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageExchangeProduct"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-007",
@@ -2000,8 +2146,17 @@
       ],
       "idempotency": true,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_order/a/exchange-orders",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+          "line": 10,
+          "handler": "create",
+          "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ExchangeOrderInput"
       },
@@ -2009,8 +2164,8 @@
         "$ref": "#/components/schemas/ExchangeOrder"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-008",
@@ -2025,15 +2180,24 @@
       "rules": [],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/a/exchange-orders/page",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+          "line": 11,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageExchangeOrder"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PROMO-009",
@@ -2053,8 +2217,17 @@
       ],
       "idempotency": true,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}/cancel",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+          "line": 13,
+          "handler": "cancel",
+          "signature": "public ServerResponseEntity<Map<String,Object>> cancel(@PathVariable(\"exchangeOrderId\") String order,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/CancelInput"
       },
@@ -2062,8 +2235,8 @@
         "$ref": "#/components/schemas/ExchangeOrder"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TRD-001",
@@ -2094,7 +2267,7 @@
           "method": "POST",
           "path": "/mall4cloud_order/a/checkout/quote",
           "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/CheckoutController.java",
-          "line": 35,
+          "line": 36,
           "handler": "quote",
           "signature": "public ServerResponseEntity<CheckoutQuoteVO> quote(@Valid @RequestBody CheckoutQuoteRequest request) {"
         }
@@ -2106,8 +2279,8 @@
         "$ref": "#/components/schemas/Quote"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TRD-002",
@@ -2147,8 +2320,8 @@
         "$ref": "#/components/schemas/TradeCreated"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TRD-003",
@@ -2172,7 +2345,7 @@
           "method": "GET",
           "path": "/mall4cloud_order/a/checkout/quotes/{quoteId}",
           "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/CheckoutController.java",
-          "line": 50,
+          "line": 51,
           "handler": "quoteRecovery",
           "signature": "public ServerResponseEntity<CheckoutQuoteRecoveryVO> quoteRecovery(@PathVariable String quoteId) {"
         }
@@ -2182,8 +2355,8 @@
         "$ref": "#/components/schemas/QuoteRecovery"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "TRD-004",
@@ -2211,9 +2384,9 @@
           "method": "POST",
           "path": "/mall4cloud_order/a/checkout/requote",
           "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/CheckoutController.java",
-          "line": 56,
+          "line": 57,
           "handler": "requote",
-          "signature": "public ServerResponseEntity<CheckoutQuoteVO> requote(@Valid @RequestBody CheckoutReplacementQuoteRequest request) {"
+          "signature": "public ServerResponseEntity<CheckoutQuoteVO> requote(@Valid @RequestBody CheckoutReplacementQuoteRequest request,@RequestHeader(value=\"Idempotency-Key\",required=false) String key) {"
         }
       ],
       "requestSchema": {
@@ -2223,8 +2396,8 @@
         "$ref": "#/components/schemas/Quote"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PAY-001",
@@ -2259,8 +2432,8 @@
         "$ref": "#/components/schemas/PaymentGroup"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PAY-002",
@@ -2298,8 +2471,8 @@
         "$ref": "#/components/schemas/PaymentAttempt"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PAY-003",
@@ -2332,8 +2505,8 @@
         "$ref": "#/components/schemas/PaymentAttempt"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "PAY-004",
@@ -2370,8 +2543,8 @@
         "$ref": "#/components/schemas/CloseGroupResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-001",
@@ -2405,8 +2578,8 @@
         "$ref": "#/components/schemas/PageOrderSummary"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-002",
@@ -2443,8 +2616,8 @@
         "$ref": "#/components/schemas/OrderDetail"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-003",
@@ -2475,8 +2648,8 @@
         "$ref": "#/components/schemas/OrderCounts"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-004",
@@ -2514,8 +2687,8 @@
         "$ref": "#/components/schemas/CancelResult"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-005",
@@ -2552,8 +2725,8 @@
         "$ref": "#/components/schemas/OrderDetail"
       },
       "frontendStatus": "ROUTE_USED_NEEDS_CONTRACT_VERIFICATION",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-006",
@@ -2584,8 +2757,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-007",
@@ -2613,8 +2786,8 @@
         "$ref": "#/components/schemas/CancelResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-008",
@@ -2641,8 +2814,8 @@
         "$ref": "#/components/schemas/OrderDetail"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-009",
@@ -2676,8 +2849,8 @@
         "$ref": "#/components/schemas/Logistics"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-010",
@@ -2716,8 +2889,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-011",
@@ -2753,8 +2926,8 @@
         "$ref": "#/components/schemas/AftersaleEligibility"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ORD-012",
@@ -2778,8 +2951,8 @@
         "$ref": "#/components/schemas/InvoiceRecord"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-001",
@@ -2818,8 +2991,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-002",
@@ -2850,8 +3023,8 @@
         "$ref": "#/components/schemas/PageAftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-003",
@@ -2884,8 +3057,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-004",
@@ -2921,8 +3094,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-005",
@@ -2957,8 +3130,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-006",
@@ -2975,8 +3148,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup-slots",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/TestPickupController.java",
+          "line": 14,
+          "handler": "slots",
+          "signature": "public ServerResponseEntity<List<Map<String,Object>>> slots(@PathVariable(\"aftersaleId\") String aftersaleId) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "type": "array",
@@ -2988,8 +3170,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-007",
@@ -3006,8 +3188,17 @@
       ],
       "idempotency": true,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/TestPickupController.java",
+          "line": 16,
+          "handler": "book",
+          "signature": "public ServerResponseEntity<Map<String,Object>> book(@PathVariable(\"aftersaleId\") String aftersaleId,@RequestBody JsonNode input,@RequestHeader(value=\"Idempotency-Key\",required=false) String key) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/PickupInput"
       },
@@ -3015,8 +3206,50 @@
         "$ref": "#/components/schemas/PickupResult"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "PICKUP-001",
+      "method": "GET",
+      "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup",
+      "title": "查询本人TEST预约与轨迹，恢复未知结果",
+      "tag": "售后",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R12",
+        "R20"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/pickup",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/TestPickupController.java",
+          "line": 15,
+          "handler": "current",
+          "signature": "public ServerResponseEntity<Map<String,Object>> current(@PathVariable(\"aftersaleId\") String aftersaleId) {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/PickupResult"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-008",
@@ -3042,8 +3275,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "AFTER-009",
@@ -3078,8 +3311,8 @@
         "$ref": "#/components/schemas/Refund"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-001",
@@ -3115,8 +3348,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-002",
@@ -3149,8 +3382,8 @@
         "$ref": "#/components/schemas/PageReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-003",
@@ -3185,8 +3418,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-004",
@@ -3212,8 +3445,8 @@
         "$ref": "#/components/schemas/ReviewPublic"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-005",
@@ -3239,8 +3472,8 @@
         "$ref": "#/components/schemas/Created"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "REV-006",
@@ -3266,8 +3499,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "SHOP-001",
@@ -3284,8 +3517,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/a/shop-application",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 12,
+          "handler": "mine",
+          "signature": "public ServerResponseEntity<Map<String,Object>> mine(){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "anyOf": [
@@ -3298,8 +3540,8 @@
         ]
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "SHOP-002",
@@ -3316,8 +3558,17 @@
       ],
       "idempotency": false,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_multishop/a/shop-application/draft",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 13,
+          "handler": "draft",
+          "signature": "public ServerResponseEntity<Map<String,Object>> draft(@RequestBody JsonNode body){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ApplicationDraft"
       },
@@ -3325,8 +3576,8 @@
         "$ref": "#/components/schemas/ShopApplication"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "SHOP-003",
@@ -3343,8 +3594,17 @@
       ],
       "idempotency": true,
       "permission": null,
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_multishop/a/shop-application/submit",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 14,
+          "handler": "submit",
+          "signature": "public ServerResponseEntity<Map<String,Object>> submit(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ShopApplicationWrite"
       },
@@ -3352,8 +3612,8 @@
         "$ref": "#/components/schemas/ShopApplication"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "SHOP-004",
@@ -3374,7 +3634,7 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/ua/shop_detail/check_shop_name",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ShopDetailController.java",
-          "line": 27,
+          "line": 36,
           "handler": "checkShopName",
           "signature": "public ServerResponseEntity<Boolean> checkShopName(@RequestParam(\"shopName\") String shopName) {"
         }
@@ -3384,8 +3644,8 @@
         "$ref": "#/components/schemas/NameAvailability"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-DASH-01",
@@ -3416,8 +3676,8 @@
         "$ref": "#/components/schemas/Dashboard"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-DASH-01",
@@ -3448,8 +3708,8 @@
         "$ref": "#/components/schemas/Dashboard"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-01",
@@ -3482,8 +3742,8 @@
         "$ref": "#/components/schemas/PageProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-PROD-01",
@@ -3516,8 +3776,8 @@
         "$ref": "#/components/schemas/PageProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-PROD-02",
@@ -3552,8 +3812,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-03",
@@ -3590,8 +3850,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-04",
@@ -3628,8 +3888,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-05",
@@ -3662,8 +3922,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-06",
@@ -3698,8 +3958,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-PROD-07",
@@ -3734,8 +3994,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-PROD-08",
@@ -3768,8 +4028,8 @@
         "$ref": "#/components/schemas/PageProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-PROD-09",
@@ -3804,8 +4064,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-PROD-10",
@@ -3840,8 +4100,8 @@
         "$ref": "#/components/schemas/ProductAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-01",
@@ -3866,8 +4126,8 @@
         "$ref": "#/components/schemas/PageCategory"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-02",
@@ -3901,8 +4161,8 @@
         "$ref": "#/components/schemas/Category"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-03",
@@ -3938,8 +4198,8 @@
         "$ref": "#/components/schemas/Category"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-04",
@@ -3975,8 +4235,8 @@
         "$ref": "#/components/schemas/Category"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-05",
@@ -4010,8 +4270,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-06",
@@ -4051,8 +4311,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-CAT-07",
@@ -4091,8 +4351,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-CAT-08",
@@ -4128,8 +4388,8 @@
         "$ref": "#/components/schemas/Category"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-01",
@@ -4163,8 +4423,8 @@
         "$ref": "#/components/schemas/PageAttribute"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-02",
@@ -4198,8 +4458,8 @@
         "$ref": "#/components/schemas/Attribute"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-03",
@@ -4235,8 +4495,8 @@
         "$ref": "#/components/schemas/Attribute"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-04",
@@ -4272,8 +4532,8 @@
         "$ref": "#/components/schemas/Attribute"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-05",
@@ -4307,8 +4567,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ATTR-06",
@@ -4348,8 +4608,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-01",
@@ -4382,8 +4642,8 @@
         "$ref": "#/components/schemas/PageBrand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-02",
@@ -4416,8 +4676,8 @@
         "$ref": "#/components/schemas/Brand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-03",
@@ -4452,8 +4712,8 @@
         "$ref": "#/components/schemas/Brand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-04",
@@ -4488,8 +4748,8 @@
         "$ref": "#/components/schemas/Brand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-05",
@@ -4522,8 +4782,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-BRAND-06",
@@ -4558,8 +4818,8 @@
         "$ref": "#/components/schemas/Brand"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BRAND-07",
@@ -4599,8 +4859,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STOCK-01",
@@ -4634,8 +4894,8 @@
         "$ref": "#/components/schemas/PageInventory"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STOCK-02",
@@ -4671,8 +4931,8 @@
         "$ref": "#/components/schemas/Inventory"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STOCK-03",
@@ -4705,8 +4965,8 @@
         "$ref": "#/components/schemas/PageInventoryLedger"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ORD-01",
@@ -4737,8 +4997,8 @@
         "$ref": "#/components/schemas/PageOrderSummary"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ORD-02",
@@ -4769,8 +5029,8 @@
         "$ref": "#/components/schemas/OrderDetail"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ORD-03",
@@ -4806,8 +5066,8 @@
         "$ref": "#/components/schemas/OrderDetail"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ORD-04",
@@ -4833,8 +5093,8 @@
         "$ref": "#/components/schemas/InvoiceRecord"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-01",
@@ -4867,8 +5127,8 @@
         "$ref": "#/components/schemas/PageAftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-02",
@@ -4899,8 +5159,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-03",
@@ -4936,8 +5196,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-04",
@@ -4974,8 +5234,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-05",
@@ -5011,8 +5271,8 @@
         "$ref": "#/components/schemas/Refund"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AFTER-06",
@@ -5046,8 +5306,8 @@
         "$ref": "#/components/schemas/Refund"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-REV-01",
@@ -5080,8 +5340,8 @@
         "$ref": "#/components/schemas/PageReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-REV-02",
@@ -5114,8 +5374,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-REV-03",
@@ -5150,8 +5410,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-01",
@@ -5172,9 +5432,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/m/shop_detail/info",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopDetailController.java",
-          "line": 26,
+          "line": 32,
           "handler": "info",
-          "signature": "public ServerResponseEntity<ShopDetailVO> info() {"
+          "signature": "public ServerResponseEntity<Map<String,Object>> info() {"
         }
       ],
       "requestSchema": null,
@@ -5182,8 +5442,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-02",
@@ -5200,8 +5460,17 @@
       ],
       "idempotency": false,
       "permission": "shop:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_multishop/m/shop_detail/info",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopDetailController.java",
+          "line": 37,
+          "handler": "save",
+          "signature": "public ServerResponseEntity<Map<String,Object>> save(@RequestBody JsonNode body){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ShopSettingsUpdate"
       },
@@ -5209,8 +5478,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-03",
@@ -5227,15 +5496,24 @@
       ],
       "idempotency": false,
       "permission": "freight:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/m/freight-rule",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopFreightRuleController.java",
+          "line": 12,
+          "handler": "read",
+          "signature": "public ServerResponseEntity<Map<String,Object>> read(){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/FreightRule"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-04",
@@ -5252,17 +5530,26 @@
       ],
       "idempotency": false,
       "permission": "freight:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_multishop/m/freight-rule",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopFreightRuleController.java",
+          "line": 13,
+          "handler": "save",
+          "signature": "public ServerResponseEntity<Map<String,Object>> save(@RequestBody JsonNode body){"
+        }
+      ],
       "requestSchema": {
-        "$ref": "#/components/schemas/FreightRule"
+        "$ref": "#/components/schemas/FreightRuleWrite"
       },
       "responseSchema": {
         "$ref": "#/components/schemas/FreightRule"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-05",
@@ -5302,8 +5589,8 @@
         ]
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-SHOP-06",
@@ -5338,8 +5625,8 @@
         "$ref": "#/components/schemas/Address"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-HOT-01",
@@ -5361,9 +5648,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/admin/hot_search/page",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 35,
+          "line": 12,
           "handler": "page",
-          "signature": "public ServerResponseEntity<PageVO<HotSearchVO>> page(@Valid PageDTO pageDTO, HotSearchDTO hotSearchDTO) {"
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\")int pageNum,@RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String keyword,@RequestParam(required=false)Integer status){"
         }
       ],
       "requestSchema": null,
@@ -5371,8 +5658,8 @@
         "$ref": "#/components/schemas/PageHotSearch"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-HOT-02",
@@ -5394,9 +5681,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 43,
-          "handler": "getByHotSearchId",
-          "signature": "public ServerResponseEntity<HotSearchVO> getByHotSearchId(@RequestParam Long hotSearchId) {"
+          "line": 13,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@RequestParam long hotSearchId){"
         }
       ],
       "requestSchema": null,
@@ -5404,8 +5691,8 @@
         "$ref": "#/components/schemas/HotSearch"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-HOT-03",
@@ -5427,9 +5714,9 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 49,
-          "handler": "save",
-          "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody HotSearchDTO hotSearchDTO) {"
+          "line": 14,
+          "handler": "create",
+          "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
         }
       ],
       "requestSchema": {
@@ -5439,8 +5726,8 @@
         "$ref": "#/components/schemas/HotSearch"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-HOT-04",
@@ -5462,9 +5749,9 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 59,
+          "line": 15,
           "handler": "update",
-          "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody HotSearchDTO hotSearchDTO) {"
+          "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
         }
       ],
       "requestSchema": {
@@ -5474,8 +5761,8 @@
         "$ref": "#/components/schemas/HotSearch"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-HOT-05",
@@ -5497,9 +5784,9 @@
           "method": "DELETE",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 69,
+          "line": 16,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long hotSearchId) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam long hotSearchId,@RequestParam long version){"
         }
       ],
       "requestSchema": null,
@@ -5507,8 +5794,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BANNER-01",
@@ -5543,8 +5830,8 @@
         "$ref": "#/components/schemas/PageBanner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BANNER-02",
@@ -5579,8 +5866,8 @@
         "$ref": "#/components/schemas/Banner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BANNER-03",
@@ -5605,7 +5892,7 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/admin/index_img",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
-          "line": 59,
+          "line": 60,
           "handler": "save",
           "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody IndexImgDTO indexImgDTO) {"
         }
@@ -5617,8 +5904,8 @@
         "$ref": "#/components/schemas/Banner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BANNER-04",
@@ -5643,7 +5930,7 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/admin/index_img",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
-          "line": 70,
+          "line": 66,
           "handler": "update",
           "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody IndexImgDTO indexImgDTO) {"
         }
@@ -5655,8 +5942,8 @@
         "$ref": "#/components/schemas/Banner"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-BANNER-05",
@@ -5681,7 +5968,7 @@
           "method": "DELETE",
           "path": "/mall4cloud_multishop/admin/index_img",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/IndexImgController.java",
-          "line": 79,
+          "line": 72,
           "handler": "delete",
           "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long imgId) {"
         }
@@ -5691,8 +5978,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-01",
@@ -5716,7 +6003,7 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/m/coupons/page",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 23,
+          "line": 28,
           "handler": "merchantPage",
           "signature": "public ServerResponseEntity<Map<String,Object>> merchantPage(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword, @RequestParam(required=false) String status){"
         }
@@ -5726,8 +6013,8 @@
         "$ref": "#/components/schemas/PageCoupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-02",
@@ -5751,7 +6038,7 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/m/coupons",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 29,
+          "line": 34,
           "handler": "merchantDetail",
           "signature": "public ServerResponseEntity<Map<String,Object>> merchantDetail(@RequestParam String couponId){"
         }
@@ -5761,8 +6048,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-03",
@@ -5786,7 +6073,7 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/m/coupons",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 31,
+          "line": 36,
           "handler": "create",
           "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
         }
@@ -5798,8 +6085,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-04",
@@ -5823,7 +6110,7 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/m/coupons",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 33,
+          "line": 38,
           "handler": "update",
           "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
         }
@@ -5835,8 +6122,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-05",
@@ -5860,7 +6147,7 @@
           "method": "DELETE",
           "path": "/mall4cloud_multishop/m/coupons",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 35,
+          "line": 40,
           "handler": "delete",
           "signature": "public ServerResponseEntity<Void> delete(@RequestParam String couponId,@RequestParam int version){"
         }
@@ -5870,8 +6157,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-01",
@@ -5905,8 +6192,8 @@
         "$ref": "#/components/schemas/PageCoupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-02",
@@ -5940,8 +6227,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-03",
@@ -5977,8 +6264,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-04",
@@ -6014,8 +6301,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-05",
@@ -6049,8 +6336,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-01",
@@ -6076,8 +6363,8 @@
         "$ref": "#/components/schemas/PageActivity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-02",
@@ -6103,8 +6390,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-03",
@@ -6132,8 +6419,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-04",
@@ -6161,8 +6448,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-05",
@@ -6188,13 +6475,13 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-01",
       "method": "GET",
-      "path": "/mall4cloud_platform/p/activities/page",
+      "path": "/mall4cloud_multishop/p/activities/page",
       "title": "平台限时活动分页",
       "tag": "平台营销",
       "priority": "P2",
@@ -6215,13 +6502,13 @@
         "$ref": "#/components/schemas/PageActivity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-02",
       "method": "GET",
-      "path": "/mall4cloud_platform/p/activities",
+      "path": "/mall4cloud_multishop/p/activities",
       "title": "平台限时活动详情",
       "tag": "平台营销",
       "priority": "P2",
@@ -6242,13 +6529,13 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-03",
       "method": "POST",
-      "path": "/mall4cloud_platform/p/activities",
+      "path": "/mall4cloud_multishop/p/activities",
       "title": "新增平台限时活动",
       "tag": "平台营销",
       "priority": "P2",
@@ -6271,13 +6558,13 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-04",
       "method": "PUT",
-      "path": "/mall4cloud_platform/p/activities",
+      "path": "/mall4cloud_multishop/p/activities",
       "title": "修改平台限时活动",
       "tag": "平台营销",
       "priority": "P2",
@@ -6300,13 +6587,13 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-05",
       "method": "DELETE",
-      "path": "/mall4cloud_platform/p/activities",
+      "path": "/mall4cloud_multishop/p/activities",
       "title": "删除平台限时活动",
       "tag": "平台营销",
       "priority": "P2",
@@ -6327,8 +6614,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-06",
@@ -6353,7 +6640,7 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/m/coupons/{id}/publish",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 37,
+          "line": 42,
           "handler": "publish",
           "signature": "public ServerResponseEntity<Map<String,Object>> publish(@PathVariable String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
         }
@@ -6365,8 +6652,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-COUPON-07",
@@ -6390,7 +6677,7 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/m/coupons/{id}/disable",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
-          "line": 41,
+          "line": 46,
           "handler": "disable",
           "signature": "public ServerResponseEntity<Map<String,Object>> disable(@PathVariable String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
         }
@@ -6402,8 +6689,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-06",
@@ -6440,8 +6727,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-COUPON-07",
@@ -6477,8 +6764,8 @@
         "$ref": "#/components/schemas/Coupon"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-06",
@@ -6506,8 +6793,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACT-07",
@@ -6534,13 +6821,13 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-06",
       "method": "POST",
-      "path": "/mall4cloud_platform/p/activities/{id}/publish",
+      "path": "/mall4cloud_multishop/p/activities/{id}/publish",
       "title": "发布券/活动排期",
       "tag": "营销发布",
       "priority": "P2",
@@ -6563,13 +6850,13 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACT-07",
       "method": "POST",
-      "path": "/mall4cloud_platform/p/activities/{id}/disable",
+      "path": "/mall4cloud_multishop/p/activities/{id}/disable",
       "title": "停发/停止新参加",
       "tag": "营销发布",
       "priority": "P2",
@@ -6591,8 +6878,8 @@
         "$ref": "#/components/schemas/Activity"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STAFF-01",
@@ -6625,8 +6912,8 @@
         "$ref": "#/components/schemas/PageEmployee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STAFF-02",
@@ -6659,8 +6946,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STAFF-03",
@@ -6695,8 +6982,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STAFF-04",
@@ -6731,8 +7018,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-STAFF-05",
@@ -6765,8 +7052,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-STAFF-01",
@@ -6799,8 +7086,8 @@
         "$ref": "#/components/schemas/PageEmployee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-STAFF-02",
@@ -6833,8 +7120,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-STAFF-03",
@@ -6869,8 +7156,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-STAFF-04",
@@ -6905,8 +7192,8 @@
         "$ref": "#/components/schemas/Employee"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-STAFF-05",
@@ -6939,8 +7226,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACC-01",
@@ -6973,8 +7260,8 @@
         "$ref": "#/components/schemas/MACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACC-02",
@@ -7009,8 +7296,8 @@
         "$ref": "#/components/schemas/MACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-ACC-03",
@@ -7045,8 +7332,8 @@
         "$ref": "#/components/schemas/MACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACC-01",
@@ -7079,8 +7366,8 @@
         "$ref": "#/components/schemas/PACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACC-02",
@@ -7115,8 +7402,8 @@
         "$ref": "#/components/schemas/PACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-ACC-03",
@@ -7151,8 +7438,8 @@
         "$ref": "#/components/schemas/PACCInfo"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-01",
@@ -7186,8 +7473,8 @@
         "$ref": "#/components/schemas/PageRole"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-02",
@@ -7221,8 +7508,8 @@
         "$ref": "#/components/schemas/Role"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-03",
@@ -7258,8 +7545,8 @@
         "$ref": "#/components/schemas/Role"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-04",
@@ -7295,8 +7582,8 @@
         "$ref": "#/components/schemas/Role"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-05",
@@ -7330,8 +7617,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-ROLE-06",
@@ -7369,8 +7656,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MENU-01",
@@ -7401,8 +7688,8 @@
         "$ref": "#/components/schemas/PageMenu"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MENU-02",
@@ -7433,8 +7720,8 @@
         "$ref": "#/components/schemas/Menu"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MENU-03",
@@ -7467,8 +7754,8 @@
         "$ref": "#/components/schemas/Menu"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MENU-04",
@@ -7501,8 +7788,8 @@
         "$ref": "#/components/schemas/Menu"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MENU-05",
@@ -7533,8 +7820,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-MENU-06",
@@ -7572,8 +7859,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-MENU-07",
@@ -7611,8 +7898,8 @@
         "maxItems": 500
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-RESOURCE-01",
@@ -7643,8 +7930,8 @@
         "$ref": "#/components/schemas/PagePermission"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-RESOURCE-02",
@@ -7675,8 +7962,8 @@
         "$ref": "#/components/schemas/Permission"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-RESOURCE-03",
@@ -7709,8 +7996,8 @@
         "$ref": "#/components/schemas/Permission"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-RESOURCE-04",
@@ -7743,8 +8030,8 @@
         "$ref": "#/components/schemas/Permission"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-RESOURCE-05",
@@ -7775,8 +8062,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "ADM-SESSION-01",
@@ -7810,8 +8097,8 @@
         "$ref": "#/components/schemas/PermissionSession"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-01",
@@ -7832,9 +8119,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/platform/shop_detail/page",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-          "line": 40,
+          "line": 41,
           "handler": "getShopAuditingPage",
-          "signature": "public ServerResponseEntity<PageVO<ShopDetailVO>> getShopAuditingPage(PageDTO pageDTO, ShopDetailDTO shopDetailDTO) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> getShopAuditingPage(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"businessStatus\",required=false) String status) {"
         }
       ],
       "requestSchema": null,
@@ -7842,8 +8129,8 @@
         "$ref": "#/components/schemas/PageShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-02",
@@ -7864,9 +8151,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/platform/shop_detail/info",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-          "line": 49,
+          "line": 47,
           "handler": "getInfo",
-          "signature": "public ServerResponseEntity<ShopDetailVO> getInfo(@RequestParam Long shopId) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> getInfo(@RequestParam Long shopId) {"
         }
       ],
       "requestSchema": null,
@@ -7874,8 +8161,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-03",
@@ -7899,7 +8186,7 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/platform/shop_detail/create_shop",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-          "line": 59,
+          "line": 56,
           "handler": "createShop",
           "signature": "public ServerResponseEntity<Void> createShop(@RequestBody ShopDetailDTO shopDetailDTO) {"
         }
@@ -7911,8 +8198,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-04",
@@ -7935,9 +8222,9 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/platform/shop_detail/update_shop",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-          "line": 66,
+          "line": 63,
           "handler": "updateShop",
-          "signature": "public ServerResponseEntity<Void> updateShop(@RequestBody ShopDetailDTO shopDetailDTO) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> updateShop(@RequestBody com.fasterxml.jackson.databind.JsonNode body) {"
         }
       ],
       "requestSchema": {
@@ -7947,8 +8234,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-05",
@@ -7966,8 +8253,17 @@
       ],
       "idempotency": true,
       "permission": "shop:status",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_multishop/platform/shops/{shopId}/business-status",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopBusinessStatusController.java",
+          "line": 10,
+          "handler": "status",
+          "signature": "public ServerResponseEntity<Map<String,Object>> status(@PathVariable(\"shopId\") String shop,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ShopBusinessStatus"
       },
@@ -7975,8 +8271,8 @@
         "$ref": "#/components/schemas/ShopSettings"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-SHOP-06",
@@ -7999,7 +8295,7 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/platform/shop_detail/reset_shop_password",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/platform/ShopDetailController.java",
-          "line": 73,
+          "line": 69,
           "handler": "resetShopPassword",
           "signature": "public ServerResponseEntity<Void> resetShopPassword(@Valid @RequestBody UpdateShopPasswordDTO updateShopPasswordDTO) {"
         }
@@ -8011,8 +8307,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-APP-01",
@@ -8028,16 +8324,25 @@
         "R14"
       ],
       "idempotency": false,
-      "permission": "application:review",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "permission": "application:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/p/shop_applications/page",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 15,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"status\",required=false) String status,@RequestParam(value=\"keyword\",required=false) String keyword){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageShopApplication"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-APP-02",
@@ -8053,16 +8358,25 @@
         "R14"
       ],
       "idempotency": false,
-      "permission": "application:review",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "permission": "application:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 16,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"applicationId\") String application){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/ShopApplication"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-APP-03",
@@ -8080,8 +8394,17 @@
       ],
       "idempotency": true,
       "permission": "application:review",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}/review",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 18,
+          "handler": "review",
+          "signature": "public ServerResponseEntity<Map<String,Object>> review(@PathVariable(\"applicationId\") String application,@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ApplicationDecision"
       },
@@ -8089,8 +8412,8 @@
         "$ref": "#/components/schemas/ShopApplication"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-AFTER-01",
@@ -8123,8 +8446,8 @@
         "$ref": "#/components/schemas/PageAftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-AFTER-02",
@@ -8155,8 +8478,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-AFTER-03",
@@ -8193,8 +8516,8 @@
         "$ref": "#/components/schemas/Aftersale"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MEMBER-01",
@@ -8209,15 +8532,24 @@
       "rules": [],
       "idempotency": false,
       "permission": "member:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/p/members/page",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 18,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"status\",required=false) Integer status) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageMemberAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MEMBER-02",
@@ -8232,15 +8564,24 @@
       "rules": [],
       "idempotency": false,
       "permission": "member:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/p/members/{userId}",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 19,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"userId\") String user) {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/MemberAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MEMBER-03",
@@ -8257,8 +8598,17 @@
       ],
       "idempotency": false,
       "permission": "member:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_user/p/members/{userId}",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 20,
+          "handler": "update",
+          "signature": "public ServerResponseEntity<Map<String,Object>> update(@PathVariable(\"userId\") String user,@RequestBody JsonNode body) {"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/MemberUpdate"
       },
@@ -8266,8 +8616,8 @@
         "$ref": "#/components/schemas/MemberAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MEMBER-04",
@@ -8282,8 +8632,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "member:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/p/member-levels",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 21,
+          "handler": "platformLevels",
+          "signature": "public ServerResponseEntity<List<Map<String,Object>>> platformLevels() {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "type": "array",
@@ -8295,8 +8654,8 @@
         "maxItems": 20
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-MEMBER-05",
@@ -8311,8 +8670,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "product:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/m/member-levels",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 22,
+          "handler": "merchantLevels",
+          "signature": "public ServerResponseEntity<List<Map<String,Object>>> merchantLevels() {"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "type": "array",
@@ -8324,8 +8692,8 @@
         "maxItems": 20
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-REVIEW-01",
@@ -8358,8 +8726,8 @@
         "$ref": "#/components/schemas/PageReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-REVIEW-02",
@@ -8390,8 +8758,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-REVIEW-03",
@@ -8427,8 +8795,8 @@
         "$ref": "#/components/schemas/ReviewMine"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-REVIEW-04",
@@ -8454,8 +8822,8 @@
         "$ref": "#/components/schemas/Created"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-REVIEW-05",
@@ -8479,8 +8847,8 @@
         "$ref": "#/components/schemas/PageReviewReportAdmin"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-NOTICE-01",
@@ -8504,8 +8872,8 @@
         "$ref": "#/components/schemas/PageNotice"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-NOTICE-02",
@@ -8529,8 +8897,8 @@
         "$ref": "#/components/schemas/Notice"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-NOTICE-03",
@@ -8556,8 +8924,8 @@
         "$ref": "#/components/schemas/Notice"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-NOTICE-04",
@@ -8583,8 +8951,8 @@
         "$ref": "#/components/schemas/Notice"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-NOTICE-05",
@@ -8608,8 +8976,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-EXCHANGE-01",
@@ -8626,15 +8994,24 @@
       ],
       "idempotency": false,
       "permission": "p-exchange:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_product/p/exchanges/page",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 14,
+          "handler": "platformPage",
+          "signature": "public ServerResponseEntity<Map<String,Object>> platformPage(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"status\",required=false) Integer status){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/PageExchangeProduct"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-EXCHANGE-02",
@@ -8651,15 +9028,24 @@
       ],
       "idempotency": false,
       "permission": "p-exchange:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_product/p/exchanges",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 15,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<ExchangeProductView> detail(@RequestParam(\"exchangeProductId\") String product){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/ExchangeProduct"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-EXCHANGE-03",
@@ -8676,8 +9062,17 @@
       ],
       "idempotency": false,
       "permission": "p-exchange:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_product/p/exchanges",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 16,
+          "handler": "create",
+          "signature": "public ServerResponseEntity<ExchangeProductView> create(@RequestBody JsonNode body){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/ExchangeWrite"
       },
@@ -8685,8 +9080,8 @@
         "$ref": "#/components/schemas/ExchangeProduct"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-EXCHANGE-04",
@@ -8703,8 +9098,17 @@
       ],
       "idempotency": false,
       "permission": "p-exchange:write",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_product/p/exchanges",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 17,
+          "handler": "update",
+          "signature": "public ServerResponseEntity<ExchangeProductView> update(@RequestBody JsonNode body){"
+        }
+      ],
       "requestSchema": {
         "$ref": "#/components/schemas/PEXCHANGEUpdate"
       },
@@ -8712,8 +9116,8 @@
         "$ref": "#/components/schemas/ExchangeProduct"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-EXCHANGE-05",
@@ -8730,15 +9134,24 @@
       ],
       "idempotency": false,
       "permission": "p-exchange:delete",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "DELETE",
+          "path": "/mall4cloud_product/p/exchanges",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/ExchangeProductController.java",
+          "line": 18,
+          "handler": "delete",
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam(\"exchangeProductId\") String product,@RequestParam(\"version\") int version){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-CONFIG-01",
@@ -8769,8 +9182,8 @@
         "$ref": "#/components/schemas/PageConfig"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-CONFIG-02",
@@ -8801,8 +9214,8 @@
         "$ref": "#/components/schemas/Config"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-CONFIG-03",
@@ -8835,8 +9248,8 @@
         "$ref": "#/components/schemas/Config"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-MONITOR-01",
@@ -8851,8 +9264,17 @@
       "rules": [],
       "idempotency": false,
       "permission": "monitor:read",
-      "sourceStatus": "NEW",
-      "sourceEvidence": [],
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_platform/p/monitoring",
+          "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/MonitoringController.java",
+          "line": 8,
+          "handler": "read",
+          "signature": "public ServerResponseEntity<List<Map<String,Object>>> read(){"
+        }
+      ],
       "requestSchema": null,
       "responseSchema": {
         "type": "array",
@@ -8864,8 +9286,8 @@
         "maxItems": 100
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-AUDIT-01",
@@ -8887,8 +9309,8 @@
         "$ref": "#/components/schemas/PageAuditLog"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "M-AUDIT-01",
@@ -8910,8 +9332,8 @@
         "$ref": "#/components/schemas/PageAuditLog"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "COMMON-001",
@@ -8942,8 +9364,8 @@
         "$ref": "#/components/schemas/SiteConfig"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "COMMON-002",
@@ -8974,8 +9396,8 @@
         "$ref": "#/components/schemas/LegalDocument"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "NOTICE-001",
@@ -9008,8 +9430,8 @@
         "$ref": "#/components/schemas/NotificationPreferences"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "NOTICE-002",
@@ -9044,8 +9466,8 @@
         "$ref": "#/components/schemas/NotificationPreferences"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "NOTICE-003",
@@ -9071,8 +9493,8 @@
         "type": "null"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "P-POINTS-01",
@@ -9108,8 +9530,8 @@
         "$ref": "#/components/schemas/PointsEntry"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "INT-001",
@@ -9147,8 +9569,8 @@
         "$ref": "#/components/schemas/EventAck"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     },
     {
       "id": "INT-002",
@@ -9186,8 +9608,1171 @@
         "$ref": "#/components/schemas/EventAck"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
-      "status": "PENDING_BACKEND_ACCEPTANCE",
-      "owner": "Zxt-NWPU"
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-COUPON-01",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/ua/coupons/available",
+      "title": "商品适用候选券",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PUBLIC"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/ua/coupons/available",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/MarketingCouponController.java",
+          "line": 17,
+          "handler": "available",
+          "signature": "public ServerResponseEntity<Map<String,Object>> available(@RequestParam String spuId, @RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize) {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/PageProductCoupon"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-COUPON-02",
+      "method": "GET",
+      "path": "/mall4cloud_user/a/coupons/eligibility",
+      "title": "本人商品券领取资格",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_user/a/coupons/eligibility",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/ConsumerCouponController.java",
+          "line": 18,
+          "handler": "eligibility",
+          "signature": "public ServerResponseEntity<Map<String,Object>> eligibility(@RequestParam String spuId, @RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize) {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/PageProductCouponEligibility"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-HINTS",
+      "method": "POST",
+      "path": "/mall4cloud_order/a/cart/promotion-hints",
+      "title": "勾选购物项逐店运费及凑单提示",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R16"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_order/a/cart/promotion-hints",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/CartPromotionHintsController.java",
+          "line": 34,
+          "handler": "hints",
+          "signature": "public ServerResponseEntity<Map<String,Object>> hints(@RequestBody JsonNode body){"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/CartPromotionHintsInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/CartPromotionHints"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-POLICY-GET",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/service-policy",
+      "title": "本店服务政策",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "service-policy:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/m/service-policy",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopServicePolicyController.java",
+          "line": 14,
+          "handler": "read",
+          "signature": "public ServerResponseEntity<Map<String,Object>> read() {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/ServicePolicy"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-POLICY-PUT",
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/m/service-policy",
+      "title": "CAS保存本店服务政策",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "service-policy:write",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_multishop/m/service-policy",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/multishop/ShopServicePolicyController.java",
+          "line": 15,
+          "handler": "save",
+          "signature": "public ServerResponseEntity<Map<String,Object>> save(@RequestBody JsonNode body) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/ServicePolicyWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/ServicePolicy"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-HOME",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/ua/storefront/home",
+      "title": "首页有界聚合",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PUBLIC"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/ua/storefront/home",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+          "line": 16,
+          "handler": "home",
+          "signature": "public ServerResponseEntity<Map<String,Object>> home(@RequestParam(defaultValue=\"0\") long shopId,@RequestParam(defaultValue=\"WEB\") String client){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontHome"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-SECTIONS-READ",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/storefront/sections",
+      "title": "读取首页配置",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:read",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSections"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-SECTIONS-CREATE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/sections",
+      "title": "新建首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontSectionWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-SECTIONS-UPDATE",
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/m/storefront/sections",
+      "title": "CAS保存首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontSectionUpdate"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-SECTIONS-PUBLISH",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/sections/{id}/publish",
+      "title": "首页配置publish",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-SECTIONS-DISABLE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/sections/{id}/disable",
+      "title": "首页配置disable",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-SECTIONS-DELETE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/sections/{id}/delete",
+      "title": "首页配置delete",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontDeleted"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-BANNERS-READ",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/m/storefront/banners",
+      "title": "读取首页配置",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:read",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanners"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-BANNERS-CREATE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/banners",
+      "title": "新建首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontBannerWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-BANNERS-UPDATE",
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/m/storefront/banners",
+      "title": "CAS保存首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontBannerUpdate"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-BANNERS-PUBLISH",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/banners/{id}/publish",
+      "title": "首页配置publish",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-BANNERS-DISABLE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/banners/{id}/disable",
+      "title": "首页配置disable",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-M-BANNERS-DELETE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/m/storefront/banners/{id}/delete",
+      "title": "首页配置delete",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontDeleted"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-SECTIONS-READ",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/p/storefront/sections",
+      "title": "读取首页配置",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:read",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSections"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-SECTIONS-CREATE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/sections",
+      "title": "新建首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontSectionWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-SECTIONS-UPDATE",
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/p/storefront/sections",
+      "title": "CAS保存首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontSectionUpdate"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-SECTIONS-PUBLISH",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/sections/{id}/publish",
+      "title": "首页配置publish",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-SECTIONS-DISABLE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/sections/{id}/disable",
+      "title": "首页配置disable",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontSection"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-SECTIONS-DELETE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/sections/{id}/delete",
+      "title": "首页配置delete",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontDeleted"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-BANNERS-READ",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/p/storefront/banners",
+      "title": "读取首页配置",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:read",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanners"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-BANNERS-CREATE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/banners",
+      "title": "新建首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontBannerWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-BANNERS-UPDATE",
+      "method": "PUT",
+      "path": "/mall4cloud_multishop/p/storefront/banners",
+      "title": "CAS保存首页配置草稿",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/StorefrontBannerUpdate"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-BANNERS-PUBLISH",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/banners/{id}/publish",
+      "title": "首页配置publish",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-BANNERS-DISABLE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/banners/{id}/disable",
+      "title": "首页配置disable",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontBanner"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "OPS-P-BANNERS-DELETE",
+      "method": "POST",
+      "path": "/mall4cloud_multishop/p/storefront/banners/{id}/delete",
+      "title": "首页配置delete",
+      "tag": "运营",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "storefront:write",
+      "sourceStatus": "NEW",
+      "sourceEvidence": [],
+      "requestSchema": {
+        "$ref": "#/components/schemas/VersionInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/StorefrontDeleted"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-LEVEL-CREATE",
+      "method": "POST",
+      "path": "/mall4cloud_user/p/member-levels",
+      "title": "维护显式会员等级",
+      "tag": "平台会员",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "member:write",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_user/p/member-levels",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 23,
+          "handler": "createLevel",
+          "signature": "public ServerResponseEntity<Map<String,Object>> createLevel(@RequestBody JsonNode body) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/MemberLevelWrite"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/MemberLevel"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-LEVEL-UPDATE",
+      "method": "PUT",
+      "path": "/mall4cloud_user/p/member-levels",
+      "title": "按版本修改会员等级",
+      "tag": "平台会员",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "member:write",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_user/p/member-levels",
+          "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+          "line": 24,
+          "handler": "updateLevel",
+          "signature": "public ServerResponseEntity<Map<String,Object>> updateLevel(@RequestBody JsonNode body) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/MemberLevelUpdate"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/MemberLevel"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-PRICE",
+      "method": "GET",
+      "path": "/mall4cloud_product/a/sku-prices",
+      "title": "本人SKU实时最低价",
+      "tag": "统一计价",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R07",
+        "R19"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_product/a/sku-prices",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/CommercialPricingController.java",
+          "line": 15,
+          "handler": "mine",
+          "signature": "public ServerResponseEntity<List<CommercialPrice>> mine(@RequestParam(\"skuIds\") String ids){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "type": "array",
+        "description": "最多100个SKU",
+        "items": {
+          "$ref": "#/components/schemas/CommercialPrice"
+        },
+        "minItems": 0,
+        "maxItems": 100
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-BALANCE-READ",
+      "method": "GET",
+      "path": "/mall4cloud_payment/p/balance/accounts/{userId}",
+      "title": "平台只读余额账本",
+      "tag": "平台资金",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "balance:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/p/balance/accounts/{userId}",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+          "line": 17,
+          "handler": "platformAccount",
+          "signature": "public ServerResponseEntity<Map<String,Object>> platformAccount(@PathVariable(\"userId\") String user){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/Balance"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-BALANCE-CREDIT",
+      "method": "POST",
+      "path": "/mall4cloud_payment/p/balance/test-credits",
+      "title": "受控测试资金入账",
+      "tag": "平台资金",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": true,
+      "permission": "balance:test-credit",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_payment/p/balance/test-credits",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/BalanceController.java",
+          "line": 18,
+          "handler": "credit",
+          "signature": "public ServerResponseEntity<Map<String,Object>> credit(@RequestBody JsonNode body,@RequestHeader(\"Idempotency-Key\") String key){"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/BalanceTestCredit"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/Balance"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-TEST-PAYMENT-READ",
+      "method": "GET",
+      "path": "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result",
+      "title": "读取本人原TEST结果",
+      "tag": "测试渠道",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+          "line": 15,
+          "handler": "payment",
+          "signature": "public ServerResponseEntity<Map<String,Object>> payment(@PathVariable(\"attemptId\") String id){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/TestPaymentState"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-TEST-PAYMENT-CONTROL",
+      "method": "POST",
+      "path": "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result",
+      "title": "确认本人原TEST结果",
+      "tag": "测试渠道",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [],
+      "idempotency": true,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_payment/a/payment/attempts/{attemptId}/test-result",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+          "line": 16,
+          "handler": "payment",
+          "signature": "public ServerResponseEntity<Map<String,Object>> payment(@PathVariable(\"attemptId\") String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/TestChannelControl"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/TestPaymentState"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-TEST-REFUND-READ",
+      "method": "GET",
+      "path": "/mall4cloud_payment/a/payment/test-refunds/{refundId}",
+      "title": "读取本人原TEST结果",
+      "tag": "测试渠道",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_payment/a/payment/test-refunds/{refundId}",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+          "line": 17,
+          "handler": "refund",
+          "signature": "public ServerResponseEntity<Map<String,Object>> refund(@PathVariable(\"refundId\") String id){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/TestRefundState"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-TEST-REFUND-CONTROL",
+      "method": "POST",
+      "path": "/mall4cloud_payment/a/payment/test-refunds/{refundId}",
+      "title": "确认本人原TEST结果",
+      "tag": "测试渠道",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [],
+      "idempotency": true,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_payment/a/payment/test-refunds/{refundId}",
+          "source": "backend/mall4cloud-payment/src/main/java/com/mall4j/cloud/payment/controller/TestChannelController.java",
+          "line": 18,
+          "handler": "refund",
+          "signature": "public ServerResponseEntity<Map<String,Object>> refund(@PathVariable(\"refundId\") String id,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/TestChannelControl"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/TestRefundState"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-QUALIFICATION-READ",
+      "method": "GET",
+      "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}/qualifications/{fileId}",
+      "title": "审核范围内私有资质短时读取",
+      "tag": "平台入驻",
+      "priority": "P1",
+      "roles": [
+        "PLATFORM"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "application:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}/qualifications/{fileId}",
+          "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+          "line": 17,
+          "handler": "qualification",
+          "signature": "public ServerResponseEntity<Map<String,Object>> qualification(@PathVariable(\"applicationId\") String application,@PathVariable(\"fileId\") String file){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/QualificationRead"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "TAKE-EXCHANGE-DETAIL",
+      "method": "GET",
+      "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}",
+      "title": "本人兑换意图状态",
+      "tag": "积分兑换",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R08"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+          "line": 12,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"exchangeOrderId\") String order){"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/ExchangeOrder"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
     }
   ]
 }

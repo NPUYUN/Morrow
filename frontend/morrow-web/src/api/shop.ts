@@ -28,10 +28,14 @@ export interface Sku {
   properties?: string
 }
 export interface ProductDetail {
+  supportsSevenDay?: boolean | null
   saleStatus?: string
   unavailableReason?: string | null
   marketPriceFee?: number
   shopId?: Id
+  shopName?: string
+  categoryId?: Id
+  primaryCategoryId?: Id
   attributes?: { name: string; value: string }[]
   reviews?: { id: string; nickname: string; rating: number; content: string; date: string }[]
   spuId: Id
@@ -81,11 +85,32 @@ export interface Banner {
   imgUrl: string
   spuId?: Id
   title?: string
+  position?: 'HERO' | 'SIDE_A' | 'SIDE_B' | 'FLOOR'
+  linkType?: 'SPU' | 'CATEGORY' | 'URL' | null
+  linkValue?: string | null
 }
 const product = '/mall4cloud_product'
 const operation = '/mall4cloud_multishop'
 
+export interface StorefrontSection {
+  sectionId: string
+  title: string
+  subtitle?: string
+  state: 'AVAILABLE' | 'EMPTY' | 'UNAVAILABLE'
+  products: Product[]
+}
+export interface StorefrontHome {
+  configured: boolean
+  serverTime: string
+  banners: Banner[]
+  sections: StorefrontSection[]
+}
 export const shopApi = {
+  home: (signal?: AbortSignal, shopId = '0') =>
+    request<StorefrontHome>('GET', '/mall4cloud_multishop/ua/storefront/home', {
+      params: { shopId, client: 'WEB' },
+      signal,
+    }),
   search: (params: object, signal?: AbortSignal) =>
     request<SearchResult>('GET', '/mall4cloud_search/ua/search/simple_page', { params, signal }),
   categories: async () => {
@@ -101,7 +126,9 @@ export const shopApi = {
       params: { shopId: 0 },
     }),
   banners: () =>
-    request<Banner[]>('GET', `${operation}/ua/index_img/list`, { params: { shopId: 0 } }),
+    request<Banner[]>('GET', `${operation}/ua/index_img/list`, {
+      params: { shopId: 0, client: 'WEB' },
+    }),
   product: (spuId: Id, signal?: AbortSignal) =>
     request<ProductDetail>('GET', `${product}/ua/spu/prod_info`, { params: { spuId }, signal }),
   cart: () => request<Cart>('GET', `${product}/a/shop_cart/info`),

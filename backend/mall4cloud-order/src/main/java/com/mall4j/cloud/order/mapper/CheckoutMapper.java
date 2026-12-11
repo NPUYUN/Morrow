@@ -21,6 +21,7 @@ public interface CheckoutMapper {
     int completeOrderOperation(@Param("userId") Long userId, @Param("operationPath") String operationPath,
                                @Param("idempotencyKey") String idempotencyKey, @Param("resultJson") String resultJson);
     int insertQuote(@Param("quote") CheckoutQuoteEntity quote);
+    CheckoutQuoteEntity lockQuote(@Param("quoteId") String quoteId,@Param("userId") Long userId);
     CheckoutQuoteEntity getQuote(@Param("quoteId") String quoteId, @Param("userId") Long userId);
     int markQuoteSubmitted(@Param("quoteId") String quoteId, @Param("userId") Long userId);
 
@@ -59,6 +60,9 @@ public interface CheckoutMapper {
                                @Param("paymentAttemptId") String paymentAttemptId);
 
     int insertOrderSettlementSnapshot(@Param("snapshot") OrderSettlementSnapshot snapshot);
+    int insertReplacementSettlementSnapshot(@Param("snapshot") OrderSettlementSnapshot snapshot);
+    int updateUnpaidOrderTotal(@Param("orderId") Long orderId, @Param("userId") Long userId, @Param("oldTotal") long oldTotal, @Param("newTotal") long newTotal);
+    int insertReplacementItemSettlementSnapshots(@Param("items") List<OrderItemSettlementSnapshot> items);
     int insertOrderItemSettlementSnapshots(@Param("items") List<OrderItemSettlementSnapshot> items);
     OrderSettlementSnapshot getOrderSettlementSnapshot(@Param("orderId") Long orderId,
                                                        @Param("userId") Long userId);

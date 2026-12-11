@@ -45,17 +45,19 @@ public class CheckoutSettlementAllocationService {
         this.marketingAllocationMapper=marketingAllocationMapper;
     }
 
-    public List<PointsReservationLineDTO> persist(Long userId, CheckoutQuoteSnapshot quote, List<Long> orderIds) {
+    public List<PointsReservationLineDTO> persist(Long userId,CheckoutQuoteSnapshot quote,List<Long> orderIds){return persist(userId,quote,orderIds,false);}
+    public List<PointsReservationLineDTO> persistReplacement(Long userId,CheckoutQuoteSnapshot quote,List<Long> orderIds){return persist(userId,quote,orderIds,true);}
+    private List<PointsReservationLineDTO> persist(Long userId, CheckoutQuoteSnapshot quote, List<Long> orderIds,boolean replacement) {
         if (userId == null || quote == null || quote.quoteId() == null || orderIds == null
                 || orderIds.size() != quote.shops().size()) {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "订单费用分摊与报价子单数量不一致");
         }
         List<PointsReservationLineDTO> points=new ArrayList<>();
-        for (int i = 0; i < orderIds.size(); i++) points.addAll(persistShop(userId, quote.quoteId(), quote.shops().get(i), orderIds.get(i)));
+        for (int i = 0; i < orderIds.size(); i++) points.addAll(persistShop(userId, quote.quoteId(), quote.shops().get(i), orderIds.get(i),replacement));
         return List.copyOf(points);
     }
 
-    private List<PointsReservationLineDTO> persistShop(Long userId, String quoteId, CheckoutQuoteSnapshot.Shop shop, Long orderId) {
+    private List<PointsReservationLineDTO> persistShop(Long userId, String quoteId, CheckoutQuoteSnapshot.Shop shop, Long orderId,boolean replacement) {
         Order order = orderService.getOrderByOrderIdAndUserId(orderId, userId);
         long shopId = parseId(shop.shopId());
         if (!Objects.equals(order.getShopId(), shopId)) {
@@ -122,7 +124,10 @@ public class CheckoutSettlementAllocationService {
         snapshot.setOrderId(orderId); snapshot.setUserId(userId); snapshot.setShopId(shopId); snapshot.setQuoteId(quoteId);
         snapshot.setGoodsFee(goodsFee); snapshot.setDiscountFee(discountFee); snapshot.setPointsFee(pointsFee);
         snapshot.setFreightFee(freightFee); snapshot.setPayableFee(payableFee); snapshot.setSource(SOURCE);
-        if (checkoutMapper.insertOrderSettlementSnapshot(snapshot) != 1) {
+        if (shop.freightBasis()==null || shop.freightBasis().freightFee()!=freightFee) throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","运费计算依据缺失");
+        try { snapshot.setFreightBasisJson(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(shop.freightBasis())); }
+        catch (Exception ex) { throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","运费计算依据无法保存"); }
+        if ((replacement?checkoutMapper.insertReplacementSettlementSnapshot(snapshot):checkoutMapper.insertOrderSettlementSnapshot(snapshot)) != 1) {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "订单费用快照保存失败，提交已回滚");
         }
 
@@ -137,7 +142,7 @@ public class CheckoutSettlementAllocationService {
             allocation.setQuoteId(quoteId); allocation.setSource(SOURCE);
             rows.add(allocation);
         }
-        if (checkoutMapper.insertOrderItemSettlementSnapshots(rows) != rows.size()) {
+        if ((replacement?checkoutMapper.insertReplacementItemSettlementSnapshots(rows):checkoutMapper.insertOrderItemSettlementSnapshots(rows)) != rows.size()) {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "订单行成交分摊保存失败，提交已回滚");
         }
         List<OrderItemMarketingAllocation> marketingRows=new ArrayList<>(basis.size());
@@ -147,7 +152,7 @@ public class CheckoutSettlementAllocationService {
             row.setGoodsFee(line.grossFee());row.setShopCouponFee(shopCoupons.get(itemId));row.setPlatformCouponFee(platformCoupons.get(itemId));row.setPointsFee(points.get(itemId));row.setPaidGoodsFee(paidGoods.get(itemId));
             row.setShopCouponInstanceId(quoted.shopCouponInstanceId());row.setPlatformCouponInstanceId(quoted.platformCouponInstanceId());marketingRows.add(row);
         }
-        if(marketingAllocationMapper.insertBatch(marketingRows)!=marketingRows.size())throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","商品营销明细快照保存失败");
+        if((replacement?marketingAllocationMapper.insertReplacementBatch(marketingRows):marketingAllocationMapper.insertBatch(marketingRows))!=marketingRows.size())throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","商品营销明细快照保存失败");
         return basis.stream().map(line->{long itemId=line.orderItem().getOrderItemId();return new PointsReservationLineDTO(Long.toString(itemId),points.get(itemId));})
                 .filter(line->line.points()!=null&&line.points()>0).toList();
     }

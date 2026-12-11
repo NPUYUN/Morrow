@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 
 @Component
 public class ProductWriteAdapter {
+    private static final com.fasterxml.jackson.databind.ObjectMapper MEMBER_PRICE_JSON = new com.fasterxml.jackson.databind.ObjectMapper();
     @Autowired private ProductFileService productFileService;
 
     public SpuDTO toCreate(ProductWriteDTO request) {
@@ -69,9 +70,7 @@ public class ProductWriteAdapter {
         for (ProductSkuWriteDTO sku : request.getSkuList()) {
             if (sku == null) throw field("skuList", "SKU字段不完整");
             if (sku.getImgFileId() != null) allFileIds.add(parseId(sku.getImgFileId(), "skuList.imgFileId"));
-            if (sku.getMemberPrices() != null && !sku.getMemberPrices().isEmpty()) {
-                throw field("skuList.memberPrices", "当前后端尚无会员价配置能力，不能保存未兑现的会员价");
-            }
+            validateMemberPrices(sku.getMemberPrices());
         }
         List<Long> distinctFileIds = allFileIds.stream().distinct().toList();
         Map<Long, ProductFileMetadataVO> files = productFileService.requireOwnedProductImages(identity.getTenantId(), distinctFileIds);
@@ -127,6 +126,7 @@ public class ProductWriteAdapter {
                     .map(item -> String.valueOf(item.getAttrId())).collect(Collectors.joining(",")));
             sku.setImgUrl(files.get(imageId).getFileUrl()); sku.setPriceFee(input.getPriceFee());
             sku.setImgFileId(imageId);
+            sku.setMemberPrices(input.getMemberPrices());
             sku.setMarketPriceFee(input.getMarketPriceFee()); sku.setStock(input.getInitialStock());
             sku.setPartyCode(input.getMerchantCode()); sku.setSpuSkuAttrValues(skuAttrs);
             skuList.add(sku);
@@ -141,6 +141,23 @@ public class ProductWriteAdapter {
         dto.setMarketPriceFee(minimumMarketPriceFee);
         dto.setTotalStock((int) initialStockTotal);
         return dto;
+    }
+
+    private void validateMemberPrices(List<Object> prices) {
+        if (prices == null) return;
+        if (prices.size() > 20) throw field("skuList.memberPrices", "会员价最多20档");
+        Set<Long> levels = new LinkedHashSet<>();
+        try {
+            for (Object value : prices) {
+                com.fasterxml.jackson.databind.JsonNode price = MEMBER_PRICE_JSON.valueToTree(value);
+                com.mall4j.cloud.common.util.BusinessInput.fields(price, Set.of("memberLevelId", "priceFee"), "memberLevelId", "priceFee");
+                long level = com.mall4j.cloud.common.util.BusinessInput.id(price, "memberLevelId");
+                com.mall4j.cloud.common.util.BusinessInput.number(price, "priceFee", 0, 1_000_000_000_000L);
+                if (!levels.add(level)) throw field("skuList.memberPrices", "会员等级不能重复");
+            }
+        } catch (ApiV1Exception invalid) {
+            throw field("skuList.memberPrices", "会员价须包含不重复的memberLevelId字符串和整数分priceFee");
+        }
     }
 
     private List<SpuAttrValueDTO> toSpuAttributes(List<ProductAttrWriteDTO> input) {

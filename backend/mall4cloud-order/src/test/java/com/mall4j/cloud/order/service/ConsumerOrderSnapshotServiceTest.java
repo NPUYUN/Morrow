@@ -16,7 +16,10 @@ class ConsumerOrderSnapshotServiceTest {
     private final ObjectMapper json=new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_EMPTY);
     private final ConsumerOrderSnapshotService service=new ConsumerOrderSnapshotService(checkout,json);
     private Order order;
-    @BeforeEach void order() {order=new Order();order.setOrderId(900L);order.setUserId(7L);order.setShopId(10L);}
+    @BeforeEach void order() {
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"marketingJdbc",mock(org.springframework.jdbc.core.JdbcTemplate.class));
+        order=new Order();order.setOrderId(900L);order.setUserId(7L);order.setShopId(10L);
+    }
     private OrderSettlementSnapshot snapshot() {
         var s=new OrderSettlementSnapshot();s.setOrderId(900L);s.setUserId(7L);s.setShopId(10L);s.setSource("SERVER_CHECKOUT_SNAPSHOT");s.setQuoteId("quote_test");
         s.setGoodsFee(1000L);s.setDiscountFee(100L);s.setPointsFee(200L);s.setFreightFee(50L);s.setPayableFee(750L);return s;

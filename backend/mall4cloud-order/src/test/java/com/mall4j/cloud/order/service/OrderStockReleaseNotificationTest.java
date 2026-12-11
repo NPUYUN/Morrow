@@ -5,6 +5,16 @@ import com.mall4j.cloud.common.rocketmq.config.RocketMqConstant;
 import com.mall4j.cloud.order.mapper.OrderMapper;
 import com.mall4j.cloud.order.service.impl.OrderServiceImpl;
 import io.seata.core.context.RootContext;
+import io.seata.core.exception.TransactionException;
+import io.seata.core.model.GlobalStatus;
+import io.seata.tm.api.GlobalTransaction;
+import io.seata.tm.api.GlobalTransactionContext;
+import io.seata.tm.api.GlobalTransactionRole;
+import io.seata.tm.api.TransactionalExecutor;
+import io.seata.tm.api.TransactionalTemplate;
+import io.seata.tm.api.transaction.Propagation;
+import io.seata.tm.api.transaction.RollbackRule;
+import io.seata.tm.api.transaction.TransactionInfo;
 import io.seata.tm.api.transaction.TransactionHookManager;
 import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.client.producer.SendStatus;
@@ -14,12 +24,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.support.GenericMessage;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -29,6 +41,8 @@ import static org.mockito.Mockito.*;
 class OrderStockReleaseNotificationTest {
     @Mock private OrderMapper orderMapper;
     @Mock private RocketMQTemplate stockMqTemplate;
+    @Mock private CommercialSettlementService commercialSettlement;
+    @Mock private ConsumerMessageOutbox consumerMessages;
     @InjectMocks private OrderServiceImpl service;
 
     @AfterEach void clearTransactionContext() {
@@ -105,6 +119,103 @@ class OrderStockReleaseNotificationTest {
 
         assertDoesNotThrow(() -> TransactionHookManager.getHooks().get(0).afterCommit());
         verify(stockMqTemplate).syncSend(eq(RocketMqConstant.STOCK_UNLOCK_TOPIC), any(GenericMessage.class));
+    }
+
+    @Test
+    void realSeataParticipantCleanupDropsItsInnerHookBeforeTheOwnerCommits() throws Throwable {
+        when(orderMapper.cancelOrderAtVersion(501L, 7L, 1L)).thenReturn(1);
+
+        runOwner(() -> {
+            executeTemplate(() -> {
+                service.cancelOrderAtVersion(501L, 7L, 1L);
+                assertEquals(1, TransactionHookManager.getHooks().size());
+            });
+            // This is actual Seata 2.0 TransactionalTemplate Participant cleanup,
+            // not a manually simulated hook clear or an assumed framework action.
+            assertNotNull(RootContext.getXID());
+            assertTrue(TransactionHookManager.getHooks().isEmpty());
+        }, Completion.COMMIT);
+
+        verifyNoInteractions(stockMqTemplate);
+    }
+
+    @Test
+    void ownerRegistrationAfterTheRealParticipantReturnsPublishesOnlyAtConfirmedCommit() throws Throwable {
+        when(orderMapper.cancelOrderAtVersion(501L, 7L, 1L)).thenReturn(1);
+        stubAcknowledgement();
+
+        runOwner(() -> {
+            executeTemplate(() -> service.cancelOrderAtVersion(501L, 7L, 1L));
+            assertTrue(TransactionHookManager.getHooks().isEmpty());
+            service.notifyStockReleaseAfterCommit(List.of(501L));
+            verifyNoInteractions(stockMqTemplate);
+        }, Completion.COMMIT);
+
+        verify(stockMqTemplate, times(1)).syncSend(eq(RocketMqConstant.STOCK_UNLOCK_TOPIC),
+                argThat((GenericMessage<?> message) -> message.getPayload().equals(List.of(501L))));
+        assertTrue(TransactionHookManager.getHooks().isEmpty());
+    }
+
+    @Test
+    void realOwnerRollbackAfterParticipantReturnsCannotPublish() {
+        when(orderMapper.cancelOrderAtVersion(501L, 7L, 1L)).thenReturn(1);
+
+        assertThrows(TransactionalExecutor.ExecutionException.class, () -> runOwner(() -> {
+            executeTemplate(() -> service.cancelOrderAtVersion(501L, 7L, 1L));
+            service.notifyStockReleaseAfterCommit(List.of(501L));
+            throw new IllegalStateException("later owning transaction work failed");
+        }, Completion.ROLLBACK));
+
+        verifyNoInteractions(stockMqTemplate);
+        assertTrue(TransactionHookManager.getHooks().isEmpty());
+    }
+
+    @Test
+    void realOwnerCommitTransportUnknownAfterParticipantReturnsCannotPublish() {
+        when(orderMapper.cancelOrderAtVersion(501L, 7L, 1L)).thenReturn(1);
+
+        assertThrows(TransactionalExecutor.ExecutionException.class, () -> runOwner(() -> {
+            executeTemplate(() -> service.cancelOrderAtVersion(501L, 7L, 1L));
+            service.notifyStockReleaseAfterCommit(List.of(501L));
+        }, Completion.UNKNOWN));
+
+        verifyNoInteractions(stockMqTemplate);
+        assertTrue(TransactionHookManager.getHooks().isEmpty());
+    }
+
+    private enum Completion { COMMIT, ROLLBACK, UNKNOWN }
+    @FunctionalInterface private interface Work { void run() throws Throwable; }
+
+    private void executeTemplate(Work work) throws Throwable {
+        var info = new TransactionInfo();
+        info.setName("stock-release-hook-regression"); info.setTimeOut(30_000);
+        info.setPropagation(Propagation.REQUIRED);
+        info.setRollbackRules(Set.of(new RollbackRule(Throwable.class)));
+        new TransactionalTemplate().execute(new TransactionalExecutor() {
+            @Override public Object execute() throws Throwable { work.run(); return null; }
+            @Override public TransactionInfo getTransactionInfo() { return info; }
+        });
+    }
+
+    private void runOwner(Work work, Completion completion) throws Throwable {
+        // Mock only the TC network boundary. Both the owning and nested participant
+        // execute the real Seata template, including commit decisions and cleanup.
+        GlobalTransaction owner = mock(GlobalTransaction.class, withSettings()
+                .strictness(org.mockito.quality.Strictness.LENIENT));
+        when(owner.getGlobalTransactionRole()).thenReturn(GlobalTransactionRole.Launcher);
+        when(owner.getCreateTime()).thenReturn(System.currentTimeMillis());
+        when(owner.getLocalStatus()).thenReturn(completion == Completion.ROLLBACK ? GlobalStatus.Rollbacked : GlobalStatus.Committed);
+        doAnswer(call -> { RootContext.bind("127.0.0.1:8091:hook-owner"); return null; })
+                .when(owner).begin(anyInt(), anyString());
+        doAnswer(call -> {
+            if (completion == Completion.UNKNOWN) throw new TransactionException("TC response unavailable");
+            RootContext.unbind(); return null;
+        }).when(owner).commit();
+        doAnswer(call -> { RootContext.unbind(); return null; }).when(owner).rollback();
+        try (MockedStatic<GlobalTransactionContext> transactions = mockStatic(GlobalTransactionContext.class, CALLS_REAL_METHODS)) {
+            transactions.when(GlobalTransactionContext::createNew).thenReturn(owner);
+            executeTemplate(work);
+        }
     }
 
     private void stubAcknowledgement() {

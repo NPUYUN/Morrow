@@ -55,7 +55,7 @@ class CheckoutPaymentAttemptServiceTest {
     @Test
     void failedAttemptCanBeRetriedWithANewIdempotencyKey() {
         when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group()));
-        when(paymentAdapter.enabled()).thenReturn(true);
+        when(paymentAdapter.supports("ALIPAY", "TEST")).thenReturn(true);
         when(paymentAdapter.mode()).thenReturn("TEST");
         when(paymentAdapter.create(any())).thenReturn(
                 new PaymentProviderResult("FAILED", "CNY", null, "declined-1", null, "declined"),
@@ -109,7 +109,6 @@ class CheckoutPaymentAttemptServiceTest {
     void groupStatusesAreProjectedToThePublicFrontendVocabulary() {
         CheckoutPaymentGroupVO open = group();
         when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(open));
-        when(paymentAdapter.enabled()).thenReturn(false);
 
         assertEquals("PENDING", service.getGroup(7L, "group").status());
 
@@ -125,7 +124,6 @@ class CheckoutPaymentAttemptServiceTest {
         frozen.setStatus("FROZEN");
         when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(frozen));
         when(attemptMapper.listOpenByGroup("group")).thenReturn(List.of());
-        when(paymentAdapter.enabled()).thenReturn(false);
 
         assertEquals("PROCESSING", service.getGroup(7L, "group").status());
     }
@@ -135,7 +133,7 @@ class CheckoutPaymentAttemptServiceTest {
         String path = "/mall4cloud_payment/a/payment/groups/group/attempts";
         when(attemptMapper.getByKey(7L, path, "second-key-123456789")).thenReturn(null);
         when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group()));
-        when(paymentAdapter.enabled()).thenReturn(true);
+        when(paymentAdapter.supports("ALIPAY", "TEST")).thenReturn(true);
         when(paymentAdapter.mode()).thenReturn("TEST");
         when(payInfoService.pay(eq(7L), any())).thenReturn(payInfo(402L));
         when(intentService.reserve(any(), any())).thenThrow(new CheckoutPaymentException("PAYMENT_IN_PROGRESS", "open slot busy"));

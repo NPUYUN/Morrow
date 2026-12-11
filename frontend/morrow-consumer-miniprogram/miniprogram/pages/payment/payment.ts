@@ -35,8 +35,23 @@ Page({
     busy: false,
     loginRequired: false,
     mayPay: false,
+    countdown: '',
   },
   alive: true,
+  timer: undefined as ReturnType<typeof setInterval> | undefined,
+  onHide() {
+    if (this.timer) clearInterval(this.timer)
+    this.timer = undefined
+  },
+  tick() {
+    const group = this.data.group
+    if (!group) return
+    const left = Math.max(0, Math.ceil((group.deadline - Date.now()) / 1000))
+    this.setData({
+      countdown: left ? `${Math.floor(left / 60)}分${left % 60}秒` : '支付期限已到，请查询最终状态',
+      mayPay: group.status === 'PENDING' && left > 0,
+    })
+  },
   groupId: '',
   owner: '',
   generation: -1,
@@ -48,6 +63,7 @@ Page({
   },
   onUnload() {
     this.alive = false
+    if (this.timer) clearInterval(this.timer)
   },
   login() {
     promptLogin()
@@ -87,6 +103,9 @@ Page({
         mayPay,
         notice: pending ? '请刷新支付结果，或在待支付时恢复原请求。' : this.data.notice,
       })
+      this.tick()
+      if (this.timer) clearInterval(this.timer)
+      this.timer = setInterval(() => this.tick(), 1000)
     } catch (error) {
       if (this.alive) this.setData({ error: message(error), loginRequired: !signedIn() })
     } finally {

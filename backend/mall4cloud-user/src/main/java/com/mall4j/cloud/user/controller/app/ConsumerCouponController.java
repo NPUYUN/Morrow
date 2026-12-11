@@ -2,6 +2,7 @@ package com.mall4j.cloud.user.controller.app;
 
 import com.mall4j.cloud.api.multishop.dto.CouponClaimRequest;
 import com.mall4j.cloud.api.multishop.dto.CouponMineRequest;
+import com.mall4j.cloud.api.multishop.dto.CouponEligibilityRequest;
 import com.mall4j.cloud.api.multishop.feign.CouponFeignClient;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
@@ -14,6 +15,12 @@ import java.util.Map;
 public class ConsumerCouponController {
     private final CouponFeignClient coupons;
     public ConsumerCouponController(CouponFeignClient coupons){this.coupons=coupons;}
+    @GetMapping("/eligibility")
+    public ServerResponseEntity<Map<String,Object>> eligibility(@RequestParam String spuId, @RequestParam(defaultValue="1") int pageNum, @RequestParam(defaultValue="20") int pageSize) {
+        var result=coupons.eligibility(new CouponEligibilityRequest(consumerId(),parse(spuId),pageNum,pageSize));
+        if(result==null || !result.isSuccess() || result.getData()==null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        return ServerResponseEntity.success(result.getData());
+    }
     @GetMapping("/page")
     public ServerResponseEntity<Map<String,Object>> mine(@RequestParam(defaultValue="1")int pageNum,
             @RequestParam(defaultValue="20")int pageSize,@RequestParam(required=false)String instanceStatus){

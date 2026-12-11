@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { consumerCenter, type Activity } from '../api/consumer-center'
 import { displayTime } from '../lib/trade'
@@ -26,6 +26,31 @@ const { value, loading, error, load } = useConsumerProjection(
 const activities = computed<Activity[]>(() => value.value?.list ?? [])
 const selected = computed(() => (id.value ? activities.value[0] : undefined))
 const status = { SCHEDULED: '待开始', ACTIVE: '进行中', ENDED: '已结束' }
+const elapsed = ref(0)
+let clockStarted = Date.now(),
+  ticker: ReturnType<typeof setInterval> | undefined
+watch(value, () => {
+  clockStarted = Date.now()
+  elapsed.value = 0
+})
+onMounted(() => {
+  ticker = setInterval(() => {
+    elapsed.value = Date.now() - clockStarted
+  }, 1000)
+})
+onUnmounted(() => {
+  if (ticker) clearInterval(ticker)
+})
+function remaining(activity: Activity) {
+  const server = Date.parse(activity.serverTime || '')
+  const now = server + elapsed.value
+  if (!Number.isFinite(now)) return ''
+  const start = Date.parse(activity.startsAt),
+    end = Date.parse(activity.endsAt)
+  const seconds = Math.max(0, Math.floor(((now < start ? start : end) - now) / 1000))
+  if (!seconds) return '已结束'
+  return `${now < start ? '距开始' : '距结束'} ${Math.floor(seconds / 86400)}天 ${Math.floor(seconds / 3600) % 24}时 ${Math.floor(seconds / 60) % 60}分 ${seconds % 60}秒`
+}
 </script>
 <template>
   <nav v-if="id" class="breadcrumb" aria-label="当前位置">
@@ -49,9 +74,12 @@ const status = { SCHEDULED: '待开始', ACTIVE: '进行中', ENDED: '已结束'
         {{ status[selected.status] }} · {{ displayTime(selected.startsAt) }} 至
         {{ displayTime(selected.endsAt) }}
       </p>
+      <p>{{ remaining(selected) }}</p>
       <ProductImage :src="selected.bannerUrl" alt="" class="activity-banner" />
     </article>
-    <PageState v-if="!selected.products?.length" title="暂时没有活动商品" />
+    <p v-if="selected.transactionEnabled === false">活动价购买暂未开放。</p>
+    <PageState v-if="selected.productsStatus === 'UNAVAILABLE'" title="活动商品暂不可读取" />
+    <PageState v-else-if="!selected.products?.length" title="暂时没有活动商品" />
     <div v-else class="product-grid">
       <ConsumerProductCard
         v-for="product in selected.products"

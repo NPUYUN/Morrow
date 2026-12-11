@@ -14,6 +14,61 @@
   gap: 10px;
 }
 
-.panel { border-color: var(--line); border-radius: 18px; padding: 22px 18px; }
-.shop-logo { border-radius: 14px; object-fit: contain; }
-.products { gap: 12px; }
+.panel {
+  border-color: var(--line);
+  border-radius: 18px;
+  padding: 22px 18px;
+}
+.shop-logo {
+  border-radius: 14px;
+  object-fit: contain;
+}
+.products {
+  gap: 12px;
+}
+
+/* Consumer layout and task hierarchy. */
+.shop-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  background: var(--jade-soft) !important;
+}
+.shop-header .h2 {
+  font-size: 22px;
+  color: var(--jade);
+}
+.shop-header > view {
+  width: 100%;
+  font-size: 13px;
+}
+.shop-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+}
+.shop-banner {
+  margin: 16px 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+}
+.shop-banner image {
+  display: block;
+  width: 100%;
+  height: 160px;
+}
+.shop-banner text {
+  display: block;
+  padding: 12px;
+  font-size: 13px;
+}
+.products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.shop-floor {
+  margin-bottom: 24px;
+}

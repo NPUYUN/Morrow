@@ -9,6 +9,10 @@ import { useCart } from '../stores/cart'
 import { money } from '../lib/money'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
+import ConsumerProductCard from '../components/ConsumerProductCard.vue'
+import ConsumerSectionHeading from '../components/ConsumerSectionHeading.vue'
+
+const recommend = ref<any[]>([])
 const cartStore = useCart()
 const removed = ref<CartItem>()
 let undoTimer: ReturnType<typeof setTimeout> | undefined
@@ -110,6 +114,14 @@ async function undo() {
   })
 }
 onMounted(load)
+onMounted(async () => {
+  try {
+    const result = await shopApi.search({ pageNum: 1, pageSize: 5 })
+    recommend.value = (result.list || []).flatMap((group) => group.spus || []).slice(0, 5)
+  } catch {
+    recommend.value = []
+  }
+})
 </script>
 <template>
   <div class="results-heading">
@@ -138,6 +150,7 @@ onMounted(load)
           />{{ shop.shopName }}</label
         >
       </h2>
+
       <div v-for="item in shop.shopCartItem" :key="item.cartItemId" class="cart-row">
         <input
           type="checkbox"
@@ -174,6 +187,7 @@ onMounted(load)
         </button>
       </div>
     </section>
+
     <div class="cart-summary">
       <label class="check-label"
         ><input
@@ -199,6 +213,11 @@ onMounted(load)
         "
         >去结算</RouterLink
       >
-    </div></template
-  >
+    </div>
+    <section v-if="recommend.length" class="cx-related">
+      <ConsumerSectionHeading title="为你推荐" to="/search" action="全部商品" />
+      <div class="product-grid">
+        <ConsumerProductCard v-for="item in recommend" :key="item.spuId" :product="item" />
+      </div></section
+  ></template>
 </template>

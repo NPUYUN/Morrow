@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class MerchantOrderQueryService {
+    @org.springframework.beans.factory.annotation.Autowired private ConsumerOrderSnapshotService snapshotService;
     private static final int DEFAULT_PAGE_NUM = 1;
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final Set<Integer> STATUSES = Set.of(1, 2, 3, 5, 6);
@@ -45,6 +46,10 @@ public class MerchantOrderQueryService {
         this.transactionProjectionService = transactionProjectionService;
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public MerchantOrderSummaryVO summaryForWorkbench(long shop,long orderId){
+        if(shop<=0 || orderId<=0)throw ApiV1Exception.rejected("NOT_FOUND");var order=mapper.selectOrder(orderId,shop);if(order==null)throw ApiV1Exception.rejected("NOT_FOUND");var items=mapper.selectItems(List.of(orderId),shop);var summary=toSummary(order,items==null?List.of():items);transactionProjectionService.enrichMerchant(summary,order,order.getUserId(),shippingMapper.getShipment(orderId,shop)!=null);return summary;
+    }
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ConsumerOrderPageVO<MerchantOrderSummaryVO> search(UserInfoInTokenBO identity,
                                                                MerchantOrderQueryRequest request) {
@@ -85,6 +90,8 @@ public class MerchantOrderQueryService {
         MerchantOrderDetailVO detail = toDetail(order, itemRows == null ? List.of() : itemRows, shopId);
         transactionProjectionService.enrichMerchant(detail, order, order.getUserId(),
                 detail.getLogistics() != null && detail.getLogistics().getTrackingNumber() != null);
+        var evidence=new com.mall4j.cloud.order.vo.OrderShopVO();evidence.setOrderItems(detail.getOrderItems());snapshotService.enrich(evidence,order,order.getUserId());
+        detail.setFees(evidence.getFees());detail.setAllocations(evidence.getAllocations());detail.setInvoice(evidence.getInvoice());detail.setRemarks(evidence.getRemarks());var reasons=new LinkedHashMap<>(evidence.getUnavailableReasons());if(detail.getOrderAddr()!=null)reasons.remove("orderAddr");if(detail.getLogistics()!=null && detail.getLogistics().getUnavailableReason()!=null)reasons.put("logisticsEvents",detail.getLogistics().getUnavailableReason());detail.setUnavailableReasons(reasons);
         return detail;
     }
 

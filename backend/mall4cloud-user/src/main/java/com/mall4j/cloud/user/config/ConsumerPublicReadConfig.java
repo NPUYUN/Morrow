@@ -15,7 +15,7 @@ public class ConsumerPublicReadConfig {
                 result.add("/area/list_by_pid");
                 // AuthFilter checks the internal secret and socket peer before these exact routes.
                 // Trusted MQ settlement has no browser session, even after its original token expires.
-                for (String operation : List.of("preview", "reserve", "confirm-paid", "release-unpaid",
+                for (String operation : List.of("preview", "reserve", "transfer-reservation", "replacement-preview", "replacement-reserve", "confirm-paid", "release-unpaid",
                         "grant", "review-reward", "query-result", "refunds/apply", "refunds/query-result")) {
                     result.add("/feign/points/" + operation);
                 }

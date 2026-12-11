@@ -26,6 +26,8 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class CheckoutReplacementServiceTest {
     @Mock private CheckoutMapper checkoutMapper;
+    @Mock private ReplacementRecoveryJournal recovery;
+    @Mock private org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Mock private CheckoutPaymentFeignClient paymentFeignClient;
     @Mock private UserAddrFeignClient userAddrFeignClient;
     @Mock private OrderService orderService;
@@ -40,7 +42,9 @@ class CheckoutReplacementServiceTest {
         when(orderService.getOrderByOrderIdAndUserId(101L, 7L)).thenReturn(order(101L, 1, 300L));
         when(orderService.getOrderByOrderIdAndUserId(202L, 7L)).thenReturn(order(202L, 1, 700L));
         when(checkoutMapper.getPaymentGroupByOrder(101L, 7L)).thenReturn(oldGroup);
-        when(checkoutMapper.getPaymentGroupOrderIds("old")).thenReturn(List.of(101L, 202L));
+        var locked = group("old", oldGroup.getExpiresAtEpochMs()); locked.setStatus("FROZEN");
+        when(checkoutMapper.lockPaymentGroup("old")).thenReturn(locked);
+        when(checkoutMapper.lockPaymentGroupOrderIds("old")).thenReturn(List.of(101L, 202L));
         PaymentGroupFreezeVO freeze = freeze("UNPAID");
         when(paymentFeignClient.freezeGroup("old", 7L)).thenReturn(ServerResponseEntity.success(freeze));
         when(checkoutMapper.transitionPaymentGroup("old", 7L, "FROZEN", "REPLACED", null)).thenReturn(1);
@@ -52,9 +56,13 @@ class CheckoutReplacementServiceTest {
         assertNull(result.replacementPaymentGroupId());
         assertTrue(result.replacementQuoteRequired());
         verify(orderService).cancelOrderAndGetCancelOrderIds(List.of(101L));
+        var cancellationOrder = inOrder(orderService, checkoutMapper);
+        cancellationOrder.verify(orderService).cancelOrderAndGetCancelOrderIds(List.of(101L));
+        cancellationOrder.verify(checkoutMapper).deactivatePaymentGroupOrders("old", List.of(101L));
+        cancellationOrder.verify(orderService).notifyStockReleaseAfterCommit(List.of(101L));
         verify(checkoutMapper, never()).insertPaymentGroup(any());
         verify(checkoutMapper).deactivatePaymentGroupOrders("old", List.of(101L));
-        verify(checkoutMapper).getPaymentGroupOrderIds("old");
+        verify(checkoutMapper).lockPaymentGroupOrderIds("old");
     }
 
     @Test
@@ -63,7 +71,9 @@ class CheckoutReplacementServiceTest {
         when(orderService.getOrderByOrderIdAndUserId(101L, 7L)).thenReturn(order(101L, 1, 300L));
         when(orderService.getOrderByOrderIdAndUserId(202L, 7L)).thenReturn(order(202L, 1, 700L));
         when(checkoutMapper.getPaymentGroupByOrder(101L, 7L)).thenReturn(oldGroup);
-        when(checkoutMapper.getPaymentGroupOrderIds("old")).thenReturn(List.of(101L, 202L));
+        var locked = group("old", oldGroup.getExpiresAtEpochMs()); locked.setStatus("FROZEN");
+        when(checkoutMapper.lockPaymentGroup("old")).thenReturn(locked);
+        when(checkoutMapper.lockPaymentGroupOrderIds("old")).thenReturn(List.of(101L, 202L));
         when(paymentFeignClient.freezeGroup("old", 7L)).thenReturn(ServerResponseEntity.success(freeze("UNPAID")));
         when(checkoutMapper.transitionPaymentGroup("old", 7L, "FROZEN", "EXPIRED", null)).thenReturn(1);
 
@@ -72,12 +82,27 @@ class CheckoutReplacementServiceTest {
         assertEquals("EXPIRED", result.groupStatus());
         assertNull(result.replacementPaymentGroupId());
         verify(orderService).cancelOrderAndGetCancelOrderIds(List.of(101L, 202L));
+        verify(orderService).notifyStockReleaseAfterCommit(List.of(101L, 202L));
         verify(checkoutMapper, never()).insertPaymentGroup(any());
     }
 
     @Test
+    void versionedLegacyOrderRegistersOnlyAfterItsNestedGlobalHelperReturns() {
+        Order target = order(101L, 1, 300L); target.setVersion(3L);
+        when(orderService.getOrderByOrderIdAndUserId(101L, 7L)).thenReturn(target);
+
+        var result = service.cancelAndRecompose(7L, 101L, 3L);
+
+        assertEquals("CANCELLED", result.groupStatus());
+        var cancellationOrder = inOrder(orderService);
+        cancellationOrder.verify(orderService).cancelOrderAtVersion(101L, 7L, 3L);
+        cancellationOrder.verify(orderService).notifyStockReleaseAfterCommit(List.of(101L));
+    }
+
+    @Test
     void abandonedAddressChangeResumesOnlyAfterVerifiedUnpaid() {
-        when(checkoutMapper.getPaymentGroup("old")).thenReturn(group("old", Instant.now().plusSeconds(900).toEpochMilli()));
+        var frozen = group("old", Instant.now().plusSeconds(900).toEpochMilli()); frozen.setStatus("FROZEN");
+        when(checkoutMapper.getPaymentGroup("old")).thenReturn(frozen);
         when(paymentFeignClient.resumeGroup("old", 7L)).thenReturn(ServerResponseEntity.success(freeze("UNPAID")));
 
         PaymentGroupFreezeVO result = service.resumeReplacement(7L, "old");

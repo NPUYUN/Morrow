@@ -16,6 +16,12 @@ import java.util.List;
  */
 @FeignClient(value = "mall4cloud-product",contextId = "product")
 public interface ProductFeignClient {
+    @org.springframework.web.bind.annotation.PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/insider/product/consumerCards")
+    ServerResponseEntity<List<com.mall4j.cloud.api.product.vo.ConsumerProductCardVO>> consumerCards(@org.springframework.web.bind.annotation.RequestBody com.mall4j.cloud.api.product.dto.ConsumerCardQuery query);
+
+
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/product/getSpuSaleability")
+    ServerResponseEntity<ProductAvailabilityVO> getSpuSaleability(@RequestParam("spuId") Long spuId);
 
     /**
      * 通过spuId需要搜索的商品

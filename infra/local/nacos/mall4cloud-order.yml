@@ -5,6 +5,11 @@ spring:
     username: ${MYSQL_APP_USER:morrow_app}
     password: ${MYSQL_APP_PASSWORD}
 morrow:
+  pickup:
+    test-enabled: ${MORROW_TEST_PICKUP_ENABLED:true}
+    replay-ms: 30000
+  messages:
+    dispatch-ms: 5000
   marketing:
     # Experimental only: refund/replacement compensation must be completed before release.
     transactions-enabled: ${MORROW_MARKETING_TRANSACTIONS_ENABLED:false}

@@ -58,7 +58,7 @@ public class MarketingRefundOutboxService {
         if(orderIds==null||orderIds.isEmpty())return false;
         String marks=String.join(",",Collections.nCopies(orderIds.size(),"?"));
         List<Object> parameters=new ArrayList<>(orderIds);parameters.addAll(orderIds);
-        Long count=jdbc.queryForObject("SELECT (SELECT COUNT(*) FROM order_item_marketing_allocation WHERE order_id IN ("+marks+") AND (points_fee>0 OR shop_coupon_fee>0 OR platform_coupon_fee>0)) + (SELECT COUNT(*) FROM order_marketing_paid_state s JOIN checkout_payment_group_order g ON g.payment_group_id=s.payment_group_id WHERE g.active=1 AND g.order_id IN ("+marks+"))",Long.class,parameters.toArray());
+        Long count=jdbc.queryForObject("SELECT (SELECT COUNT(*) FROM effective_order_item_marketing_allocation WHERE order_id IN ("+marks+") AND (points_fee>0 OR shop_coupon_fee>0 OR platform_coupon_fee>0)) + (SELECT COUNT(*) FROM order_marketing_paid_state s JOIN checkout_payment_group_order g ON g.payment_group_id=s.payment_group_id WHERE g.active=1 AND g.order_id IN ("+marks+"))",Long.class,parameters.toArray());
         return count!=null&&count>0;
     }
 
@@ -91,7 +91,7 @@ public class MarketingRefundOutboxService {
             long cash=number(line,"paid_goods_fee"),refundedCash=number(line,"refunded_cash_fee");
             if(refundedQuantity<0||refundedQuantity>quantity||refundedCash<0||refundedCash>cash)throw rejected();
             returnedCash=Math.addExact(returnedCash,refundedCash);
-            long originalPoints=number(line,"points_fee");
+            long originalPoints=Math.addExact(number(line,"points_fee"),number(line,"exchange_points"));
             if(originalPoints>0)pointLines.add(new PointsRefundLineDTO(Long.toString(number(line,"order_item_id")),
                     refundedQuantity==0?0:ConsumerAftersaleService.feeForUnitRange(originalPoints,Math.toIntExact(quantity),0,Math.toIntExact(refundedQuantity))));
             // Coverage includes zero-cent allocations too; every originally covered line must be fully refunded.
@@ -190,11 +190,13 @@ public class MarketingRefundOutboxService {
                 SELECT m.*,oi.count AS quantity,ss.paid_goods_fee AS snapshot_paid_goods_fee,
                   ss.quote_id AS snapshot_quote_id,ss.source AS snapshot_source,ss.quantity AS snapshot_quantity,
                   ss.user_id AS snapshot_user_id,ss.shop_id AS snapshot_shop_id,ss.order_id AS snapshot_order_id,
-                  COALESCE(r.quantity,0) AS refunded_quantity,COALESCE(r.fee,0) AS refunded_cash_fee
+                  COALESCE(r.quantity,0) AS refunded_quantity,COALESCE(r.fee,0) AS refunded_cash_fee,
+                  COALESCE(x.points_used,0) AS exchange_points
                 FROM checkout_payment_group_order pg
                 JOIN order_item oi ON oi.order_id=pg.order_id AND oi.user_id=?
-                LEFT JOIN order_item_marketing_allocation m ON m.order_item_id=oi.order_item_id
-                LEFT JOIN order_item_settlement_snapshot ss ON ss.order_item_id=oi.order_item_id
+                LEFT JOIN effective_order_item_marketing_allocation m ON m.order_item_id=oi.order_item_id
+                LEFT JOIN effective_order_item_settlement_snapshot ss ON ss.order_item_id=oi.order_item_id
+                LEFT JOIN morrow_exchange_order x ON x.order_item_id=oi.order_item_id AND x.user_id=oi.user_id AND x.payment_group_id=pg.payment_group_id
                 LEFT JOIN (SELECT order_item_id,SUM(quantity) AS quantity,SUM(refund_goods_fee) AS fee
                   FROM order_item_refund_ledger WHERE user_id=? AND status='SUCCEEDED' GROUP BY order_item_id) r
                   ON r.order_item_id=oi.order_item_id
@@ -208,7 +210,7 @@ public class MarketingRefundOutboxService {
             if(row.get("order_item_id")==null||number(row,"user_id")!=userId||number(row,"quantity")<=0
                     ||row.get("quote_id")==null||row.get("snapshot_paid_goods_fee")==null
                     ||!Objects.equals(row.get("quote_id"),row.get("snapshot_quote_id"))
-                    ||!"SERVER_CHECKOUT_SNAPSHOT".equals(row.get("snapshot_source"))
+                    ||!OrderSettlementSources.trusted(row.get("snapshot_source") instanceof String source?source:null)
                     ||number(row,"quantity")!=number(row,"snapshot_quantity")
                     ||number(row,"user_id")!=number(row,"snapshot_user_id")
                     ||number(row,"shop_id")!=number(row,"snapshot_shop_id")

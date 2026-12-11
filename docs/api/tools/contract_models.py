@@ -100,6 +100,8 @@ obj('Activity',{'activityId':ID,'name':NAME,'shopId':nullable(ID),'scope':en('�
 obj('MessageTarget',{'type':en('按类型路由，禁止任意可执行URL',['ORDER','AFTERSALE','POINTS','NONE']),'id':nullable(ID)})
 obj('Message',{'messageId':ID,'title':NAME,'content':st('纯文本','订单已发货，可以查看物流。',hi=2000),'type':en('类型',['ORDER','AFTERSALE','POINTS_EXPIRY','SYSTEM']),'createdAt':TIME,'readAt':nullable(TIME),'target':ref('MessageTarget')})
 obj('ReadMessages',{'ids':arr(ID,'all=true时必须为空'),'all':flag('仅本人收件箱',False)})
+obj('MessagePage',{'list':arr(ref('Message'),'本人可见消息'),'total':COUNT,'pageNum':COUNT,'pageSize':COUNT,'pages':COUNT,'unreadCount':COUNT})
+obj('MessageUnreadCount',{'unreadCount':COUNT})
 obj('FavoriteSet',{'spuId':ID,'selected':flag('显式目标状态，重复设置幂等')})
 obj('FavoriteResult',{'spuId':ID,'selected':flag('最终收藏状态')})
 obj('Invoice',{'type':en('课设发票申请/测试凭证',['NONE','ORDINARY','VAT']),'title':NAME,'taxNumber':st('税号','EXAMPLE123456789',hi=30),'bankName':NAME,'bankAccount':st('银行账号','0000000000000000',hi=40),'companyAddress':st('注册地址','示例路1号',hi=200),'companyPhone':st('公司电话','01000000000',hi=30)},['type'],d='NONE不带其余字段；ORDINARY必填title,taxNumber；VAT全部字段必填。')
@@ -150,9 +152,9 @@ obj('ReturnInfo',{'method':en('方式',['SELF_SEND','PICKUP']),'carrierCode':st(
 obj('Aftersale',{'aftersaleId':ID,'orderId':ID,'shopId':ID,'status':AFTER,'type':en('类型',['REFUND_ONLY','RETURN_REFUND']),'items':arr(ref('AftersaleLine'),'明细',lo=1),'refundGoodsFee':FEE,'refundFreightFee':FEE,'refundTotalFee':FEE,'reasonCode':S['AftersaleReason']['properties']['code'],'description':TEXT,'evidence':arr(ref('FileInfo'),'凭证',hi=9),'createdAt':TIME,'reviewDeadline':TIME,'returnAddress':nullable(ref('Address')),'returnInfo':nullable(ref('ReturnInfo')),'timeline':arr(ref('TimelineEvent'),'时间正序',hi=200),'refundId':nullable(ID),'availableActions':arr(en('动作',['CANCEL','SEND_RETURN','BOOK_PICKUP','REQUEST_PLATFORM','RETRY_REFUND']),'服务端资格',hi=5),'rejectionReason':nullable(TEXT),'version':VER})
 S['Aftersale']['properties']['inspectionEvidence']=arr(ref('FileInfo'),'仅本店商家售后详情返回的退货验货凭证；消费者响应省略此字段',hi=9)
 obj('ReturnSubmit',{'carrierCode':st('承运商','YTO',hi=32),'trackingNumber':st('运单号','TEST202611290001',lo=8,hi=80),'version':VER})
-obj('PickupInput',{'addressId':ID,'timeSlotId':KEY,'version':VER})
-obj('PickupSlot',{'timeSlotId':KEY,'startsAt':TIME,'endsAt':TIME,'available':flag('可预约')})
-obj('PickupResult',{'appointmentId':ID,'status':en('状态',['PENDING','BOOKED','CANCELLED','FAILED']),'logistics':nullable(ref('Logistics'))})
+obj('PickupInput',{'addressId':ID,'timeSlotId':ID,'version':VER})
+obj('PickupSlot',{'timeSlotId':ID,'startsAt':TIME,'endsAt':TIME,'available':flag('可预约')})
+obj('PickupResult',{'appointmentId':ID,'aftersaleId':ID,'timeSlotId':ID,'requestKey':st('本人预约原幂等键；仅用于恢复原请求','pickup_20261210_0001',lo=16,hi=128,pattern=r'^[A-Za-z0-9_-]{16,128}$'),'status':en('状态',['PENDING','BOOKED','CANCELLED','FAILED']),'startsAt':TIME,'endsAt':{**TIME,'examples':['2026-11-29T04:00:00Z']},'address':ref('Address'),'logistics':ref('Logistics')})
 obj('Refund',{'refundId':ID,'aftersaleId':nullable(ID),'orderId':ID,'amountFee':FEE,'currency':en('币种',['CNY']),'channel':CHANNEL,'status':en('退款状态',['PENDING','PROCESSING','SUCCEEDED','FAILED','UNKNOWN']),'refundedPoints':COUNT,'reversedRewardPoints':COUNT,'returnedCouponIds':arr(ID,'券覆盖全部订单退净才返还'),'createdAt':TIME,'completedAt':nullable(TIME),'failureReason':nullable(TEXT)})
 for _field in ('refundedPoints','reversedRewardPoints','returnedCouponIds'):
     S['Refund']['properties'][_field]=nullable(S['Refund']['properties'][_field])
@@ -309,3 +311,90 @@ S['ShopApplication']['required']+=['merchantUserName','merchantActivated']
 obj('MerchantActivationInput',{'shopId':ID,'smsRequestId':KEY,'smsCode':CODE,'newPassword':deepcopy(merchant_password)})
 obj('MerchantActivationResult',{'shopId':ID,'userName':ACCOUNT,'activated':{'type':'boolean','const':True},'sysType':{'type':'integer','const':1}})
 S['SmsInput']['properties']['scene']['enum'].append('ACTIVATE_MERCHANT')
+
+# 2026-12-10 operational contracts. Configuration publishing does not enable marketing checkout.
+obj('ConsumerProductCard',{'sourceId':ID,'spuId':ID,'shopId':ID,'spuName':NAME,'priceFee':FEE,'mainImgUrl':URL,'hasStock':flag('真实可售库存')})
+obj('StorefrontBannerWrite',{'title':NAME,'client':en('端别',['WEB','MINI']),'position':en('位置',['HERO','SIDE_A','SIDE_B','FLOOR']),'linkType':nullable(en('目标',['SPU','CATEGORY','URL'])),'linkValue':nullable(st('商品或分类ID；URL须HTTPS且host在服务端白名单',hi=2048)),'fileId':ID,'seq':num('排序',1,hi=9999),'startsAt':TIME,'endsAt':TIME})
+extend('StorefrontBannerUpdate','StorefrontBannerWrite',{'imgId':ID,'version':VER})
+extend('StorefrontBanner','StorefrontBannerWrite',{'imgId':ID,'version':VER,'status':en('配置状态',['DRAFT','PUBLISHED']),'imgUrl':URL,'spuId':nullable(ID),'linkDisabledReason':TEXT},req=['imgId','title','client','position','linkType','linkValue','fileId','seq','startsAt','endsAt','version','status','imgUrl','spuId'])
+obj('StorefrontSectionWrite',{'title':NAME,'subtitle':st('副标题',lo=0,hi=200),'client':en('端别',['WEB','MINI']),'seq':num('排序',1,hi=9999),'startsAt':TIME,'endsAt':TIME,'type':en('来源互斥',['CATEGORY','SPU_LIST','KEYWORD']),'categoryId':ID,'spuIds':arr(ID,'保持人工顺序；互不重复',lo=1,hi=10),'keyword':NAME,'limit':num('最多10条',5,lo=1,hi=10)},req=['title','client','seq','startsAt','endsAt','type','limit'],d='CATEGORY需categoryId，SPU_LIST需spuIds，KEYWORD需keyword；其余两个来源字段不得携带。每店每端最多10层。')
+extend('StorefrontSectionUpdate','StorefrontSectionWrite',{'sectionId':ID,'version':VER},req=S['StorefrontSectionWrite']['required']+['sectionId','version'])
+extend('StorefrontSection','StorefrontSectionUpdate',{'status':en('配置状态',['DRAFT','PUBLISHED'])},req=S['StorefrontSectionUpdate']['required']+['status'])
+extend('StorefrontSectionPublic','StorefrontSection',{'state':en('区分依赖失败与真实空结果',['AVAILABLE','EMPTY','UNAVAILABLE']),'products':arr(ref('ConsumerProductCard'),'权威商品投影',hi=10)},req=S['StorefrontSection']['required']+['state','products'])
+obj('StorefrontHome',{'configured':flag('当前有排期内发布楼层'),'serverTime':TIME,'banners':arr(ref('StorefrontBanner'),'排期内Banner，MINI外链不开放',hi=30),'sections':arr(ref('StorefrontSectionPublic'),'最多10层',hi=10)})
+obj('StorefrontSections',{'list':arr(ref('StorefrontSection'),'当前店铺配置',hi=20),'total':COUNT})
+obj('StorefrontBanners',{'list':arr(ref('StorefrontBanner'),'当前店铺配置',hi=60),'total':COUNT})
+obj('StorefrontDeleted',{'deleted':{'type':'boolean','const':True}})
+obj('ServicePolicyWrite',{'sevenDayEnabled':flag('店铺支持七天无理由，仍需商品可退'),'invoiceRequestEnabled':flag('支持申请发票或测试凭证'),'customerServiceHours':st('客服时间',lo=0),'version':num('首次0，后续CAS',0,hi=2147483646)})
+extend('ServicePolicy','ServicePolicyWrite',{'configured':flag('已有配置')})
+obj('ServicePromise',{'code':NAME,'label':NAME,'icon':NAME},d='只依据真实店铺政策、商品可退标记及运费门槛投影')
+S['ShopPublic']['properties']['servicePromises']=arr(ref('ServicePromise'),'无配置为空')
+S['ProductDetail']['properties'].update(shopName=NAME,primaryCategoryId=nullable(ID),supportsSevenDay=nullable(flag('商品真实可退标记')))
+S['FreightRule']['properties']['configured']=flag('false时defaultFee=0仅占位，报价须拒绝')
+S['FreightRule']['properties']['version']=num('首次0，后续CAS',0,hi=2147483646)
+obj('FreightRuleWrite',{key:deepcopy(value) for key,value in S['FreightRule']['properties'].items() if key!='configured'})
+obj('CartPromotionHintsInput',{'cartItemIds':arr(ID,'本人已勾选商品',lo=1,hi=100),'addressId':nullable(ID)},req=['cartItemIds'])
+obj('ShopPromotionHint',{'shopId':ID,'status':en('运费可用性',['AVAILABLE','NOT_CONFIGURED','SERVICE_UNAVAILABLE','ADDRESS_REQUIRED']),'basisFee':FEE,'thresholdFee':nullable(FEE),'differenceFee':nullable(FEE),'freightFee':nullable(FEE),'ruleVersion':nullable(VER)})
+obj('CartPromotionHints',{'shops':arr(ref('ShopPromotionHint'),'逐店计算；只读，不创建报价或预占')})
+props={key:deepcopy(value) for key,value in S['Coupon']['properties'].items() if key not in ['couponInstanceId','claimedCount','instanceStatus','unavailableReason']}
+props['version']=VER
+obj('ProductCoupon',props)
+extend('ProductCouponEligibility','ProductCoupon',{'claimedCount':COUNT,'canClaim':flag('尚未达到本人限额且有余量'),'reason':nullable(TEXT)})
+S['ActivitySku']['properties'].pop('soldCount',None);S['ActivitySku']['properties'].pop('reservedCount',None)
+S['ActivitySku']['properties'].update(soldStock=COUNT,reservedStock=COUNT)
+S['ActivitySku']['required']=list(S['ActivitySku']['properties'])
+for model in ['Activity','ActivityPublic']:
+    S[model]['properties'].update(transactionEnabled={'type':'boolean','const':False},productsStatus=en('商品读取状态',['NOT_REQUESTED','AVAILABLE','EMPTY','UNAVAILABLE']),products=arr(ref('ConsumerProductCard'),'详情批量投影，列表不读取',hi=100),skus=arr(ref('ActivitySku'),'真实配置及预占/已售字段',lo=1,hi=100))
+    S[model]['required']=list(S[model]['properties'])
+S['ActivityWrite']['properties']['skus']['maxItems']=100
+
+# Local takeover: durable wallet, per-business TEST controls, member security and R07 prices.
+S['SecurityInfo']['properties']['paymentPasswordVersion']=num('支付密码修订号，未设置0',0,hi=2147483647)
+S['SecurityInfo']['required'].append('paymentPasswordVersion')
+S['PaymentPasswordInput']['properties']['version']=num('首次0，重置时回传安全状态修订号',0,hi=2147483646)
+S['PaymentPasswordInput']['required'].append('version')
+S['MemberAdmin']['properties']['memberLevelId']=ID
+S['MemberAdmin']['required'].append('memberLevelId')
+S['MemberLevel']['properties']['version']=VER
+S['MemberLevel']['required'].append('version')
+obj('MemberLevelWrite',{'name':st('等级名称','校园会员',hi=30),'status':STATUS,'reason':st('维护依据','演示会员等级',hi=200)})
+extend('MemberLevelUpdate','MemberLevelWrite',{'memberLevelId':ID,'version':VER})
+S['Balance']['properties'].update(availableFee=FEE,version=VER,mode=en('本地余额账本模式',['TEST']))
+S['Balance']['required']=list(S['Balance']['properties'])
+S['BalanceEntry']['properties'].update(type=en('真实账本动作',['RESERVE','RELEASE','PAYMENT','REFUND','TEST_CREDIT']),businessId=st('唯一账本业务号','reserve-attempt-1',hi=160),reservedAfterFee=FEE,remark=st('账本依据','支付意图预留',lo=0,hi=200))
+S['BalanceEntry']['required']=list(S['BalanceEntry']['properties'])
+obj('BalanceTestCredit',{'userId':ID,'amountFee':num('受控TEST入账，整数CNY分',10000,lo=1,hi=1000000000),'reason':st('测试资金依据','专用合成业务自检资金',hi=200),'version':VER})
+obj('TestChannelControl',{'outcome':en('仅本笔TEST渠道结果',['PENDING','SUCCEEDED','FAILED','UNKNOWN']),'version':VER})
+obj('TestPaymentState',{'attemptId':KEY,'status':PAY,'amountFee':FEE,'currency':en('币种',['CNY']),'version':VER,'mode':en('模式',['TEST'])})
+extend('TestRefundState','TestPaymentState',{'refundId':st('原退款业务号','refund-1001',hi=128)},omit=['attemptId'])
+obj('CommercialPrice',{'skuId':ID,'shopId':ID,'basePriceFee':FEE,'memberPriceFee':nullable(FEE),'memberLevelId':nullable(ID),'memberPriceVersion':nullable(VER),'activityId':nullable(ID),'activityVersion':nullable(VER),'activityPriceFee':nullable(FEE),'effectivePriceFee':FEE,'priceSource':en('R07本次合格最低价',['BASE','MEMBER','ACTIVITY'])})
+for model in ['Activity','ActivityPublic']:
+    S[model]['properties']['transactionEnabled']=flag('权威配置投影；源码默认关闭，专用环境通过必要检查后启用',False)
+
+obj('MerchantAccountProvision',{'userName':ACCOUNT},d='审批仅指定账号名；不接受密码或启用状态。申请人短信设置独立商家密码后激活。')
+S['ApplicationDecision']['properties']['merchantAccount']=ref('MerchantAccountProvision')
+S['ApplicationDecision']['description']='审批按原幂等键和申请版本原子开店；merchantAccount可选，省略时生成唯一账号。账号保持禁用，申请人本人短信激活；驳回需原因且不得传账号字段。'
+for field,maxlen in [('shopName',30),('contactName',20),('businessAddress',200)]:
+    S['ShopApplication']['properties'][field]=st('草稿可为空；提交时按Write完整校验','',lo=0,hi=maxlen)
+S['ShopApplication']['properties']['contactPhone']=st('草稿可为空；提交需有效手机号','',lo=0,hi=11,pattern=r'^(|1[3-9][0-9]{9})$')
+S['ShopApplication']['properties']['categoryIds']['minItems']=0
+S['ShopApplication']['properties']['qualificationFileIds']['minItems']=0
+obj('QualificationRead',{'fileId':ID,'url':URL},d='已验证申请范围和平台读取权限的短时私有链接，不写入申请快照或公共店铺资料。')
+S['MessageTarget']['properties']['type']['enum'].append('SHOP_APPLICATION')
+S['Message']['properties']['type']['enum'].append('SHOP_APPLICATION')
+
+# R08 exchange is a separate zero-CNY order purpose. It never requests freight cash.
+S['ExchangeProduct']['properties'].update(shopId=ID,skuName=NAME,exchangeStock=COUNT,reservedStock=COUNT,soldStock=COUNT)
+S['ExchangeProduct']['required']=list(S['ExchangeProduct']['properties'])
+S['ExchangeOrder']['properties'].update(status=en('真实兑换处理状态',['PROCESSING','WAIT_SHIPMENT','SHIPPED','COMPLETED','CANCELLING','CANCELLED']),version=VER,orderType=en('专用订单类型',['POINT_EXCHANGE']))
+S['ExchangeOrder']['properties']['freightFee']={'type':'integer','const':0,'description':'R08零现金配送'}
+S['ExchangeOrder']['properties']['freightPaymentGroupId']={'type':'null','description':'不创建外部运费付款'}
+S['ExchangeOrder']['required']=list(S['ExchangeOrder']['properties'])
+S['ExchangeOrder']['description']='原订单履约体系中的POINT_EXCHANGE订单；积分复用原批次预占/消费/退款，现金与运费0，不叠券，不发消费奖励。CANCELLING表示原零现金售后/权益补偿尚在完成。'
+for model in ['OrderSummary','OrderDetail']:
+    S[model]['properties'].update(orderType=en('订单目的',['PURCHASE','POINT_EXCHANGE']),exchangePoints=nullable(COUNT))
+    # Merchant/legacy projection may omit these optional fields; consumers carry the authoritative purpose.
+S['ShopSettings']['properties']['contactPhone']=nullable(PHONE)
+S['ShopSettings']['properties']['businessAddress']=nullable(st('经营地址；历史未配置时null','示例路1号',hi=200))
+obj('ShopApplicationSummary',{'applicationId':ID,'shopName':NAME,'status':en('已提交申请状态',['SUBMITTED','APPROVED','REJECTED']),'submittedAt':nullable(TIME),'shopId':nullable(ID),'version':VER},d='工作台仅提供申请概况；不包含负责人电话、地址、资质ID或私有URL。')
+S['Dashboard']['properties']['recentApplications']=arr(ref('ShopApplicationSummary'),'最近5条已提交申请；完整资料须独立入驻读取权限',hi=5)

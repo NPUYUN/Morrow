@@ -22,6 +22,7 @@ import java.util.Set;
 /** Reconciles marketing points from the persisted paid-order snapshot after the trusted payment event. */
 @Service
 public class MarketingSettlementService {
+    @Autowired private CommercialSettlementService commercialSettlement;
     @Value("${morrow.marketing.transactions-enabled:false}") private boolean marketingTransactionsEnabled;
     private final MarketingSettlementMapper mapper;
     private final PointsFeignClient points;
@@ -31,7 +32,7 @@ public class MarketingSettlementService {
 
     public void confirmPaid(List<Long> orderIds) {
         // Do not issue irreversible purchase rewards before R09 reversal is available.
-        if (!marketingTransactionsEnabled&&(refundOutbox==null||!refundOutbox.requiresPaidSettlement(orderIds))) return;
+        if (!marketingTransactionsEnabled&&(refundOutbox==null||!refundOutbox.requiresPaidSettlement(orderIds)) && !commercialSettlement.hasActivity(orderIds)) return;
         confirmPaidObligation(orderIds);
     }
 
@@ -48,6 +49,7 @@ public class MarketingSettlementService {
         MarketingPaymentFacts facts=mapper.getPaidGroupForOrders(orderIds,orderIds.stream().distinct().toList().size());
         // Legacy orders without quote/settlement snapshots remain on their original payment path.
         if(facts==null||facts.getUserId()==null||facts.getPaymentGroupId()==null) return;
+        commercialSettlement.consume(orderIds);
         Long paidGoods=mapper.sumPaidGoodsFee(orderIds);
         if(paidGoods==null||paidGoods<0) throw new Mall4cloudException(ResponseEnum.EXCEPTION);
         refundOutbox.beginPaid(facts.getUserId(),facts.getPaymentGroupId(),paidGoods);

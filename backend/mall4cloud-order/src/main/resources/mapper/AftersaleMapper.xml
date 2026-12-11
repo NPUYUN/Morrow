@@ -132,7 +132,7 @@
                carrier_code AS carrierCode,tracking_number AS trackingNumber,shipment_mode AS shipmentMode,
                submitted_at AS submittedAt,inspection_received AS inspectionReceived,
                inspection_resellable AS inspectionResellable,CAST(inspection_json AS CHAR) AS inspectionJson,
-               inspected_at AS inspectedAt FROM order_aftersale_return WHERE aftersale_id=#{aftersaleId}
+               inspected_at AS inspectedAt,pickup_appointment_id AS pickupAppointmentId FROM order_aftersale_return WHERE aftersale_id=#{aftersaleId}
     </select>
     <insert id="insertReturnSnapshot">
         INSERT INTO order_aftersale_return(aftersale_id,return_address_json)
@@ -274,7 +274,7 @@
         SELECT NOT EXISTS(
           SELECT 1 FROM order_aftersale a JOIN order_item oi ON oi.order_id=a.order_id
           LEFT JOIN order_aftersale_item ai ON ai.aftersale_id=a.aftersale_id AND ai.order_item_id=oi.order_item_id
-          LEFT JOIN order_item_settlement_snapshot ss ON ss.order_item_id=oi.order_item_id
+          LEFT JOIN effective_order_item_settlement_snapshot ss ON ss.order_item_id=oi.order_item_id
           WHERE a.aftersale_id=#{aftersaleId}
             AND (ai.order_item_id IS NULL OR ai.quantity&lt;&gt;oi.count OR ss.paid_goods_fee IS NULL OR ai.refund_goods_fee&lt;&gt;ss.paid_goods_fee)
         ) AND (SELECT COUNT(*) FROM order_aftersale_item ai WHERE ai.aftersale_id=#{aftersaleId})=

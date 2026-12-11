@@ -5,8 +5,12 @@ import {
   protectedRequest,
   promptLogin,
   signedIn,
+  readIntent,
+  clearIntent,
 } from '../../services/session'
-import { request, id, row, rows, integer, message } from '../../services/transport'
+import { request, id, row, rows, integer, message, invalid } from '../../services/transport'
+import { pickupResult as parsePickup } from '../../services/pickup'
+import { beijingTime } from '../../services/notifications'
 import {
   attachment,
   chooseEvidenceFile,
@@ -43,6 +47,8 @@ Page({
     pickupSlots: [] as { timeSlotId: string; label: string }[],
     pickupAddressIndex: 0,
     pickupSlotIndex: 0,
+    pickupBooking: null as ReturnType<typeof parsePickup> | null,
+    pickupPending: false,
     platformReason: '',
     busy: false,
     error: '',
@@ -75,11 +81,17 @@ Page({
     const era = accountEra()
     this.setData({ busy: true, error: '' })
     try {
-      this.owner = await consumerId()
+      const owner = await consumerId()
+      if (!this.alive || !sameAccount(era)) return
+      this.owner = owner
       if (this.detailId) {
         const d = row(
           await protectedRequest('GET', '/mall4cloud_order/a/aftersales/' + id(this.detailId)),
         )
+        d.timeline = rows(d.timeline).map((value) => {
+          const event = row(value)
+          return { ...event, timeLabel: beijingTime(event.time) }
+        })
         const actions = rows(d.availableActions)
         const refund = d.refundId
           ? row(await protectedRequest('GET', '/mall4cloud_payment/a/refunds/' + id(d.refundId)))
@@ -114,8 +126,29 @@ Page({
               .filter((slot) => slot.available === true)
               .map((slot) => ({
                 timeSlotId: id(slot.timeSlotId),
-                label: String(slot.startsAt) + ' — ' + String(slot.endsAt),
+                label: beijingTime(slot.startsAt) + ' — ' + beijingTime(slot.endsAt),
               }))
+          } catch (e) {
+            notice = message(e)
+          }
+        }
+        const scope = 'aftersale.pickup.' + id(this.detailId)
+        const pending = readIntent<object>(scope, owner)
+        let pickupBooking: ReturnType<typeof parsePickup> | null = null
+        let pickupPending = !!pending
+        if ((d.returnInfo && row(d.returnInfo).method === 'PICKUP') || pending) {
+          try {
+            const result = await protectedRequest(
+              'GET',
+              '/mall4cloud_order/a/aftersales/' + id(this.detailId) + '/pickup',
+            )
+            if (result !== null) {
+              pickupBooking = parsePickup(result, id(this.detailId))
+              if (this.alive && sameAccount(era) && pending?.key === pickupBooking.requestKey) {
+                clearIntent(scope, owner)
+                pickupPending = false
+              }
+            }
           } catch (e) {
             notice = message(e)
           }
@@ -131,6 +164,8 @@ Page({
             canPlatform: actions.includes('REQUEST_PLATFORM'),
             pickupAddresses,
             pickupSlots,
+            pickupBooking,
+            pickupPending,
             notice,
           })
       } else if (this.orderId) {
@@ -212,6 +247,15 @@ Page({
       },
       '/mall4cloud_order/a/aftersales/' + id(this.detailId) + '/pickup',
     )
+  },
+  async retryPickup() {
+    const pending = readIntent<object>('aftersale.pickup.' + this.detailId, this.owner)
+    if (pending)
+      await this.send(
+        'pickup',
+        pending.input,
+        '/mall4cloud_order/a/aftersales/' + id(this.detailId) + '/pickup',
+      )
   },
   async platform() {
     if (!this.data.canPlatform || !this.data.platformReason.trim()) {
@@ -312,23 +356,38 @@ Page({
   },
   async send(kind: string, body: object, path: string) {
     if (this.data.busy) return
-    const era = accountEra()
+    const era = accountEra(),
+      owner = this.owner,
+      detailId = this.detailId
+    const scope = 'aftersale.' + kind + '.' + (detailId || this.orderId)
     this.setData({ busy: true, error: '' })
     try {
       const result = row(
-        await writeOnce(
-          'aftersale.' + kind + '.' + (this.detailId || this.orderId),
-          this.owner,
-          body,
-          (data, key) => protectedRequest('POST', path, { data, key }),
-        ),
+        await writeOnce(scope, owner, body, async (data, key) => {
+          const value = await protectedRequest('POST', path, { data, key })
+          if (kind === 'pickup') {
+            const result = parsePickup(value, id(detailId), key),
+              input = row(data)
+            if (result.timeSlotId !== input.timeSlotId || result.address.addrId !== input.addressId)
+              return invalid()
+            return result
+          }
+          const result = row(value)
+          id(result.aftersaleId)
+          if (detailId && result.aftersaleId !== detailId) return invalid()
+          return result
+        }),
       )
       if (!this.alive || !sameAccount(era)) return
       this.detailId = id(result.aftersaleId)
       this.orderId = ''
       await this.load()
     } catch (e) {
-      if (this.alive && sameAccount(era)) this.setData({ error: message(e) })
+      if (this.alive && sameAccount(era))
+        this.setData({
+          error: message(e),
+          pickupPending: kind === 'pickup' ? !!readIntent(scope, owner) : this.data.pickupPending,
+        })
     } finally {
       if (this.alive && sameAccount(era)) this.setData({ busy: false })
     }

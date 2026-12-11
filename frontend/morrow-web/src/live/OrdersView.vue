@@ -227,7 +227,7 @@ onUnmounted(() => {
     ><RouterLink to="/" class="button">去逛逛</RouterLink></PageState
   >
   <template v-else>
-    <article v-for="order in list" :key="order.orderId" class="order-card">
+    <article v-for="order in list" :key="order.orderId" class="order-card cx-order-card">
       <header>
         <strong>{{ order.shopName }}</strong><span>{{ displayTime(order.createTime) }}</span
         ><span class="order-number">订单号 {{ order.orderId }}</span

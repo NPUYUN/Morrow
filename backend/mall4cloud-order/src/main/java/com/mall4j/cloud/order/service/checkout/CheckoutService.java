@@ -29,6 +29,7 @@ public class CheckoutService {
     @Autowired private CheckoutQuoteFactory quoteFactory;
     @Autowired private CheckoutCommitService commitService;
     @Autowired private ObjectMapper objectMapper;
+    @Autowired private ReplacementRecoveryJournal replacementRecovery;
 
     public CheckoutQuoteVO quote(Long userId, CheckoutQuoteRequest request) {
         return quoteFactory.create(userId, request);
@@ -160,13 +161,15 @@ public class CheckoutService {
 
     private CheckoutSubmitVO executeCommit(Long userId, String quoteId, String key, CheckoutQuoteEntity quote) {
         try {
+            var snapshot=quoteFactory.readSnapshot(quote.getSnapshotJson());
+            if("REPLACEMENT".equals(snapshot.quoteType()))replacementRecovery.accept(userId,key,quote,snapshot);
             return commitService.commit(userId, quoteId, key);
         } catch (Exception ex) {
             CheckoutException rejection = wrappedCheckoutRejection(ex);
             if (rejection != null) {
                 CheckoutSubmissionEntity latest = checkoutMapper.getSubmission(userId, key);
                 if (latest != null && "COMPLETED".equals(latest.getStatus())) return replay(latest);
-                if (!isDefinitiveRejection(rejection)) {
+                if (replacementRecovery.prepared(quoteId) || !isDefinitiveRejection(rejection)) {
                     throw new CheckoutException("REQUEST_IN_PROGRESS", "提交结果正在核验，请使用相同 Idempotency-Key 查询或重试");
                 }
                 CheckoutException stored = refreshIfNeeded(userId, quote, rejection);

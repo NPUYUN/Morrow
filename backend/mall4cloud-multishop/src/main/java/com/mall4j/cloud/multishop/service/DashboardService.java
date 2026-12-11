@@ -21,7 +21,6 @@ import org.springframework.stereotype.Service;
 /** Merchant dashboard coordinator. Missing business domains are surfaced as v1 dependency errors. */
 @Service
 public class DashboardService {
-    private static final String MISSING_SOURCES = "售后申请与评价回复领域尚未接入；最近订单还缺少完整 OrderSummary 的实付金额投影";
 
     @Autowired private ShopUserMapper shopUserMapper;
     @Autowired private ShopDetailMapper shopDetailMapper;
@@ -29,9 +28,29 @@ public class DashboardService {
     @Autowired private ProductDashboardFeignClient productDashboardFeignClient;
     @Autowired private PermissionFeignClient permissionFeignClient;
 
+    @Autowired private com.mall4j.cloud.api.order.feign.WorkbenchOrderFeignClient workbenchOrders;
+    @Autowired private com.mall4j.cloud.api.product.feign.WorkbenchProductFeignClient workbenchProducts;
     public Object dashboard() {
-        collectKnownCounts();
-        throw ApiV1Exception.fieldError("SERVICE_UNAVAILABLE", "dataSources", MISSING_SOURCES);
+        long shop=authenticatedShopId();
+        try {
+            var orders=workbenchOrders.facts(shop);var products=workbenchProducts.facts(shop);
+            if(orders==null || !orders.isSuccess() || orders.getData()==null || products==null || !products.isSuccess() || products.getData()==null)
+                throw unavailable("dataSources","工作台依赖未返回业务事实");
+            var orderFacts=orders.getData();var productFacts=products.getData();
+            if(!validCount(orderFacts.get("pendingOrders")) || !validCount(orderFacts.get("pendingAftersales"))
+                    || !(orderFacts.get("recentOrders") instanceof java.util.List<?> recent) || recent.size()>5
+                    || !validCount(productFacts.get("pendingProducts")) || !validCount(productFacts.get("unrepliedReviews")))
+                throw unavailable("dataSources","工作台依赖返回缺失或无效事实");
+            java.util.Map<String,Object> facts=new java.util.LinkedHashMap<>();facts.putAll(orderFacts);facts.putAll(productFacts);
+            facts.put("pendingApplications",0L);facts.put("recentApplications",java.util.List.of());facts.put("generatedAt",java.time.Instant.now().toString());return facts;
+        } catch(ApiV1Exception exception) { throw exception; }
+        catch(RuntimeException exception) { throw unavailable("dataSources","工作台依赖暂不可用"); }
+    }
+
+    private boolean validCount(Object value) {
+        if(!(value instanceof Number))return false;
+        try {var count=new java.math.BigDecimal(value.toString()).toBigIntegerExact();return count.signum()>=0 && count.compareTo(java.math.BigInteger.valueOf(9_007_199_254_740_991L))<=0;}
+        catch(RuntimeException exception){return false;}
     }
 
     /** Kept package-visible for source-level regression tests; never returned as a complete Dashboard. */

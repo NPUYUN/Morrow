@@ -1,4 +1,4 @@
 <view class="product {{compact ? 'compact' : ''}}" bindtap="open" hover-class="product-hover" aria-role="button" aria-label="{{product.title}}，{{product.priceText}}元">
-  <view class="cover"><image wx:if="{{product.image && !imageFailed}}" class="picture" src="{{product.image}}" mode="aspectFit" binderror="imageError" lazy-load="{{true}}" /><view wx:else class="missing-picture"><image src="/assets/icons/box.png"/><text>暂无图片</text></view></view>
+  <view class="cover"><image wx:if="{{product.image && !imageFailed}}" class="picture" src="{{product.image}}" mode="aspectFill" binderror="imageError" lazy-load="{{true}}" /><view wx:else class="missing-picture"><image src="/assets/icons/box.png"/><text>暂无图片</text></view></view>
   <view class="body"><text class="title">{{product.title}}</text><view class="bottom"><text class="price"><text class="currency">¥</text>{{product.priceText}}</text><text wx:if="{{product.hasStock === false}}" class="stock-note">暂时缺货</text></view></view>
 </view>

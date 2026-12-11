@@ -10,6 +10,7 @@ import java.util.*;
 /** Reads immutable checkout evidence; never substitutes catalogue prices or a live address. */
 @Service
 public class ConsumerOrderSnapshotService {
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.jdbc.core.JdbcTemplate marketingJdbc;
     private final CheckoutMapper checkout;
     private final ObjectMapper json;
     public ConsumerOrderSnapshotService(CheckoutMapper checkout,ObjectMapper json) { this.checkout=checkout;this.json=json; }
@@ -18,13 +19,14 @@ public class ConsumerOrderSnapshotService {
         Map<String,String> reasons=new LinkedHashMap<>();
         var snapshot=checkout.getOrderSettlementSnapshot(order.getOrderId(),userId);
         if(snapshot!=null && Objects.equals(snapshot.getOrderId(),order.getOrderId()) && Objects.equals(snapshot.getUserId(),userId)
-                && Objects.equals(snapshot.getShopId(),order.getShopId()) && "SERVER_CHECKOUT_SNAPSHOT".equals(snapshot.getSource())
+                && Objects.equals(snapshot.getShopId(),order.getShopId()) && OrderSettlementSources.trusted(snapshot.getSource())
                 && validFees(snapshot.getGoodsFee(),snapshot.getDiscountFee(),snapshot.getPointsFee(),snapshot.getFreightFee(),snapshot.getPayableFee())) {
             Map<String,Object> fees=new LinkedHashMap<>();
             fees.put("goodsFee",snapshot.getGoodsFee()); fees.put("discountFee",snapshot.getDiscountFee());
             fees.put("pointsFee",snapshot.getPointsFee()); fees.put("freightFee",snapshot.getFreightFee()); fees.put("payableFee",snapshot.getPayableFee());
             target.setFees(fees);
             var lines=checkout.getOrderItemSettlementSnapshots(order.getOrderId(),userId);
+            var marketingRows=marketingJdbc.queryForList("SELECT * FROM effective_order_item_marketing_allocation WHERE order_id=? AND user_id=? AND quote_id=?",order.getOrderId(),userId,snapshot.getQuoteId());
             var orderItems=target.getOrderItems();
             if(lines!=null && orderItems!=null && !orderItems.isEmpty() && lines.size()==orderItems.size()) {
                 List<com.mall4j.cloud.order.vo.app.OrderAllocationSnapshotVO> allocations=new ArrayList<>();
@@ -35,17 +37,21 @@ public class ConsumerOrderSnapshotService {
                             || !Objects.equals(line.getGrossGoodsFee(),item.getSpuTotalAmount())
                             || !seen.add(line.getOrderItemId()) || !Objects.equals(line.getOrderId(),order.getOrderId())
                             || !Objects.equals(line.getUserId(),userId) || !Objects.equals(line.getShopId(),order.getShopId())
-                            || !Objects.equals(line.getQuoteId(),snapshot.getQuoteId()) || !"SERVER_CHECKOUT_SNAPSHOT".equals(line.getSource())
+                            || !Objects.equals(line.getQuoteId(),snapshot.getQuoteId()) || !OrderSettlementSources.trusted(line.getSource())
                             || !Objects.equals(line.getQuantity(),item.getCount()) || line.getGrossGoodsFee()==null || line.getPaidGoodsFee()==null
                             || line.getGrossGoodsFee()<0 || line.getGrossGoodsFee()>1_000_000_000_000L || line.getPaidGoodsFee()<0 || line.getPaidGoodsFee()>line.getGrossGoodsFee()) break;
                     gross+=line.getGrossGoodsFee();net+=line.getPaidGoodsFee();
-                    allocations.add(new com.mall4j.cloud.order.vo.app.OrderAllocationSnapshotVO(line.getOrderItemId().toString(),item.getSkuId().toString(),
-                            line.getGrossGoodsFee(),snapshot.getDiscountFee()==0 ? 0L : null,snapshot.getDiscountFee()==0 ? 0L : null,
-                            snapshot.getPointsFee()==0 ? 0L : null,line.getPaidGoodsFee(),null,"未记录的逐行优惠类别、积分或奖励保持null，不代表已发放奖励"));
+                    var matching=marketingRows.stream().filter(row->Objects.equals(row.get("order_item_id").toString(),line.getOrderItemId().toString())).toList();
+                    Long shopFee=snapshot.getDiscountFee()==0?0L:null,platformFee=snapshot.getDiscountFee()==0?0L:null,pointsFee=snapshot.getPointsFee()==0?0L:null;
+                    if(matching.size()==1){var row=matching.get(0);long goods=((Number)row.get("goods_fee")).longValue(),shop=((Number)row.get("shop_coupon_fee")).longValue(),platform=((Number)row.get("platform_coupon_fee")).longValue(),points=((Number)row.get("points_fee")).longValue(),paid=((Number)row.get("paid_goods_fee")).longValue();
+                        if(goods!=line.getGrossGoodsFee() || paid!=line.getPaidGoodsFee() || shop<0 || platform<0 || points<0 || goods-shop-platform-points!=paid)throw new IllegalStateException("Stored marketing allocation disagrees with settlement");shopFee=shop;platformFee=platform;pointsFee=points;
+                    }
+                    allocations.add(new com.mall4j.cloud.order.vo.app.OrderAllocationSnapshotVO(line.getOrderItemId().toString(),item.getSkuId().toString(),line.getGrossGoodsFee(),shopFee,platformFee,pointsFee,line.getPaidGoodsFee(),null,"奖励按支付组流水记录，未保存逐行奖励数"));
                 }
                 if(allocations.size()==orderItems.size() && gross==snapshot.getGoodsFee() && net+snapshot.getFreightFee()==snapshot.getPayableFee())
                     target.setAllocations(allocations);
             }
+            if("POINT_EXCHANGE_SNAPSHOT".equals(snapshot.getSource())){target.setInvoice(Map.of("type","NONE"));target.setRemarks("");}
             var quote=snapshot.getQuoteId()==null ? null : checkout.getQuote(snapshot.getQuoteId(),userId);
             if(quote!=null && Objects.equals(quote.getUserId(),userId) && quote.getRequestJson()!=null) {
                 try {

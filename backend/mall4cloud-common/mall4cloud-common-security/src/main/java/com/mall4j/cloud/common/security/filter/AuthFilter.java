@@ -88,6 +88,18 @@ public class AuthFilter implements Filter {
 			for (String excludePathPattern : excludePathPatterns) {
 				AntPathMatcher pathMatcher = new AntPathMatcher();
 				if (pathMatcher.match(excludePathPattern, path)) {
+					// Public reads can carry a validated identity for request-local member prices.
+					// Internal calls and login/SMS writes keep their separate authentication boundary.
+					String optional=req.getHeader("Authorization");
+					if (("GET".equals(req.getMethod()) || "HEAD".equals(req.getMethod()))
+							&& pathMatcher.match("/**/ua/**",path) && StrUtil.isNotBlank(optional)) {
+						var checked=tokenFeignClient.checkToken(optional);
+						if(checked==null || !checked.isSuccess() || checked.getData()==null){httpHandler.printServerResponseToWeb(ServerResponseEntity.fail(ResponseEnum.UNAUTHORIZED));return;}
+						resp.setHeader("Cache-Control","private, no-store");
+						try { AuthUserContext.set(checked.getData());chain.doFilter(req,resp); }
+						finally { AuthUserContext.clean(); }
+						return;
+					}
 					chain.doFilter(req, resp);
 					return;
 				}
@@ -104,7 +116,8 @@ public class AuthFilter implements Filter {
 		// 校验token，并返回用户信息
 		ServerResponseEntity<UserInfoInTokenBO> userInfoInTokenVoServerResponseEntity = tokenFeignClient
 				.checkToken(accessToken);
-		if (!userInfoInTokenVoServerResponseEntity.isSuccess()) {
+		if (userInfoInTokenVoServerResponseEntity == null || !userInfoInTokenVoServerResponseEntity.isSuccess()
+				|| userInfoInTokenVoServerResponseEntity.getData() == null) {
 			httpHandler.printServerResponseToWeb(ServerResponseEntity.fail(ResponseEnum.UNAUTHORIZED));
 			return;
 		}

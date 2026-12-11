@@ -40,36 +40,38 @@ async function remove(id: string) {
 </script>
 
 <template>
-  <p v-if="action" class="field-error" role="alert">{{ action }}</p>
-  <p v-if="loading" role="status">正在加载收藏…</p>
-  <PageState v-else-if="error" title="收藏加载失败" :message="error" error @retry="load" />
-  <PageState v-else-if="!value?.list.length" title="还没有收藏的商品">
-    <RouterLink to="/search" class="button">浏览商品</RouterLink>
-  </PageState>
-  <div v-else class="product-grid">
-    <article class="product-card" v-for="item in value.list" :key="item.spuId">
-      <component
-        :is="item.saleStatus === 'ON_SALE' ? 'RouterLink' : 'div'"
-        :to="`/products/${item.spuId}`"
-      >
-        <ProductImage :src="item.mainImgUrl" :alt="item.spuName" />
-        <div class="product-card-body">
-          <h2>{{ item.spuName }}</h2>
-          <p v-if="item.saleStatus === 'ON_SALE'" class="price">{{ money(item.priceFee) }}</p>
-          <p v-else class="muted">{{ item.unavailableReason || '商品暂不可购买' }}</p>
-        </div>
-      </component>
-      <button
-        class="text-button favorite-remove"
-        type="button"
-        :disabled="Boolean(busy)"
-        @click="remove(item.spuId)"
-      >
-        {{ busy === item.spuId ? '正在取消…' : '取消收藏' }}
-      </button>
-    </article>
+  <div class="cx-account-section cx-account-favorites">
+    <p v-if="action" class="field-error" role="alert">{{ action }}</p>
+    <p v-if="loading" role="status">正在加载收藏…</p>
+    <PageState v-else-if="error" title="收藏加载失败" :message="error" error @retry="load" />
+    <PageState v-else-if="!value?.list.length" title="还没有收藏的商品">
+      <RouterLink to="/search" class="button">浏览商品</RouterLink>
+    </PageState>
+    <div v-else class="product-grid">
+      <article class="product-card" v-for="item in value.list" :key="item.spuId">
+        <component
+          :is="item.saleStatus === 'ON_SALE' ? 'RouterLink' : 'div'"
+          :to="`/products/${item.spuId}`"
+        >
+          <ProductImage :src="item.mainImgUrl" :alt="item.spuName" />
+          <div class="product-card-body">
+            <h2>{{ item.spuName }}</h2>
+            <p v-if="item.saleStatus === 'ON_SALE'" class="price">{{ money(item.priceFee) }}</p>
+            <p v-else class="muted">{{ item.unavailableReason || '商品暂不可购买' }}</p>
+          </div>
+        </component>
+        <button
+          class="text-button favorite-remove"
+          type="button"
+          :disabled="Boolean(busy)"
+          @click="remove(item.spuId)"
+        >
+          {{ busy === item.spuId ? '正在取消…' : '取消收藏' }}
+        </button>
+      </article>
+    </div>
+    <ConsumerPager v-if="value" :page="page" :pages="value.pages" @change="changePage" />
   </div>
-  <ConsumerPager v-if="value" :page="page" :pages="value.pages" @change="changePage" />
 </template>
 
 <style scoped>

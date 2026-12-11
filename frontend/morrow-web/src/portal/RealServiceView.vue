@@ -18,6 +18,7 @@ import {
   type AftersaleApply,
   type Logistics,
   type LogisticsCarrier,
+  type PickupResult,
   type ReviewAppend,
   type ReviewCreate,
   type ReviewMine,
@@ -79,6 +80,9 @@ const pickupAddresses = ref<Address[]>([])
 const pickupAddress = ref('')
 const pickupSlot = ref('')
 const pickupOpen = ref(false)
+const pickupBooking = ref<PickupResult | null>(null)
+type PickupBody = Parameters<typeof serviceApi.pickup>[1]
+const pickupPending = ref<ServiceIntent<PickupBody> | null>(null)
 const platformReason = ref('')
 watch(
   () => [route.fullPath, readSessionId()],
@@ -112,6 +116,7 @@ async function openPickup() {
   }
 }
 async function bookPickup() {
+  const owner = readSessionId()
   const current = aftersale.value
   if (
     !current?.availableActions.includes('BOOK_PICKUP') ||
@@ -128,9 +133,24 @@ async function bookPickup() {
     serviceApi.pickup(current.aftersaleId, data, key),
   )
   if (result) {
-    aftersale.value = result
+    pickupBooking.value = result
     pickupOpen.value = false
+    await load()
+  } else if (readSessionId() === owner && aftersale.value?.aftersaleId === current.aftersaleId) {
+    const scope = await serviceIntentScope(`aftersale-pickup.${current.aftersaleId}`)
+    if (readSessionId() === owner) pickupPending.value = readServiceIntent<PickupBody>(scope)
   }
+}
+async function retryPickup() {
+  const current = aftersale.value,
+    pending = pickupPending.value
+  if (!current || !pending) return
+  const result = await runWrite(
+    `aftersale-pickup.${current.aftersaleId}`,
+    pending.body,
+    (data, key) => serviceApi.pickup(current.aftersaleId, data, key),
+  )
+  if (result) await load()
 }
 async function requestPlatform() {
   const current = aftersale.value
@@ -416,6 +436,8 @@ async function load() {
   notice.value = ''
   order.value = null
   aftersale.value = null
+  pickupBooking.value = null
+  pickupPending.value = null
   logistics.value = null
   reviewsPage.value = null
   appendReview.value = null
@@ -553,6 +575,26 @@ async function load() {
       if (!isCurrentLoad(version, token)) return
       if (aftersale.value.aftersaleId !== String(route.params.id))
         throw new Error('服务端返回的售后记录与当前地址不一致。')
+      const pickupId = aftersale.value.aftersaleId
+      const pickupScope = await serviceIntentScope(`aftersale-pickup.${pickupId}`)
+      if (!isCurrentLoad(version, token)) return
+      pickupPending.value = readServiceIntent<PickupBody>(pickupScope) ?? null
+      if (aftersale.value.returnInfo?.method === 'PICKUP' || pickupPending.value) {
+        try {
+          const booking = await serviceApi.pickupResult(pickupId)
+          if (!isCurrentLoad(version, token)) return
+          pickupBooking.value = booking
+          if (booking) {
+            const pending = pickupPending.value
+            if (pending?.key === booking.requestKey) {
+              updateServiceIntent(pickupScope, pending, 'COMPLETED')
+              pickupPending.value = null
+            }
+          }
+        } catch (reason) {
+          if (isCurrentLoad(version, token)) notice.value = errorMessage(reason)
+        }
+      }
       try {
         order.value = await loadOrder(aftersale.value.orderId)
       } catch {
@@ -970,7 +1012,7 @@ onBeforeUnmount(() => {
 
     <form
       v-else-if="kind === 'refund-apply' && order"
-      class="service-form trade-section"
+      class="service-form trade-section cx-service-form"
       @submit.prevent="applyAftersale"
     >
       <p class="order-number">
@@ -1118,9 +1160,33 @@ onBeforeUnmount(() => {
         </p>
       </section>
       <RefundStatusPanel v-if="aftersale.refundId" :application="aftersale" />
+      <button v-if="pickupPending" class="button" :disabled="busy || loading" @click="retryPickup">
+        确认上次 TEST 取件预约结果
+      </button>
+      <section v-if="pickupBooking" class="trade-section">
+        <h2>TEST 取件预约</h2>
+        <p>{{ displayTime(pickupBooking.startsAt) }} — {{ displayTime(pickupBooking.endsAt) }}</p>
+        <p>
+          {{ pickupBooking.address.consignee }}　{{ pickupBooking.address.mobile }}<br />{{
+            pickupBooking.address.province
+          }}
+          {{ pickupBooking.address.city }} {{ pickupBooking.address.area }}
+          {{ pickupBooking.address.addr }}
+        </p>
+        <p>测试运单：{{ pickupBooking.logistics.trackingNumber }}</p>
+        <ol class="process-timeline cx-progress-timeline">
+          <li v-for="event in pickupBooking.logistics.events" :key="event.status">
+            <span />
+            <div>
+              <strong>{{ event.description }}</strong><time>{{ displayTime(event.time) }}</time>
+            </div>
+          </li>
+        </ol>
+        <button class="button" :disabled="busy || loading" @click="load">刷新取件进度</button>
+      </section>
       <section class="trade-section">
         <h2>处理进度</h2>
-        <ol class="process-timeline">
+        <ol class="process-timeline cx-progress-timeline">
           <li v-for="event in aftersale.timeline" :key="`${event.code}-${event.time}`">
             <span />
             <div>
@@ -1133,7 +1199,7 @@ onBeforeUnmount(() => {
       </section>
       <section
         v-if="aftersale.availableActions.includes('SEND_RETURN') && aftersale.returnAddress"
-        class="service-form trade-section"
+        class="service-form trade-section cx-service-form"
       >
         <h2>寄回信息</h2>
         <label
@@ -1166,7 +1232,7 @@ onBeforeUnmount(() => {
         :disabled="busy"
         @click="openPickup"
       >
-        预约取件
+        TEST 预约取件
       </button>
       <form v-if="pickupOpen" class="trade-section member-form" @submit.prevent="bookPickup">
         <label
@@ -1242,7 +1308,7 @@ onBeforeUnmount(() => {
           >
         </p>
         <p v-if="logistics.unavailableReason" class="muted">{{ logistics.unavailableReason }}</p>
-        <ol v-if="logistics.events.length" class="process-timeline">
+        <ol v-if="logistics.events.length" class="process-timeline cx-progress-timeline">
           <li
             v-for="(event, index) in logistics.events"
             :key="`${event.time}-${index}`"
@@ -1268,7 +1334,7 @@ onBeforeUnmount(() => {
 
     <form
       v-else-if="kind === 'review' && order"
-      class="service-form trade-section"
+      class="service-form trade-section cx-service-form"
       @submit.prevent="submitReview"
     >
       <p class="order-number">订单 {{ order.orderId }} · {{ order.shopName }}</p>
@@ -1495,7 +1561,7 @@ onBeforeUnmount(() => {
   width: 5rem;
   height: 5rem;
   overflow: hidden;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-xs);
 }
 
 .service-review-images :deep(img) {

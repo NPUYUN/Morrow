@@ -10,7 +10,7 @@ const productionComponents = {
   brands: resourceWorkspace,
   attributes: resourceWorkspace,
   'hot-search': resourceWorkspace,
-  banners: resourceWorkspace,
+  banners: () => import('../../portal/management/StorefrontWorkspace.vue'),
   roles: resourceWorkspace,
   employees: resourceWorkspace,
   shops: resourceWorkspace,

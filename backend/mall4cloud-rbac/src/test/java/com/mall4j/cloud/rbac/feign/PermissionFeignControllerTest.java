@@ -26,6 +26,48 @@ class PermissionFeignControllerTest {
     }
 
     @Test
+    void deliveryCapabilitiesProtectBothFilterLocalAndServicePrefixedPaths() {
+        record Route(String service, String path, int method, int type, String grant) { }
+        for (Route route : List.of(
+                new Route("platform","/p/dashboard",1,2,"dashboard:read"),
+                new Route("multishop","/m/dashboard",1,1,"dashboard:read"),
+                new Route("platform","/p/monitoring",1,2,"monitor:read"),
+                new Route("user","/p/members/page",1,2,"member:read"),
+                new Route("user","/p/members/123",3,2,"member:write"),
+                new Route("user","/p/member-levels",2,2,"member:write"),
+                new Route("user","/m/member-levels",1,1,"member-level:read"),
+                new Route("product","/p/exchanges/page",1,2,"p-exchange:read"),
+                new Route("product","/p/exchanges",4,2,"p-exchange:delete"),
+                new Route("payment","/p/balance/accounts/123",1,2,"balance:read"),
+                new Route("payment","/p/balance/test-credits",2,2,"balance:test-credit"),
+                new Route("multishop","/p/shop_applications/page",1,2,"application:read"),
+                new Route("multishop","/p/shop_applications/123/review",2,2,"application:review"),
+                new Route("multishop","/m/shop_detail/info",3,1,"shop:write"),
+                new Route("multishop","/platform/shop_detail/info",1,2,"shop:read"),
+                new Route("multishop","/platform/shops/123/business-status",2,2,"shop:status"))) {
+            Long tenant = route.type()==1 ? 72L : null;
+            when(service.listUserPermissions(8L,route.type(),tenant,false)).thenReturn(List.of(route.grant()));
+            assertTrue(controller.checkPermission(8L,route.type(),route.path(),0,tenant,route.method()).isSuccess(),route.path());
+            assertTrue(controller.checkPermission(8L,route.type(),"/mall4cloud_"+route.service()+route.path(),0,tenant,route.method()).isSuccess(),route.path());
+            assertEquals("FORBIDDEN",controller.checkPermission(8L,route.type(),"/mall4cloud_biz"+route.path(),0,tenant,route.method()).getCode());
+            when(service.listUserPermissions(8L,route.type(),tenant,false)).thenReturn(List.of());
+            assertEquals("FORBIDDEN",controller.checkPermission(8L,route.type(),route.path(),0,tenant,route.method()).getCode());
+        }
+    }
+
+    @Test
+    void dashboardAndMemberReadsCannotAuthorizeUnknownActionsOrWrongMethods() {
+        when(service.listUserPermissions(8L,2,null,false)).thenReturn(List.of("dashboard:read","monitor:read","member:read","p-exchange:read","shop:read"));
+        for(String path:List.of("/p/dashboard","/p/monitoring","/p/members/page","/p/exchanges/page","/platform/shop_detail/info"))
+            assertEquals("FORBIDDEN",controller.checkPermission(8L,2,path,0,null,2).getCode());
+        for(String path:List.of("/p/dashboard/forged","/p/monitoring/forged","/p/members/123/delete","/p/exchanges/forged","/platform/shop_detail/forged"))
+            assertEquals("FORBIDDEN",controller.checkPermission(8L,2,path,0,null,1).getCode());
+        when(service.listUserPermissions(8L,1,72L,false)).thenReturn(List.of("dashboard:read","monitor:read","member:read"));
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,1,"/p/dashboard",0,72L,1).getCode());
+        assertEquals("FORBIDDEN",controller.checkPermission(8L,1,"/p/monitoring",0,72L,1).getCode());
+    }
+
+    @Test
     void storefrontSettingsRequireExactPlatformCapabilitiesAndServicePrefix() {
         when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("config:read"));
         assertTrue(controller.checkPermission(8L,2,"/mall4cloud_platform/p/config/page",0,null,1).isSuccess());
