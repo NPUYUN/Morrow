@@ -137,6 +137,8 @@ test('role login sends sysType, preserves redirect and raw token, logout clears 
     },
   ])
   expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBe('role-test-token')
+  if (role === 'consumer' && (page.viewportSize()?.width ?? 1440) < 760)
+    await page.locator('summary').filter({ hasText: '我的账户' }).click()
   await page.getByRole('button', { name: '退出登录', exact: true }).click()
   await expect.poll(() => page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
   expect(
@@ -338,6 +340,8 @@ test('consumer category deep links and history use the exact hierarchy filter', 
   await expect(page.getByText('直属商品')).toBeVisible()
   await expect(page.getByText('后代商品')).toBeVisible()
   expect(search).toEqual([{ pageNum: '2', pageSize: '20', sort: '5', secondaryCategoryId: '2' }])
+  const filter = page.getByRole('button', { name: '筛选', exact: true })
+  if (await filter.isVisible()) await filter.click()
   await page.getByRole('button', { name: '空分类' }).click()
   await expect
     .poll(() => search.at(-1))
@@ -346,6 +350,8 @@ test('consumer category deep links and history use the exact hierarchy filter', 
   await page.goBack()
   await expect(page.getByText('直属商品')).toBeVisible()
   expect(search.at(-1)?.secondaryCategoryId).toBe('2')
+  if ((await filter.isVisible()) && (await filter.getAttribute('aria-expanded')) !== 'true')
+    await filter.click()
   await page.getByRole('button', { name: '三级商品' }).click()
   await expect(page.getByText('后代商品')).toBeVisible()
   await expect(page.getByText('直属商品')).toHaveCount(0)
@@ -596,9 +602,7 @@ test('dashboard renders typed summaries and does not substitute merchandise tota
   }
   expect(calls).toEqual([])
 })
-test('unintegrated admin modules stay unavailable without speculative CRUD requests', async ({
-  page,
-}, info) => {
+test('unknown admin routes do not issue speculative CRUD requests', async ({ page }, info) => {
   const role = info.project.name.split('-')[0] as Role
   test.skip(role === 'consumer', 'only administrative sites have these modules')
   const calls: string[] = []
@@ -609,8 +613,8 @@ test('unintegrated admin modules stay unavailable without speculative CRUD reque
     (key) => sessionStorage.setItem(key, 'admin-feature-token'),
     identity(role).key,
   )
-  await page.goto(role === 'merchant' ? '/categories' : '/applications')
-  await expect(page.getByText('此功能暂未开放。')).toBeVisible()
+  await page.goto('/unregistered-management-module')
+  await expect(page.getByRole('heading', { name: '页面不存在' })).toBeVisible()
   expect(calls).toEqual([])
 })
 test('production has no preview directory or cross-role application routes', async ({
@@ -667,6 +671,8 @@ test('failed remote logout always clears this local session', async ({ page }, i
   await page.addInitScript((key) => sessionStorage.setItem(key, 'temporary-test-session'), key)
   await page.route('**/api/mall4cloud_auth/login_out', (route) => route.abort())
   await page.goto(protectedPath)
+  if (role === 'consumer' && (page.viewportSize()?.width ?? 1440) < 760)
+    await page.locator('summary').filter({ hasText: '我的账户' }).click()
   await page.getByRole('button', { name: '退出登录', exact: true }).first().click()
   await expect.poll(() => page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull()
   if (role !== 'consumer') await expect(page).toHaveURL(/\/login\?logout=local$/)

@@ -130,7 +130,7 @@ def run(resume=False):
     if state is None:
         marker = "cm_" + uuid.uuid4().hex[:9]
         number = 8_600_000_000_000_000 + uuid.uuid4().int % 1_000_000_000
-        state = {"runId": marker, "datasetId": context["datasetId"], "shopId": str(context["shops"]["primaryShopId"]),
+        state = {"runId": marker, "staffCodeVersion": 2, "datasetId": context["datasetId"], "shopId": str(context["shops"]["primaryShopId"]),
                  "buyerId": str(context["actors"]["consumerOwner"]["userId"]), "checks": {}, "intents": {},
                  "actors": {label: {"principal": marker + "_" + label[0], "userId": str(number+i),
                     "uid": str(number+100+i), "roleId": str(number+200+i)}

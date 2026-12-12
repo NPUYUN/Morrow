@@ -33,6 +33,12 @@
         )
     </select>
 
+    <select id="listActiveBySpuId" resultMap="stockMap">
+        select st.stock_id, st.sku_id, st.actual_stock, st.lock_stock, st.stock, st.version
+        from sku_stock st join sku s on s.sku_id = st.sku_id
+        where s.spu_id = #{spuId} and s.status = 1
+    </select>
+
     <select id="getBySkuId" resultMap="stockMap">
         select <include refid="Vo_Column_List" />
         from sku_stock

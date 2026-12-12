@@ -12,6 +12,9 @@ import java.util.List;
  * @date 2020/9/8
  */
 public class ShopUserDTO {
+    private Integer version;
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer value) { version = value; }
 
     @Schema(description = "店铺用户id" )
     private Long shopUserId;

@@ -209,6 +209,12 @@ public class CheckoutPaymentAttemptService {
             throw new CheckoutPaymentException("IDEMPOTENCY_CONFLICT", "该幂等键已用于不同的关组请求");
         }
         if (previousDigest == null) {
+            // Validate a new intention before reserving its key. Once this exact
+            // intention has frozen the group, the freeze itself advances version;
+            // recovery must keep the original version and key.
+            if (!Objects.equals(group.getVersion(), request.getVersion())) {
+                throw new CheckoutPaymentException("VERSION_CONFLICT", "支付组版本已变化，请刷新后再关组");
+            }
             attemptMapper.insertOperationIgnore(userId, operationPath, idempotencyKey, digest);
             previousDigest = attemptMapper.getOperationDigest(userId, operationPath, idempotencyKey);
             if (!digest.equals(previousDigest)) throw new CheckoutPaymentException("IDEMPOTENCY_CONFLICT", "该幂等键已用于不同的关组请求");
@@ -217,9 +223,6 @@ public class CheckoutPaymentAttemptService {
         if (previousResult != null) {
             try { return objectMapper.readValue(previousResult, CheckoutPaymentGroupCloseVO.class); }
             catch (Exception ex) { throw new CheckoutPaymentException("PAYMENT_IN_PROGRESS", "关组结果正在核验，请使用同一幂等键重试"); }
-        }
-        if (!Objects.equals(group.getVersion(), request.getVersion())) {
-            throw new CheckoutPaymentException("VERSION_CONFLICT", "支付组版本已变化，请刷新后再关组");
         }
         com.mall4j.cloud.api.order.vo.PaymentGroupFreezeVO result = freezeAndVerify(userId, groupId);
         CheckoutPaymentGroupVO latest = loadGroup(groupId);

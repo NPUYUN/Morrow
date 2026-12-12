@@ -15,6 +15,7 @@ const productionComponents = {
   coupons: () => import('../../portal/management/CouponWorkspace.vue'),
   activities: () => import('../../portal/management/ActivityWorkspace.vue'),
   inventory: () => import('../../portal/merchant/MerchantInventoryView.vue'),
+  'audit-logs': () => import('../../portal/management/AuditLogWorkspace.vue'),
   orders: () => import('../../portal/merchant/MerchantOrdersView.vue'),
   aftersales: () => import('../../portal/merchant/MerchantAftersalesView.vue'),
   reviews: () => import('../../portal/merchant/MerchantReviewsView.vue'),

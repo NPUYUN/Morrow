@@ -1,0 +1,12 @@
+{
+  "extends": "../morrow-web/tsconfig.json",
+  "compilerOptions": { "types": ["vite/client", "node"] },
+  "include": [
+    "src/**/*.ts",
+    "vite.config.ts",
+    "capacitor.config.ts",
+    "../morrow-web/src/**/*.ts",
+    "../morrow-web/src/**/*.vue"
+  ],
+  "exclude": ["../morrow-web/src/**/*.test.ts"]
+}

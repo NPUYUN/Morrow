@@ -248,11 +248,11 @@ def main():
             principal = literal(identity['principal'])
             if system == 1:
                 setup.append('INSERT INTO mall4cloud_multishop.shop_user(shop_user_id,shop_id,nick_name,code,has_account) '
-                             f'VALUES({a},{tenant},{principal},\'REPLY-TEST\',1)')
+                             f"VALUES({a},{tenant},{principal},'REPLY-TEST-{a}',1)")
                 source = 'uid=' + config['MORROW_DEMO_SHOP_AUTH_UID']
             elif system == 2:
                 setup.append('INSERT INTO mall4cloud_platform.sys_user(sys_user_id,nick_name,avatar,code,has_account) '
-                             f'VALUES({a},{principal},\'\',\'REPLY-TEST\',1)')
+                             f"VALUES({a},{principal},'','REPLY-TEST-{a}',1)")
                 source = 'uid=' + config['MORROW_PLATFORM_AUTH_UID']
             else:
                 setup.append(f'INSERT INTO mall4cloud_user.user(user_id,nick_name,status) VALUES({a},'
@@ -402,8 +402,8 @@ def main():
                     'DELETE FROM mall4cloud_rbac.role WHERE role_id IN(' + roles + ') AND remark=\'isolated reply audit\'; '
                     'DELETE FROM mall4cloud_rbac.user_permission_version WHERE user_id IN(' + actors + '); '
                     'DELETE FROM mall4cloud_auth.auth_account WHERE uid IN(' + uids + ') AND username IN(' + principals + '); '
-                    'DELETE FROM mall4cloud_multishop.shop_user WHERE shop_user_id IN(' + actors + ") AND code='REPLY-TEST'; "
-                    'DELETE FROM mall4cloud_platform.sys_user WHERE sys_user_id IN(' + actors + ") AND code='REPLY-TEST'; "
+                    'DELETE FROM mall4cloud_multishop.shop_user WHERE shop_user_id IN(' + actors + ") AND code=CONCAT('REPLY-TEST-',shop_user_id); "
+                    'DELETE FROM mall4cloud_platform.sys_user WHERE sys_user_id IN(' + actors + ") AND code=CONCAT('REPLY-TEST-',sys_user_id); "
                     'DELETE FROM mall4cloud_user.user WHERE user_id=' + str(base + 50) + ' AND nick_name='
                     + literal(run) + '; COMMIT;')
                 check('fixture-reviews-removed', sql('SELECT COUNT(*) FROM mall4cloud_product.consumer_review '

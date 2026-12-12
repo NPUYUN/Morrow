@@ -20,6 +20,7 @@ import java.util.Set;
 public class PublicSiteConfigService {
     private final SysConfigMapper configs;
     private final ObjectMapper json;
+    @org.springframework.beans.factory.annotation.Autowired private NoticeService notices;
     private static final Set<String> TYPES = Set.of("TERMS", "PRIVACY", "SHOP_RULES");
 
     public PublicSiteConfigService(SysConfigMapper configs, ObjectMapper json) {
@@ -42,11 +43,13 @@ public class PublicSiteConfigService {
         String logo = siteText(settings, site, "site.logoUrl", "logoUrl", 2048);
         if (!publicUrl(logo)) throw unavailable();
         return new SiteConfig(name, logo, terms.version(), privacy.version(),
-                siteText(settings, site, "site.customerService", "customerService", 200), Instant.now().toString(), List.of());
+                siteText(settings, site, "site.customerService", "customerService", 200), Instant.now().toString(), notices.visible());
     }
 
     public LegalDocument document(String type) {
-        if (type == null || !TYPES.contains(type)) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (type == null || !TYPES.contains(type)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "type", "不支持的文档类型");
+        }
         return document(type, settings());
     }
 

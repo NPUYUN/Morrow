@@ -3,9 +3,11 @@
   <scroll-view class="main-scroll" scroll-y>
     <view class="login-content cx-mini-content">
       <view class="login-title">登录鑫动商城</view>
+      <button size="mini" class="text-link" bindtap="toggleMode" disabled="{{busy}}">{{smsMode?'使用密码登录':'使用短信登录'}}</button>
       <text wx:if="{{!remoteMode}}" class="login-intro muted">当前为离线体验。</text>
       <view class="field"><text class="field-label">手机号</text><input type="number" maxlength="11" value="{{phone}}" placeholder="请输入手机号" bindinput="phone" disabled="{{busy}}" /></view>
-      <view class="field"><text class="field-label">密码</text><view class="password-field"><input password="{{!showPassword}}" maxlength="20" value="{{password}}" placeholder="请输入密码" bindinput="password" disabled="{{busy}}" /><button size="mini" bindtap="togglePassword" class="text-link">{{showPassword ? '隐藏' : '显示'}}</button></view></view>
+      <view wx:if="{{!smsMode}}" class="field"><text class="field-label">密码</text><view class="password-field"><input password="{{!showPassword}}" maxlength="20" value="{{password}}" placeholder="请输入密码" bindinput="password" disabled="{{busy}}" /><button size="mini" bindtap="togglePassword" class="text-link">{{showPassword ? '隐藏' : '显示'}}</button></view></view>
+      <view wx:else class="field"><text class="field-label">验证码</text><input type="number" maxlength="6" value="{{code}}" bindinput="code" disabled="{{busy}}" /><button size="mini" class="button" bindtap="loadChallenge" disabled="{{busy || cooldown || phone.length !== 11}}">{{cooldown?cooldown+'秒后重试':'获取验证码'}}</button><button wx:if="{{inbox}}" size="mini" class="text-link" bindtap="copyInbox">复制本机测试收件箱地址</button></view>
       <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
       <view wx:if="{{needsChallenge && !verified}}" class="captcha">
         <view class="row between"><text>图形验证</text><button size="mini" class="text-link" bindtap="loadChallenge" disabled="{{busy}}">换一张</button></view>
@@ -20,5 +22,5 @@
       <button size="mini" class="button primary login-submit" bindtap="submit" loading="{{busy}}" disabled="{{busy}}">登录</button>
       <navigator class="text-link guest" open-type="switchTab" url="/pages/index/index">先逛逛</navigator>
     </view>
-  </scroll-view>
+  <button class="button" disabled="{{busy}}" bindtap="wechat">微信登录</button><view wx:if="{{bindTicket}}" class="panel"><text>验证已注册的手机号完成绑定</text><sms-verification scene="BIND_WECHAT" disabled="{{busy}}" bindchange="bindProof"/><button class="button" disabled="{{busy}}" bindtap="bind">确认绑定</button></view></scroll-view>
 </view>

@@ -14,6 +14,7 @@ import hmac
 import importlib.util
 import json
 from pathlib import Path
+import re
 import sys
 import time
 from urllib.error import HTTPError
@@ -35,10 +36,25 @@ def fixture_principal(run_id, label):
     return "rf_" + hashlib.sha256(run_id.encode()).hexdigest()[:9] + "_" + suffix
 
 
-def principal_repair_sql(demo, actor, repair, label):
+def fixture_id(value):
+    if not re.fullmatch(r"[1-9][0-9]{0,18}", str(value)) or int(value) > 9223372036854775807:
+        raise RuntimeError("invalid synthetic identity ID")
+    return str(value)
+
+
+def staff_codes(demo, user, version):
+    """Only pre-660 journals can match a legacy code or the exact corrected code."""
+    if version not in (1, 2):
+        raise RuntimeError("unknown staff code version")
+    code = demo.sql_text("RF-AUDIT-" + fixture_id(user))
+    return code, (code if version == 2 else f"'RF-AUDIT',{code}")
+
+
+def principal_repair_sql(demo, actor, repair, label, *, code_version=1):
     """Recover a fixture-only invalid login name, preserving actor IDs and every business intention."""
     q = demo.sql_text
-    uid, user = actor["uid"], actor["userId"]
+    uid, user = fixture_id(actor["uid"]), fixture_id(actor["userId"])
+    _, accepted = staff_codes(demo, user, code_version)
     old, new = q(repair["old"]), q(repair["new"])
     kind = 1 if label == "merchant" else 2
     table, column = ("mall4cloud_multishop.shop_user", "shop_user_id") if kind == 1 else ("mall4cloud_platform.sys_user", "sys_user_id")
@@ -48,12 +64,12 @@ INSERT INTO rf_alias_guard VALUES(1);
 START TRANSACTION;
 INSERT INTO rf_alias_guard SELECT 1 WHERE (SELECT COUNT(*) FROM mall4cloud_auth.auth_account a
  JOIN {table} s ON s.{column}=a.user_id WHERE a.uid={uid} AND a.user_id={user} AND a.sys_type={kind}
- AND a.username IN({old},{new}) AND s.code='RF-AUDIT' AND s.nick_name IN({old},{new}))<>1;
+ AND a.is_admin=0 AND a.username IN({old},{new}) AND BINARY s.code IN({accepted}) AND s.nick_name IN({old},{new}))<>1;
 UPDATE mall4cloud_auth.auth_account a JOIN {table} s ON s.{column}=a.user_id
  SET a.username={new} WHERE a.uid={uid} AND a.user_id={user} AND a.sys_type={kind}
- AND a.username={old} AND s.code='RF-AUDIT' AND s.nick_name IN({old},{new});
-UPDATE {table} s SET s.nick_name={new} WHERE s.{column}={user} AND s.code='RF-AUDIT' AND s.nick_name={old}
- AND EXISTS(SELECT 1 FROM mall4cloud_auth.auth_account a WHERE a.uid={uid} AND a.user_id={user} AND a.sys_type={kind} AND a.username={new});
+ AND a.is_admin=0 AND a.username={old} AND BINARY s.code IN({accepted}) AND s.nick_name IN({old},{new});
+UPDATE {table} s SET s.nick_name={new} WHERE s.{column}={user} AND BINARY s.code IN({accepted}) AND s.nick_name={old}
+ AND EXISTS(SELECT 1 FROM mall4cloud_auth.auth_account a WHERE a.uid={uid} AND a.user_id={user} AND a.sys_type={kind} AND a.is_admin=0 AND a.username={new});
 INSERT INTO rf_alias_guard SELECT 1 WHERE (SELECT COUNT(*) FROM mall4cloud_auth.auth_account WHERE uid={uid} AND user_id={user} AND sys_type={kind} AND username={new})<>1;
 COMMIT;
 """
@@ -143,11 +159,16 @@ def ensure_fixture_address(client, token, state, save):
 def identity_sql(demo, context, state):
     """Guarded, insert-only fixture identities; no existing seed/management grants change."""
     q = demo.sql_text
-    shop = state["shopId"]
+    shop = fixture_id(state["shopId"])
     sources = context["actors"]
-    merchant_source = sources["merchantManager"]["uid"]
-    platform_source = sources["platformAuditor"]["uid"]
+    merchant_source = fixture_id(sources["merchantManager"]["uid"])
+    platform_source = fixture_id(sources["platformAuditor"]["uid"])
     actors = state["actors"]
+    if set(actors) != {"merchant", "platform", "restricted"}:
+        raise RuntimeError("invalid synthetic actor set")
+    for key in ("uid", "userId", "roleId"):
+        if len({fixture_id(row[key]) for row in actors.values()}) != 3:
+            raise RuntimeError("duplicate synthetic identity ID")
     all_uids = ",".join(str(row["uid"]) for row in actors.values())
     all_users = ",".join(str(row["userId"]) for row in actors.values())
     commands = ["SET NAMES utf8mb4 COLLATE utf8mb4_general_ci", "USE mall4cloud_rbac",
@@ -158,17 +179,23 @@ def identity_sql(demo, context, state):
                 "INSERT INTO rf_fixture_guard SELECT 1 WHERE @rf_existing NOT IN(0,3)",
                 f"INSERT INTO rf_fixture_guard SELECT 1 WHERE (SELECT COUNT(*) FROM mall4cloud_auth.auth_account WHERE uid={merchant_source} AND sys_type=1 AND tenant_id={shop} AND status=1)<>1",
                 f"INSERT INTO rf_fixture_guard SELECT 1 WHERE (SELECT COUNT(*) FROM mall4cloud_auth.auth_account WHERE uid={platform_source} AND sys_type=2 AND status=1)<>1"]
+    if state.get("identitiesReady"):
+        commands.append("INSERT INTO rf_fixture_guard SELECT 1 WHERE @rf_existing<>3")
     for label, actor in actors.items():
         uid, user, role, principal = actor["uid"], actor["userId"], actor["roleId"], q(actor["principal"])
+        code, accepted = staff_codes(demo, user, state.get("staffCodeVersion", 1))
         kind = 1 if label == "merchant" else 2
         tenant = shop if kind == 1 else "NULL"
-        commands += [f"INSERT INTO rf_fixture_guard SELECT 1 WHERE @rf_existing=3 AND (SELECT COUNT(*) FROM mall4cloud_auth.auth_account WHERE uid={uid} AND user_id={user} AND username={principal} AND sys_type={kind} AND status=1)<>1",
+        table, column = ("mall4cloud_multishop.shop_user", "shop_user_id") if kind == 1 else ("mall4cloud_platform.sys_user", "sys_user_id")
+        shop_guard = f" AND s.shop_id={shop}" if kind == 1 else ""
+        commands += [f"INSERT INTO rf_fixture_guard SELECT 1 WHERE @rf_existing=3 AND (SELECT COUNT(*) FROM mall4cloud_auth.auth_account a JOIN {table} s ON s.{column}=a.user_id WHERE a.uid={uid} AND a.user_id={user} AND a.username={principal} AND a.sys_type={kind} AND a.status=1 AND a.is_admin=0 AND (a.tenant_id <=> {tenant}) AND s.nick_name={principal} AND s.has_account=1 AND BINARY s.code IN({accepted}){shop_guard})<>1",
+                     f"INSERT INTO rf_fixture_guard SELECT 1 WHERE @rf_existing=3 AND (SELECT COUNT(*) FROM mall4cloud_rbac.role r JOIN mall4cloud_rbac.user_role ur ON ur.role_id=r.role_id WHERE r.role_id={role} AND ur.user_id={user} AND r.create_user_id={user} AND r.biz_type={kind} AND (r.tenant_id <=> {tenant}) AND r.remark='isolated refund/arbitration audit')<>1",
                      f"INSERT INTO rf_fixture_guard SELECT 1 WHERE @rf_existing=0 AND EXISTS(SELECT 1 FROM mall4cloud_rbac.role WHERE role_id={role})",
                      f"INSERT INTO rf_fixture_guard SELECT 1 WHERE @rf_existing=0 AND EXISTS(SELECT 1 FROM mall4cloud_auth.auth_account WHERE user_id={user} AND sys_type={kind})"]
         if kind == 1:
-            commands.append(f"INSERT INTO mall4cloud_multishop.shop_user(shop_user_id,shop_id,nick_name,code,has_account) SELECT {user},{shop},{principal},'RF-AUDIT',1 WHERE @rf_existing=0")
+            commands.append(f"INSERT INTO mall4cloud_multishop.shop_user(shop_user_id,shop_id,nick_name,code,has_account) SELECT {user},{shop},{principal},{code},1 WHERE @rf_existing=0")
         else:
-            commands.append(f"INSERT INTO mall4cloud_platform.sys_user(sys_user_id,nick_name,avatar,code,has_account) SELECT {user},{principal},'','RF-AUDIT',1 WHERE @rf_existing=0")
+            commands.append(f"INSERT INTO mall4cloud_platform.sys_user(sys_user_id,nick_name,avatar,code,has_account) SELECT {user},{principal},'',{code},1 WHERE @rf_existing=0")
         source = merchant_source if kind == 1 else platform_source
         commands += [f"INSERT INTO mall4cloud_auth.auth_account(uid,username,password,create_ip,status,sys_type,user_id,tenant_id,is_admin) SELECT {uid},{principal},password,'127.0.0.1',1,{kind},{user},{tenant},0 FROM mall4cloud_auth.auth_account WHERE uid={source} AND @rf_existing=0",
                      f"INSERT INTO mall4cloud_rbac.role(role_id,role_name,remark,create_user_id,biz_type,tenant_id) SELECT {role},{principal},'isolated refund/arbitration audit',{user},{kind},{tenant} WHERE @rf_existing=0",
@@ -200,7 +227,7 @@ def execute(resume=False):
     if state is None:
         number = 8_400_000_000_000_000 + uuid.uuid4().int % 1_000_000_000
         run_id = "rf_" + uuid.uuid4().hex[:12]
-        state = {"schemaVersion": 1, "runId": run_id, "datasetId": context["datasetId"],
+        state = {"schemaVersion": 1, "staffCodeVersion": 2, "runId": run_id, "datasetId": context["datasetId"],
                  "shopId": str(context["shops"]["primaryShopId"]), "intents": {}, "checks": {},
                  "actors": {label: {"principal": fixture_principal(run_id,label), "userId": str(number+i),
                                      "uid": str(number+100+i), "roleId": str(number+200+i)}
@@ -271,15 +298,19 @@ def execute(resume=False):
             f"(SELECT COUNT(*) FROM mall4cloud_order.order_aftersale_platform_arbitration WHERE aftersale_id={state['arbitrationAftersaleId']}),"
             f"(SELECT ledger_balance FROM mall4cloud_user.morrow_points_account WHERE user_id={user})")
     try:
-        if not state.get("identitiesReady"):
+        validate_existing = state.get("identitiesReady")
+        if not validate_existing:
             sql.query(identity_sql(demo,context,state));state["identitiesReady"]=True;save()
         for label, actor in state["actors"].items():
             if len(actor["principal"]) > 16:
                 repair=state.setdefault("principalRepairs",{}).setdefault(label,
                     {"old":actor["principal"],"new":fixture_principal(state["runId"],label)})
                 save()  # Save the old/new identity intention before the first guarded alias write.
-                sql.query(principal_repair_sql(demo,actor,repair,label))
+                sql.query(principal_repair_sql(demo,actor,repair,label,code_version=state.get("staffCodeVersion", 1)))
                 actor["principal"]=repair["new"];repair["completed"]=True;save()
+        if validate_existing:
+            # Complete any interrupted alias repair before comparing the persisted principal.
+            sql.query(identity_sql(demo, context, state))
         for name, source in (("merchant","merchantManager"),("platform","platformAuditor"),("restricted","platformAuditor")):
             credential = demo.resolve_actor_password(context["actors"][source])
             data = client.success("POST","/mall4cloud_auth/ua/login",body={"principal":state["actors"][name]["principal"],

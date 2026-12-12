@@ -71,7 +71,9 @@ public class ActivityTransactionService {
         var row=jdbc.queryForMap("SELECT * FROM morrow_marketing_activity_reservation WHERE order_item_id=?",line.orderItemId());event("reserve-"+request.paymentGroupId()+"-"+line.orderItemId(),row,"RESERVE",request.paymentGroupId());
     }
     private Map<String,Object> requireActive(ActivityReservationRequest.Line line){
-        var rows=jdbc.queryForList("SELECT a.status,a.version AS activity_version,s.activity_price_fee,s.per_user_limit,DATE_FORMAT(a.starts_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS start_time,DATE_FORMAT(a.ends_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS end_time FROM morrow_marketing_activity a JOIN morrow_marketing_activity_sku s ON s.activity_id=a.activity_id WHERE a.activity_id=? AND s.sku_id=? FOR UPDATE",line.activityId(),line.skuId());
+        jdbc.queryForList("SELECT activity_id FROM morrow_marketing_activity WHERE activity_id=? FOR UPDATE",line.activityId());
+        jdbc.queryForList("SELECT activity_id FROM morrow_marketing_activity_sku WHERE activity_id=? AND sku_id=? FOR UPDATE",line.activityId(),line.skuId());
+        var rows=jdbc.queryForList("SELECT a.status,a.version AS activity_version,s.activity_price_fee,s.per_user_limit,DATE_FORMAT(a.starts_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS start_time,DATE_FORMAT(a.ends_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS end_time FROM morrow_marketing_activity a JOIN morrow_marketing_activity_sku s ON s.activity_id=a.activity_id WHERE a.activity_id=? AND s.sku_id=?",line.activityId(),line.skuId());
         if(rows.isEmpty())throw ApiV1Exception.rejected("ACTIVITY_NOT_ACTIVE");var row=rows.get(0);Instant now=Instant.now();
         if(!Set.of("ACTIVE","SCHEDULED").contains(row.get("status").toString()) || Instant.parse(row.get("start_time").toString()).isAfter(now) || !Instant.parse(row.get("end_time").toString()).isAfter(now))throw ApiV1Exception.rejected("ACTIVITY_NOT_ACTIVE");
         if(n(row,"activity_version")!=line.activityVersion() || n(row,"activity_price_fee")!=line.unitPriceFee())throw ApiV1Exception.rejected("PRICE_CHANGED");return row;

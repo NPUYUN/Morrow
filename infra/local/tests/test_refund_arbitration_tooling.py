@@ -90,6 +90,21 @@ class RefundArbitrationProtectionTest(unittest.TestCase):
         self.assertIn("AND @rf_existing=0", sql)
         self.assertIn("aftersale:arbitrate", sql)
         self.assertIn("role_id=302", sql)  # The restricted fixture role must have no grants.
+        current = tool.identity_sql(demo, context, {**state, "identitiesReady": True, "staffCodeVersion": 2})
+        self.assertIn("WHERE @rf_existing<>3", current)
+        self.assertIn("a.is_admin=0", current)
+        self.assertIn("s.shop_id=31", current)
+        self.assertIn("r.role_id=302 AND ur.user_id=202 AND r.create_user_id=202", current)
+        self.assertNotIn("'RF-AUDIT'", current)
+        for user in (200, 201, 202):
+            self.assertIn(f"'RF-AUDIT-{user}',1 WHERE @rf_existing=0", sql)
+            self.assertIn(f"BINARY s.code IN('RF-AUDIT','RF-AUDIT-{user}')", sql)
+            self.assertIn(f"BINARY s.code IN('RF-AUDIT-{user}')", current)
+        with self.assertRaisesRegex(RuntimeError, "unknown staff code version"):
+            tool.identity_sql(demo, context, {**state, "staffCodeVersion": 3})
+        state["actors"]["restricted"]["userId"] = "201"
+        with self.assertRaisesRegex(RuntimeError, "duplicate synthetic identity ID"):
+            tool.identity_sql(demo, context, state)
 
     def test_staff_names_fit_the_actual_login_policy_and_are_stable_per_actor(self):
         names=[tool.fixture_principal("rf_unchanged_long_dataset",label) for label in ("merchant","platform","restricted")]
@@ -103,10 +118,16 @@ class RefundArbitrationProtectionTest(unittest.TestCase):
         sql=tool.principal_repair_sql(demo,{"uid":"101","userId":"201"},{"old":"rf_old_long_merchant","new":"rf_short_m"},"merchant")
         self.assertIn("a.uid=101",sql)
         self.assertIn("a.user_id=201",sql)
-        self.assertIn("s.code='RF-AUDIT'",sql)
+        self.assertEqual(3,sql.count("BINARY s.code IN('RF-AUDIT','RF-AUDIT-201')"))
+        self.assertIn("a.is_admin=0",sql)
         self.assertIn("a.username='rf_old_long_merchant'",sql)
         self.assertIn("SET a.username='rf_short_m'",sql)
         self.assertNotIn("DELETE ",sql.upper())
+        current=tool.principal_repair_sql(demo,{"uid":"101","userId":"201"},{"old":"rf_old_long_merchant","new":"rf_short_m"},"merchant",code_version=2)
+        self.assertNotIn("'RF-AUDIT'",current)
+        self.assertEqual(3,current.count("BINARY s.code IN('RF-AUDIT-201')"))
+        with self.assertRaisesRegex(RuntimeError, "invalid synthetic identity ID"):
+            tool.principal_repair_sql(demo,{"uid":"101","userId":"201,202"},{"old":"old","new":"new"},"merchant")
 
     def test_unknown_address_create_recovers_the_same_owner_marker_without_another_post(self):
         state={"runId":"rf_123456789012","intents":{}}

@@ -72,4 +72,9 @@ public class ConsumerAftersaleController {
     public ServerResponseEntity<AftersaleEligibilityVO> eligibility(@PathVariable("orderId") String orderId) {
         return ServerResponseEntity.success(service.eligibility(AuthUserContext.get(), orderId));
     }
+    @PostMapping("/aftersales/{aftersaleId}/platform-review")
+    public ServerResponseEntity<AftersaleVO> platformReview(@PathVariable("aftersaleId") String aftersaleId,
+            @RequestHeader(value="Idempotency-Key",required=false) String key,@RequestBody ReasonInput request) {
+        return ServerResponseEntity.success(service.requestPlatform(AuthUserContext.get(),aftersaleId,key,request));
+    }
 }

@@ -49,8 +49,12 @@ def identity_sql(demo, context, state):
     ids += [context["actors"][key]["uid"] for key in ("merchantManager", "platformAuditor")]
     if any(not re.fullmatch(r"[1-9][0-9]{0,18}", str(value)) or int(value) > 9223372036854775807 for value in ids):
         raise RuntimeError("invalid synthetic identity ID")
+    if any(len({str(actor[key]) for actor in actors.values()}) != 3 for key in ("uid", "userId", "roleId")):
+        raise RuntimeError("duplicate synthetic identity ID")
     if any(actor.get("principal") != state["runId"] + "_" + label[0] for label, actor in actors.items()):
         raise RuntimeError("synthetic identity marker changed")
+    if state.get("staffCodeVersion", 1) not in (1, 2):
+        raise RuntimeError("unknown staff code version")
     marker = q("CM-" + state["runId"])
     uids = ",".join(row["uid"] for row in actors.values())
     commands = ["SET NAMES utf8mb4 COLLATE utf8mb4_general_ci", "USE mall4cloud_rbac",
@@ -65,19 +69,22 @@ def identity_sql(demo, context, state):
         kind = 1 if label == "merchant" else 2
         tenant = shop if kind == 1 else "NULL"
         uid, user, role, principal = actor["uid"], actor["userId"], actor["roleId"], q(actor["principal"])
+        # The RBAC remark identifies the run. Staff codes identify individual actors.
+        code = q(f"CM-{state['runId']}-{user}")
+        accepted = code if state.get("staffCodeVersion") == 2 else f"{marker},{code}"
         source = context["actors"]["merchantManager" if kind == 1 else "platformAuditor"]["uid"]
         table, id_column = ("mall4cloud_multishop.shop_user", "shop_user_id") if kind == 1 else ("mall4cloud_platform.sys_user", "sys_user_id")
         commands.extend([
             f"INSERT INTO cm_guard SELECT 1 WHERE (SELECT COUNT(*) FROM mall4cloud_auth.auth_account WHERE uid={source} AND sys_type={kind} AND status=1)<>1",
-            f"INSERT INTO cm_guard SELECT 1 WHERE @cm_existing=3 AND (SELECT COUNT(*) FROM mall4cloud_auth.auth_account a JOIN {table} p ON p.{id_column}=a.user_id WHERE a.uid={uid} AND a.user_id={user} AND a.username={principal} AND a.sys_type={kind} AND a.status=1 AND a.is_admin=0 AND (a.tenant_id <=> {tenant}) AND p.code={marker})<>1",
+            f"INSERT INTO cm_guard SELECT 1 WHERE @cm_existing=3 AND (SELECT COUNT(*) FROM mall4cloud_auth.auth_account a JOIN {table} p ON p.{id_column}=a.user_id WHERE a.uid={uid} AND a.user_id={user} AND a.username={principal} AND a.sys_type={kind} AND a.status=1 AND a.is_admin=0 AND (a.tenant_id <=> {tenant}) AND p.nick_name={principal} AND p.has_account=1 AND BINARY p.code IN({accepted}))<>1",
             f"INSERT INTO cm_guard SELECT 1 WHERE @cm_existing=3 AND (SELECT COUNT(*) FROM mall4cloud_rbac.role WHERE role_id={role} AND role_name={principal} AND create_user_id={user} AND biz_type={kind} AND (tenant_id <=> {tenant}) AND remark={marker})<>1",
             f"INSERT INTO cm_guard SELECT 1 WHERE @cm_existing=3 AND ((SELECT COUNT(*) FROM mall4cloud_rbac.user_role WHERE user_id={user})<>1 OR (SELECT COUNT(*) FROM mall4cloud_rbac.user_role WHERE role_id={role})<>1 OR (SELECT COUNT(*) FROM mall4cloud_rbac.user_role WHERE user_id={user} AND role_id={role})<>1)",
             f"INSERT INTO cm_guard SELECT 1 WHERE @cm_existing=0 AND EXISTS(SELECT 1 FROM mall4cloud_rbac.role WHERE role_id={role})"])
         if kind == 1:
-            commands.append(f"INSERT INTO {table}(shop_user_id,shop_id,nick_name,code,has_account) SELECT {user},{shop},{principal},{marker},1 WHERE @cm_existing=0")
+            commands.append(f"INSERT INTO {table}(shop_user_id,shop_id,nick_name,code,has_account) SELECT {user},{shop},{principal},{code},1 WHERE @cm_existing=0")
             commands.append(f"INSERT INTO cm_guard SELECT 1 WHERE @cm_existing=3 AND (SELECT shop_id FROM {table} WHERE shop_user_id={user})<>{shop}")
         else:
-            commands.append(f"INSERT INTO {table}(sys_user_id,nick_name,avatar,code,has_account) SELECT {user},{principal},'',{marker},1 WHERE @cm_existing=0")
+            commands.append(f"INSERT INTO {table}(sys_user_id,nick_name,avatar,code,has_account) SELECT {user},{principal},'',{code},1 WHERE @cm_existing=0")
         commands.extend([
             f"INSERT INTO mall4cloud_auth.auth_account(uid,username,password,create_ip,status,sys_type,user_id,tenant_id,is_admin) SELECT {uid},{principal},password,'127.0.0.1',1,{kind},{user},{tenant},0 FROM mall4cloud_auth.auth_account WHERE uid={source} AND @cm_existing=0",
             f"INSERT INTO mall4cloud_rbac.role(role_id,role_name,remark,create_user_id,biz_type,tenant_id) SELECT {role},{principal},{marker},{user},{kind},{tenant} WHERE @cm_existing=0",
@@ -255,7 +262,7 @@ def run(resume=False):
     if state is None:
         run_id = "cm_" + uuid.uuid4().hex[:9]
         base = 8_500_000_000_000_000 + uuid.uuid4().int % 1_000_000_000
-        state = {"runId": run_id, "datasetId": context["datasetId"], "shopId": str(context["shops"]["primaryShopId"]),
+        state = {"runId": run_id, "staffCodeVersion": 2, "datasetId": context["datasetId"], "shopId": str(context["shops"]["primaryShopId"]),
             "actors": {label: {"principal": run_id + "_" + label[0], "uid": str(base + 100 + i),
                 "userId": str(base + i), "roleId": str(base + 200 + i)} for i, label in enumerate(("merchant", "platform", "restricted"), 1)},
             "intents": {}, "checks": {}}

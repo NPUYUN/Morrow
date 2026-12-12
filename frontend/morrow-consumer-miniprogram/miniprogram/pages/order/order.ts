@@ -124,7 +124,10 @@ Page({
     const title = action === 'receive' ? '确认收货' : action === 'hide' ? '隐藏记录' : '取消订单'
     wx.showModal({
       title,
-      content: '确认' + title + '？',
+      content:
+        action === 'cancel' && entry.status === 2
+          ? '取消全部未发货商品并原路退还商品实付及相应权益？当前规则不退运费。'
+          : '确认' + title + '？',
       success: ({ confirm }) => {
         if (confirm && this.alive && sameAccount(expected)) void this.mutate(action, entry)
       },
@@ -146,7 +149,7 @@ Page({
         const previous = readIntent<CancelInput>(scope(entry.id), this.owner)
         const input = previous?.input || { version: entry.version, reason: '消费者取消订单' }
         await writeOnce(scope(entry.id), this.owner, input, (body, key) =>
-          cancelOrder(entry.id, body, key),
+          cancelOrder(entry.id, body, key, entry.status === 2),
         )
       }
     } catch (error) {

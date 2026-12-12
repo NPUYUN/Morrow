@@ -374,7 +374,8 @@ public class FileAssetService {
             case "AFTERSALE_INSPECTION" -> identity.getSysType() == 1;
             // A consumer uploads qualifications before a shop (and merchant identity) exists.
             case "SHOP_QUALIFICATION" -> identity.getSysType() == 0 || identity.getSysType() == 1;
-            case "REVIEW", "AFTERSALE", "INVOICE" -> identity.getSysType() == 0;
+            case "REVIEW", "AFTERSALE" -> identity.getSysType() == 0;
+            case "INVOICE" -> identity.getSysType() == 1;
             default -> false;
         };
         if (!allowed) throw ApiV1Exception.rejected("FORBIDDEN");
@@ -397,6 +398,7 @@ public class FileAssetService {
                 || (request.getOwnerSysType() != 1 && request.getTenantId() != null)
                 || !validReferenceScene(request.getReferenceType(), request.getScene()))
             throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        if ("ORDER_INVOICE".equals(request.getReferenceType()) && !Integer.valueOf(1).equals(request.getOwnerSysType())) throw ApiV1Exception.rejected("FORBIDDEN");
         if ("USER_AVATAR".equals(request.getReferenceType())
                 && (!Integer.valueOf(0).equals(request.getOwnerSysType())
                 || !Long.toString(request.getOwnerUserId()).equals(request.getReferenceId())))
@@ -425,6 +427,7 @@ public class FileAssetService {
             case "ORDER_AFTERSALE" -> "AFTERSALE".equals(scene);
             case "ORDER_AFTERSALE_INSPECTION" -> "AFTERSALE_INSPECTION".equals(scene);
             case "PRODUCT_REVIEW" -> "REVIEW".equals(scene);
+            case "ORDER_INVOICE" -> "INVOICE".equals(scene);
             case "USER_AVATAR" -> "AVATAR".equals(scene);
             case "SHOP_APPLICATION" -> "SHOP_QUALIFICATION".equals(scene);
             case "PRODUCT_IMAGE" -> "PRODUCT".equals(scene);

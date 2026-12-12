@@ -295,8 +295,18 @@
                                       AND l.status='SUCCEEDED' AND l.quantity&gt;=r.quantity
         JOIN order_item oi ON oi.order_item_id=r.order_item_id AND oi.order_id=a.order_id AND oi.sku_id=r.sku_id
         WHERE r.business_id=#{businessId} AND r.quantity&gt;0
-          AND EXISTS(SELECT 1 FROM order_aftersale_refund_result_event e
-                     WHERE e.authorization_id=a.refund_authorization_id AND e.refund_id=a.refund_id AND e.status='SUCCEEDED')
+            AND (EXISTS(SELECT 1 FROM order_aftersale_refund_result_event e
+                       WHERE e.authorization_id=a.refund_authorization_id AND e.refund_id=a.refund_id AND e.status='SUCCEEDED')
+                 OR (a.refund_goods_fee=0 AND a.refund_freight_fee=0
+                     AND a.refund_id=CONCAT('zero-',a.refund_authorization_id)
+                     AND EXISTS(SELECT 1 FROM order_aftersale_refund_authorization z
+                         JOIN checkout_payment_group p ON p.payment_group_id=z.payment_group_id
+                           AND p.user_id=z.user_id AND p.status='PAID' AND p.settlement_attempt_id=z.payment_attempt_id
+                         WHERE z.authorization_id=a.refund_authorization_id AND z.aftersale_id=a.aftersale_id
+                           AND z.order_id=a.order_id AND z.user_id=a.user_id AND z.shop_id=a.shop_id
+                           AND z.amount_fee=0 AND z.refund_goods_fee=0 AND z.refund_freight_fee=0 AND z.currency='CNY')
+                     AND EXISTS(SELECT 1 FROM order_aftersale_event z
+                         WHERE z.aftersale_id=a.aftersale_id AND z.code='ZERO_RIGHTS_SETTLED' AND z.actor_type='SYSTEM')))
     </select>
     <update id="updateRestockOutbox">
         UPDATE order_aftersale_restock_outbox SET status=#{status},attempt_count=attempt_count+1,

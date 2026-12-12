@@ -36,6 +36,32 @@ class CheckoutPaymentAttemptServiceTest {
     @Mock private CheckoutExceptionalRefundService exceptionalRefundService;
     @InjectMocks private CheckoutPaymentAttemptService service;
 
+    @Test void newStaleCloseDoesNotReserveARecoveryKey() {
+        var current=group();current.setVersion(2L);
+        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(current));
+        var request=new com.mall4j.cloud.payment.dto.CheckoutPaymentGroupCloseRequest();request.setVersion(1L);request.setReason("resume");
+        var error=assertThrows(CheckoutPaymentException.class,()->service.close(7L,"group","close-original-12345678",request));
+        assertEquals("VERSION_CONFLICT",error.getReason());
+        verify(attemptMapper,never()).insertOperationIgnore(any(),any(),any(),any());
+        verifyNoInteractions(intentService,paymentAdapter);
+    }
+
+    @Test void originalCloseRecoversAfterItsFreezeAdvancedTheVersion() throws Exception {
+        var current=group();current.setVersion(2L);current.setStatus("FROZEN");
+        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(current));
+        String path="/mall4cloud_payment/a/payment/groups/group/close",key="close-original-12345678";
+        String digest=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(
+                ("POST\n"+path+"\n{\"version\":1,\"reason\":\"resume\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        when(attemptMapper.getOperationDigest(7L,path,key)).thenReturn(digest);
+        when(intentService.freezeFence(7L,current)).thenReturn("FROZEN");
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"objectMapper",new com.fasterxml.jackson.databind.ObjectMapper());
+        var request=new com.mall4j.cloud.payment.dto.CheckoutPaymentGroupCloseRequest();request.setVersion(1L);request.setReason("resume");
+        var result=service.close(7L,"group",key,request);
+        assertEquals("CLOSED",result.status());assertTrue(result.canRequote());
+        verify(attemptMapper).completeOperation(eq(7L),eq(path),eq(key),anyString());
+        verify(attemptMapper,never()).insertOperationIgnore(any(),any(),any(),any());
+    }
+
     @Test void refundGuardReadsOnlyTheOwnedGroupsRefundLedger() {
         var group=new CheckoutPaymentGroupVO();group.setUserId(7L);
         when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group));

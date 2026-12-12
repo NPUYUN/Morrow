@@ -18,7 +18,8 @@ public class MemberSkuPriceService {
     @Transactional
     public void replace(long sku,List<Object> prices){
         if(prices==null)return;var actor=BusinessAccess.identity(1);if(prices.size()>20)throw field("memberPrices","会员价最多20档");
-        var owners=jdbc.queryForList("SELECT s.sku_id FROM sku s JOIN spu p ON p.spu_id=s.spu_id WHERE s.sku_id=? AND p.shop_id=? FOR UPDATE",Long.class,sku,actor.getTenantId());
+        var skus=jdbc.queryForList("SELECT sku_id,spu_id FROM sku WHERE sku_id=? FOR UPDATE",sku);
+        var owners=skus.isEmpty()?List.<Long>of():jdbc.queryForList("SELECT spu_id FROM spu WHERE spu_id=? AND shop_id=? FOR UPDATE",Long.class,skus.get(0).get("spu_id"),actor.getTenantId());
         if(owners.isEmpty())throw ApiV1Exception.rejected("NOT_FOUND");
         var levels=members.activeLevelIds();if(levels==null || !levels.isSuccess() || levels.getData()==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         Set<Long> seen=new HashSet<>();Map<Long,Long> values=new LinkedHashMap<>();

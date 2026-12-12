@@ -6,6 +6,7 @@ export type MerchantWriteKind =
   | 'order-delivery'
   | 'aftersale-review'
   | 'aftersale-inspect'
+  | 'review-report'
   | 'review-audit'
   | 'review-reply'
   | 'return-address'

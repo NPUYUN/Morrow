@@ -17,10 +17,10 @@
         <result column="delivery_type" property="deliveryType"/>
         <result column="close_type" property="closeType"/>
         <result column="all_count" property="allCount"/>
-        <result column="pay_time" property="payTime"/>
-        <result column="delivery_time" property="deliveryTime"/>
-        <result column="finally_time" property="finallyTime"/>
-        <result column="cancel_time" property="cancelTime"/>
+        <result column="pay_time" property="payTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="delivery_time" property="deliveryTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="finally_time" property="finallyTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="cancel_time" property="cancelTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
         <result column="is_payed" property="isPayed"/>
         <result column="delete_status" property="deleteStatus"/>
     </resultMap>
@@ -57,10 +57,10 @@
         <result column="delivery_type" property="deliveryType"/>
         <result column="close_type" property="closeType"/>
         <result column="all_count" property="allCount"/>
-        <result column="pay_time" property="payTime"/>
-        <result column="delivery_time" property="deliveryTime"/>
-        <result column="finally_time" property="finallyTime"/>
-        <result column="cancel_time" property="cancelTime"/>
+        <result column="pay_time" property="payTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="delivery_time" property="deliveryTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="finally_time" property="finallyTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="cancel_time" property="cancelTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
         <result column="is_payed" property="isPayed"/>
         <result column="delete_status" property="deleteStatus"/>
         <result column="mobile" jdbcType="VARCHAR" property="mobile"/>

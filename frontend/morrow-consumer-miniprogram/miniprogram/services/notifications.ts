@@ -25,11 +25,19 @@ export async function messages(page: number, unreadOnly: boolean) {
     if (
       typeof item.title !== 'string' ||
       typeof item.content !== 'string' ||
-      !['ORDER', 'AFTERSALE', 'POINTS_EXPIRY', 'SYSTEM'].includes(String(item.type)) ||
-      !['ORDER', 'AFTERSALE', 'POINTS', 'NONE'].includes(String(target.type))
+      !['ORDER', 'AFTERSALE', 'POINTS_EXPIRY', 'SYSTEM', 'SECURITY', 'SHOP_APPLICATION'].includes(
+        String(item.type),
+      ) ||
+      !['ORDER', 'AFTERSALE', 'POINTS', 'SHOP_APPLICATION', 'SECURITY', 'NONE'].includes(
+        String(target.type),
+      )
     )
       return invalid()
-    const targetId = ['ORDER', 'AFTERSALE'].includes(String(target.type)) ? id(target.id) : null
+    const targetId = ['ORDER', 'AFTERSALE', 'SHOP_APPLICATION', 'SECURITY'].includes(
+      String(target.type),
+    )
+      ? id(target.id)
+      : null
     if (targetId === null && target.id !== null) return invalid()
     if (item.readAt !== null) beijingTime(item.readAt)
     return {

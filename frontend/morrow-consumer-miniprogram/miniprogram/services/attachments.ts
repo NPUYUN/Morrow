@@ -23,7 +23,7 @@ import {
 
 const filesPath = '/mall4cloud_biz/a/files'
 const maxImageSize = 10 * 1024 * 1024
-type Scene = 'REVIEW' | 'AFTERSALE' | 'AVATAR'
+type Scene = 'REVIEW' | 'AFTERSALE' | 'AVATAR' | 'SHOP_QUALIFICATION'
 export interface Attachment {
   id: string
   status: string

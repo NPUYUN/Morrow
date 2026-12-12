@@ -6,7 +6,7 @@ from pathlib import Path
 from copy import deepcopy
 from contract_operations import OPS,S,ref,ID,KEY,TIME,VER,arr,obj,num,st
 from contract_errors import ERRORS
-from contract_models import RESPONSE_SCENARIOS
+from contract_models import RESPONSE_SCENARIOS,REFUND_ID
 from source_inventory import scan
 ROOT=Path(__file__).resolve().parents[3]
 OUT=ROOT/'docs/api'
@@ -83,7 +83,22 @@ def constraints(s):
     pairs=[(k,s[k]) for k in ['minimum','maximum','minLength','maxLength','minItems','maxItems','minProperties','maxProperties','uniqueItems','propertyNames','pattern','const','default','deprecated','writeOnly'] if k in s]
     return '; '.join(k+'='+str(v) for k,v in pairs)
 def get_source(op,inventory):
-    return [r for r in inventory if r['method']==op['method'] and r['path']==op['path']]
+    def matches(template, concrete):
+        left,right=template.strip('/').split('/'),concrete.strip('/').split('/')
+        if len(left)!=len(right):return False
+        for source,target in zip(left,right):
+            if source==target:continue
+            if source.startswith('{') and source.endswith('}'):
+                constraint=source[1:-1].partition(':')[2]
+                if target.startswith('{') and target.endswith('}'):continue
+                if constraint:
+                    try:
+                        if not re.fullmatch(constraint,target):return False
+                    except re.error:return False
+                elif not target:return False
+            else:return False
+        return True
+    return [r for r in inventory if r['method']==op['method'] and matches(r['path'],op['path'])]
 
 def source_fingerprint(root):
     """Hash normalized backend Java contents and repo-relative paths, independent of Git and OS."""
@@ -154,6 +169,7 @@ def build():
         for key in re.findall(r'{([^}]+)}',op['path']):
             if key=='key':p=st('白名单配置键','site.name')
             elif key=='type':p={'type':'string','enum':['TERMS','PRIVACY','SHOP_RULES'],'description':'文档类型','examples':['TERMS']}
+            elif key=='refundId':p=REFUND_ID
             elif key in ['quoteId','paymentGroupId','attemptId']:p=KEY
             else:p=ID
             parameters.insert(0,dict(name=key,**{'in':'path'},required=True,description=p['description'],schema=deepcopy(p)))

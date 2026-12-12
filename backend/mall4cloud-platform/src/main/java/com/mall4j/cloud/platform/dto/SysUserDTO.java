@@ -12,6 +12,9 @@ import java.util.List;
  * @date 2020/9/8
  */
 public class SysUserDTO {
+    private Integer version;
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer value) { version = value; }
 
     @Schema(description = "平台用户id" )
     private Long sysUserId;
@@ -20,7 +23,6 @@ public class SysUserDTO {
     @Schema(description = "昵称" )
     private String nickName;
 
-    @NotBlank(message = "头像不能为空")
     @Schema(description = "头像" )
     private String avatar;
 

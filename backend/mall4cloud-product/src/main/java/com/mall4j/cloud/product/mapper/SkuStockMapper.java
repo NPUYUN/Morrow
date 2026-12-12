@@ -22,6 +22,9 @@ public interface SkuStockMapper {
 	/** Read the current sellable stock for availability responses. */
 	SkuStock getBySkuId(@Param("skuId") Long skuId);
 
+	/** Current inventory for all active variants, independent of cached SKU descriptions. */
+	List<SkuStock> listActiveBySpuId(@Param("spuId") Long spuId);
+
 	/**
 	 * 批量保存
 	 *

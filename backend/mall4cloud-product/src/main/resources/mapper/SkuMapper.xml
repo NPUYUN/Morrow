@@ -22,7 +22,7 @@
 
   <resultMap id="skuAndAttrMap" type="com.mall4j.cloud.api.product.vo.SkuVO" extends="com.mall4j.cloud.product.mapper.SkuMapper.skuMap">
     <result column="stock" property="stock"/>
-    <collection property="spuSkuAttrValues" ofType="com.mall4j.cloud.api.product.vo.SpuSkuAttrValueVO">
+    <collection property="spuSkuAttrValues" notNullColumn="spu_sku_attr_id" ofType="com.mall4j.cloud.api.product.vo.SpuSkuAttrValueVO">
       <id column="spu_sku_attr_id" property="spuSkuAttrId" />
       <result column="create_time" property="createTime"/>
       <result column="update_time" property="updateTime"/>

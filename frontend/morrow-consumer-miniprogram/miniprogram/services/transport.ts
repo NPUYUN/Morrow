@@ -1,6 +1,7 @@
 import { gatewayUrl } from './config'
 
 export interface Details {
+  recoveryId?: string
   operationState?: 'REJECTED' | 'UNKNOWN' | 'PROCESSING'
   retryable?: boolean
   fieldErrors?: { field: string; message: string }[]
@@ -43,7 +44,13 @@ type Body = string | object | ArrayBuffer
 export function request<T>(
   method: Method,
   path: string,
-  options: { data?: Body; query?: Query; token?: string; key?: string } = {},
+  options: {
+    data?: Body
+    query?: Query
+    token?: string
+    key?: string
+    onSmsMode?: (mode: string) => void
+  } = {},
 ): Promise<T> {
   const entries = Object.entries(options.query || {}).filter(([, value]) => value !== undefined)
   const url =
@@ -101,6 +108,10 @@ export function request<T>(
             typeof row.serverTime !== 'string'
           )
             return invalid()
+          const smsMode = Object.entries(res.header).find(
+            ([key]) => key.toLowerCase() === 'x-morrow-sms-mode',
+          )?.[1]
+          if (options.onSmsMode && typeof smsMode === 'string') options.onSmsMode(smsMode)
           resolve(row.data as T)
         } catch (error) {
           reject(
@@ -201,4 +212,10 @@ export function putFileBytes(url: string, data: ArrayBuffer, contentType: string
         ),
     })
   })
+}
+
+export async function wechatCode() {
+  const result = await wx.login()
+  if (!result.code) throw new Error('微信未返回有效登录code。')
+  return result.code
 }

@@ -1,5 +1,7 @@
 package com.mall4j.cloud.platform.service.impl;
 
+import com.mall4j.cloud.common.security.AuthUserContext;
+
 import com.mall4j.cloud.platform.model.SysUser;
 import com.mall4j.cloud.platform.vo.SysUserVO;
 import jakarta.annotation.Resource;
@@ -77,7 +79,10 @@ public class SysUserServiceImpl implements SysUserService {
 		if (sysUser.getStatus() == null) sysUser.setStatus(1);
 		UserRoleDTO userRoleDTO = new UserRoleDTO();
 		userRoleDTO.setRoleIds(roleIds);
-		sysUserMapper.save(sysUser);
+		try { sysUserMapper.save(sysUser); }
+        catch (org.springframework.dao.DuplicateKeyException ex) { throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError("RESOURCE_CONFLICT", "code", "员工编号已存在"); }
+        sysUserMapper.audit(sysUser.getSysUserId(), AuthUserContext.get().getUserId(), "CREATE", 1);
+        sysUserMapper.auditProjection(sysUser.getSysUserId(), AuthUserContext.get().getUserId(), "CREATE", 1, 0L);
 		registerGlobalPermissionInvalidation(sysUser.getSysUserId());
 		userRoleDTO.setUserId(sysUser.getSysUserId());
 		userRoleDTO.setSysType(SysTypeEnum.PLATFORM.value());
@@ -90,15 +95,19 @@ public class SysUserServiceImpl implements SysUserService {
 	@Transactional(rollbackFor = Exception.class)
 	@CacheEvict(cacheNames = CacheNames.PLATFORM_SIMPLE_INFO_KEY, key = "#sysUser.sysUserId")
 	public void update(SysUser sysUser, List<Long> roleIds) {
-		SysUserVO previous = sysUserMapper.getByUserId(sysUser.getSysUserId());
+		SysUserVO previous = sysUserMapper.lockByUserId(sysUser.getSysUserId());
 		if (previous == null) throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");
+        if (sysUser.getVersion() == null || !java.util.Objects.equals(previous.getVersion(), sysUser.getVersion())) throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VERSION_CONFLICT");
 		registerGlobalPermissionInvalidation(sysUser.getSysUserId());
 		UserRoleDTO userRoleDTO = new UserRoleDTO();
 		userRoleDTO.setRoleIds(roleIds);
 		userRoleDTO.setUserId(sysUser.getSysUserId());
 		userRoleDTO.setSysType(SysTypeEnum.PLATFORM.value());
 		userRoleDTO.setTenantId(null);
-		sysUserMapper.update(sysUser);
+		try { sysUserMapper.update(sysUser); }
+        catch (org.springframework.dao.DuplicateKeyException ex) { throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError("RESOURCE_CONFLICT", "code", "员工编号已存在"); }
+        sysUserMapper.audit(sysUser.getSysUserId(), AuthUserContext.get().getUserId(), "UPDATE", previous.getVersion()+1);
+        sysUserMapper.auditProjection(sysUser.getSysUserId(), AuthUserContext.get().getUserId(), "UPDATE", previous.getVersion()+1, 0L);
 		// Complete authenticated role RPCs before Auth can revoke the actor's
 		// own token. Both operations remain in the same global transaction.
 		ensureSuccess(userRoleFeignClient.updateByUserIdAndSysType(userRoleDTO));
@@ -115,10 +124,16 @@ public class SysUserServiceImpl implements SysUserService {
 	@GlobalTransactional(rollbackFor = Exception.class)
 	@Transactional(rollbackFor = Exception.class)
 	@CacheEvict(cacheNames = CacheNames.PLATFORM_SIMPLE_INFO_KEY, key = "#sysUserId")
-	public void deleteById(Long sysUserId) {
-		SysUserVO existing = sysUserMapper.getByUserId(sysUserId);
+	public void deleteById(Long sysUserId) { deleteById(sysUserId, null); }
+
+    @Override
+    @GlobalTransactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteById(Long sysUserId, Integer version) {
+		SysUserVO existing = sysUserMapper.lockByUserId(sysUserId);
 		if (existing == null) throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");
-		registerGlobalPermissionInvalidation(sysUserId);
+		if (version != null && !java.util.Objects.equals(existing.getVersion(), version)) throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VERSION_CONFLICT");
+        registerGlobalPermissionInvalidation(sysUserId);
 		AuthAccountDTO authAccountDTO = new AuthAccountDTO();
 		authAccountDTO.setUserId(sysUserId);
 		authAccountDTO.setSysType(SysTypeEnum.PLATFORM.value());
@@ -131,6 +146,8 @@ public class SysUserServiceImpl implements SysUserService {
 		ensureSuccess(userRoleFeignClient.deleteByUserIdAndSysType(userRoleDTO));
 		if (java.util.Objects.equals(existing.getHasAccount(), 1)) ensureSuccess(accountFeignClient.deleteByUserIdAndSysType(authAccountDTO));
 		sysUserMapper.deleteById(sysUserId);
+        sysUserMapper.audit(sysUserId, AuthUserContext.get().getUserId(), "DELETE", existing.getVersion());
+        sysUserMapper.auditProjection(sysUserId, AuthUserContext.get().getUserId(), "DELETE", existing.getVersion(), 0L);
 	}
 
 	private void ensureSuccess(ServerResponseEntity<?> response) {

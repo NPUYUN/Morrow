@@ -57,5 +57,6 @@ public interface SysUserService {
 	 * @param sysUserId 平台用户id
 	 */
 	void deleteById(Long sysUserId);
+    void deleteById(Long sysUserId, Integer version);
 
 }

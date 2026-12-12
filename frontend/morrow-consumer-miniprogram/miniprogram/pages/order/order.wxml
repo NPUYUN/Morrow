@@ -28,6 +28,7 @@
         <button wx:if="{{entry.canApply}}" size="mini" class="button" data-action="apply" bindtap="action" disabled="{{busy}}">申请售后</button>
         <button wx:if="{{entry.canHide}}" size="mini" class="button" data-action="hide" bindtap="action" disabled="{{busy}}">隐藏记录</button>
       </view>
+      <order-maintenance order-id="{{entry.id}}" status="{{entry.status}}" version="{{entry.version}}" era="{{generation}}" bindrefresh="load"/>
     </block>
   </view></scroll-view>
 </view>

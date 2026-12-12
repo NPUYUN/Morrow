@@ -21,6 +21,15 @@ public class BizReviewFileReferenceAdapter implements ReviewFileReferencePort {
     public BizReviewFileReferenceAdapter(FileReferenceFeignClient fileReferenceFeignClient) {
         this.fileReferenceFeignClient = fileReferenceFeignClient;
     }
+    @Override
+    public void release(Long user,List<String> ids,String type,String referenceId){
+        if(ids.isEmpty())return;
+        var request=new FileReferenceRequest();request.setFileIds(ids.stream().map(Long::parseLong).toList());
+        request.setScene("REVIEW");request.setReferenceType(type);request.setReferenceId(referenceId);
+        request.setOwnerSysType(0);request.setOwnerUserId(user);request.setTenantId(null);
+        var response=fileReferenceFeignClient.release(request);
+        if(response==null || !response.isSuccess())throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+    }
 
     @Override
     public List<ReadyFile> validateAndReference(Long userId, List<String> fileIds, String scene,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from 'vue'
+import TestPaymentControl from './TestPaymentControl.vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { readRefund, type RefundResult } from '../api/refunds'
 import type { Aftersale } from '../api/services'
 import { errorMessage } from '../api/client'
@@ -21,16 +22,21 @@ const statuses = {
   UNKNOWN: '退款结果待确认',
 }
 const channels = { ALIPAY: '支付宝', WECHAT: '微信支付', PAYPAL: 'PayPal', BALANCE: '余额' }
-async function load() {
+const querying = ref(false)
+let timer: ReturnType<typeof setInterval> | undefined
+async function load(background = false) {
+  if (background && querying.value) return
+  querying.value = true
   controller?.abort()
   const request = new AbortController(),
     version = ++generation
   controller = request
-  result.value = undefined
+  if (!background) result.value = undefined
   error.value = ''
-  loading.value = true
-  if (!props.application.refundId || !session.loggedIn) {
+  loading.value = !background
+  if (props.application.refundTotalFee === 0 || !props.application.refundId || !session.loggedIn) {
     loading.value = false
+    querying.value = false
     return
   }
   try {
@@ -39,7 +45,10 @@ async function load() {
   } catch (reason) {
     if (!request.signal.aborted && version === generation) error.value = errorMessage(reason)
   } finally {
-    if (!request.signal.aborted && version === generation) loading.value = false
+    if (!request.signal.aborted && version === generation) {
+      loading.value = false
+      querying.value = false
+    }
   }
 }
 watch(
@@ -50,10 +59,30 @@ watch(
     props.application.refundTotalFee,
     session.sessionId,
   ],
-  load,
+  () => void load(),
   { immediate: true },
 )
+function visible() {
+  if (document.visibilityState === 'visible') void load(true)
+}
+onMounted(() => {
+  timer = setInterval(() => {
+    const current = result.value
+    if (
+      document.visibilityState === 'visible' &&
+      current &&
+      (['PENDING', 'PROCESSING', 'UNKNOWN'].includes(current.status) ||
+        ['PENDING', 'UNKNOWN'].includes(current.marketingCompensationStatus || ''))
+    )
+      void load(true)
+  }, 5000)
+  window.addEventListener('focus', visible)
+  document.addEventListener('visibilitychange', visible)
+})
 onUnmounted(() => {
+  clearInterval(timer)
+  window.removeEventListener('focus', visible)
+  document.removeEventListener('visibilitychange', visible)
   generation++
   controller?.abort()
 })
@@ -61,10 +90,19 @@ onUnmounted(() => {
 <template>
   <section class="trade-section" aria-label="退款结果">
     <h2>退款结果</h2>
-    <p v-if="loading" role="status">正在查询退款…</p>
+    <template v-if="application.refundTotalFee === 0">
+      <p>零现金售后 · {{ application.status === 'COMPLETED' ? '数量权益已结算' : '处理中' }}</p>
+      <p v-if="application.rightsSettlement?.status === 'COMPLETED'">
+        返还积分 {{ application.rightsSettlement.refundedPoints }} · 撤销奖励
+        {{ application.rightsSettlement.reversedRewardPoints }} · 返还优惠券
+        {{ application.rightsSettlement.returnedCouponIds?.length }} 张
+      </p>
+      <p v-else>积分和优惠券权益恢复结果以售后详情刷新为准。</p>
+    </template>
+    <p v-else-if="loading" role="status">正在查询退款…</p>
     <template v-else-if="error"
       ><p role="alert">{{ error }}</p>
-      <button class="button" @click="load">重新查询退款</button></template
+      <button class="button" @click="load()">重新查询退款</button></template
     >
     <template v-else-if="result">
       <p role="status">{{ statuses[result.status] }}</p>
@@ -103,13 +141,19 @@ onUnmounted(() => {
           <dd>{{ result.returnedCouponIds?.length }} 张</dd>
         </div>
       </dl>
+      <TestPaymentControl
+        v-if="application.refundId && result.channel !== 'BALANCE' && result.mode === 'TEST'"
+        :business-id="application.refundId"
+        kind="REFUND"
+        @resolved="load()"
+      />
       <button
         v-if="
           result.status !== 'SUCCEEDED' ||
           ['PENDING', 'UNKNOWN'].includes(result.marketingCompensationStatus || '')
         "
         class="button"
-        @click="load"
+        @click="load()"
       >
         查询最新结果
       </button>

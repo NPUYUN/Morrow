@@ -70,6 +70,49 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
     @Autowired private ObjectProvider<OrderReviewQualificationPort> orderQualificationProvider;
     @Autowired private ObjectProvider<ReviewFileReferencePort> fileReferenceProvider;
     private Clock clock = Clock.systemUTC();
+    @Override
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public ReviewPublicVO publicOne(String rawId){
+        var review=mapper.getById(parseId(rawId,"reviewId"));
+        if(review==null || !"APPROVED".equals(review.getStatus()))throw ApiV1Exception.rejected("NOT_FOUND");
+        return publicReview(review,mainImages(List.of(review.getReviewId())),appendImages(List.of(review.getReviewId())));
+    }
+    @Override
+    @GlobalTransactional(rollbackFor=Exception.class)
+    @Transactional(rollbackFor=Exception.class)
+    public ReviewMineVO edit(String rawId,com.fasterxml.jackson.databind.JsonNode body){
+        long user=requireConsumer(),id=parseId(rawId,"reviewId");
+        com.mall4j.cloud.common.util.BusinessInput.fields(body,Set.of("content","imageFileIds","version"),"content","imageFileIds","version");
+        if(!body.path("content").isTextual())throw ApiV1Exception.fieldError("VALIDATION_FAILED","content","内容必填");
+        String content=body.path("content").textValue();validateContent(content,"content");
+        int version=com.mall4j.cloud.common.util.BusinessInput.version(body);
+        if(!body.path("imageFileIds").isArray())throw ApiV1Exception.fieldError("VALIDATION_FAILED","imageFileIds","请选择图片");
+        List<String> requested=new ArrayList<>();for(var file:body.path("imageFileIds")){if(!file.isTextual())throw ApiV1Exception.rejected("VALIDATION_FAILED");requested.add(file.textValue());}
+        var ids=canonicalFileIds(requested);
+        var review=mapper.getByIdForUpdate(id);
+        if(review==null || !Objects.equals(review.getUserId(),user))throw ApiV1Exception.rejected("NOT_FOUND");
+        assertVersion(review,version);
+        if(!Set.of("PENDING","REJECTED").contains(review.getStatus()) || Boolean.TRUE.equals(review.getRewardGranted()) || mapper.hasEverApproved(id))throw ApiV1Exception.rejected("REVIEW_NOT_ALLOWED");
+        var previous=mapper.listImages(List.of(id),"MAIN");
+        var files=referenceFiles(user,ids,"PRODUCT_REVIEW",id+"-MAIN","review-edit-"+id+"-"+version);
+        if(mapper.editMain(id,user,version,content)!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        mapper.deleteMainImages(id);insertImages(id,"MAIN",files);
+        var removed=previous.stream().map(image->image.getFileId().toString()).filter(file->!ids.contains(file)).toList();
+        if(!removed.isEmpty()){
+            var port=fileReferenceProvider.getIfAvailable();if(port==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            port.release(user,removed,"PRODUCT_REVIEW",id+"-MAIN");
+        }
+        if(mapper.insertModerationHistory(id,user,0,"CONSUMER_EDIT",review.getStatus(),"PENDING","消费者编辑未公开评价",null,null,version+1,false,false,LocalDateTime.ofInstant(clock.instant(),ZoneOffset.UTC))!=1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        return projectMine(mapper.getById(id),clock.instant());
+    }
+    private void enrichLikes(List<ConsumerReview> reviews){
+        if(reviews==null || reviews.isEmpty())return;
+        var identity=AuthUserContext.get();Long user=identity!=null && Integer.valueOf(0).equals(identity.getSysType())?identity.getUserId():null;
+        var facts=mapper.likeFacts(reviews.stream().map(ConsumerReview::getReviewId).toList(),user);
+        if(facts==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        Map<Long,Map<String,Object>> index=new HashMap<>();for(var fact:facts)index.put(((Number)fact.get("reviewId")).longValue(),fact);
+        for(var review:reviews){var fact=index.get(review.getReviewId());review.setLikeCount(fact==null?0:((Number)fact.get("likeCount")).intValue());review.setLiked(fact!=null && ((Number)fact.get("liked")).intValue()==1);}
+    }
 
     @Override
     @GlobalTransactional(rollbackFor = Exception.class)
@@ -332,6 +375,7 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         Map<Long, List<String>> main = mainImages(ids);
         Map<Long, List<String>> appended = appendImages(ids);
         List<ReviewPublicVO> result = new ArrayList<>();
+        enrichLikes(rows);
         if (rows != null) for (ConsumerReview row : rows) result.add(publicReview(row, main, appended));
         return new ProductReviewPageVO<>(result, total, pageNum, pageSize);
     }
@@ -414,6 +458,7 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         Map<Long, List<String>> main = mainImages(ids);
         Map<Long, List<String>> appended = appendImages(ids);
         List<ReviewMineVO> result = new ArrayList<>();
+        enrichLikes(rows);
         if (rows != null) for (ConsumerReview row : rows) result.add(mine(row, main, appended, clock.instant()));
         return new ProductReviewPageVO<>(result, total, pageNum, pageSize);
     }
@@ -682,7 +727,8 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         result.setRating(review.getRating()); result.setContent(review.getContent());
         result.setImages(main.getOrDefault(review.getReviewId(), List.of())); result.setCreatedAt(iso(review.getCreatedAt()));
         result.setMerchantReply(review.getMerchantReply()); result.setAppendContent(review.getAppendContent());
-        result.setLikeCount(0); result.setLiked(false); result.setOrderItemId(String.valueOf(review.getOrderItemId()));
+        if(review.getLikeCount()==null)enrichLikes(List.of(review));
+        result.setLikeCount(review.getLikeCount()); result.setLiked(review.getLiked()); result.setOrderItemId(String.valueOf(review.getOrderItemId()));
         result.setStatus(review.getStatus()); result.setRejectionReason(review.getRejectionReason());
         boolean qualifies = qualifiesForReward(review, main.getOrDefault(review.getReviewId(), List.of()),
                 appended.getOrDefault(review.getReviewId(), List.of()));
@@ -691,6 +737,11 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         result.setRewardGranted(Boolean.TRUE.equals(review.getRewardGranted()));
         result.setCanAppend(canAppend(review, now)); result.setAppendDeadline(iso(review.getAppendDeadline()));
         result.setVersion(review.getVersion()); result.setAppendImages(appended.getOrDefault(review.getReviewId(), List.of()));
+        var identity=AuthUserContext.get();
+        boolean canEdit=identity!=null && Integer.valueOf(0).equals(identity.getSysType()) && Objects.equals(identity.getUserId(),review.getUserId())
+                && Set.of("PENDING","REJECTED").contains(review.getStatus()) && !Boolean.TRUE.equals(review.getRewardGranted()) && !mapper.hasEverApproved(review.getReviewId());
+        result.setCanEdit(canEdit);
+        result.setImageFileIds(canEdit?mapper.listImages(List.of(review.getReviewId()),"MAIN").stream().map(image->image.getFileId().toString()).toList():List.of());
         result.setAppendCreatedAt(iso(review.getAppendCreatedAt())); result.setAnonymous(review.getAnonymous());
         return result;
     }
@@ -704,7 +755,8 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         result.setRating(review.getRating()); result.setContent(review.getContent());
         result.setImages(main.getOrDefault(review.getReviewId(), List.of())); result.setCreatedAt(iso(review.getCreatedAt()));
         result.setMerchantReply(review.getMerchantReply()); result.setAppendContent(review.getAppendContent());
-        result.setLikeCount(0); result.setLiked(false);
+        if(review.getLikeCount()==null)enrichLikes(List.of(review));
+        result.setLikeCount(review.getLikeCount()); result.setLiked(review.getLiked());
         result.setAppendImages(appended.getOrDefault(review.getReviewId(), List.of()));
         result.setAppendCreatedAt(iso(review.getAppendCreatedAt()));
         return result;

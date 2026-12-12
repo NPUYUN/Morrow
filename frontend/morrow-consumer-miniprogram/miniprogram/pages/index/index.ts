@@ -4,6 +4,7 @@ import {
   readProducts,
   readCategories,
   readHome,
+  readNotices,
   type StorefrontSection,
   type Category,
   type Banner,
@@ -12,6 +13,8 @@ import { message } from '../../services/transport'
 
 Page({
   data: {
+    notices: [] as Awaited<ReturnType<typeof readNotices>>,
+    noticeError: '',
     categories: [] as Category[],
     banners: [] as Banner[],
     sideBanners: [] as Banner[],
@@ -47,14 +50,17 @@ Page({
       sideBanners: [],
       floorBanners: [],
     })
-    const [products, categories, banners] = await Promise.allSettled([
+    const [products, categories, banners, notices] = await Promise.allSettled([
       readProducts(),
       readCategories(),
       readHome(),
+      readNotices(),
     ])
     if (!this.alive || generation !== this.generation) return
     this.setData({
       loading: false,
+      notices: notices.status === 'fulfilled' ? notices.value : [],
+      noticeError: notices.status === 'rejected' ? message(notices.reason) : '',
       categories:
         categories.status === 'fulfilled'
           ? categories.value

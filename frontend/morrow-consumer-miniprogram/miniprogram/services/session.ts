@@ -172,18 +172,38 @@ export async function protectedRequest<T>(
 }
 
 export async function signIn(phone: string, password: string, proof?: string, active = () => true) {
+  return authenticate(
+    '/ua/login',
+    { principal: phone, credentials: password, sysType: 0, captchaVerification: proof },
+    active,
+  )
+}
+export async function signInSms(
+  phone: string,
+  smsRequestId: string,
+  code: string,
+  active = () => true,
+) {
+  return authenticate('/ua/sms/login', { phone, smsRequestId, code }, active)
+}
+export async function signInWechat(code: string, active = () => true) {
+  return authenticate('/ua/wechat/login', { code }, active)
+}
+export async function bindWechat(
+  input: { bindTicket: string; phone: string; smsRequestId: string; code: string },
+  key: string,
+  active = () => true,
+) {
+  return authenticate('/ua/wechat/bind-phone', input, active, key)
+}
+async function authenticate(route: string, data: object, active: () => boolean, key?: string) {
   if (identityChanging) throw new Error('账号操作正在处理。')
   identityChanging = true
   const expected = ++era
   const previous = readSession()
   const started = Date.now()
   try {
-    const next = credentials(
-      await request('POST', auth + '/ua/login', {
-        data: { principal: phone, credentials: password, sysType: 0, captchaVerification: proof },
-      }),
-      started,
-    )
+    const next = credentials(await request('POST', auth + route, { data, key }), started)
     if (!sameAccount(expected) || !active()) {
       void revoke(next.accessToken).catch(() => undefined)
       throw switched()

@@ -32,8 +32,8 @@ feign:
 biz:
   oss:
     endpoint: http://127.0.0.1:9000
-    public-endpoint: http://127.0.0.1:9000
-    resources-url: http://127.0.0.1:9000/${MINIO_PUBLIC_BUCKET:mall4cloud}
+    public-endpoint: ${MORROW_FILE_PUBLIC_ORIGIN:http://127.0.0.1:9000}
+    resources-url: ${MORROW_FILE_PUBLIC_ORIGIN:http://127.0.0.1:9000}/${MINIO_PUBLIC_BUCKET:mall4cloud}
     bucket: ${MINIO_PUBLIC_BUCKET:mall4cloud}
     private-bucket: ${MINIO_PRIVATE_BUCKET:morrow-private}
     access-key-id: ${MINIO_ROOT_USER}

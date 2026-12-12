@@ -18,7 +18,6 @@ const emit = defineEmits<{ refresh: [] }>()
 const decision = ref('')
 const reason = ref('')
 const username = ref('')
-const password = ref('')
 const goods = ref('')
 const freight = ref('')
 const nickname = ref('')
@@ -95,7 +94,6 @@ watch(
     busy.value = false
     opened.value = false
     username.value = ''
-    password.value = ''
     error.value = ''
     notice.value = ''
   },
@@ -104,7 +102,6 @@ watch(
 
 onBeforeUnmount(() => {
   generation++
-  password.value = ''
   pending.value = null
 })
 
@@ -157,16 +154,13 @@ function payload(): Row {
       return { decision: 'REJECT', reason: message, version: originalVersion }
     }
     const name = username.value.trim()
-    if (
-      !/^(?![0-9]+$)[A-Za-z0-9_]{4,16}$/.test(name) ||
-      !/^(?![0-9]+$)[A-Za-z0-9_]{4,16}$/.test(password.value)
-    )
-      throw new Error('账号和初始密码均需 4–16 位字母、数字或下划线，不能为纯数字。')
+    if (name && !/^(?![0-9]+$)[A-Za-z0-9_]{4,16}$/.test(name))
+      throw new Error('账号须为4–16位字母、数字或下划线，不能为纯数字；留空可自动分配。')
     return {
       decision: 'APPROVE',
       reason: message,
       version: originalVersion,
-      merchantAccount: { userName: name, password: password.value, status: 1 },
+      ...(name ? { merchantAccount: { userName: name } } : {}),
     }
   }
   if (!message) throw new Error('请填写处理原因。')
@@ -223,11 +217,8 @@ async function submit(recovery = false) {
     const body = saved?.body || payload()
     if (!saved) {
       saved = { key: crypto.randomUUID(), version: version.value, body }
-      // Initial merchant credentials can only be reused by this mounted form.
-      const persistent = body.merchantAccount ? { ...saved, body: null } : saved
-      sessionStorage.setItem(cacheKey, JSON.stringify(persistent))
+      sessionStorage.setItem(cacheKey, JSON.stringify(saved))
       pending.value = saved
-      password.value = ''
     }
     const result = await request<Row>(
       props.resource === 'members' ? 'PUT' : 'POST',
@@ -283,7 +274,6 @@ function confirmNewVersion() {
 }
 function closeDecisionForm() {
   opened.value = false
-  password.value = ''
 }
 </script>
 
@@ -333,22 +323,9 @@ function closeDecisionForm() {
       </label>
       <template v-if="resource === 'applications' && decision === 'APPROVE'">
         <label class="managed-field"
-          >商家管理员账号<input
-            v-model="username"
-            required
-            minlength="4"
-            maxlength="16"
-            autocomplete="off"
+          >商家管理员账号<input v-model="username" minlength="4" maxlength="16" autocomplete="off"
         /></label>
-        <label class="managed-field"
-          >初始密码<input
-            v-model="password"
-            type="password"
-            required
-            minlength="4"
-            maxlength="16"
-            autocomplete="new-password"
-        /></label>
+        <p>审核后由申请人验证本人手机号并设置商家登录密码。</p>
       </template>
       <template v-if="resource === 'aftersales'">
         <label class="managed-field"

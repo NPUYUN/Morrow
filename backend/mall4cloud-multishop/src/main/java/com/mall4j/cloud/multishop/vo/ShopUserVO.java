@@ -9,6 +9,9 @@ import java.util.List;
  * @date 2020/9/2
  */
 public class ShopUserVO {
+    private Integer version;
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer value) { version = value; }
 
 	/**
 	 * shopUserId

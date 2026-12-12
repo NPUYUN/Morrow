@@ -1,7 +1,7 @@
 import { categories, catalogGateway, money, type CatalogQuery, type Product } from './catalog'
 import { favorites } from './basket'
 import { remoteMode } from './config'
-import { protectedRequest } from './session'
+import { protectedRequest, signedIn } from './session'
 import {
   id,
   integer,
@@ -38,6 +38,8 @@ export interface Banner {
   url: string
 }
 export interface PublicReview {
+  liked: boolean
+  likeCount: number
   id: string
   nickname: string
   rating: number
@@ -268,9 +270,13 @@ export async function searchShops(keyword: string, pageNum = 1) {
 
 export async function readReviews(spuId: string, pageNum = 1) {
   const page = row(
-    await request('GET', productsPath + '/ua/spu/' + id(spuId) + '/reviews', {
-      query: { pageNum, pageSize: 10, sort: 'LATEST' },
-    }),
+    await (signedIn() ? protectedRequest : request)(
+      'GET',
+      productsPath + '/ua/spu/' + id(spuId) + '/reviews',
+      {
+        query: { pageNum, pageSize: 10, sort: 'LATEST' },
+      },
+    ),
   )
   return rows(page.list).map((value): PublicReview => {
     const item = row(value)
@@ -280,6 +286,8 @@ export async function readReviews(spuId: string, pageNum = 1) {
       id: id(item.reviewId),
       nickname: string(item.nickname),
       rating,
+      liked: item.liked === true,
+      likeCount: integer(item.likeCount),
       content: string(item.content),
       merchantReply: optionalText(item.merchantReply),
       appendContent: optionalText(item.appendContent),
@@ -321,4 +329,17 @@ export async function setFavorite(spuId: string, selected: boolean) {
     spuId,
     await protectedRequest('PUT', favoritesPath, { data: { spuId: id(spuId), selected } }),
   )
+}
+
+export async function readNotices() {
+  if (!remoteMode) return []
+  const site = row(await request('GET', '/mall4cloud_platform/ua/site-config'))
+  return rows(site.notices).map((value) => {
+    const notice = row(value)
+    return {
+      id: id(notice.noticeId),
+      title: string(notice.title),
+      content: string(notice.content).replace(/<[^>]*>/g, ''),
+    }
+  })
 }

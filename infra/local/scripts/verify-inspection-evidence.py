@@ -251,7 +251,7 @@ def main():
             principal, tenant, system = lit(actor['principal']), actor['tenant'], actor['sysType']
             if system == 1:
                 setup.append('INSERT INTO mall4cloud_multishop.shop_user(shop_user_id,shop_id,nick_name,code,has_account) '
-                             f"VALUES({aid},{tenant},{principal},'INSPECT-TEST',1)")
+                             f"VALUES({aid},{tenant},{principal},'INSPECT-TEST-{aid}',1)")
                 password_source = 'uid=' + config['MORROW_DEMO_SHOP_AUTH_UID']
             else:
                 setup.append(f'INSERT INTO mall4cloud_user.user(user_id,nick_name,status) VALUES({aid},' + lit(run) + ',1)')
@@ -496,7 +496,7 @@ def main():
                     "DELETE FROM mall4cloud_rbac.role WHERE role_id IN(" + role_list + ") AND remark='isolated inspection audit'; "
                     'DELETE FROM mall4cloud_rbac.user_permission_version WHERE user_id IN(' + aid_list + '); '
                     'DELETE FROM mall4cloud_auth.auth_account WHERE uid IN(' + uid_list + '); '
-                    'DELETE FROM mall4cloud_multishop.shop_user WHERE shop_user_id IN(' + aid_list + ") AND code='INSPECT-TEST'; "
+                    'DELETE FROM mall4cloud_multishop.shop_user WHERE shop_user_id IN(' + aid_list + ") AND code=CONCAT('INSPECT-TEST-',shop_user_id); "
                     'DELETE FROM mall4cloud_user.user WHERE user_id=' + str(actors['consumer']['actor']) + ' AND nick_name=' + lit(run) + '; COMMIT;')
                 check('synthetic-identity-and-aftersale-rows-cleaned', sql('SELECT '
                     '(SELECT COUNT(*) FROM mall4cloud_auth.auth_account WHERE uid IN(' + uid_list + ')),'

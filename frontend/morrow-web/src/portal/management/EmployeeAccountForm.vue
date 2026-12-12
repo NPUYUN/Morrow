@@ -93,7 +93,7 @@ async function save() {
       userName: username.value,
       status: status.value,
       ...(password.value ? { password: password.value } : {}),
-      ...(props.hasAccount ? { version: version.value } : {}),
+      version: props.hasAccount ? version.value : Number(props.employeeVersion),
     }
     sessionStorage.setItem(key, 'pending')
     sent = true

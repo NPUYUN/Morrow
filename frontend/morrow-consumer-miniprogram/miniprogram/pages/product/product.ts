@@ -17,10 +17,83 @@ import {
 } from '../../services/storefront'
 import { remoteMode } from '../../services/config'
 import { changeCart, readCart, consumerId, refreshStoreBadge } from '../../services/customer'
-import { readIntent, accountEra, sameAccount, signedIn, promptLogin } from '../../services/session'
+import {
+  protectedRequest,
+  readIntent,
+  accountEra,
+  sameAccount,
+  signedIn,
+  promptLogin,
+} from '../../services/session'
 import { message, unknownWrite } from '../../services/transport'
 
 Page({
+  async likeReview(event: WechatMiniprogram.BaseEvent) {
+    if (!signedIn()) {
+      promptLogin()
+      return
+    }
+    if (this.data.couponBusy) return
+    const era = accountEra(),
+      review = this.data.reviews.find((r) => r.id === String(event.currentTarget.dataset.id))
+    if (!review) return
+    this.setData({ couponBusy: true, reviewError: '' })
+    try {
+      await protectedRequest('PUT', '/mall4cloud_product/a/reviews/' + review.id + '/like', {
+        data: { liked: !review.liked },
+      })
+      const result = await readReviews(this.productId)
+      if (this.alive && sameAccount(era)) this.setData({ reviews: result })
+    } catch (e) {
+      if (this.alive && sameAccount(era)) this.setData({ reviewError: message(e) })
+    } finally {
+      if (this.alive && sameAccount(era)) this.setData({ couponBusy: false })
+    }
+  },
+  async reportReview(event: WechatMiniprogram.BaseEvent) {
+    if (!signedIn()) {
+      promptLogin()
+      return
+    }
+    if (this.data.couponBusy) return
+    const era = accountEra(),
+      review = String(event.currentTarget.dataset.id)
+    try {
+      const owner = await consumerId(),
+        scope = 'review.report.' + review,
+        previous = readIntent<{ reason: string; description: string }>(scope, owner)
+      let body = previous?.input
+      if (!body) {
+        const choice = await wx.showActionSheet({
+          itemList: ['垃圾信息', '辱骂攻击', '虚假内容', '泄露隐私', '其他'],
+        })
+        if (!sameAccount(era) || !this.alive) return
+        const detail = await wx.showModal({
+          title: '举报说明',
+          editable: true,
+          placeholderText: '请填写具体原因（最多500字）',
+        })
+        if (!detail.confirm || !detail.content?.trim() || !sameAccount(era) || !this.alive) return
+        body = {
+          reason: ['SPAM', 'ABUSE', 'FALSE_CONTENT', 'PRIVACY', 'OTHER'][choice.tapIndex],
+          description: detail.content.trim().slice(0, 500),
+        }
+      }
+      this.setData({ couponBusy: true, reviewError: '' })
+      await writeOnce(scope, owner, body, (input, key) =>
+        protectedRequest('POST', '/mall4cloud_product/a/reviews/' + review + '/reports', {
+          data: input,
+          key,
+        }),
+      )
+      if (this.alive && sameAccount(era))
+        this.setData({ reviewError: '举报已提交，等待平台处理。' })
+    } catch (e) {
+      if (this.alive && sameAccount(era)) this.setData({ reviewError: message(e) })
+    } finally {
+      if (this.alive && sameAccount(era)) this.setData({ couponBusy: false })
+    }
+  },
   data: {
     coupons: [] as ProductCoupon[],
     promises: [] as ServicePromise[],

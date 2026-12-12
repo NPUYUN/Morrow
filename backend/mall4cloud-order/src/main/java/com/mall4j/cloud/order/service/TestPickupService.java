@@ -110,7 +110,9 @@ public class TestPickupService {
     public void replay(long aftersaleId) {
         var application=jdbc.queryForList("SELECT status FROM order_aftersale WHERE aftersale_id=? FOR UPDATE",aftersaleId);
         if(application.isEmpty()) return;
-        var rows=jdbc.queryForList("SELECT p.appointment_id,p.stage,p.status,DATE_FORMAT(s.starts_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS starts_at,DATE_FORMAT(s.ends_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS ends_at FROM order_test_pickup p JOIN order_test_pickup_slot s ON s.slot_id=p.slot_id WHERE p.aftersale_id=? FOR UPDATE",aftersaleId);
+        var slots=jdbc.queryForList("SELECT slot_id FROM order_test_pickup WHERE aftersale_id=? FOR UPDATE",Long.class,aftersaleId);
+        for(long slot:slots.stream().distinct().sorted().toList())jdbc.queryForList("SELECT slot_id FROM order_test_pickup_slot WHERE slot_id=? FOR UPDATE",slot);
+        var rows=jdbc.queryForList("SELECT p.appointment_id,p.stage,p.status,DATE_FORMAT(s.starts_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS starts_at,DATE_FORMAT(s.ends_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS ends_at FROM order_test_pickup p JOIN order_test_pickup_slot s ON s.slot_id=p.slot_id WHERE p.aftersale_id=?",aftersaleId);
         if(rows.isEmpty() || !"BOOKED".equals(rows.get(0).get("status"))) return;
         var row=rows.get(0);long appointment=((Number)row.get("appointment_id")).longValue();Instant now=Instant.now();
         if(!"RETURNING".equals(application.get(0).get("status"))) return;

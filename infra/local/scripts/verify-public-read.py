@@ -53,7 +53,7 @@ def main():
         for key in ['MORROW_DEMO_SHOP_ID', 'MORROW_TEST_SHOP_ID']:
             shop_id = config[key].strip()
             shop = call('shop-header', '/mall4cloud_multishop/ua/shop_detail/head_info?' + urlencode({'shopId': shop_id}))
-            check('shop-identity-status', shop['shopId'] == shop_id and shop['shopStatus'] == 1 and bool(shop['shopName']))
+            check('shop-identity-status', shop['shopId'] == shop_id and shop['businessStatus'] == 'OPEN' and bool(shop['shopName']))
             result = call('shop-products', '/mall4cloud_search/ua/search/simple_page?' + urlencode({'shopId': shop_id, 'pageNum': 1, 'pageSize': 20}))
             products = [item for group in result['list'] for item in group['spus']]
             check('shop-products-scoped', bool(products) and all(item['shopId'] == shop_id for item in products))

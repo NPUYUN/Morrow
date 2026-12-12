@@ -250,7 +250,7 @@ onUnmounted(() => {
             v-if="
               hasOrderAction(order, 'APPLY_AFTERSALE') &&
               item.refundableFee != null &&
-              item.refundableFee > 0 &&
+              item.refundableFee >= 0 &&
               item.refundableQuantity != null &&
               item.refundableQuantity > 0
             "

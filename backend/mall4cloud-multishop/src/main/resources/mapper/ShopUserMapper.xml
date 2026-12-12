@@ -16,22 +16,22 @@
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    shop_user_id, create_time, update_time, shop_id, nick_name,`code`,phone_num,has_account,status
+    shop_user_id, create_time, update_time, shop_id, nick_name,`code`,phone_num,has_account,status,version
   </sql>
 
   <select id="getByUserId" resultType="com.mall4j.cloud.multishop.vo.ShopUserVO">
-    select shop_user_id,nick_name,`code`,phone_num,has_account,shop_id,status from shop_user
+    select shop_user_id,nick_name,`code`,phone_num,has_account,shop_id,status,version from shop_user
     where shop_user_id = #{userId} and shop_id = #{shopId}
   </select>
   <select id="getShopIdByUserId" resultType="java.lang.Long">
     select shop_id from shop_user where shop_user_id = #{userId}
   </select>
   <select id="lockByUserId" resultType="com.mall4j.cloud.multishop.vo.ShopUserVO">
-    SELECT shop_user_id,nick_name,`code`,phone_num,has_account,shop_id,status FROM shop_user
+    SELECT shop_user_id,nick_name,`code`,phone_num,has_account,shop_id,status,version FROM shop_user
     WHERE shop_user_id=#{userId} AND shop_id=#{shopId} FOR UPDATE
   </select>
   <select id="listByShopId" resultType="com.mall4j.cloud.multishop.vo.ShopUserVO">
-    select shop_user_id,nick_name,`code`,phone_num,has_account,status from shop_user
+    select shop_user_id,nick_name,`code`,phone_num,has_account,status,version from shop_user
     where shop_id = #{shopId}
     <if test="nickName != null and nickName != ''">
      and nick_name like concat('%', #{nickName}, '%')
@@ -45,6 +45,7 @@
   <update id="update">
     update shop_user
     <set>
+      version = version + 1,
       <if test="shopUser.nickName != null">
         nick_name = #{shopUser.nickName},
       </if>

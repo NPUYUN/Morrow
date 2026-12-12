@@ -8,6 +8,8 @@ import { aftersaleLabel, pageQuery } from '../management/format'
 import { asId, asRows, stringValue, validId, type Row } from './resources'
 import { allowedSetting, platformQueues, type ColumnStyle } from './contract-resources'
 import '../management/management.scss'
+import MemberPointsForm from './MemberPointsForm.vue'
+import MemberBalanceForm from './MemberBalanceForm.vue'
 import PlatformDecisionForm from './PlatformDecisionForm.vue'
 
 const route = useRoute()
@@ -126,6 +128,23 @@ function detailRows(key: string): Row[] {
       )
     : []
 }
+async function qualification(file: unknown) {
+  const context = page.capture()
+  try {
+    if (!(await page.authorize('application:read', context))) return
+    const result = await request<{ url: string }>(
+      'GET',
+      `/mall4cloud_multishop/p/shop_applications/${selectedId.value}/qualifications/${asId(file)}`,
+      { expectedSession: context.token },
+    )
+    if (page.isCurrent(context) && fileLink(result.url))
+      window.open(result.url, '_blank', 'noopener,noreferrer')
+  } catch (error) {
+    if (page.isCurrent(context))
+      qualificationError.value = error instanceof Error ? error.message : '资质链接读取失败。'
+  }
+}
+const qualificationError = ref('')
 function fileLink(value: unknown) {
   if (typeof value !== 'string') return ''
   try {
@@ -213,6 +232,41 @@ function fileLink(value: unknown) {
             </li>
           </ol>
         </template>
+        <section v-if="resource === 'applications'">
+          <h2>申请资质</h2>
+          <button
+            v-for="file in (data.detail.qualificationFileIds as string[]) || []"
+            :key="file"
+            type="button"
+            class="button"
+            @click="qualification(file)"
+          >
+            查看资质 {{ file }}
+          </button>
+          <p v-if="qualificationError" role="alert">{{ qualificationError }}</p>
+        </section>
+        <MemberPointsForm
+          v-if="resource === 'members' && page.can('points:adjust')"
+          :user-id="selectedId"
+          :points="
+            data.detail.points as {
+              availablePoints: number
+              reservedPoints: number
+              ledgerBalance: number
+              version: number
+            }
+          "
+          :token="page.capture().token"
+          :authorize="() => page.authorize('points:adjust', page.capture())"
+          @refresh="page.load"
+        />
+        <MemberBalanceForm
+          v-if="resource === 'members' && page.can('balance:read')"
+          :user-id="selectedId"
+          :token="page.capture().token"
+          :can-credit="page.can('balance:test-credit')"
+          :authorize="(permission) => page.authorize(permission, page.capture())"
+        />
         <PlatformDecisionForm
           v-if="['applications', 'aftersales', 'members'].includes(resource)"
           :resource="resource as 'applications' | 'aftersales' | 'members'"

@@ -18,6 +18,12 @@ public class ShopUser extends BaseModel implements Serializable{
 	@DistributedId("mall4cloud-multishop-user")
     private Long shopUserId;
 
+    private Integer version;
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer value) { version = value; }
+
+
+
     /**
      * 关联店铺id
      */

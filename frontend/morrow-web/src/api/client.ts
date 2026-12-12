@@ -1,3 +1,4 @@
+import { flushSession } from '../lib/secure-session'
 import axios, {
   type AxiosRequestConfig,
   type AxiosResponse,
@@ -130,10 +131,14 @@ function refreshSession(credentials: NonNullable<ReturnType<typeof readSessionCr
     detached: true,
     data: { refreshToken },
   })
-    .then((result) => {
+    .then(async (result) => {
       if (!hasRefreshCredentials(result))
         throw new ApiError('商城服务返回的会话信息不完整。', 'INVALID_RESPONSE', 502)
-      if (readSessionId() === id) saveSessionCredentials(result, id, issuedAt)
+      if (readSessionId() === id) {
+        saveSessionCredentials(result, id, issuedAt)
+        await flushSession()
+        checkSession(id)
+      }
       return result.accessToken
     })
     .finally(() => refreshes.delete(id))

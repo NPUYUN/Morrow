@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ApiError, errorMessage, operationState } from '../../api/client'
+import { ApiError, errorMessage, operationState, request } from '../../api/client'
 import { recoverableUploads, refreshFileStatus, uploadFile, type FileStatus } from '../../api/files'
+import SkuMemberPrices from './SkuMemberPrices.vue'
 import PageState from '../../components/PageState.vue'
 import { siteStorageKey } from '../../lib/site'
 import { merchantApi } from './api'
@@ -65,6 +66,7 @@ const detailInput = ref<HTMLTextAreaElement>()
 const platformCategories = ref<ProductCategory[]>([])
 const shopCategories = ref<ProductCategory[]>([])
 const attributeOptions = ref<ProductAttributeOption[]>([])
+const memberLevels = ref<{ memberLevelId: string; name: string }[]>([])
 const brandOptions = ref<{ id: string; name: string }[]>([])
 const loading = ref(true)
 const saving = ref(false)
@@ -104,6 +106,7 @@ function newVariant(properties = '-'): Variant {
     price: '',
     marketPrice: '',
     stock: '0',
+    memberPrices: [],
   }
 }
 function emptyForm(): Editor {
@@ -152,6 +155,7 @@ function project(value: Product): Editor {
       price: yuan(sku.priceFee),
       marketPrice: yuan(sku.marketPriceFee),
       stock: '0',
+      memberPrices: sku.memberPrices || [],
     })),
   }
 }
@@ -240,6 +244,16 @@ async function load() {
       baseline.value = JSON.stringify(form.value)
     }
     ready.value = true
+    try {
+      const levels = await request<{ memberLevelId: string; name: string }[]>(
+        'GET',
+        '/mall4cloud_user/m/member-levels',
+        { expectedSession: session.token },
+      )
+      if (current()) memberLevels.value = levels
+    } catch (reason) {
+      if (current()) optionError.value = '会员等级加载失败：' + errorMessage(reason)
+    }
     const [platform, shop] = await Promise.allSettled([
       productEditorApi.categories('platform', ctx),
       productEditorApi.categories('shop', ctx),
@@ -502,6 +516,7 @@ function createInput(): ProductInput {
       priceFee: fee(sku.price),
       marketPriceFee: fee(sku.marketPrice),
       initialStock: sku.skuId ? 0 : Number(sku.stock),
+      memberPrices: sku.memberPrices || [],
     }
   })
   if (
@@ -583,7 +598,14 @@ async function save(kind: 'save' | 'review') {
 function matchesWrite(result: Product, expected: ProductInput) {
   const actual = result.editable
   const skuKey = (sku: ProductSkuInput) =>
-    [sku.skuName, sku.properties, sku.priceFee, sku.marketPriceFee, sku.merchantCode].join('\n')
+    [
+      sku.skuName,
+      sku.properties,
+      sku.priceFee,
+      sku.marketPriceFee,
+      sku.merchantCode,
+      JSON.stringify(sku.memberPrices || []),
+    ].join('\n')
   const skuKeys = (items: ProductSkuInput[]) => items.map(skuKey).sort()
   return (
     [
@@ -940,6 +962,7 @@ async function recoverWrite() {
                   </select>
                 </label>
               </div>
+              <SkuMemberPrices v-model="sku.memberPrices" :levels="memberLevels" />
               <RouterLink v-if="sku.skuId" to="/inventory">调整已有 SKU 库存</RouterLink>
               <button
                 v-else-if="form.skus.length > 1"

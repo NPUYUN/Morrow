@@ -1,3 +1,4 @@
+import { secureSession } from './secure-session'
 import { sessionType, siteStorageKey, tokenKey } from './site'
 
 export interface TokenInfo {
@@ -8,7 +9,7 @@ export interface TokenInfo {
   sysType: number
 }
 
-type SessionCredentials = {
+export type SessionCredentials = {
   id: string
   accessToken: string
   refreshToken?: string
@@ -19,6 +20,21 @@ type SessionCredentials = {
 const credentialsKey = siteStorageKey('sessionCredentials')
 
 export function readSessionCredentials(): SessionCredentials | undefined {
+  const native = secureSession()
+  if (native) {
+    try {
+      const value = JSON.parse(native.read() || 'null') as SessionCredentials | null
+      return value &&
+        typeof value.id === 'string' &&
+        value.id &&
+        typeof value.accessToken === 'string' &&
+        value.accessToken
+        ? value
+        : undefined
+    } catch {
+      return
+    }
+  }
   const accessToken = sessionStorage.getItem(tokenKey)
   if (!accessToken) return
   const stored = sessionStorage.getItem(credentialsKey)
@@ -60,6 +76,11 @@ export function saveSessionCredentials(result: TokenInfo, id: string, issuedAt: 
     credentials.refreshToken = result.refreshToken
     credentials.accessExpiresAt = issuedAt + result.expiresIn * 1000
     credentials.refreshExpiresAt = issuedAt + result.refreshExpiresIn * 1000
+  }
+  const native = secureSession()
+  if (native) {
+    native.write(JSON.stringify(credentials))
+    return
   }
   sessionStorage.setItem(credentialsKey, JSON.stringify(credentials))
   sessionStorage.setItem(tokenKey, credentials.accessToken)

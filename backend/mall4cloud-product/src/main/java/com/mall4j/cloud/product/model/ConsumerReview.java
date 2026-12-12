@@ -4,6 +4,12 @@ import java.time.LocalDateTime;
 
 /** Consumer product review. This is separate from the merchant SPU sale-review state. */
 public class ConsumerReview {
+    private Integer likeCount;
+    private Boolean liked;
+    public Integer getLikeCount(){return likeCount;}
+    public void setLikeCount(Integer value){likeCount=value;}
+    public Boolean getLiked(){return liked;}
+    public void setLiked(Boolean value){liked=value;}
     private Long reviewId;
     private Long orderItemId;
     private Long userId;

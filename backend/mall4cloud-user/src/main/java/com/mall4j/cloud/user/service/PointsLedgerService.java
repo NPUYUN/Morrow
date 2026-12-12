@@ -56,6 +56,7 @@ public class PointsLedgerService {
         int previousDays = latest.isEmpty() ? 0 : Math.toIntExact(number(latest.get(0).get("consecutive_days")));
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("ledgerBalance", number(account.get("ledger_balance")));
+        result.put("version", number(account.get("version")));
         result.put("availablePoints", number(account.get("available_points")));
         result.put("reservedPoints", number(account.get("reserved_points")));
         result.put("expiringPoints", expiring);
@@ -436,9 +437,11 @@ public class PointsLedgerService {
     }
 
     private List<Map<String, Object>> settlementAllocations(long reservationId, long userId, long points) {
+        var links=jdbc.queryForList("SELECT batch_id FROM morrow_points_reservation_batch WHERE reservation_id=? ORDER BY batch_id,order_item_id FOR UPDATE",reservationId);
+        for(long batch:links.stream().map(row->number(row.get("batch_id"))).distinct().sorted().toList()) jdbc.queryForList("SELECT batch_id FROM morrow_points_batch WHERE batch_id=? FOR UPDATE",batch);
         // A missing/orphaned batch must never let the account and its FEFO source lots diverge.
         List<Map<String, Object>> allocations = jdbc.queryForList(
-                "SELECT rb.batch_id,rb.points,b.user_id AS batch_user_id,b.expires_at FROM morrow_points_reservation_batch rb LEFT JOIN morrow_points_batch b ON b.batch_id=rb.batch_id WHERE rb.reservation_id=? ORDER BY rb.batch_id,rb.order_item_id FOR UPDATE",
+                "SELECT rb.batch_id,rb.points,b.user_id AS batch_user_id,b.expires_at FROM morrow_points_reservation_batch rb LEFT JOIN morrow_points_batch b ON b.batch_id=rb.batch_id WHERE rb.reservation_id=? ORDER BY rb.batch_id,rb.order_item_id",
                 reservationId);
         long total = 0;
         for (Map<String, Object> allocation : allocations) {
@@ -536,7 +539,8 @@ public class PointsLedgerService {
         settlementAllocations(reservationId,userId,number(reservation.get("points")));
         long returned=0,expired=0;
         for (var target : targets.entrySet()) {
-            List<Map<String,Object>> lots=jdbc.queryForList("SELECT rb.batch_id,rb.points,b.expires_at,COALESCE(rf.refunded_points,0) AS refunded_points FROM morrow_points_reservation_batch rb JOIN morrow_points_batch b ON b.batch_id=rb.batch_id LEFT JOIN morrow_points_refund_batch rf ON rf.reservation_id=rb.reservation_id AND rf.batch_id=rb.batch_id AND rf.order_item_id=rb.order_item_id WHERE rb.reservation_id=? AND rb.order_item_id=? ORDER BY b.expires_at,rb.batch_id FOR UPDATE",reservationId,target.getKey());
+            jdbc.queryForList("SELECT batch_id FROM morrow_points_refund_batch WHERE reservation_id=? AND order_item_id=? ORDER BY batch_id FOR UPDATE",reservationId,target.getKey());
+            List<Map<String,Object>> lots=jdbc.queryForList("SELECT rb.batch_id,rb.points,b.expires_at,COALESCE(rf.refunded_points,0) AS refunded_points FROM morrow_points_reservation_batch rb JOIN morrow_points_batch b ON b.batch_id=rb.batch_id LEFT JOIN morrow_points_refund_batch rf ON rf.reservation_id=rb.reservation_id AND rf.batch_id=rb.batch_id AND rf.order_item_id=rb.order_item_id WHERE rb.reservation_id=? AND rb.order_item_id=? ORDER BY b.expires_at,rb.batch_id",reservationId,target.getKey());
             long limit=0,oldReturned=0;
             for (Map<String,Object> lot : lots) {
                 long amount=number(lot.get("points")),old=number(lot.get("refunded_points"));

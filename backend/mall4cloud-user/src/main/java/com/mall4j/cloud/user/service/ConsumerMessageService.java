@@ -58,13 +58,14 @@ public class ConsumerMessageService {
     }
     @Transactional
     public String acceptOrderEvent(ConsumerMessageEvent event) {
-        if(event==null || !Set.of("ORDER","AFTERSALE","SHOP_APPLICATION").contains(event.type()==null?"":event.type())
+        if(event==null || !Set.of("ORDER","AFTERSALE","SHOP_APPLICATION","SECURITY").contains(event.type()==null?"":event.type())
                 || !Objects.equals(event.type(),event.targetType()) || event.userId()==null || event.userId()<=0) throw invalid("event","消息事件无效");
         id(event.targetId());
+        if("SECURITY".equals(event.type()) && !Long.toString(event.userId()).equals(event.targetId()))throw invalid("event","安全消息归属无效");
         if(event.eventKey()==null || !event.eventKey().matches("[A-Za-z0-9:_-]{1,160}")) throw invalid("eventKey","事件编号无效");
         validateText(event.eventKey(),160,"eventKey"); validateText(event.title(),100,"title"); validateText(event.content(),2000,"content");
         try { Instant.parse(event.occurredAt()); } catch(Exception ex) { throw invalid("occurredAt","事件时间无效"); }
-        return accept("SHOP_APPLICATION".equals(event.type())?"MULTISHOP":"ORDER",event,false);
+        return accept("SECURITY".equals(event.type())?"AUTH":"SHOP_APPLICATION".equals(event.type())?"MULTISHOP":"ORDER",event,false);
     }
     private String accept(String source,ConsumerMessageEvent event,boolean expiry) {
         lockUser(event.userId());
@@ -77,7 +78,7 @@ public class ConsumerMessageService {
             return existing.get(0).get("message_id").toString();
         }
         var prefs=jdbc.queryForList("SELECT site_messages,sms_expiry_reminder,wechat_expiry_reminder FROM consumer_notification_preference WHERE user_id=?",event.userId());
-        boolean site=prefs.isEmpty() || flag(prefs.get(0).get("site_messages"));
+        boolean site="SECURITY".equals(event.type()) || prefs.isEmpty() || flag(prefs.get(0).get("site_messages"));
         jdbc.update("INSERT INTO consumer_message(user_id,source,event_key,payload_hash,type,title,content,target_type,target_id,visible,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                 event.userId(),source,event.eventKey(),digest,event.type(),event.title(),event.content(),event.targetType(),event.targetId(),site,java.time.LocalDateTime.ofInstant(Instant.parse(event.occurredAt()),java.time.ZoneOffset.UTC));
         long messageId=jdbc.queryForObject("SELECT message_id FROM consumer_message WHERE source=? AND event_key=?",Long.class,source,event.eventKey());

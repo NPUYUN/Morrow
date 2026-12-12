@@ -131,7 +131,7 @@ class SiteSettingsServiceTest {
         assertTrue(publicMapper().listPublicRegistrationSettings().stream().noneMatch(row -> row.getParamKey().equals("payment.secret")));
     }
 
-    private PublicSiteConfigService publicSite() throws Exception { return new PublicSiteConfigService(publicMapper(),json); }
+    private PublicSiteConfigService publicSite() throws Exception { var service=new PublicSiteConfigService(publicMapper(),json);var notices=org.mockito.Mockito.mock(NoticeService.class);org.mockito.Mockito.when(notices.visible()).thenReturn(java.util.List.of());org.springframework.test.util.ReflectionTestUtils.setField(service,"notices",notices);return service; }
     private SysConfigMapper publicMapper() throws Exception {
         SqlSessionFactoryBean factory = new SqlSessionFactoryBean();
         factory.setDataSource(jdbc.getDataSource());

@@ -9,6 +9,14 @@ import java.util.List;
 import java.util.Map;
 
 public interface ConsumerReviewMapper {
+    @org.apache.ibatis.annotations.Select({"<script>SELECT review_id AS reviewId,COUNT(*) AS likeCount,MAX(CASE WHEN user_id=#{userId,jdbcType=BIGINT} THEN 1 ELSE 0 END) AS liked FROM consumer_review_like WHERE review_id IN <foreach collection='ids' item='id' open='(' close=')' separator=','>#{id}</foreach> GROUP BY review_id</script>"})
+    List<Map<String,Object>> likeFacts(@Param("ids") List<Long> ids,@Param("userId") Long userId);
+    @org.apache.ibatis.annotations.Select("SELECT COUNT(*)>0 FROM consumer_review_moderation_history WHERE review_id=#{id} AND to_status='APPROVED'")
+    boolean hasEverApproved(@Param("id") Long id);
+    @org.apache.ibatis.annotations.Update("UPDATE consumer_review SET content=#{content},status='PENDING',rejection_reason=NULL,reviewed_by=NULL,reviewed_at=NULL,version=version+1 WHERE review_id=#{id} AND user_id=#{user} AND version=#{version} AND version<2147483647 AND status IN ('PENDING','REJECTED')")
+    int editMain(@Param("id") Long id,@Param("user") Long user,@Param("version") int version,@Param("content") String content);
+    @org.apache.ibatis.annotations.Delete("DELETE FROM consumer_review_image WHERE review_id=#{id} AND stage='MAIN'")
+    int deleteMainImages(@Param("id") Long id);
     int insertMain(@Param("review") ConsumerReview review);
     ConsumerReview getByIdForUpdate(@Param("reviewId") Long reviewId);
     ConsumerReview getById(@Param("reviewId") Long reviewId);

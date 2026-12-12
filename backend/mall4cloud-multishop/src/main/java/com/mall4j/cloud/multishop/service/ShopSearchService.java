@@ -34,6 +34,16 @@ public class ShopSearchService {
         return new ShopSearchVO.Page(list, total, (total + pageSize - 1) / pageSize, pageNum, pageSize);
     }
 
+    public ShopSearchVO header(long shopId) {
+        if (shopId <= 0) throw ApiV1Exception.rejected("VALIDATION_FAILED");
+        var shop = shops.publicProfile(shopId);
+        if (shop == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        boolean open = "OPEN".equals(shop.businessStatus());
+        // Do not publish a merchant's private contact phone or registration details.
+        return new ShopSearchVO(Long.toString(shopId), shop.shopName(), open ? publicLogo(shop.logoUrl()) : null,
+                open ? shop.description() : "", shop.businessStatus(), List.of(), List.of(), "", "");
+    }
+
     private String publicLogo(String value) {
         if (value == null || value.isBlank()) return null;
         try {

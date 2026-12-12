@@ -417,6 +417,42 @@ class ConsumerAftersaleServiceTest {
         when(checkoutMapper.getOrderItemRefundTotals(anyList(),eq(USER_ID))).thenReturn(List.of(refund(701L,0L,1,0L,0)));
         assertTrue(service.eligibility(identity,"900").getItems().get(0).allowedTypes().isEmpty());
     }
+    private ReasonInput platformReason(){var input=new ReasonInput();input.setVersion(1);input.setReason("请平台复核原售后");return input;}
+    private AftersaleEntity platformFixture(String status){
+        var input=platformReason();String path=APPLY_PATH+"/9300/platform-review";
+        var operation=new CheckoutOrderOperation();operation.setStatus("PROCESSING");operation.setRequestDigest(cancelDigest(path,input));
+        lenient().when(checkoutMapper.lockOrderOperation(USER_ID,path,KEY)).thenReturn(operation);
+        var after=application(9300L,27800L);after.setStatus(status);
+        lenient().when(aftersaleMapper.getOwned(9300L,USER_ID)).thenReturn(after);
+        lenient().when(aftersaleMapper.lockOwned(9300L,USER_ID)).thenReturn(after);
+        lenient().when(orderQueryMapper.selectOwnedOrderForUpdate(ORDER_ID,USER_ID)).thenReturn(order);
+        lenient().when(aftersaleMapper.listItems(List.of(9300L),USER_ID)).thenReturn(List.of(afterSaleLine(9300L,701L,4,27800L)));
+        return after;
+    }
+    private void platformTransition(AftersaleEntity after){
+        when(aftersaleMapper.changeStatus(eq(9300L),eq(200L),eq(1),anyString(),eq("PLATFORM_PENDING"),isNull(),isNull(),isNull())).thenAnswer(call->{after.setStatus("PLATFORM_PENDING");after.setVersion(2);return 1;});
+        when(aftersaleMapper.insertEvent(any())).thenAnswer(call->{call.<AftersaleEventEntity>getArgument(0).setEventId(99L);return 1;});
+        when(checkoutMapper.completeOrderOperation(anyLong(),anyString(),anyString(),anyString())).thenReturn(1);
+    }
+    @Test void pendingPlatformRequestKeepsItsExistingRefundReservation(){
+        var after=platformFixture("PENDING_REVIEW");when(aftersaleMapper.countReserved(9300L,USER_ID)).thenReturn(1);platformTransition(after);
+        assertEquals("PLATFORM_PENDING",service.requestPlatform(identity,"9300",KEY,platformReason()).getStatus());
+        verify(aftersaleMapper,never()).releaseReservations(anyLong(),anyLong());verify(aftersaleMapper,never()).restoreReleasedReservations(anyLong(),anyLong());
+    }
+    @Test void rejectedMerchantDecisionCanReclaimOnlyTheOriginalAvailableAmounts(){
+        var after=platformFixture("REJECTED");when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID),USER_ID)).thenReturn(orderItems);stubFinancial(orderItems,List.of());
+        when(aftersaleMapper.restoreReleasedReservations(9300L,USER_ID)).thenReturn(1);platformTransition(after);
+        assertEquals("PLATFORM_PENDING",service.requestPlatform(identity,"9300",KEY,platformReason()).getStatus());verify(aftersaleMapper).restoreReleasedReservations(9300L,USER_ID);
+    }
+    @Test void anotherApplicationHoldingTheAmountPreventsReopeningRejectedRights(){
+        platformFixture("REJECTED");when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID),USER_ID)).thenReturn(orderItems);stubFinancial(orderItems,List.of(refund(701L,0,0,27800,4)));
+        assertEquals("REFUND_QUANTITY_EXCEEDED",assertThrows(ApiV1Exception.class,()->service.requestPlatform(identity,"9300",KEY,platformReason())).getCode());verify(aftersaleMapper,never()).restoreReleasedReservations(anyLong(),anyLong());
+    }
+    @Test void finalPlatformDecisionCannotBeReopenedAsAMerchantRejection(){
+        platformFixture("REJECTED");when(aftersaleMapper.hasPlatformDecision(9300L)).thenReturn(true);
+        assertEquals("AFTERSALE_STATE_CONFLICT",assertThrows(ApiV1Exception.class,()->service.requestPlatform(identity,"9300",KEY,platformReason())).getCode());verify(aftersaleMapper,never()).restoreReleasedReservations(anyLong(),anyLong());
+    }
+
     private void stubApplyOrderAndFinancial(List<OrderItemRefundTotal> totals) {
         when(orderQueryMapper.selectOwnedOrderForUpdate(ORDER_ID, USER_ID)).thenReturn(order);
         when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID), USER_ID)).thenReturn(orderItems);

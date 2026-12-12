@@ -155,6 +155,13 @@ public class SmsCodeService {
     /** Only the same authenticated activation intent can recover a consumed OTP after a DB rollback. */
     public void consumeForMerchantActivation(SmsCodeConsumeRequest request,String operationHmac) {
         if(request==null || !"ACTIVATE_MERCHANT".equals(request.getScene()) || operationHmac==null || !operationHmac.matches("[a-f0-9]{64}"))throw ApiV1Exception.rejected("SMS_CODE_INVALID");
+        consumeBound(request,operationHmac);
+    }
+    public void consumeForBoundIntent(SmsCodeConsumeRequest request,String operationHmac){
+        if(request==null || !("CHANGE_PHONE".equals(request.getScene()) || "BIND_WECHAT".equals(request.getScene())) || operationHmac==null || !operationHmac.matches("[a-f0-9]{64}"))throw ApiV1Exception.rejected("SMS_CODE_INVALID");
+        consumeBound(request,operationHmac);
+    }
+    private void consumeBound(SmsCodeConsumeRequest request,String operationHmac){
         validatePhone(request.getPhone());ensureHmacConfigured();
         if(request.getRequestId()==null || !request.getRequestId().matches("[A-Za-z0-9_-]{1,80}") || request.getCode()==null || !request.getCode().matches("[0-9]{6}"))throw ApiV1Exception.rejected("SMS_CODE_INVALID");
         Long result;try{result=redis.execute(CONSUME_BOUND_SCRIPT,List.of(otpKey(request.getRequestId())),digest("phone:"+request.getPhone(),hmacSecret),request.getScene(),Long.toString(Instant.now().getEpochSecond()),codeHash(request.getPhone(),request.getScene(),request.getRequestId(),request.getCode()),operationHmac);}catch(RuntimeException unavailable){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}

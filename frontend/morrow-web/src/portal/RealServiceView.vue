@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../api/client'
 import {
@@ -25,6 +25,8 @@ import {
   type ServicePage,
 } from '../api/services'
 import PageState from '../components/PageState.vue'
+import ReviewEditForm from '../components/ReviewEditForm.vue'
+const editingReview = ref('')
 import ProductImage from '../components/ProductImage.vue'
 import { displayTime, orderStatus } from '../lib/trade'
 import { money, toCents } from '../lib/money'
@@ -775,7 +777,8 @@ async function applyAftersale() {
     count < 1 ||
     count > (item.refundableQuantity || 0) ||
     fee === undefined ||
-    fee < 1 ||
+    fee < 0 ||
+    (fee === 0 && item.refundableFee !== 0) ||
     fee > (item.refundableFee || 0)
   ) {
     notice.value = '退款数量或金额超出服务端提供的本行剩余范围。'
@@ -957,6 +960,51 @@ function orderForReview(review: ReviewMine) {
   return orderIdsByItem.value[review.orderItemId]
 }
 
+const progressLoading = ref(false)
+const progressError = ref('')
+let progressTimer: ReturnType<typeof setInterval> | undefined
+async function refreshProgress() {
+  const current = aftersale.value
+  if (
+    kind.value !== 'refund-detail' ||
+    !current ||
+    loading.value ||
+    busy.value ||
+    progressLoading.value
+  )
+    return
+  const version = pageVersion.value,
+    token = readSessionId() || ''
+  progressLoading.value = true
+  progressError.value = ''
+  try {
+    const next = await serviceApi.aftersale(current.aftersaleId)
+    if (!isCurrentLoad(version, token) || aftersale.value?.aftersaleId !== current.aftersaleId)
+      return
+    if (
+      next.aftersaleId !== current.aftersaleId ||
+      next.orderId !== current.orderId ||
+      !Number.isSafeInteger(next.version)
+    )
+      throw new Error('售后进度信息不完整，请重试。')
+    if (next.version >= aftersale.value.version) aftersale.value = next
+  } catch (reason) {
+    if (isCurrentLoad(version, token)) progressError.value = errorMessage(reason)
+  } finally {
+    progressLoading.value = false
+  }
+}
+function visibleProgress() {
+  if (document.visibilityState === 'visible') void refreshProgress()
+}
+onMounted(() => {
+  progressTimer = setInterval(() => {
+    if (document.visibilityState === 'visible' && aftersale.value?.status === 'REFUNDING')
+      void refreshProgress()
+  }, 5000)
+  window.addEventListener('focus', visibleProgress)
+  document.addEventListener('visibilitychange', visibleProgress)
+})
 watch(
   () => route.fullPath,
   () => {
@@ -967,6 +1015,9 @@ watch(
 onBeforeUnmount(() => {
   mounted = false
   pageVersion.value++
+  clearInterval(progressTimer)
+  window.removeEventListener('focus', visibleProgress)
+  document.removeEventListener('visibilitychange', visibleProgress)
 })
 </script>
 
@@ -1159,6 +1210,10 @@ onBeforeUnmount(() => {
           退货地址尚未提供，提交寄回信息前请等待商家补充。
         </p>
       </section>
+      <button class="button" :disabled="progressLoading || busy" @click="refreshProgress()">
+        {{ progressLoading ? '正在查询进度…' : '刷新进度' }}
+      </button>
+      <p v-if="progressError" role="alert">{{ progressError }}</p>
       <RefundStatusPanel v-if="aftersale.refundId" :application="aftersale" />
       <button v-if="pickupPending" class="button" :disabled="busy || loading" @click="retryPickup">
         确认上次 TEST 取件预约结果
@@ -1473,6 +1528,21 @@ onBeforeUnmount(() => {
         </div>
         <p>评分 {{ review.rating }} / 5 · {{ displayTime(review.createdAt) }}</p>
         <p>{{ review.content }}</p>
+        <button
+          v-if="review.canEdit"
+          class="button"
+          :disabled="busy"
+          @click="editingReview = review.reviewId"
+        >
+          编辑评价
+        </button>
+        <ReviewEditForm
+          v-if="editingReview === review.reviewId && review.canEdit"
+          :key="`${review.reviewId}:${review.version}`"
+          :review="review"
+          @close="editingReview = ''"
+          @refresh="load"
+        />
         <div v-if="review.images.length" class="service-review-images" aria-label="主评图片">
           <ProductImage
             v-for="(image, index) in review.images"

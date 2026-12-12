@@ -23,9 +23,9 @@ class SysUserAccountSafetyTest {
         SysUserMapper mapper = mock(SysUserMapper.class);
         AccountFeignClient accounts = mock(AccountFeignClient.class);
         SysUserAccountServiceImpl service = service(mapper, accounts);
-        SysUserVO employee = new SysUserVO(); employee.setSysUserId(88L); employee.setStatus(0);
+        SysUserVO employee = new SysUserVO(); employee.setSysUserId(88L); employee.setVersion(1); employee.setStatus(0);
         when(mapper.lockByUserId(88L)).thenReturn(employee);
-        ChangeAccountDTO request = new ChangeAccountDTO(); request.setUserId(88L); request.setStatus(1);
+        ChangeAccountDTO request = new ChangeAccountDTO(); request.setVersion(1); request.setUserId(88L); request.setStatus(1);
         ApiV1Exception error = assertThrows(ApiV1Exception.class, () -> service.update(request));
         assertEquals("VALIDATION_FAILED", error.getCode());
         verifyNoInteractions(accounts); verify(mapper, never()).update(any());
@@ -35,10 +35,10 @@ class SysUserAccountSafetyTest {
         SysUserMapper mapper = mock(SysUserMapper.class);
         AccountFeignClient accounts = mock(AccountFeignClient.class);
         SysUserAccountServiceImpl service = service(mapper, accounts);
-        SysUserVO employee = new SysUserVO(); employee.setSysUserId(88L); employee.setStatus(1);
+        SysUserVO employee = new SysUserVO(); employee.setSysUserId(88L); employee.setVersion(1); employee.setStatus(1);
         when(mapper.lockByUserId(88L)).thenReturn(employee);
         when(accounts.update(any())).thenReturn(ServerResponseEntity.success());
-        ChangeAccountDTO request = new ChangeAccountDTO(); request.setUserId(88L); request.setStatus(0);
+        ChangeAccountDTO request = new ChangeAccountDTO(); request.setVersion(1); request.setUserId(88L); request.setStatus(0);
         assertTrue(service.update(request).isSuccess());
         verify(mapper).update(argThat(row -> row.getSysUserId().equals(88L) && row.getStatus() == 0));
     }

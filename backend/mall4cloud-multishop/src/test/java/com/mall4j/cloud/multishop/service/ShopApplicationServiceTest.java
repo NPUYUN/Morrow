@@ -57,13 +57,14 @@ public class ShopApplicationServiceTest {
         assertTrue(request.getValue().userName().matches("[A-Za-z][A-Za-z0-9_]{3,15}"));assertEquals(Long.MAX_VALUE,request.getValue().shopId());assertEquals("APPROVED",result.get("status"));
         assertEquals(request.getValue().userName(),result.get("merchantUserName"));
     }
-    @Test void workbenchUsesTheCompleteRealApplicationProjection() throws Exception {
+    @Test void workbenchUsesOnlyTheMinimalApplicationSummary() throws Exception {
         var row=application();when(jdbc.queryForList(contains("WHERE status<>'DRAFT'"))).thenReturn(List.of(row));
         when(jdbc.queryForObject("SELECT COUNT(*) FROM morrow_shop_application WHERE status='SUBMITTED'",Long.class)).thenReturn(1L);
         var result=new WorkbenchApplicationController(jdbc,service).facts().getData();
         assertEquals(1L,result.get("pendingApplications"));var recent=(List<?>)result.get("recentApplications");var item=(Map<?,?>)recent.get(0);
-        assertTrue(item.keySet().containsAll(List.of("applicationId","contactName","contactPhone","categoryIds","description","businessAddress","qualificationFileIds","decisionAt","rejectionReason","merchantUserName","merchantActivated")));
-        assertEquals("Fixture Owner",item.get("contactName"));assertEquals(List.of("88"),item.get("qualificationFileIds"));assertNull(item.get("decisionAt"));assertEquals(false,item.get("merchantActivated"));
+        assertEquals(Set.of("applicationId","shopName","status","submittedAt","shopId","version"),item.keySet());
+        for(String privateField:List.of("contactName","contactPhone","qualificationFileIds","businessAddress","merchantUserName")) assertFalse(item.containsKey(privateField));
+        assertEquals("Fixture Shop",item.get("shopName"));
     }
 
     public static String format(Timestamp value,String ignored){return value==null?null:value.toLocalDateTime().toInstant(ZoneOffset.UTC).toString();}

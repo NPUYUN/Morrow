@@ -555,7 +555,7 @@ function parseOrderSummary(value: unknown, detail: boolean): Order | OrderDetail
     !orderItems.some(
       (item) =>
         item.refundableFee !== null &&
-        item.refundableFee > 0 &&
+        item.refundableFee >= 0 &&
         item.refundableQuantity !== null &&
         item.refundableQuantity > 0,
     )
@@ -878,7 +878,6 @@ export const tradeApi = {
     request<void>('DELETE', `${user}/user_addr`, { params: { addrId, version } }),
   quote: (data: QuoteInput, signal?: AbortSignal) =>
     request<Quote>('POST', `${order}/a/checkout/quote`, { data, signal }),
-  // Local UX proposal only. Do not treat this route as a frozen v1 endpoint.
   buyNowQuote: (data: BuyNowQuoteInput, signal?: AbortSignal) =>
     request<Quote>('POST', `${order}/a/checkout/buy-now/quote`, { data, signal }),
   quoteRecovery: (quoteId: string) =>
@@ -924,6 +923,11 @@ export const tradeApi = {
     request<CancelResult>('PUT', `${order}/p/myOrder/cancel/${encodeURIComponent(id)}`, {
       data,
       headers: key ? { 'Idempotency-Key': key } : undefined,
+    }),
+  cancelPaid: (id: Id, data: CancelInput, key: string) =>
+    request<CancelResult>('POST', `${order}/a/orders/${encodeURIComponent(id)}/cancel-paid`, {
+      data,
+      headers: { 'Idempotency-Key': key },
     }),
   receipt: async (id: Id, data?: VersionInput): Promise<OrderDetail> =>
     parseOrderDetail(

@@ -56,7 +56,7 @@ const timer = setTimeout(
 )
 try {
   // A cold IDE can accept WebSocket connections before its simulator bridge is ready.
-  const attempts = command === 'start' ? 3 : 1
+  const attempts = command === 'start' ? 30 : 1
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       mini = await automator.connect({ wsEndpoint: `ws://127.0.0.1:${port}` })

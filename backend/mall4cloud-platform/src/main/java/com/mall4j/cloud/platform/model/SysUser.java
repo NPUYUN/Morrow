@@ -18,6 +18,12 @@ public class SysUser extends BaseModel implements Serializable{
 	@DistributedId("mall4cloud-platform-user")
     private Long sysUserId;
 
+    private Integer version;
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer value) { version = value; }
+
+
+
     /**
      * 昵称
      */

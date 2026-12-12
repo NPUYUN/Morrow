@@ -143,3 +143,52 @@ test('missing refund permission remains readable as an error at narrow width', a
   ).toHaveText('未找到退款记录')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+test('a refund identifier created after the first read appears without replacing the original aftersale', async ({
+  page,
+}) => {
+  await setup(page)
+  let ready = false
+  const methods: string[] = []
+  await page.route('**/api/mall4cloud_order/a/aftersales/81', (route) => {
+    methods.push(route.request().method())
+    return route.fulfill({
+      json: success({ ...application, refundId: ready ? '91' : null, version: ready ? 4 : 3 }),
+    })
+  })
+  await page.route('**/api/mall4cloud_payment/a/refunds/91', (route) => {
+    methods.push(route.request().method())
+    return route.fulfill({ json: success(refund) })
+  })
+  await page.goto('/aftersales/81')
+  await expect(page.getByRole('button', { name: '刷新进度', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: '退款结果', exact: true })).toHaveCount(0)
+  ready = true
+  const panel = page.getByRole('region', { name: '退款结果', exact: true })
+  await expect(panel.getByRole('status')).toHaveText('退款结果待确认', { timeout: 12000 })
+  expect(methods.every((method) => method === 'GET')).toBe(true)
+  expect(new URL(page.url()).pathname).toBe('/aftersales/81')
+})
+
+test('an external refund settlement updates the existing result while retaining its original identity', async ({
+  page,
+}) => {
+  await setup(page)
+  let resolved = false
+  await page.route('**/api/mall4cloud_payment/a/refunds/91', (route) =>
+    route.fulfill({
+      json: success({
+        ...refund,
+        status: resolved ? 'SUCCEEDED' : 'UNKNOWN',
+        completedAt: resolved ? '2026-12-03T01:10:00Z' : null,
+      }),
+    }),
+  )
+  await page.goto('/aftersales/81')
+  const panel = page.getByRole('region', { name: '退款结果', exact: true })
+  await expect(panel.getByRole('status')).toHaveText('退款结果待确认')
+  resolved = true
+  await expect(panel.getByRole('status')).toHaveText('退款成功', { timeout: 12000 })
+  await expect(panel).toContainText('¥10.00')
+  expect(new URL(page.url()).pathname).toBe('/aftersales/81')
+})

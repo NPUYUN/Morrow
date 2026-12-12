@@ -17,6 +17,7 @@ import {
   uploadEvidence,
   type Attachment,
 } from '../../services/attachments'
+import { opaque } from '../../services/orders'
 import { writeOnce } from '../../services/write'
 type Item = {
   orderItemId: string
@@ -93,12 +94,18 @@ Page({
           return { ...event, timeLabel: beijingTime(event.time) }
         })
         const actions = rows(d.availableActions)
-        const refund = d.refundId
-          ? row(await protectedRequest('GET', '/mall4cloud_payment/a/refunds/' + id(d.refundId)))
-          : null
+        const refund =
+          d.refundId && d.refundTotalFee !== 0
+            ? row(
+                await protectedRequest(
+                  'GET',
+                  '/mall4cloud_payment/a/refunds/' + opaque(d.refundId),
+                ),
+              )
+            : null
         if (
           refund &&
-          (id(refund.refundId) !== id(d.refundId) ||
+          (opaque(refund.refundId) !== opaque(d.refundId) ||
             id(refund.aftersaleId) !== id(d.aftersaleId) ||
             id(refund.orderId) !== id(d.orderId) ||
             !['PENDING', 'PROCESSING', 'SUCCEEDED', 'FAILED', 'UNKNOWN'].includes(

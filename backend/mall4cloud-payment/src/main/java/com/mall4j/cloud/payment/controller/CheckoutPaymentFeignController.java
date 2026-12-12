@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/feign/checkout/payment-groups")
+@RequestMapping({"/feign/checkout/payment-groups","/feign/insider/checkout/payment-groups"})
 public class CheckoutPaymentFeignController {
     @Autowired private CheckoutPaymentAttemptService paymentService;
 

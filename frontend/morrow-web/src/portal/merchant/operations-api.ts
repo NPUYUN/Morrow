@@ -144,8 +144,9 @@ export const merchantOperationsApi = {
     return {
       shopId: ctx.tenantId,
       name: readText(row.shopName),
-      intro: readText(row.intro),
-      logo: readText(row.shopLogo),
+      logoFileId: productId(row.logoFileId),
+      intro: readText(row.description),
+      logo: readText(row.logoUrl),
       status: row.shopStatus,
       type: row.type,
       version: typeof row.version === 'number' ? row.version : null,

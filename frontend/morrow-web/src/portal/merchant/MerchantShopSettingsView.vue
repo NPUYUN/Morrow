@@ -139,7 +139,10 @@ async function saveShop() {
   saving.value = true
   try {
     if (!shop.value.version) throw new Error('店铺资料尚未提供可编辑版本，请稍后重新读取。')
-    if (!validPublicId(returnAddress.value) || (logo.value && logo.value.status !== 'READY'))
+    if (
+      (!!returnAddress.value && !validPublicId(returnAddress.value)) ||
+      (logo.value && logo.value.status !== 'READY')
+    )
       throw new Error('请核对退货地址和图片校验状态。')
     await request('PUT', '/mall4cloud_multishop/m/shop_detail/info', {
       expectedSession: snapshot.token,
@@ -148,8 +151,8 @@ async function saveShop() {
         description: intro.value,
         contactPhone: phone.value,
         businessAddress: address.value,
-        returnAddressId: returnAddress.value,
-        logoFileId: logo.value?.fileId ?? null,
+        returnAddressId: returnAddress.value || null,
+        logoFileId: logo.value?.fileId ?? shop.value.logoFileId ?? null,
         version: shop.value.version,
       },
     })
@@ -347,7 +350,7 @@ watch(context.sessionId, () => {
         <label class="managed-field"
           >经营地址<input v-model="address" required maxlength="200"
         /></label>
-        <label class="managed-field">退货地址编号<input v-model="returnAddress" required /></label>
+        <label class="managed-field">退货地址编号<input v-model="returnAddress" /></label>
         <label class="managed-field"
           >店铺图片<input type="file" accept="image/jpeg,image/png,image/webp" @change="logoFile"
         /></label>

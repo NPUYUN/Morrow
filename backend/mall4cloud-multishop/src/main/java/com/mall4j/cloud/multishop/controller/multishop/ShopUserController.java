@@ -90,10 +90,11 @@ public class ShopUserController {
 
 	@DeleteMapping
 	@Operation(summary = "删除店铺用户信息" , description = "根据店铺用户id删除店铺用户信息")
-	public ServerResponseEntity<Void> delete(@RequestParam Long shopUserId) {
+	public ServerResponseEntity<Void> delete(@RequestParam Long shopUserId, @RequestParam Integer version) {
 		ShopUserVO dbShopUser = shopUserService.getByUserId(shopUserId, AuthUserContext.get().getTenantId());
 		if (dbShopUser == null) throw ApiV1Exception.rejected("NOT_FOUND");
-		shopUserService.deleteById(shopUserId);
+		if (version == null || version < 1) throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VALIDATION_FAILED");
+        shopUserService.deleteById(shopUserId, version);
 		return ServerResponseEntity.success();
 	}
 }

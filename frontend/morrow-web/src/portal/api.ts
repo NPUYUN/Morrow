@@ -49,6 +49,10 @@ export interface ShopApplication {
   merchantUserName: string | null
   merchantActivated: boolean
 }
+export type ShopApplicationSummary = Pick<
+  ShopApplication,
+  'applicationId' | 'shopName' | 'contactName' | 'status' | 'submittedAt' | 'decisionAt' | 'version'
+>
 export interface Dashboard {
   pendingOrders: number
   pendingAftersales: number
@@ -56,7 +60,7 @@ export interface Dashboard {
   pendingProducts: number
   unrepliedReviews: number
   recentOrders: OrderSummary[]
-  recentApplications: ShopApplication[]
+  recentApplications: ShopApplicationSummary[]
   generatedAt: string
 }
 
@@ -129,27 +133,16 @@ function isOrderSummary(value: unknown): value is OrderSummary {
       ['PENDING', 'REFUNDING', 'COMPLETED', 'FAILED'].includes(String(value.cancelRefundStatus)))
   )
 }
-function isShopApplication(value: unknown): value is ShopApplication {
-  if (!isRecord(value)) return false
+function isShopApplication(value: unknown): value is ShopApplicationSummary {
   return (
+    isRecord(value) &&
+    isId(value.applicationId) &&
     typeof value.shopName === 'string' &&
     typeof value.contactName === 'string' &&
-    typeof value.contactPhone === 'string' &&
-    Array.isArray(value.categoryIds) &&
-    value.categoryIds.every(isId) &&
-    typeof value.description === 'string' &&
-    typeof value.businessAddress === 'string' &&
-    Array.isArray(value.qualificationFileIds) &&
-    value.qualificationFileIds.every(isId) &&
-    isNonnegativeInteger(value.version) &&
-    isId(value.applicationId) &&
     ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED'].includes(String(value.status)) &&
+    isNonnegativeInteger(value.version) &&
     (value.submittedAt === null || isUtcTimestamp(value.submittedAt)) &&
-    (value.decisionAt === null || isUtcTimestamp(value.decisionAt)) &&
-    (value.rejectionReason === null || typeof value.rejectionReason === 'string') &&
-    isNullableId(value.shopId) &&
-    (value.merchantUserName === null || typeof value.merchantUserName === 'string') &&
-    typeof value.merchantActivated === 'boolean'
+    (value.decisionAt === null || isUtcTimestamp(value.decisionAt))
   )
 }
 

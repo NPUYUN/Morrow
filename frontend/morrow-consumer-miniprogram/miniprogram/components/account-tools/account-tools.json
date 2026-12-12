@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "sms-verification": "/components/sms-verification/sms-verification",
+    "phone-change": "/components/phone-change/phone-change"
+  }
+}

@@ -98,6 +98,15 @@ class CatalogVerifierSafetyTests(unittest.TestCase):
         self.assertNotRegex(commands_only.lower(), r"\b(update|delete|replace|truncate|drop)\b")
         self.assertIn("CM-cm_abcdef012", sql)
         self.assertNotIn("CM-AUDIT", sql)
+        current = verify.identity_sql(demo, context, {**state, "staffCodeVersion": 2})
+        for actor in state["actors"].values():
+            code = f"'CM-cm_abcdef012-{actor['userId']}'"
+            self.assertIn(f"{code},1 WHERE @cm_existing=0", sql)
+            self.assertIn(f"BINARY p.code IN('CM-cm_abcdef012',{code})", sql)
+            self.assertIn(f"BINARY p.code IN({code})", current)
+        self.assertNotIn("p.code IN('CM-cm_abcdef012',", current)
+        self.assertIn("remark='CM-cm_abcdef012'", current)
+        self.assertIn("p.has_account=1", current)
         for statement in sql.split(";"):
             if re.search(r"INSERT INTO mall4cloud_(?:rbac|auth|platform|multishop)\.", statement):
                 self.assertIn("@cm_existing=0", statement)
@@ -113,6 +122,12 @@ class CatalogVerifierSafetyTests(unittest.TestCase):
         corrupt = copy.deepcopy(state); corrupt["actors"]["platform"]["uid"] = "1; UPDATE role"
         with self.assertRaises(RuntimeError):
             verify.identity_sql(demo, context, corrupt)
+        duplicate = copy.deepcopy(state)
+        duplicate["actors"]["restricted"]["userId"] = state["actors"]["platform"]["userId"]
+        with self.assertRaisesRegex(RuntimeError, "duplicate synthetic identity ID"):
+            verify.identity_sql(demo, context, duplicate)
+        with self.assertRaisesRegex(RuntimeError, "unknown staff code version"):
+            verify.identity_sql(demo, context, {**state, "staffCodeVersion": 3})
 
     def test_known_negative_write_preserves_original_body_actor_and_result_on_resume(self):
         state = {"intents": {}}; save = Mock(); request = Mock(return_value=None)

@@ -55,6 +55,7 @@ import java.util.regex.Pattern;
 
 @Service
 public class ProductReviewServiceImpl implements ProductReviewService {
+    @Autowired private com.mall4j.cloud.product.service.ConsumerReviewService consumerReviews;
     @org.springframework.beans.factory.annotation.Autowired private com.mall4j.cloud.product.service.MemberSkuPriceService memberPrices;
     private static final Pattern LEAF_ID = Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("^[A-Za-z0-9_-]{16,128}$");
@@ -318,10 +319,13 @@ public class ProductReviewServiceImpl implements ProductReviewService {
         result.setTotalStock(extension.actualStock());
         result.setSaleNum(extension.saleNum());
         result.setAttributes(attributeViews(spu));
-        // The review aggregate is not implemented. Unknown data must not be
-        // represented as a verified zero review count or a zero rating.
-        result.setReviewSummary(null);
-        result.setReviewSummaryUnavailableReason("REVIEW_SERVICE_UNAVAILABLE");
+        try {
+            result.setReviewSummary(consumerReviews.summary(spuId));
+            result.setReviewSummaryUnavailableReason(null);
+        } catch (RuntimeException unavailable) {
+            result.setReviewSummary(null);
+            result.setReviewSummaryUnavailableReason("REVIEW_SERVICE_UNAVAILABLE");
+        }
         result.setReturnPolicy(Map.of("supportsSevenDay", Boolean.TRUE.equals(spu.getSupportsSevenDay()), "exclusions", List.of()));
         ProductAvailabilityVO availability;
         try { availability = availabilityService.getSpuSaleabilityForSnapshot(spu); }

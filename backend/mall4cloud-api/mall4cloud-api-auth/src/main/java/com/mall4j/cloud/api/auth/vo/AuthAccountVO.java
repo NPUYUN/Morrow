@@ -7,6 +7,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * @date 2020/9/22
  */
 public class AuthAccountVO {
+    private Integer version;
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer value) { version = value; }
     /**
      * 全平台用户唯一id
      */

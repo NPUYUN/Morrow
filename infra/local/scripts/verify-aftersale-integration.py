@@ -74,8 +74,8 @@ def main():
             state.update(actor=base,uid=base+1,role=base+2,platform=base+3,puid=base+4,prole=base+5,stockBefore=inventory());save()
             name=state['runId'];a=state['actor'];p=state['platform']
             grants="'order:read','order:ship','inventory:read','inventory:adjust','aftersale:read','aftersale:review','aftersale:inspect','shop:read','shop:write','review:read','review:reply','refund:retry'"
-            sql("START TRANSACTION; INSERT INTO mall4cloud_multishop.shop_user(shop_user_id,shop_id,nick_name,code,has_account) VALUES("+str(a)+","+shop+",'"+name+"','AFTER-TEST',1);"
-                "INSERT INTO mall4cloud_platform.sys_user(sys_user_id,nick_name,avatar,code,has_account) VALUES("+str(p)+",'"+name+"_p','','AFTER-TEST',1);"
+            sql(f"START TRANSACTION; INSERT INTO mall4cloud_multishop.shop_user(shop_user_id,shop_id,nick_name,code,has_account) VALUES({a},{shop},'{name}','AFTER-TEST-{a}',1);"
+                f"INSERT INTO mall4cloud_platform.sys_user(sys_user_id,nick_name,avatar,code,has_account) VALUES({p},'{name}_p','','AFTER-TEST-{p}',1);"
                 "INSERT INTO mall4cloud_auth.auth_account(uid,username,password,create_ip,status,sys_type,user_id,tenant_id,is_admin) SELECT "+str(state['uid'])+",'"+name+"',password,'127.0.0.1',1,1,"+str(a)+","+shop+",0 FROM mall4cloud_auth.auth_account WHERE uid="+config['MORROW_DEMO_SHOP_AUTH_UID']+";"
                 "INSERT INTO mall4cloud_auth.auth_account(uid,username,password,create_ip,status,sys_type,user_id,tenant_id,is_admin) SELECT "+str(state['puid'])+",'"+name+"_p',password,'127.0.0.1',1,2,"+str(p)+",NULL,0 FROM mall4cloud_auth.auth_account WHERE uid="+config['MORROW_PLATFORM_AUTH_UID']+";"
                 "INSERT INTO mall4cloud_rbac.role(role_id,role_name,remark,create_user_id,biz_type,tenant_id) VALUES("+str(state['role'])+",'"+name+"','isolated audit',"+str(a)+",1,"+shop+"),("+str(state['prole'])+",'"+name+"_p','isolated audit',"+str(p)+",2,NULL);"

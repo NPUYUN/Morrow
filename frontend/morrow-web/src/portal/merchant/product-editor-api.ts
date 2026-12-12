@@ -17,6 +17,7 @@ export interface ProductSkuInput {
   initialStock: number
   imgFileId?: string
   merchantCode: string
+  memberPrices?: { memberLevelId: string; priceFee: number }[]
 }
 
 export interface ProductInput {
@@ -180,6 +181,17 @@ function normalizeProduct(raw: unknown): ProductProjection {
           initialStock: 0,
           imgFileId: productId(sku.imgFileId) || undefined,
           merchantCode: typeof sku.merchantCode === 'string' ? sku.merchantCode : '',
+          memberPrices: rows(sku.memberPrices ?? []).map((price) => {
+            const level = productId(price.memberLevelId)
+            if (
+              !level ||
+              typeof price.priceFee !== 'number' ||
+              !Number.isSafeInteger(price.priceFee) ||
+              price.priceFee < 0
+            )
+              throw new ApiError('会员价数据不完整。', 'INVALID_RESPONSE', 502)
+            return { memberLevelId: level, priceFee: price.priceFee }
+          }),
         }
       }),
       seq: typeof input.seq === 'number' ? input.seq : 0,
