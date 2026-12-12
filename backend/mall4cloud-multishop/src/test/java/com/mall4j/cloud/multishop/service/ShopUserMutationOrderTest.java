@@ -58,6 +58,7 @@ class ShopUserMutationOrderTest {
         order.verify(accounts).deleteByUserIdAndSysType(any());
         order.verify(mapper).deleteById(88L, 77L);
         order.verify(mapper).audit(88L,88L,"DELETE",1);
+        order.verify(mapper).auditProjection(88L,88L,"DELETE",1,77L);
         order.verifyNoMoreInteractions();
     }
 

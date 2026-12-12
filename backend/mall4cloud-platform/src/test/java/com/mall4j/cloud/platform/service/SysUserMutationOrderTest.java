@@ -54,6 +54,7 @@ class SysUserMutationOrderTest {
         order.verify(accounts).deleteByUserIdAndSysType(any());
         order.verify(mapper).deleteById(88L);
         order.verify(mapper).audit(88L,88L,"DELETE",1);
+        order.verify(mapper).auditProjection(88L,88L,"DELETE",1,0L);
         order.verifyNoMoreInteractions();
     }
 

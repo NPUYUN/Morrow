@@ -84,7 +84,13 @@ async function zeroCashProof(after, orderId) {
 async function settleAftersale(label, id, zeroCash = false) {
   for (let i = 0; i < 25; i++) {
     const after = await get('consumer', '/mall4cloud_order/a/aftersales/' + id)
-    if (after.status === 'COMPLETED' && after.rightsSettlement?.status === 'COMPLETED') return after
+    if (after.status === 'COMPLETED') {
+      if (zeroCash && after.rightsSettlement?.status === 'COMPLETED') return after
+      if (!zeroCash && after.refundId) {
+        const settled = need(await request('consumer', 'GET', '/mall4cloud_payment/a/refunds/' + after.refundId))
+        if (settled.status === 'SUCCEEDED' && ['COMPLETED','NOT_REQUIRED'].includes(settled.marketingCompensationStatus)) return after
+      }
+    }
     if (after.refundId && !zeroCash) {
       const refund = await request('consumer', 'GET', '/mall4cloud_payment/a/refunds/' + after.refundId)
       if (refund.body.code === '00000' && refund.body.data.status !== 'SUCCEEDED') {
@@ -175,6 +181,13 @@ if (phase === 'onboarding') {
     const replay = need(await request('consumer', 'POST', '/mall4cloud_order/a/checkout/submit', original.body, original.key))
     await check(label + ' stable original trade', replay.tradeId === trade.tradeId)
   }
+ } else if (phase === 'exchange-cancel') {
+  const original = await get('consumer', '/mall4cloud_order/a/exchange-orders/' + state.exchangeOrder.exchangeOrderId)
+  state.exchangeCancelled = await once('exchange-cancel-1','consumer',`/mall4cloud_order/a/exchange-orders/${original.exchangeOrderId}/cancel`,state.intents['exchange-cancel-1']?.body ?? {version:original.version,reason:'本轮零现金整单取消与原权益恢复'})
+  await save()
+  let mine
+  for(let n=0;n<40;n++) { mine=await get('consumer','/mall4cloud_order/p/myOrder/order_detail?orderId='+state.exchangeOrder.orderId); if(mine.status===6)break;await pause() }
+  await check('Zero-cash exchange cancellation closes original order',mine.status===6)
 } else if (phase === 'zero-return') {
   const exchange = await once('zero-return-create', 'consumer', '/mall4cloud_order/a/exchange-orders', { exchangeProductId: state.exchangeProduct.exchangeProductId, addressId: state.shippingAddresses.consumer.addrId, quantity: 1 })
   state.zeroReturnOrder = exchange; await save()

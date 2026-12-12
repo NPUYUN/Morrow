@@ -6,6 +6,8 @@ const review = {
   spuId: '100',
   nickname: '买家',
   rating: 5,
+  liked: false,
+  likeCount: 0,
   content: '<script>原样文字</script>',
   images: [],
   createdAt: null,
@@ -32,7 +34,12 @@ describe('public commerce boundaries', () => {
       '100',
       1,
     )
-    expect(value.list[0]).toMatchObject({ createdAt: null, content: review.content })
+    expect(value.list[0]).toMatchObject({
+      createdAt: null,
+      content: review.content,
+      liked: false,
+      likeCount: 0,
+    })
     expect(value.list[0]).not.toHaveProperty('userId')
     expect(value.list[0]).not.toHaveProperty('orderItemId')
   })
@@ -41,6 +48,8 @@ describe('public commerce boundaries', () => {
       { ...page, list: [{ ...review, spuId: '200' }] },
       { ...page, list: [review, review], total: 2 },
       { ...page, list: [{ ...review, rating: 6 }] },
+      { ...page, list: [{ ...review, likeCount: -1 }] },
+      { ...page, list: [{ ...review, liked: 'true' }] },
       { ...page, pageNum: 2 },
       { ...page, pages: 2 },
     ])

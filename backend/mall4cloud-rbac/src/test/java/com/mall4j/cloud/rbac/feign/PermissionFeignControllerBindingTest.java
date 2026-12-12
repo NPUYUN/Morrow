@@ -150,8 +150,8 @@ class PermissionFeignControllerBindingTest {
         UriPermissionBO staffRead = new UriPermissionBO();
         staffRead.setUri("/sys_user/page");
         staffRead.setMethod(1);
-        staffRead.setPermission("system:user:read");
-        when(service.listUserPermissions(81L, 2, null, false)).thenReturn(List.of("system:user:read"));
+        staffRead.setPermission("p-staff:read");
+        when(service.listUserPermissions(81L, 2, null, false)).thenReturn(List.of("p-staff:read"));
         when(service.listUriPermissionInfo(2)).thenReturn(List.of(staffRead));
 
         mvc.perform(get(Auth.CHECK_RBAC_URI)

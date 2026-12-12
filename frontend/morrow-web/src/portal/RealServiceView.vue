@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../api/client'
 import {
@@ -960,6 +960,51 @@ function orderForReview(review: ReviewMine) {
   return orderIdsByItem.value[review.orderItemId]
 }
 
+const progressLoading = ref(false)
+const progressError = ref('')
+let progressTimer: ReturnType<typeof setInterval> | undefined
+async function refreshProgress() {
+  const current = aftersale.value
+  if (
+    kind.value !== 'refund-detail' ||
+    !current ||
+    loading.value ||
+    busy.value ||
+    progressLoading.value
+  )
+    return
+  const version = pageVersion.value,
+    token = readSessionId() || ''
+  progressLoading.value = true
+  progressError.value = ''
+  try {
+    const next = await serviceApi.aftersale(current.aftersaleId)
+    if (!isCurrentLoad(version, token) || aftersale.value?.aftersaleId !== current.aftersaleId)
+      return
+    if (
+      next.aftersaleId !== current.aftersaleId ||
+      next.orderId !== current.orderId ||
+      !Number.isSafeInteger(next.version)
+    )
+      throw new Error('售后进度信息不完整，请重试。')
+    if (next.version >= aftersale.value.version) aftersale.value = next
+  } catch (reason) {
+    if (isCurrentLoad(version, token)) progressError.value = errorMessage(reason)
+  } finally {
+    progressLoading.value = false
+  }
+}
+function visibleProgress() {
+  if (document.visibilityState === 'visible') void refreshProgress()
+}
+onMounted(() => {
+  progressTimer = setInterval(() => {
+    if (document.visibilityState === 'visible' && aftersale.value?.status === 'REFUNDING')
+      void refreshProgress()
+  }, 5000)
+  window.addEventListener('focus', visibleProgress)
+  document.addEventListener('visibilitychange', visibleProgress)
+})
 watch(
   () => route.fullPath,
   () => {
@@ -970,6 +1015,9 @@ watch(
 onBeforeUnmount(() => {
   mounted = false
   pageVersion.value++
+  clearInterval(progressTimer)
+  window.removeEventListener('focus', visibleProgress)
+  document.removeEventListener('visibilitychange', visibleProgress)
 })
 </script>
 
@@ -1162,6 +1210,10 @@ onBeforeUnmount(() => {
           退货地址尚未提供，提交寄回信息前请等待商家补充。
         </p>
       </section>
+      <button class="button" :disabled="progressLoading || busy" @click="refreshProgress()">
+        {{ progressLoading ? '正在查询进度…' : '刷新进度' }}
+      </button>
+      <p v-if="progressError" role="alert">{{ progressError }}</p>
       <RefundStatusPanel v-if="aftersale.refundId" :application="aftersale" />
       <button v-if="pickupPending" class="button" :disabled="busy || loading" @click="retryPickup">
         确认上次 TEST 取件预约结果

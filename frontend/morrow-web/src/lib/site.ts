@@ -1,3 +1,4 @@
+import { secureSession } from './secure-session'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { prototypeMode } from './mode'
 
@@ -37,6 +38,7 @@ export function isSiteRecoveryKey(key: string, role: BuildSiteRole) {
 
 /** Clear only this site's token and checkout/payment recovery markers. */
 export function clearSiteSessionStorage(storage: Storage, role: BuildSiteRole = siteRole) {
+  if (role === siteRole) secureSession()?.clear()
   storage.removeItem(siteStorageKeyFor(role, 'accessToken'))
   storage.removeItem(siteStorageKeyFor(role, 'sessionCredentials'))
   const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(

@@ -1,3 +1,4 @@
+import { flushSession } from '../lib/secure-session'
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { authApi } from '../api/auth'
@@ -46,12 +47,24 @@ export const useSession = defineStore('session', () => {
     ).join('')
     clearSiteSessionStorage(sessionStorage)
     saveSessionCredentials(result, id, issuedAt)
+    try {
+      await flushSession()
+    } catch (error) {
+      if (attempt === generation) clear()
+      void authApi.logout(result.accessToken).catch(() => {})
+      throw error
+    }
+    if (attempt !== generation || signal?.aborted) {
+      void authApi.logout(result.accessToken).catch(() => {})
+      throw new Error('登录请求已取消。')
+    }
     identity.value = id
   }
   async function logout() {
     const credentials = readSessionCredentials()
     const rotation = credentials && pendingSessionRefresh(credentials.id)
     clear()
+    await flushSession()
     if (!credentials) return
     const token = (await rotation?.catch(() => undefined)) || credentials.accessToken
     await authApi.logout(token)

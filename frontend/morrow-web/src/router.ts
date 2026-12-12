@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { routes } from '@site/routes'
-import { tokenKey, siteRole, standaloneSite } from './lib/site'
+import { siteRole, standaloneSite } from './lib/site'
+import { readSessionId } from './lib/session-credentials'
 import { prototypeMode } from './lib/mode'
 
 export const router = createRouter({
@@ -11,7 +12,7 @@ export const router = createRouter({
   },
 })
 router.beforeEach((to) => {
-  if (to.meta.auth && !prototypeMode && !sessionStorage.getItem(tokenKey)) {
+  if (to.meta.auth && !prototypeMode && !readSessionId()) {
     return {
       name: siteRole === 'merchant' || siteRole === 'platform' ? 'admin-login' : 'login',
       query: { redirect: to.fullPath },

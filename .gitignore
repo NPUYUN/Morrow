@@ -53,3 +53,14 @@ AGENTS.md
 /output/playwright/
 /docs/api/contract-generation-run.json
 /docs/testing/api-http-contract-probe.json
+**/.gradle/
+**/android/**/build/
+**/local.properties
+**/android/.cxx/
+**/android/app/src/main/assets/public/
+**/android/app/src/main/assets/capacitor*.json
+**/android/capacitor-cordova-android-plugins/
+*.apk
+*.aab
+*.jks
+*.keystore

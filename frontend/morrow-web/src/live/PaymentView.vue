@@ -342,6 +342,7 @@ onMounted(async () => {
       if (document.visibilityState === 'visible' && !terminal.value) check()
     }, 5000)
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
   }
 })
 onUnmounted(() => {
@@ -349,6 +350,7 @@ onUnmounted(() => {
   summaryGeneration++
   clearInterval(timer)
   document.removeEventListener('visibilitychange', onVisible)
+  window.removeEventListener('focus', onVisible)
 })
 </script>
 

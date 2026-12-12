@@ -11,6 +11,12 @@ import {
   integer,
 } from '../../services/transport'
 
+function leaveLogin() {
+  if (getCurrentPages().length > 1)
+    wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/account/account' }) })
+  else wx.switchTab({ url: '/pages/account/account' })
+}
+
 Page({
   data: {
     remoteMode,
@@ -59,8 +65,7 @@ Page({
       const code = await wechatCode()
       if (!this.alive) return
       await signInWechat(code, () => this.alive)
-      if (this.alive)
-        wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/account/account' }) })
+      if (this.alive) leaveLogin()
     } catch (e) {
       if (this.alive) {
         if (e instanceof StoreError && e.code === 'PHONE_BIND_REQUIRED' && e.details.recoveryId)
@@ -89,7 +94,7 @@ Page({
       if (this.alive) {
         this.bindPending = null
         this.setData({ bindCode: '', bindTicket: '' })
-        wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/account/account' }) })
+        leaveLogin()
       }
     } catch (e) {
       if (this.alive) {
@@ -292,7 +297,7 @@ Page({
       if (!this.alive) return
       renew = false
       this.setData({ password: '' })
-      wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/account/account' }) })
+      leaveLogin()
     } catch (error) {
       renew ||=
         error instanceof StoreError && ['CAPTCHA_REQUIRED', 'CAPTCHA_INVALID'].includes(error.code)

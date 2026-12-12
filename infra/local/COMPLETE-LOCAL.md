@@ -45,3 +45,10 @@ Linux可移植交付见 `infra/linux/README.md`，复用12应用、registry和�
 首次统一start补缺失的本地公开配置、合成协议及版本；保留已有非空发布。平台可维护公告并发布到Web/小程序首页，审计读取来自实际操作记录。TEST发票凭证仅用于课程演示，不具税务效力。
 
 [最终交付](../../docs/交接/本地完整软件最终交付-2026-12-12.md)包含逐阶段业务证据和当前源/产物指纹；[完整测试计划](../../docs/testing/本地完整软件整体测试计划-2026-12-11.md)登记未执行矩阵。
+
+
+## 2026-12-12整体回归
+
+整体回归使用另一个隔离Compose项目和runtime，完成后停止并恢复`morrow-complete`，原数据卷保留。见[本轮结果](../../docs/testing/本地整体测试结果-2026-12-12.md)及[Android交付](../../docs/Android消费者App迁移与内测交付-2026-12-12.md)。新回归驱动`regression-*.mjs`和`android-acceptance.mjs`要求显式的`MORROW_ENV_FILE`且项目名为`morrow-regression-*`，不得默认写日常库。
+
+MySQL默认/会话时区统一UTC，Nacos数据源强制会话UTC；旧混合DATETIME不自动平移。Android使用独立JBR21，后端仍Java17。APK和密钥不入Git；本机原始证据及加密备份留在`.runtime/regression-20261212-7c6064d2`，加密私钥在仓库外私有目录。

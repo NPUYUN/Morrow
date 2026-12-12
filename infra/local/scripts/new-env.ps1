@@ -27,11 +27,22 @@ $values = @{
     'MORROW_DEMO_SHOP_PASSWORD' = 'Shop7_' + (New-LocalHex 4)
     'MORROW_TEST_SHOP_PASSWORD' = 'Shop7_' + (New-LocalHex 4)
     'MORROW_PLATFORM_PASSWORD' = 'Admin7!' + (New-LocalHex 4)
+    'MORROW_MGMT_MERCHANT_MANAGER_PASSWORD' = 'Local7!' + (New-LocalHex 4)
+    'MORROW_MGMT_MERCHANT_READER_PASSWORD' = 'Local7!' + (New-LocalHex 4)
+    'MORROW_MGMT_FOREIGN_MERCHANT_PASSWORD' = 'Local7!' + (New-LocalHex 4)
+    'MORROW_MGMT_PLATFORM_AUDITOR_PASSWORD' = 'Local7!' + (New-LocalHex 4)
+    'MORROW_MGMT_PLATFORM_RESTRICTED_PASSWORD' = 'Local7!' + (New-LocalHex 4)
+    'MORROW_MGMT_CONSUMER_OWNER_PASSWORD' = 'Local7!' + (New-LocalHex 4)
     'MORROW_AUTH_FLOW_PASSWORD' = 'Auth7_' + (New-LocalHex 6)
     'MORROW_AUTH_FLOW_RESET_PASSWORD' = 'Reset7_' + (New-LocalHex 6)
 }
 foreach ($name in $values.Keys) { $content = [regex]::Replace($content, "(?m)^$name=.*$", "$name=$($values[$name])") }
 if ($content -notmatch '(?m)^MORROW_COMPOSE_PROJECT=') { $content += "`nMORROW_COMPOSE_PROJECT=morrow-complete`n" }
+if ($OutputPath) {
+    $runtime = [IO.Path]::GetDirectoryName($envPath).Replace('\', '/')
+    if ($content -match '(?m)^MORROW_RUNTIME_DIR=') { $content = [regex]::Replace($content, '(?m)^MORROW_RUNTIME_DIR=.*$', "MORROW_RUNTIME_DIR=$runtime") }
+    else { $content += "`nMORROW_RUNTIME_DIR=$runtime`n" }
+}
 New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($envPath)) | Out-Null
 [System.IO.File]::WriteAllText($envPath, $content, [System.Text.UTF8Encoding]::new($false))
 if (-not $IsWindows) { & chmod 600 $envPath }

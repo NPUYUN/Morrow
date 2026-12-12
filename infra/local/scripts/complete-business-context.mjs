@@ -109,6 +109,7 @@ export async function createContext(envFile = path.join(root, 'infra/local/.runt
     return value
   }
   async function sms(actor, phone, scene) {
+    if (!/^199000000[0-9]{2}$/.test(phone)) throw Error('Only the controlled local TEST number pool is allowed')
     // Privileged synthetic fixture, not evidence of a human solving the slider.
     const challenge = need(await request('', 'POST', '/mall4cloud_auth/ua/captcha/get', { captchaType: 'blockPuzzle', clientNonce: 'complete-' + crypto.randomUUID() }))
     const token = challenge.captchaToken
@@ -121,9 +122,18 @@ export async function createContext(envFile = path.join(root, 'infra/local/.runt
     const result = await request(actor, 'POST', '/mall4cloud_auth/ua/sms', { phone, scene, captchaVerification: proof.captchaVerification })
     const value = need(result)
     if (result.headers['x-morrow-sms-mode'] !== 'TEST_SINK_NO_DELIVERY') throw Error('SMS is not the local TEST sink')
-    const message = await (await fetch(`http://127.0.0.1:9101/ua/local-test/sms/${encodeURIComponent(phone)}/${encodeURIComponent(value.requestId)}`, { signal: AbortSignal.timeout(10000) })).json()
+    let message
+    const sinkPath = `/ua/local-test/sms/${encodeURIComponent(phone)}/${encodeURIComponent(value.requestId)}`
+    if (config.MORROW_LINUX_APP_PROJECT) {
+      if (!/^morrow-regression-linux-[a-z0-9-]+$/.test(config.MORROW_LINUX_APP_PROJECT)) throw Error('Invalid isolated Linux project')
+      const found = await execFile('docker', ['ps', '--filter', 'label=com.docker.compose.project=' + config.MORROW_LINUX_APP_PROJECT, '--filter', 'label=com.docker.compose.service=auth', '--format', '{{.ID}}'])
+      const id = found.stdout.trim()
+      if (!/^[a-f0-9]{12,64}$/.test(id)) throw Error('Expected one owned isolated auth container')
+      const result = await execFile('docker', ['exec', id, 'curl', '-fsS', 'http://127.0.0.1:9101' + sinkPath])
+      message = JSON.parse(result.stdout)
+    } else message = await (await fetch('http://127.0.0.1:9101' + sinkPath, { signal: AbortSignal.timeout(10000) })).json()
     if (message.mode !== 'TEST_SINK_NO_DELIVERY' || !/^\d{6}$/.test(message.code)) throw Error('Invalid local sink result')
-    state.sms ??= {}; state.sms[actor] = { scene, requestId: value.requestId, at: Date.now() }; await save()
+    state.sms ??= {}; state.sms[actor] = { scene, phone, requestId: value.requestId, at: Date.now() }; await save()
     return { smsRequestId: value.requestId, smsCode: message.code }
   }
   async function upload(actor, scene, label) {
