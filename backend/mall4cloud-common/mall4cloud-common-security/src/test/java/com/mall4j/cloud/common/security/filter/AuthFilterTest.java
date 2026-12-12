@@ -187,6 +187,21 @@ class AuthFilterTest {
     }
 
     @Test
+    void emptyTokenServiceReplyIsRejectedBeforeReachingBusinessCode() throws Exception {
+        when(authConfigAdapter.excludePathPatterns()).thenReturn(Collections.emptyList());
+        for (String value : List.of("missing-envelope", "empty-identity")) {
+            when(tokenClient.checkToken(value)).thenReturn(value.equals("missing-envelope") ? null : ServerResponseEntity.success(null));
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/login_out");
+            request.addHeader("Authorization", value);
+            FilterChain chain = mock(FilterChain.class);
+            filter.doFilter(request, new MockHttpServletResponse(), chain);
+            verifyNoInteractions(chain);
+        }
+        verifyNoInteractions(permissionClient);
+        verify(httpHandler, times(2)).printServerResponseToWeb(any());
+    }
+
+    @Test
     void sessionPermissionExceptionDoesNotAllowOtherMethodsOrNestedManagementRoutes() {
         UserInfoInTokenBO platform = user(SysTypeEnum.PLATFORM.value(), 22L, null);
         when(permissionClient.checkPermission(anyLong(), anyInt(), anyString(), anyInt(), isNull(), anyInt()))

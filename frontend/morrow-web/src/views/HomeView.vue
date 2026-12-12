@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PublicNotices from '../components/PublicNotices.vue'
 import { computed, ref, watch, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -233,6 +234,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <PublicNotices />
   <CatalogView v-if="catalogQuery" />
   <div v-else class="cx-home">
     <!-- 首屏运营区：分类导航 + 轮播 + 双联次位 -->

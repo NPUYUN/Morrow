@@ -15,6 +15,7 @@ class PublicSiteConfigServiceTest {
         SysConfigMapper mapper = mock(SysConfigMapper.class);
         when(mapper.listPublicRegistrationSettings()).thenReturn(published());
         var service = new PublicSiteConfigService(mapper, new ObjectMapper());
+        var notices=mock(NoticeService.class);when(notices.visible()).thenReturn(List.of());org.springframework.test.util.ReflectionTestUtils.setField(service,"notices",notices);
         assertEquals("test-2026-12", service.registrationAgreementVersion());
         assertEquals(service.document("TERMS").version(), service.siteConfig().agreementVersion());
         assertEquals("Morrow test only", service.siteConfig().siteName());

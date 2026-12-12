@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 public interface ConsumerReviewService {
+    ReviewPublicVO publicOne(String reviewId);
+    ReviewMineVO edit(String reviewId,com.fasterxml.jackson.databind.JsonNode body);
     ReviewMineVO create(String idempotencyKey, ReviewCreateRequest request);
     ReviewMineVO append(String reviewId, String idempotencyKey, ReviewAppendRequest request);
     ProductReviewPageVO<ReviewMineVO> pageMine(int pageNum, int pageSize, String status);

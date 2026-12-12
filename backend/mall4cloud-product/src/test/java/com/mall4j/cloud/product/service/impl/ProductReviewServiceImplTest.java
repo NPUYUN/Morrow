@@ -38,6 +38,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -59,6 +60,7 @@ class ProductReviewServiceImplTest {
     private PermissionFeignClient permissionClient;
     private ShopDetailFeignClient shopClient;
     private ProductAvailabilityService availabilityService;
+    private org.springframework.jdbc.core.JdbcTemplate memberPriceJdbc;
 
     @BeforeEach
     void setUp() {
@@ -84,6 +86,12 @@ class ProductReviewServiceImplTest {
         ReflectionTestUtils.setField(service, "shopDetailFeignClient", shopClient);
         ReflectionTestUtils.setField(service, "permissionFeignClient", permissionClient);
         ReflectionTestUtils.setField(service, "objectMapper", new ObjectMapper().registerModule(new JavaTimeModule()));
+        var memberSource = new org.h2.jdbcx.JdbcDataSource();
+        memberSource.setURL("jdbc:h2:mem:" + java.util.UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
+        memberPriceJdbc = new org.springframework.jdbc.core.JdbcTemplate(memberSource);
+        memberPriceJdbc.execute("CREATE TABLE sku_member_price(sku_id BIGINT,member_level_id BIGINT,price_fee BIGINT)");
+        ReflectionTestUtils.setField(service, "memberPrices", new com.mall4j.cloud.product.service.MemberSkuPriceService(
+                memberPriceJdbc, mock(com.mall4j.cloud.api.user.feign.MemberFeignClient.class), new ObjectMapper()));
         when(permissionClient.checkPermission(anyLong(), anyInt(), anyString(), nullable(Integer.class), nullable(Long.class), anyInt()))
                 .thenReturn(ServerResponseEntity.success(true));
         when(shopClient.getShopNameByShopId(SHOP_ID)).thenReturn(ServerResponseEntity.success("合成测试店铺"));
@@ -135,13 +143,20 @@ class ProductReviewServiceImplTest {
         SpuExtension currentExtension = new SpuExtension();
         currentExtension.setActualStock(17); currentExtension.setSaleNum(15);
         when(spuExtensionMapper.getBySpuId(SPU_ID)).thenReturn(currentExtension);
+        memberPriceJdbc.update("INSERT INTO sku_member_price VALUES(99001,88,1100)");
 
         ProductAdminVO result = service.getProductAdmin(SPU_ID);
 
         assertEquals("99001", result.getSkus().get(0).get("skuId"));
         assertEquals(17, result.getTotalStock());
         assertEquals(15, result.getSaleNum());
-        verify(spuExtensionMapper, times(1)).getBySpuId(SPU_ID);
+        var editable = (List<Map<String, Object>>) result.getEditable().get("skuList");
+        assertEquals(List.of(Map.of("memberLevelId", "88", "priceFee", 1100L)), editable.get(0).get("memberPrices"));
+        memberPriceJdbc.update("UPDATE sku_member_price SET price_fee=1200 WHERE sku_id=99001");
+        var refreshed = (List<Map<String, Object>>) service.getProductAdmin(SPU_ID).getEditable().get("skuList");
+        assertEquals(List.of(Map.of("memberLevelId", "88", "priceFee", 1200L)), refreshed.get(0).get("memberPrices"));
+        assertEquals(1300L, result.getSkus().get(0).get("priceFee"));
+        verify(spuExtensionMapper, times(2)).getBySpuId(SPU_ID);
         verify(skuService, never()).listBySpuIdAndExtendInfo(SPU_ID);
         verify(spuService, never()).getSpuExtension(SPU_ID);
     }

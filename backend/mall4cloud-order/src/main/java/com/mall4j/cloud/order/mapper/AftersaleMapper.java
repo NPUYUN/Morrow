@@ -13,6 +13,10 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 public interface AftersaleMapper {
+    @org.apache.ibatis.annotations.Select("SELECT COUNT(*)>0 FROM order_aftersale_platform_arbitration WHERE aftersale_id=#{aftersaleId}")
+    boolean hasPlatformDecision(@Param("aftersaleId") Long aftersaleId);
+    @org.apache.ibatis.annotations.Update("UPDATE order_item_refund_ledger SET status='RESERVED',update_time=UTC_TIMESTAMP(3) WHERE aftersale_id=#{aftersaleId} AND user_id=#{userId} AND status='RELEASED'")
+    int restoreReleasedReservations(@Param("aftersaleId") Long aftersaleId,@Param("userId") Long userId);
     int insertApplication(@Param("application") AftersaleEntity application);
     int insertItems(@Param("items") List<AftersaleItemEntity> items);
     int insertFiles(@Param("files") List<AftersaleFileEntity> files);

@@ -77,6 +77,19 @@ class ProductWriteAdapterTest {
     }
 
     @Test
+    void legacyScalarIsRejectedWhileExplicitGradePricesArePreserved() throws Exception {
+        assertThrows(JsonProcessingException.class, () -> new ObjectMapper().readValue(
+                "{\"memberPriceFee\":1000}", ProductSkuWriteDTO.class));
+        ProductWriteDTO request = productRequest();
+        List<Object> prices = List.of(Map.of("memberLevelId", "1", "priceFee", 1000L));
+        request.getSkuList().get(0).setMemberPrices(prices);
+        SpuDTO result = adapter.toCreate(request);
+        assertEquals(prices, result.getSkuList().get(0).getMemberPrices());
+        assertEquals(1900L, result.getSkuList().get(0).getPriceFee());
+        assertEquals(4, result.getSkuList().get(0).getStock());
+    }
+
+    @Test
     void rejectsNonLoopbackHttpAttachmentUrl() {
         ProductFileMetadataVO file = new ProductFileMetadataVO();
         file.setFileId(501L); file.setShopId(81L); file.setReady(true);

@@ -6,6 +6,12 @@ import java.util.List;
 /** Frozen ReviewMine projection. It intentionally has no orderId or appendable alias. */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public class ReviewMineVO {
+    private Boolean canEdit;
+    private List<String> imageFileIds;
+    public Boolean getCanEdit(){return canEdit;}
+    public void setCanEdit(Boolean value){canEdit=value;}
+    public List<String> getImageFileIds(){return imageFileIds;}
+    public void setImageFileIds(List<String> value){imageFileIds=value;}
     private String reviewId;
     private String spuId;
     private String nickname;

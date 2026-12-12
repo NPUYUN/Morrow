@@ -25,6 +25,8 @@ import {
   type ServicePage,
 } from '../api/services'
 import PageState from '../components/PageState.vue'
+import ReviewEditForm from '../components/ReviewEditForm.vue'
+const editingReview = ref('')
 import ProductImage from '../components/ProductImage.vue'
 import { displayTime, orderStatus } from '../lib/trade'
 import { money, toCents } from '../lib/money'
@@ -1474,6 +1476,21 @@ onBeforeUnmount(() => {
         </div>
         <p>评分 {{ review.rating }} / 5 · {{ displayTime(review.createdAt) }}</p>
         <p>{{ review.content }}</p>
+        <button
+          v-if="review.canEdit"
+          class="button"
+          :disabled="busy"
+          @click="editingReview = review.reviewId"
+        >
+          编辑评价
+        </button>
+        <ReviewEditForm
+          v-if="editingReview === review.reviewId && review.canEdit"
+          :key="`${review.reviewId}:${review.version}`"
+          :review="review"
+          @close="editingReview = ''"
+          @refresh="load"
+        />
         <div v-if="review.images.length" class="service-review-images" aria-label="主评图片">
           <ProductImage
             v-for="(image, index) in review.images"

@@ -5,6 +5,7 @@ import { consumerCenter, type Preferences } from '../api/consumer-center'
 import { errorMessage, operationState } from '../api/client'
 import { useSession } from '../stores/session'
 import SmsVerification from './SmsVerification.vue'
+import PhoneChangeForm from './PhoneChangeForm.vue'
 import { useConsumerProjection } from './useConsumerProjection'
 
 const security = useConsumerProjection(consumerCenter.security)
@@ -100,6 +101,7 @@ async function savePreferences() {
 </script>
 <template>
   <div class="cx-account-section cx-account-security">
+    <PhoneChangeForm v-if="security.value.value" :version="security.value.value.version" />
     <form class="trade-section member-form" @submit.prevent="changePassword">
       <h2>修改登录密码</h2>
       <label

@@ -54,6 +54,22 @@ const state: Field = {
 const seq: Field = { key: 'seq', label: '排序', kind: 'number', initial: '0' }
 const fields = (...value: Field[]) => value
 const configs: Record<string, Config> = {
+  notices: {
+    title: '平台公告',
+    path: '/mall4cloud_platform/p/notices',
+    id: 'noticeId',
+    label: 'title',
+    read: ['p-notice:read'],
+    write: ['p-notice:write'],
+    remove: ['p-notice:delete'],
+    fields: fields(
+      { key: 'title', label: '标题', max: 100 },
+      { key: 'content', label: '公告内容', kind: 'textarea', max: 10000 },
+      { key: 'startsAt', label: '开始时间', kind: 'datetime' },
+      { key: 'endsAt', label: '结束时间', kind: 'datetime' },
+      state,
+    ),
+  },
   'member-levels': {
     title: '会员等级',
     path: '/mall4cloud_user/p/member-levels',

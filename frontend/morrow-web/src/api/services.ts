@@ -220,6 +220,8 @@ export interface Aftersale {
   version: number
 }
 export interface ReviewMine {
+  canEdit?: boolean
+  imageFileIds?: Id[]
   reviewId: Id
   spuId: Id
   nickname: string
@@ -438,4 +440,18 @@ export const serviceApi = {
       data,
       headers: { 'Idempotency-Key': key },
     }),
+  likeReview: (id: Id, liked: boolean) =>
+    request<{ reviewId: Id; liked: boolean; likeCount: number }>(
+      'PUT',
+      `${product}/a/reviews/${encodeURIComponent(id)}/like`,
+      { data: { liked } },
+    ),
+  reportReview: (id: Id, data: { reason: string; description: string }, key: string) =>
+    request<{ id: Id; version: number }>(
+      'POST',
+      `${product}/a/reviews/${encodeURIComponent(id)}/reports`,
+      { data, headers: { 'Idempotency-Key': key } },
+    ),
+  editReview: (id: Id, data: { content: string; imageFileIds: Id[]; version: number }) =>
+    request<ReviewMine>('PUT', `${product}/a/reviews/${encodeURIComponent(id)}`, { data }),
 }

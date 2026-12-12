@@ -3,13 +3,14 @@ import argparse
 import os
 from pathlib import Path
 import json
+from complete_runtime import is_private_runtime_file
 
 root=Path(__file__).resolve().parents[3]
 parser=argparse.ArgumentParser()
 parser.add_argument('--env-file',type=Path,required=True)
 args=parser.parse_args()
 env=args.env_file.resolve(strict=True)
-if not env.is_relative_to((root/'infra/local/.runtime').resolve()):raise SystemExit('Use the dedicated ignored environment')
+if not is_private_runtime_file(env,root):raise SystemExit('Use the dedicated ignored environment')
 values={}
 for line in env.read_text(encoding='utf-8-sig').splitlines():
     if '=' in line and not line.lstrip().startswith('#'):

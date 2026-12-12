@@ -10,6 +10,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  */
 @SpringBootApplication(scanBasePackages = { "com.mall4j.cloud" })
 @EnableFeignClients(basePackages = {"com.mall4j.cloud.api.**.feign"})
+@org.springframework.scheduling.annotation.EnableScheduling
 public class AuthApplication {
 
 	public static void main(String[] args) {

@@ -166,7 +166,9 @@ Page({
     if (target.type === 'POINTS') {
       this.setData({ kind: 'points', page: 1, list: [], pages: 0, unreadCount: null })
       void this.load()
-    } else if (target.type === 'SHOP_APPLICATION')
+    } else if (target.type === 'SECURITY')
+      wx.navigateTo({ url: '/pages/member/member?kind=security' })
+    else if (target.type === 'SHOP_APPLICATION')
       wx.navigateTo({ url: '/pages/member/member?kind=application' })
     else if (target.type === 'ORDER')
       wx.navigateTo({ url: '/pages/order/order?id=' + id(target.id) })

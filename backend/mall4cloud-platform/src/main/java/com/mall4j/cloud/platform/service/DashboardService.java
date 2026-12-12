@@ -25,9 +25,47 @@ public class DashboardService {
     @Autowired private com.mall4j.cloud.api.product.feign.WorkbenchProductFeignClient workbenchProducts;
     @Autowired private com.mall4j.cloud.api.multishop.feign.WorkbenchApplicationFeignClient workbenchApplications;
     public Object dashboard() {
-        dashboardAccess.require(2,"/p/dashboard",1);var orders=workbenchOrders.facts(0);var products=workbenchProducts.facts(0);var applications=workbenchApplications.facts();
-        if(orders==null || !orders.isSuccess() || orders.getData()==null || products==null || !products.isSuccess() || products.getData()==null || applications==null || !applications.isSuccess() || applications.getData()==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
-        java.util.Map<String,Object> facts=new java.util.LinkedHashMap<>();facts.putAll(orders.getData());facts.putAll(products.getData());facts.putAll(applications.getData());facts.put("generatedAt",java.time.Instant.now().toString());return facts;
+        dashboardAccess.require(2, "/p/dashboard", 1);
+        var orders = source(() -> workbenchOrders.facts(0), "orders");
+        var products = source(() -> workbenchProducts.facts(0), "products");
+        var applications = source(workbenchApplications::facts, "applications");
+        java.util.Map<String,Object> facts = new java.util.LinkedHashMap<>();
+        facts.put("pendingOrders", count(orders, "pendingOrders"));
+        facts.put("pendingAftersales", count(orders, "pendingAftersales"));
+        facts.put("pendingProducts", count(products, "pendingProducts"));
+        facts.put("unrepliedReviews", count(products, "unrepliedReviews"));
+        facts.put("pendingApplications", count(applications, "pendingApplications"));
+        facts.put("recentOrders", recent(orders, "recentOrders"));
+        facts.put("recentApplications", recent(applications, "recentApplications"));
+        facts.put("generatedAt", java.time.Instant.now().toString());
+        return facts;
+    }
+
+    private <T> T source(java.util.function.Supplier<ServerResponseEntity<T>> call, String source) {
+        try {
+            var response = call.get();
+            if (response == null || !response.isSuccess() || response.getData() == null)
+                throw ApiV1Exception.fieldError("SERVICE_UNAVAILABLE", source, "工作台数据源暂不可用");
+            return response.getData();
+        } catch (ApiV1Exception exception) { throw exception; }
+        catch (RuntimeException exception) {
+            throw ApiV1Exception.fieldError("SERVICE_UNAVAILABLE", source, "工作台数据源暂不可用");
+        }
+    }
+
+    private int count(java.util.Map<String, ?> facts, String name) {
+        Object value = facts.get(name);
+        if (value instanceof Byte || value instanceof Short || value instanceof Integer || value instanceof Long) {
+            long count = ((Number)value).longValue();
+            if (count >= 0 && count <= Integer.MAX_VALUE) return (int) count;
+        }
+        throw ApiV1Exception.fieldError("SERVICE_UNAVAILABLE", name, "工作台计数未确认");
+    }
+
+    private java.util.List<?> recent(java.util.Map<String, ?> facts, String name) {
+        if (facts.get(name) instanceof java.util.List<?> rows && rows.size() <= 5
+                && rows.stream().allMatch(row -> row instanceof java.util.Map<?, ?>)) return rows;
+        throw ApiV1Exception.fieldError("SERVICE_UNAVAILABLE", name, "工作台近期记录未确认");
     }
 
     /** Kept package-visible for source-level regression tests; never returned as a complete Dashboard. */

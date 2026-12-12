@@ -27,6 +27,7 @@ const { value, loading, error, load } = useConsumerProjection(
 )
 function target(message: AccountMessage) {
   const id = message.target?.id
+  if (message.target?.type === 'SECURITY') return '/account/security'
   if (message.target?.type === 'SHOP_APPLICATION') return '/open-shop'
   if (message.target?.type === 'POINTS') return '/account/points'
   if (!id || !/^[1-9]\d{0,18}$/.test(id)) return undefined

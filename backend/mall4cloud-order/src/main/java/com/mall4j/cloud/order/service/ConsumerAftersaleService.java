@@ -363,6 +363,46 @@ public class ConsumerAftersaleService {
         return result;
     }
 
+    @Transactional(rollbackFor=Exception.class,isolation=Isolation.READ_COMMITTED)
+    public AftersaleVO requestPlatform(UserInfoInTokenBO identity,String rawId,String key,ReasonInput input) {
+        long user=consumerOrderQueryService.requireConsumerUserId(identity),id=parseLeafId(rawId,"aftersaleId");
+        if(!IDEMPOTENCY_KEY.matcher(key==null?"":key).matches()) throw field("Idempotency-Key","请使用有效原操作键");
+        if(input==null || input.getVersion()==null || input.getVersion()<1 || input.getReason()==null
+                || input.getReason().isBlank() || input.getReason().length()>500 || input.getReason().chars().anyMatch(Character::isISOControl))
+            throw field("body","请提供版本和介入原因");
+        rejectUnknownFields(input);
+        String path="/mall4cloud_order/a/aftersales/"+id+"/platform-review";
+        var operation=beginOperation(user,path,key,digest("POST\n"+path+"\n"+input.getVersion()+"\n"+input.getReason()));
+        if("COMPLETED".equals(operation.getStatus())) return restoreWithFreshEvidence(operation.getResultJson(),user);
+        var visible=aftersaleMapper.getOwned(id,user);
+        if(visible==null) throw ApiV1Exception.rejected("NOT_FOUND");
+        aftersaleMapper.insertFulfillmentGuard(visible.getOrderId());
+        if(!Objects.equals(aftersaleMapper.lockFulfillmentGuard(visible.getOrderId()),visible.getOrderId())) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        var order=orderQueryMapper.selectOwnedOrderForUpdate(visible.getOrderId(),user);
+        var after=aftersaleMapper.lockOwned(id,user);
+        if(order==null || after==null) throw ApiV1Exception.rejected("NOT_FOUND");
+        if(!Objects.equals(after.getVersion(),input.getVersion())) throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        if(!Set.of("PENDING_REVIEW","REJECTED").contains(after.getStatus()) || aftersaleMapper.hasUnresolvedRefund(id)
+                || after.getRefundAuthorizationId()!=null || after.getRefundId()!=null || aftersaleMapper.hasPlatformDecision(id))
+            throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        var lines=aftersaleMapper.listItems(List.of(id),user);
+        if(lines==null || lines.isEmpty()) throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+        if("REJECTED".equals(after.getStatus())) {
+            var financial=financialState(order,user,orderQueryMapper.selectOwnedOrderItems(List.of(order.getOrderId()),user));
+            var original=new AftersaleApplyRequest();
+            original.setItems(lines.stream().map(line->{var item=new AftersaleApplyRequest.Line();item.setOrderItemId(line.getOrderItemId().toString());item.setQuantity(line.getQuantity());item.setRefundGoodsFee(line.getRefundGoodsFee());return item;}).toList());
+            requestedItems(original,order,user,financial);
+            if(aftersaleMapper.restoreReleasedReservations(id,user)!=lines.size()) throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        } else if(aftersaleMapper.countReserved(id,user)!=lines.size()) throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        if(aftersaleMapper.changeStatus(id,after.getShopId(),input.getVersion(),after.getStatus(),"PLATFORM_PENDING",null,null,null)!=1)
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        var event=new AftersaleEventEntity();event.setAftersaleId(id);event.setCode("CONSUMER_REQUESTED_PLATFORM");
+        event.setTitle("消费者已申请平台介入");event.setContent(input.getReason());event.setActorType("CONSUMER");
+        if(aftersaleMapper.insertEvent(event)!=1) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        consumerMessages.aftersale(event.getEventId());
+        var result=ownedProjection(id,user);completeOperation(user,path,key,result);return result;
+    }
+
     private void validateApplication(AftersaleApplyRequest request, Order order) {
         if (request.getItems() == null || request.getItems().isEmpty() || request.getItems().size() > 100) {
             throw field("items", "售后明细数量范围为1至100");
@@ -531,7 +571,8 @@ public class ConsumerAftersaleService {
         if (Long.valueOf(0).equals(vo.getRefundTotalFee()) && entity.getRefundId() != null) {
             vo.setRightsSettlement(marketingRefundOutbox.result(entity.getRefundId(), entity.getUserId()));
         }
-        if ("PENDING_REVIEW".equals(entity.getStatus()) && !refundInProgress) vo.setAvailableActions(List.of("CANCEL"));
+        if ("PENDING_REVIEW".equals(entity.getStatus()) && !refundInProgress) vo.setAvailableActions(List.of("CANCEL","REQUEST_PLATFORM"));
+        else if ("REJECTED".equals(entity.getStatus()) && !refundInProgress && !aftersaleMapper.hasPlatformDecision(entity.getAftersaleId())) vo.setAvailableActions(List.of("REQUEST_PLATFORM"));
         else if ("WAIT_RETURN".equals(entity.getStatus()) && returnRow != null && returnRow.getSubmittedAt() == null) vo.setAvailableActions(testPickupEnabled && "RETURN_REFUND".equals(entity.getType()) ? List.of("SEND_RETURN","BOOK_PICKUP") : List.of("SEND_RETURN"));
         else vo.setAvailableActions(List.of());
         vo.setRejectionReason(entity.getRejectionReason()); vo.setVersion(entity.getVersion());

@@ -2844,8 +2844,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_auth/ua/sms/login",
+            "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/SmsLoginController.java",
+            "line": 35,
+            "handler": "login",
+            "signature": "public ServerResponseEntity<TokenInfoVO> login(@RequestBody JsonNode body,HttpServletRequest request) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -4134,7 +4143,8 @@
                         "maskedPhone": "138****0000",
                         "paymentPasswordSet": true,
                         "sessions": 1,
-                        "paymentPasswordVersion": 0
+                        "paymentPasswordVersion": 0,
+                        "version": 1
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -4416,7 +4426,7 @@
             "method": "GET",
             "path": "/mall4cloud_auth/a/security",
             "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/ConsumerSecurityController.java",
-            "line": 19,
+            "line": 20,
             "handler": "security",
             "signature": "public ServerResponseEntity<Map<String,Object>> security() {"
           }
@@ -4813,7 +4823,7 @@
             "method": "PUT",
             "path": "/mall4cloud_auth/a/payment-password",
             "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/ConsumerSecurityController.java",
-            "line": 24,
+            "line": 26,
             "handler": "set",
             "signature": "public ServerResponseEntity<Void> set(@RequestBody JsonNode body) {"
           }
@@ -5188,8 +5198,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_auth/ua/wechat/login",
+            "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/WechatLoginController.java",
+            "line": 22,
+            "handler": "login",
+            "signature": "public Object login(@RequestBody JsonNode input,HttpServletRequest request){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -5612,8 +5631,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_auth/ua/wechat/bind-phone",
+            "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/WechatLoginController.java",
+            "line": 23,
+            "handler": "bind",
+            "signature": "public Object bind(@RequestBody JsonNode input,@RequestHeader(value=\"Idempotency-Key\",required=false) String key,HttpServletRequest request){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -5705,7 +5733,8 @@
                         "maskedPhone": "138****0000",
                         "paymentPasswordSet": true,
                         "sessions": 1,
-                        "paymentPasswordVersion": 0
+                        "paymentPasswordVersion": 0,
+                        "version": 1
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -6023,8 +6052,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_auth/a/phone",
+            "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/ConsumerSecurityController.java",
+            "line": 25,
+            "handler": "phone",
+            "signature": "public ServerResponseEntity<Map<String,Object>> phone(@RequestBody JsonNode input){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -19148,6 +19186,14 @@
             "line": 19,
             "handler": "page",
             "signature": "public ServerResponseEntity<ConsumerFavoriteVO.Page> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize) {"
+          },
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/a/favorites/{spuId}",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerFavoriteController.java",
+            "line": 25,
+            "handler": "get",
+            "signature": "public ServerResponseEntity<ConsumerFavoriteVO.Result> get(@PathVariable String spuId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -23675,6 +23721,14 @@
             "line": 11,
             "handler": "page",
             "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize){"
+          },
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/ua/activities/{activityId}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ActivityPublicController.java",
+            "line": 12,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable String activityId){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -25349,6 +25403,14 @@
             "line": 11,
             "handler": "page",
             "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size){"
+          },
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/a/exchange-orders/{exchangeOrderId}",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ExchangeOrderController.java",
+            "line": 12,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"exchangeOrderId\") String order){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -33600,8 +33662,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/a/orders/{orderId}/cancel-paid",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/PaidOrderCancellationController.java",
+            "line": 14,
+            "handler": "cancel",
+            "signature": "public ServerResponseEntity<CancelOrderResultVO> cancel(@PathVariable(\"orderId\") String orderId, @RequestBody CancelOrderRequest request, @RequestHeader(value=\"Idempotency-Key\",required=false) String key) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -34341,8 +34412,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_order/a/orders/{orderId}/address",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/OrderMaintenanceController.java",
+            "line": 12,
+            "handler": "address",
+            "signature": "public ServerResponseEntity<OrderShopVO> address(@PathVariable String orderId,@RequestBody JsonNode input){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -35680,7 +35760,8 @@
                         "status": "NOT_REQUESTED",
                         "documentUrl": "https://example.com/product.jpg",
                         "isTest": true,
-                        "reason": "商品资料完整。"
+                        "reason": "商品资料完整。",
+                        "version": 1
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -35958,8 +36039,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/a/orders/{orderId}/invoice",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/OrderInvoiceController.java",
+            "line": 11,
+            "handler": "read",
+            "signature": "public ServerResponseEntity<Map<String,Object>> read(@PathVariable String orderId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -36942,6 +37032,14 @@
             "line": 37,
             "handler": "page",
             "signature": "public ServerResponseEntity<AftersalePageVO> page( @RequestParam(value = \"pageNum\", required = false) Integer pageNum, @RequestParam(value = \"pageSize\", required = false) Integer pageSize, @RequestParam(value = \"status\", required = false) String status) {"
+          },
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/a/aftersales/{aftersaleId}",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
+            "line": 46,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<AftersaleVO> detail(@PathVariable(\"aftersaleId\") String aftersaleId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -40247,8 +40345,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/a/aftersales/{aftersaleId}/platform-review",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/ConsumerAftersaleController.java",
+            "line": 75,
+            "handler": "platformReview",
+            "signature": "public ServerResponseEntity<AftersaleVO> platformReview(@PathVariable(\"aftersaleId\") String aftersaleId, @RequestHeader(value=\"Idempotency-Key\",required=false) String key,@RequestBody ReasonInput request) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -40771,7 +40878,9 @@
                           "https://example.com/product.jpg"
                         ],
                         "appendCreatedAt": "2026-11-29T02:00:00Z",
-                        "anonymous": false
+                        "anonymous": false,
+                        "canEdit": true,
+                        "imageFileIds": []
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -41269,7 +41378,9 @@
                               "https://example.com/product.jpg"
                             ],
                             "appendCreatedAt": "2026-11-29T02:00:00Z",
-                            "anonymous": false
+                            "anonymous": false,
+                            "canEdit": true,
+                            "imageFileIds": []
                           }
                         ],
                         "total": 1,
@@ -41693,7 +41804,9 @@
                           "https://example.com/product.jpg"
                         ],
                         "appendCreatedAt": "2026-11-29T02:00:00Z",
-                        "anonymous": false
+                        "anonymous": false,
+                        "canEdit": true,
+                        "imageFileIds": []
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -42457,8 +42570,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_product/a/reviews/{reviewId}/like",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ReviewInteractionController.java",
+            "line": 13,
+            "handler": "like",
+            "signature": "public ServerResponseEntity<ReviewPublicVO> like(@PathVariable String reviewId,@RequestBody JsonNode input){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -42892,8 +43014,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_product/a/reviews/{reviewId}/reports",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ReviewInteractionController.java",
+            "line": 14,
+            "handler": "report",
+            "signature": "public ServerResponseEntity<Map<String,Object>> report(@PathVariable String reviewId,@RequestBody JsonNode input,@RequestHeader(value=\"Idempotency-Key\",required=false) String key){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -43021,7 +43152,9 @@
                           "https://example.com/product.jpg"
                         ],
                         "appendCreatedAt": "2026-11-29T02:00:00Z",
-                        "anonymous": false
+                        "anonymous": false,
+                        "canEdit": true,
+                        "imageFileIds": []
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -43337,8 +43470,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_product/a/reviews/{reviewId}",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ReviewInteractionController.java",
+            "line": 15,
+            "handler": "edit",
+            "signature": "public ServerResponseEntity<ReviewMineVO> edit(@PathVariable String reviewId,@RequestBody JsonNode input){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -52098,8 +52240,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/admin/category/page",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
+            "line": 16,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\") int pageNum, @RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword, @RequestParam(required=false) Integer status) {"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -52481,7 +52632,7 @@
             "method": "GET",
             "path": "/mall4cloud_product/admin/category",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 16,
+            "line": 27,
             "handler": "getByCategoryId",
             "signature": "public ServerResponseEntity<Map<String, Object>> getByCategoryId(@RequestParam Long categoryId) {"
           }
@@ -52884,7 +53035,7 @@
             "method": "POST",
             "path": "/mall4cloud_product/admin/category",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 20,
+            "line": 31,
             "handler": "save",
             "signature": "public ServerResponseEntity<Void> save(@RequestBody CatalogManagementWrite.Category input) {"
           }
@@ -53307,7 +53458,7 @@
             "method": "PUT",
             "path": "/mall4cloud_product/admin/category",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 24,
+            "line": 35,
             "handler": "update",
             "signature": "public ServerResponseEntity<Void> update(@RequestBody CatalogManagementWrite.Category input) {"
           }
@@ -53757,7 +53908,7 @@
             "method": "DELETE",
             "path": "/mall4cloud_product/admin/category",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 28,
+            "line": 39,
             "handler": "delete",
             "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long categoryId, @RequestParam Integer version) {"
           }
@@ -54134,7 +54285,7 @@
             "method": "GET",
             "path": "/mall4cloud_product/admin/category/platform_categories",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 32,
+            "line": 43,
             "handler": "platformCategories",
             "signature": "public ServerResponseEntity<List<Map<String, Object>>> platformCategories() {"
           }
@@ -54510,7 +54661,7 @@
             "method": "GET",
             "path": "/mall4cloud_product/admin/category/shop_categories",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 36,
+            "line": 47,
             "handler": "shopCategories",
             "signature": "public ServerResponseEntity<List<Map<String, Object>>> shopCategories() {"
           }
@@ -54915,7 +55066,7 @@
             "method": "PUT",
             "path": "/mall4cloud_product/admin/category/category_enable_or_disable",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/admin/CategoryController.java",
-            "line": 44,
+            "line": 55,
             "handler": "categoryEnableOrDisable",
             "signature": "public ServerResponseEntity<Boolean> categoryEnableOrDisable(@RequestBody CatalogManagementWrite.State input) {"
           }
@@ -64014,7 +64165,8 @@
                         "status": "NOT_REQUESTED",
                         "documentUrl": "https://example.com/product.jpg",
                         "isTest": true,
-                        "reason": "商品资料完整。"
+                        "reason": "商品资料完整。",
+                        "version": 1
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -64328,8 +64480,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_order/m/orders/{orderId}/invoice",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/OrderInvoiceController.java",
+            "line": 13,
+            "handler": "process",
+            "signature": "public ServerResponseEntity<Map<String,Object>> process(@PathVariable String orderId,@RequestBody JsonNode input){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -64347,6 +64508,389 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "M-ORD-05",
+        "summary": "本店订单发票处理状态",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "tags": [
+          "商家订单"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/InvoiceRecord"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "invoice": {
+                          "type": "NONE"
+                        },
+                        "status": "NOT_REQUESTED",
+                        "documentUrl": "https://example.com/product.jpg",
+                        "isTest": true,
+                        "reason": "商品资料完整。",
+                        "version": 1
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P2",
+        "x-roles": [
+          "MERCHANT"
+        ],
+        "x-permission": "invoice:process",
+        "x-business-rules": [
+          "R17"
+        ],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/m/orders/{orderId}/invoice",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/OrderInvoiceController.java",
+            "line": 12,
+            "handler": "merchant",
+            "signature": "public ServerResponseEntity<Map<String,Object>> merchant(@PathVariable String orderId){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
     "/mall4cloud_order/m/aftersales/page": {
@@ -64838,6 +65382,14 @@
             "line": 18,
             "handler": "page",
             "signature": "public ServerResponseEntity<AftersalePageVO> page(@RequestParam(required=false) Integer pageNum, @RequestParam(required=false) Integer pageSize, @RequestParam(required=false) String keyword, @RequestParam(required=false) String status){"
+          },
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/m/aftersales/{aftersaleId}",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantAftersaleController.java",
+            "line": 25,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<AftersaleVO> detail(@PathVariable String aftersaleId){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -67309,7 +67861,9 @@
                               "https://example.com/product.jpg"
                             ],
                             "appendCreatedAt": "2026-11-29T02:00:00Z",
-                            "anonymous": false
+                            "anonymous": false,
+                            "canEdit": true,
+                            "imageFileIds": []
                           }
                         ],
                         "total": 1,
@@ -67602,6 +68156,14 @@
             "line": 25,
             "handler": "page",
             "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) Boolean replied) {"
+          },
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/m/reviews/{reviewId}",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/multishop/ConsumerReviewManagementController.java",
+            "line": 34,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<ReviewMineVO> detail(@PathVariable String reviewId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -67717,7 +68279,9 @@
                           "https://example.com/product.jpg"
                         ],
                         "appendCreatedAt": "2026-11-29T02:00:00Z",
-                        "anonymous": false
+                        "anonymous": false,
+                        "canEdit": true,
+                        "imageFileIds": []
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -68135,7 +68699,9 @@
                           "https://example.com/product.jpg"
                         ],
                         "appendCreatedAt": "2026-11-29T02:00:00Z",
-                        "anonymous": false
+                        "anonymous": false,
+                        "canEdit": true,
+                        "imageFileIds": []
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -79768,8 +80334,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities/page",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 12,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -80172,8 +80747,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 13,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable String role,@RequestParam String activityId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "post": {
@@ -80593,8 +81177,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 14,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@PathVariable String role,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -81040,8 +81633,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 15,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@PathVariable String role,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -81488,8 +82090,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "DELETE",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 16,
+            "handler": "delete",
+            "signature": "public ServerResponseEntity<Void> delete(@PathVariable String role,@RequestParam String activityId,@RequestParam long version){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -81916,8 +82527,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities/page",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 12,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -82320,8 +82940,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 13,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable String role,@RequestParam String activityId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "post": {
@@ -82741,8 +83370,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 14,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@PathVariable String role,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -83188,8 +83826,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 15,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@PathVariable String role,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -83636,8 +84283,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "DELETE",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 16,
+            "handler": "delete",
+            "signature": "public ServerResponseEntity<Void> delete(@PathVariable String role,@RequestParam String activityId,@RequestParam long version){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -85938,8 +86594,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities/{activityId}/{action:publish|disable}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 17,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String activityId,@PathVariable String action,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -86408,8 +87073,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities/{activityId}/{action:publish|disable}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 17,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String activityId,@PathVariable String action,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -86884,8 +87558,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities/{activityId}/{action:publish|disable}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 17,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String activityId,@PathVariable String action,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -87354,8 +88037,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/activities/{activityId}/{action:publish|disable}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
+            "line": 17,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String activityId,@PathVariable String action,@RequestHeader(\"Idempotency-Key\") String key,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -87420,34 +88112,19 @@
             "description": "每页数量，默认20，最大100"
           },
           {
-            "name": "keyword",
+            "name": "nickName",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
-              "description": "关键词，精确字段过滤优先",
-              "minLength": 0,
+              "description": "名称或标题",
+              "minLength": 1,
               "maxLength": 100,
               "examples": [
-                "耳机"
+                "数码生活"
               ]
             },
-            "description": "关键词，精确字段过滤优先"
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "1启用，0停用",
-              "minimum": 0,
-              "maximum": 1,
-              "examples": [
-                1
-              ]
-            },
-            "description": "1启用，0停用"
+            "description": "名称或标题"
           }
         ],
         "responses": {
@@ -87463,7 +88140,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PageEmployee"
+                      "$ref": "#/components/schemas/PageMSTAFFView"
                     },
                     "msg": {
                       "type": "string",
@@ -87507,17 +88184,10 @@
                       "data": {
                         "list": [
                           {
-                            "nickName": "运营同学",
-                            "code": "EMP001",
-                            "phoneNum": "13800000000",
-                            "roleIds": [
-                              "1001"
-                            ],
+                            "shopUserId": "1101",
+                            "nickName": "数码生活",
+                            "hasAccount": 1,
                             "status": 1,
-                            "employeeId": "1101",
-                            "accountName": "morrow_staff",
-                            "avatarUrl": "https://example.com/product.jpg",
-                            "lastLoginAt": "2026-11-29T02:00:00Z",
                             "version": 1
                           }
                         ],
@@ -87860,7 +88530,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Employee"
+                      "$ref": "#/components/schemas/MSTAFFView"
                     },
                     "msg": {
                       "type": "string",
@@ -87902,17 +88572,10 @@
                     "value": {
                       "code": "00000",
                       "data": {
-                        "nickName": "运营同学",
-                        "code": "EMP001",
-                        "phoneNum": "13800000000",
-                        "roleIds": [
-                          "1001"
-                        ],
+                        "shopUserId": "1101",
+                        "nickName": "数码生活",
+                        "hasAccount": 1,
                         "status": 1,
-                        "employeeId": "1101",
-                        "accountName": "morrow_staff",
-                        "avatarUrl": "https://example.com/product.jpg",
-                        "lastLoginAt": "2026-11-29T02:00:00Z",
                         "version": 1
                       },
                       "msg": "ok",
@@ -88207,7 +88870,7 @@
       "post": {
         "operationId": "M-STAFF-03",
         "summary": "新增店铺员工",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "成功data为空；按唯一工号读回列表获取身份ID和version，不把写响应当员工投影。",
         "tags": [
           "员工"
         ],
@@ -88230,7 +88893,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Employee"
+                      "type": "null"
                     },
                     "msg": {
                       "type": "string",
@@ -88271,20 +88934,7 @@
                     "summary": "正常成功响应",
                     "value": {
                       "code": "00000",
-                      "data": {
-                        "nickName": "运营同学",
-                        "code": "EMP001",
-                        "phoneNum": "13800000000",
-                        "roleIds": [
-                          "1001"
-                        ],
-                        "status": 1,
-                        "employeeId": "1101",
-                        "accountName": "morrow_staff",
-                        "avatarUrl": "https://example.com/product.jpg",
-                        "lastLoginAt": "2026-11-29T02:00:00Z",
-                        "version": 1
-                      },
+                      "data": null,
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
                       "serverTime": "2026-11-29T02:00:00Z"
@@ -88618,11 +89268,7 @@
               },
               "example": {
                 "nickName": "运营同学",
-                "code": "EMP001",
-                "phoneNum": "13800000000",
-                "roleIds": [
-                  "1001"
-                ],
+                "roleIds": [],
                 "status": 1
               }
             }
@@ -88632,7 +89278,7 @@
       "put": {
         "operationId": "M-STAFF-04",
         "summary": "修改店铺员工",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "成功data为空；重新读取员工及版本。",
         "tags": [
           "员工"
         ],
@@ -88655,7 +89301,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Employee"
+                      "type": "null"
                     },
                     "msg": {
                       "type": "string",
@@ -88696,20 +89342,7 @@
                     "summary": "正常成功响应",
                     "value": {
                       "code": "00000",
-                      "data": {
-                        "nickName": "运营同学",
-                        "code": "EMP001",
-                        "phoneNum": "13800000000",
-                        "roleIds": [
-                          "1001"
-                        ],
-                        "status": 1,
-                        "employeeId": "1101",
-                        "accountName": "morrow_staff",
-                        "avatarUrl": "https://example.com/product.jpg",
-                        "lastLoginAt": "2026-11-29T02:00:00Z",
-                        "version": 1
-                      },
+                      "data": null,
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
                       "serverTime": "2026-11-29T02:00:00Z"
@@ -88826,7 +89459,7 @@
             }
           },
           "409": {
-            "description": "RESOURCE_IN_USE / VERSION_CONFLICT",
+            "description": "RESOURCE_CONFLICT / VERSION_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {
@@ -88838,7 +89471,7 @@
                       "properties": {
                         "code": {
                           "enum": [
-                            "RESOURCE_IN_USE",
+                            "RESOURCE_CONFLICT",
                             "VERSION_CONFLICT"
                           ]
                         }
@@ -88847,8 +89480,8 @@
                   ]
                 },
                 "example": {
-                  "code": "RESOURCE_IN_USE",
-                  "msg": "记录正在被引用不能删除",
+                  "code": "RESOURCE_CONFLICT",
+                  "msg": "记录名称或唯一键已存在",
                   "data": null,
                   "requestId": "REQ_demo_error_1001",
                   "details": {
@@ -89017,7 +89650,7 @@
           "FORBIDDEN",
           "NOT_FOUND",
           "RATE_LIMITED",
-          "RESOURCE_IN_USE",
+          "RESOURCE_CONFLICT",
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
@@ -89045,11 +89678,7 @@
               },
               "example": {
                 "nickName": "运营同学",
-                "code": "EMP001",
-                "phoneNum": "13800000000",
-                "roleIds": [
-                  "1001"
-                ],
+                "roleIds": [],
                 "status": 1,
                 "shopUserId": "1101",
                 "version": 1
@@ -89061,7 +89690,7 @@
       "delete": {
         "operationId": "M-STAFF-05",
         "summary": "删除店铺员工",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
         "tags": [
           "员工"
         ],
@@ -89274,7 +89903,7 @@
             }
           },
           "409": {
-            "description": "LAST_ADMIN_PROTECTED / RESOURCE_IN_USE / VERSION_CONFLICT",
+            "description": "LAST_ADMIN_PROTECTED / VERSION_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {
@@ -89287,7 +89916,6 @@
                         "code": {
                           "enum": [
                             "LAST_ADMIN_PROTECTED",
-                            "RESOURCE_IN_USE",
                             "VERSION_CONFLICT"
                           ]
                         }
@@ -89467,7 +90095,6 @@
           "LAST_ADMIN_PROTECTED",
           "NOT_FOUND",
           "RATE_LIMITED",
-          "RESOURCE_IN_USE",
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
@@ -89535,34 +90162,19 @@
             "description": "每页数量，默认20，最大100"
           },
           {
-            "name": "keyword",
+            "name": "nickName",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
-              "description": "关键词，精确字段过滤优先",
-              "minLength": 0,
+              "description": "名称或标题",
+              "minLength": 1,
               "maxLength": 100,
               "examples": [
-                "耳机"
+                "数码生活"
               ]
             },
-            "description": "关键词，精确字段过滤优先"
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "description": "1启用，0停用",
-              "minimum": 0,
-              "maximum": 1,
-              "examples": [
-                1
-              ]
-            },
-            "description": "1启用，0停用"
+            "description": "名称或标题"
           }
         ],
         "responses": {
@@ -89578,7 +90190,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PageEmployee"
+                      "$ref": "#/components/schemas/PagePSTAFFView"
                     },
                     "msg": {
                       "type": "string",
@@ -89622,17 +90234,10 @@
                       "data": {
                         "list": [
                           {
-                            "nickName": "运营同学",
-                            "code": "EMP001",
-                            "phoneNum": "13800000000",
-                            "roleIds": [
-                              "1001"
-                            ],
+                            "sysUserId": "1201",
+                            "nickName": "数码生活",
+                            "hasAccount": 1,
                             "status": 1,
-                            "employeeId": "1101",
-                            "accountName": "morrow_staff",
-                            "avatarUrl": "https://example.com/product.jpg",
-                            "lastLoginAt": "2026-11-29T02:00:00Z",
                             "version": 1
                           }
                         ],
@@ -89975,7 +90580,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Employee"
+                      "$ref": "#/components/schemas/PSTAFFView"
                     },
                     "msg": {
                       "type": "string",
@@ -90017,17 +90622,10 @@
                     "value": {
                       "code": "00000",
                       "data": {
-                        "nickName": "运营同学",
-                        "code": "EMP001",
-                        "phoneNum": "13800000000",
-                        "roleIds": [
-                          "1001"
-                        ],
+                        "sysUserId": "1201",
+                        "nickName": "数码生活",
+                        "hasAccount": 1,
                         "status": 1,
-                        "employeeId": "1101",
-                        "accountName": "morrow_staff",
-                        "avatarUrl": "https://example.com/product.jpg",
-                        "lastLoginAt": "2026-11-29T02:00:00Z",
                         "version": 1
                       },
                       "msg": "ok",
@@ -90322,7 +90920,7 @@
       "post": {
         "operationId": "P-STAFF-03",
         "summary": "新增平台员工",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "成功data为空；按唯一工号读回列表获取身份ID和version，不把写响应当员工投影。",
         "tags": [
           "员工"
         ],
@@ -90345,7 +90943,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Employee"
+                      "type": "null"
                     },
                     "msg": {
                       "type": "string",
@@ -90386,20 +90984,7 @@
                     "summary": "正常成功响应",
                     "value": {
                       "code": "00000",
-                      "data": {
-                        "nickName": "运营同学",
-                        "code": "EMP001",
-                        "phoneNum": "13800000000",
-                        "roleIds": [
-                          "1001"
-                        ],
-                        "status": 1,
-                        "employeeId": "1101",
-                        "accountName": "morrow_staff",
-                        "avatarUrl": "https://example.com/product.jpg",
-                        "lastLoginAt": "2026-11-29T02:00:00Z",
-                        "version": 1
-                      },
+                      "data": null,
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
                       "serverTime": "2026-11-29T02:00:00Z"
@@ -90733,11 +91318,7 @@
               },
               "example": {
                 "nickName": "运营同学",
-                "code": "EMP001",
-                "phoneNum": "13800000000",
-                "roleIds": [
-                  "1001"
-                ],
+                "roleIds": [],
                 "status": 1
               }
             }
@@ -90747,7 +91328,7 @@
       "put": {
         "operationId": "P-STAFF-04",
         "summary": "修改平台员工",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "成功data为空；重新读取员工及版本。",
         "tags": [
           "员工"
         ],
@@ -90770,7 +91351,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Employee"
+                      "type": "null"
                     },
                     "msg": {
                       "type": "string",
@@ -90811,20 +91392,7 @@
                     "summary": "正常成功响应",
                     "value": {
                       "code": "00000",
-                      "data": {
-                        "nickName": "运营同学",
-                        "code": "EMP001",
-                        "phoneNum": "13800000000",
-                        "roleIds": [
-                          "1001"
-                        ],
-                        "status": 1,
-                        "employeeId": "1101",
-                        "accountName": "morrow_staff",
-                        "avatarUrl": "https://example.com/product.jpg",
-                        "lastLoginAt": "2026-11-29T02:00:00Z",
-                        "version": 1
-                      },
+                      "data": null,
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
                       "serverTime": "2026-11-29T02:00:00Z"
@@ -90941,7 +91509,7 @@
             }
           },
           "409": {
-            "description": "RESOURCE_IN_USE / VERSION_CONFLICT",
+            "description": "RESOURCE_CONFLICT / VERSION_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {
@@ -90953,7 +91521,7 @@
                       "properties": {
                         "code": {
                           "enum": [
-                            "RESOURCE_IN_USE",
+                            "RESOURCE_CONFLICT",
                             "VERSION_CONFLICT"
                           ]
                         }
@@ -90962,8 +91530,8 @@
                   ]
                 },
                 "example": {
-                  "code": "RESOURCE_IN_USE",
-                  "msg": "记录正在被引用不能删除",
+                  "code": "RESOURCE_CONFLICT",
+                  "msg": "记录名称或唯一键已存在",
                   "data": null,
                   "requestId": "REQ_demo_error_1001",
                   "details": {
@@ -91132,7 +91700,7 @@
           "FORBIDDEN",
           "NOT_FOUND",
           "RATE_LIMITED",
-          "RESOURCE_IN_USE",
+          "RESOURCE_CONFLICT",
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
@@ -91160,11 +91728,7 @@
               },
               "example": {
                 "nickName": "运营同学",
-                "code": "EMP001",
-                "phoneNum": "13800000000",
-                "roleIds": [
-                  "1001"
-                ],
+                "roleIds": [],
                 "status": 1,
                 "sysUserId": "1201",
                 "version": 1
@@ -91176,7 +91740,7 @@
       "delete": {
         "operationId": "P-STAFF-05",
         "summary": "删除平台员工",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
         "tags": [
           "员工"
         ],
@@ -91389,7 +91953,7 @@
             }
           },
           "409": {
-            "description": "LAST_ADMIN_PROTECTED / RESOURCE_IN_USE / VERSION_CONFLICT",
+            "description": "LAST_ADMIN_PROTECTED / VERSION_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {
@@ -91402,7 +91966,6 @@
                         "code": {
                           "enum": [
                             "LAST_ADMIN_PROTECTED",
-                            "RESOURCE_IN_USE",
                             "VERSION_CONFLICT"
                           ]
                         }
@@ -91582,7 +92145,6 @@
           "LAST_ADMIN_PROTECTED",
           "NOT_FOUND",
           "RATE_LIMITED",
-          "RESOURCE_IN_USE",
           "SERVICE_UNAVAILABLE",
           "VALIDATION_FAILED",
           "VERSION_CONFLICT"
@@ -104987,6 +105549,14 @@
             "line": 15,
             "handler": "page",
             "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"status\",required=false) String status,@RequestParam(value=\"keyword\",required=false) String keyword){"
+          },
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/p/shop_applications/{applicationId}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ShopApplicationController.java",
+            "line": 16,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"applicationId\") String application){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -106361,6 +106931,14 @@
             "line": 16,
             "handler": "page",
             "signature": "public ServerResponseEntity<AftersalePageVO> page(@RequestParam(required=false) Integer pageNum, @RequestParam(required=false) Integer pageSize,@RequestParam(required=false) String keyword, @RequestParam(required=false) String status,@RequestParam(required=false) String shopId){"
+          },
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/p/aftersales/{aftersaleId}",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/platform/PlatformAftersaleController.java",
+            "line": 22,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<AftersaleVO> detail(@PathVariable String aftersaleId){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -107748,6 +108326,14 @@
             "line": 18,
             "handler": "page",
             "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(value=\"pageNum\",defaultValue=\"1\") int page,@RequestParam(value=\"pageSize\",defaultValue=\"20\") int size,@RequestParam(value=\"keyword\",required=false) String keyword,@RequestParam(value=\"status\",required=false) Integer status) {"
+          },
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/p/members/{userId}",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/MemberController.java",
+            "line": 19,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@PathVariable(\"userId\") String user) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -110289,7 +110875,9 @@
                               "https://example.com/product.jpg"
                             ],
                             "appendCreatedAt": "2026-11-29T02:00:00Z",
-                            "anonymous": false
+                            "anonymous": false,
+                            "canEdit": true,
+                            "imageFileIds": []
                           }
                         ],
                         "total": 1,
@@ -110582,6 +111170,14 @@
             "line": 25,
             "handler": "page",
             "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String keyword, @RequestParam(required = false) String status) {"
+          },
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/p/reviews/{reviewId}",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/platform/ConsumerReviewManagementController.java",
+            "line": 34,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<ReviewMineVO> detail(@PathVariable String reviewId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -110697,7 +111293,9 @@
                           "https://example.com/product.jpg"
                         ],
                         "appendCreatedAt": "2026-11-29T02:00:00Z",
-                        "anonymous": false
+                        "anonymous": false,
+                        "canEdit": true,
+                        "imageFileIds": []
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -111113,7 +111711,9 @@
                           "https://example.com/product.jpg"
                         ],
                         "appendCreatedAt": "2026-11-29T02:00:00Z",
-                        "anonymous": false
+                        "anonymous": false,
+                        "canEdit": true,
+                        "imageFileIds": []
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -111860,8 +112460,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_product/p/review-reports/{reportId}/resolve",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ReviewInteractionController.java",
+            "line": 17,
+            "handler": "resolve",
+            "signature": "public ServerResponseEntity<Map<String,Object>> resolve(@PathVariable String reportId,@RequestBody JsonNode input){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -112311,8 +112920,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_product/p/review-reports/page",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ReviewInteractionController.java",
+            "line": 16,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String status,@RequestParam(required=false) String reviewId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -112740,8 +113358,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_platform/p/notices/page",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/NoticeController.java",
+            "line": 12,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword,@RequestParam(required=false) Integer status){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -113115,8 +113742,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_platform/p/notices",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/NoticeController.java",
+            "line": 13,
+            "handler": "detail",
+            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@RequestParam String noticeId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "post": {
@@ -113507,8 +114143,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_platform/p/notices",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/NoticeController.java",
+            "line": 14,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode input){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -113918,8 +114563,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_platform/p/notices",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/NoticeController.java",
+            "line": 15,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode input){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -114357,8 +115011,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "DELETE",
+            "path": "/mall4cloud_platform/p/notices",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/NoticeController.java",
+            "line": 16,
+            "handler": "delete",
+            "signature": "public ServerResponseEntity<Void> delete(@RequestParam String noticeId,@RequestParam int version){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -118245,7 +118908,7 @@
                             "tenantId": "0",
                             "action": "product:review",
                             "resourceType": "PRODUCT",
-                            "resourceId": "Q_demo_1001",
+                            "resourceId": "1101",
                             "result": "SUCCEEDED",
                             "reason": "商品资料完整。",
                             "requestId": "Q_demo_1001",
@@ -118531,8 +119194,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_platform/p/audit-logs/page",
+            "source": "backend/mall4cloud-platform/src/main/java/com/mall4j/cloud/platform/controller/AuditLogController.java",
+            "line": 12,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String resourceId,@RequestParam(required=false) String actorId,@RequestParam(required=false) String startsAt,@RequestParam(required=false) String endsAt){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -118662,7 +119334,7 @@
                             "tenantId": "0",
                             "action": "product:review",
                             "resourceType": "PRODUCT",
-                            "resourceId": "Q_demo_1001",
+                            "resourceId": "1101",
                             "result": "SUCCEEDED",
                             "reason": "商品资料完整。",
                             "requestId": "Q_demo_1001",
@@ -118948,8 +119620,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/m/audit-logs/page",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/AuditLogController.java",
+            "line": 12,
+            "handler": "page",
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String resourceId){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
@@ -120825,8 +121506,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_user/a/wechat/subscriptions",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/WechatSubscriptionController.java",
+            "line": 20,
+            "handler": "record",
+            "signature": "public ServerResponseEntity<Void> record(@RequestBody JsonNode input){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -125042,8 +125732,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 12,
+            "handler": "list",
+            "signature": "public ServerResponseEntity<Map<String,Object>> list(@PathVariable String role,@PathVariable String resource){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "post": {
@@ -125399,8 +126098,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 13,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@PathVariable String role,@PathVariable String resource,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -125811,8 +126519,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 14,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@PathVariable String role,@PathVariable String resource,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -126244,8 +126961,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -126669,8 +127395,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -127085,8 +127820,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -127466,8 +128210,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 12,
+            "handler": "list",
+            "signature": "public ServerResponseEntity<Map<String,Object>> list(@PathVariable String role,@PathVariable String resource){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "post": {
@@ -127827,8 +128580,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 13,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@PathVariable String role,@PathVariable String resource,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -128245,8 +129007,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 14,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@PathVariable String role,@PathVariable String resource,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -128684,8 +129455,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -129113,8 +129893,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -129529,8 +130318,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -129906,8 +130704,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 12,
+            "handler": "list",
+            "signature": "public ServerResponseEntity<Map<String,Object>> list(@PathVariable String role,@PathVariable String resource){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "post": {
@@ -130263,8 +131070,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 13,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@PathVariable String role,@PathVariable String resource,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -130675,8 +131491,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 14,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@PathVariable String role,@PathVariable String resource,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -131108,8 +131933,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -131533,8 +132367,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -131949,8 +132792,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -132330,8 +133182,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 12,
+            "handler": "list",
+            "signature": "public ServerResponseEntity<Map<String,Object>> list(@PathVariable String role,@PathVariable String resource){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       },
       "post": {
@@ -132691,8 +133552,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 13,
+            "handler": "create",
+            "signature": "public ServerResponseEntity<Map<String,Object>> create(@PathVariable String role,@PathVariable String resource,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -133109,8 +133979,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 14,
+            "handler": "update",
+            "signature": "public ServerResponseEntity<Map<String,Object>> update(@PathVariable String role,@PathVariable String resource,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -133548,8 +134427,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -133977,8 +134865,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -134393,8 +135290,17 @@
         ],
         "x-backend-owner": "Morrow",
         "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
-        "x-source-status": "NEW",
-        "x-source-evidence": [],
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_multishop/{role:m|p}/storefront/{resource:sections|banners}/{id}/{action:publish|disable|delete}",
+            "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/StorefrontContentController.java",
+            "line": 15,
+            "handler": "action",
+            "signature": "public ServerResponseEntity<Map<String,Object>> action(@PathVariable String role,@PathVariable String resource,@PathVariable String id,@PathVariable String action,@RequestBody JsonNode body){"
+          }
+        ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
         "requestBody": {
           "required": true,
@@ -138063,6 +138969,1147 @@
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
+    },
+    "/mall4cloud_order/a/orders/{orderId}/invoice/document": {
+      "get": {
+        "operationId": "ORD-013",
+        "summary": "本人订单TEST凭证内容",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "tags": [
+          "订单"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/InvoiceTestDocument"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "orderId": "9001",
+                        "isTest": true,
+                        "title": "商品资料完整。",
+                        "invoice": {
+                          "type": "NONE"
+                        },
+                        "processedAt": "2026-11-29T02:00:00Z"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "CONSUMER"
+        ],
+        "x-permission": null,
+        "x-business-rules": [
+          "R17"
+        ],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/{role:a|m}/orders/{orderId}/invoice/document",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/OrderInvoiceController.java",
+            "line": 14,
+            "handler": "document",
+            "signature": "public ServerResponseEntity<Map<String,Object>> document(@PathVariable String role,@PathVariable String orderId){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      }
+    },
+    "/mall4cloud_order/m/orders/{orderId}/invoice/document": {
+      "get": {
+        "operationId": "M-ORD-06",
+        "summary": "本店订单TEST凭证内容",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "tags": [
+          "商家订单"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/InvoiceTestDocument"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "orderId": "9001",
+                        "isTest": true,
+                        "title": "商品资料完整。",
+                        "invoice": {
+                          "type": "NONE"
+                        },
+                        "processedAt": "2026-11-29T02:00:00Z"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P2",
+        "x-roles": [
+          "MERCHANT"
+        ],
+        "x-permission": "invoice:process",
+        "x-business-rules": [
+          "R17"
+        ],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/{role:a|m}/orders/{orderId}/invoice/document",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/OrderInvoiceController.java",
+            "line": 14,
+            "handler": "document",
+            "signature": "public ServerResponseEntity<Map<String,Object>> document(@PathVariable String role,@PathVariable String orderId){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      }
+    },
+    "/mall4cloud_user/a/wechat/subscriptions/templates": {
+      "get": {
+        "operationId": "NOTICE-004",
+        "summary": "本次微信订阅允许模板",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "tags": [
+          "消息"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "type": "array",
+                      "description": "空列表表示尚未配置",
+                      "items": {
+                        "type": "string",
+                        "description": "微信模板ID",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "examples": [
+                          "configured-template"
+                        ]
+                      },
+                      "minItems": 0,
+                      "maxItems": 100
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": [
+                        "configured-template"
+                      ],
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "CONSUMER"
+        ],
+        "x-permission": null,
+        "x-business-rules": [
+          "R20"
+        ],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_user/a/wechat/subscriptions/templates",
+            "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/WechatSubscriptionController.java",
+            "line": 19,
+            "handler": "templatesForUser",
+            "signature": "public ServerResponseEntity<List<String>> templatesForUser(){"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      }
     }
   },
   "components": {
@@ -139112,13 +141159,23 @@
             "examples": [
               0
             ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
           }
         },
         "required": [
           "maskedPhone",
           "paymentPasswordSet",
           "sessions",
-          "paymentPasswordVersion"
+          "paymentPasswordVersion",
+          "version"
         ],
         "additionalProperties": false
       },
@@ -142517,7 +144574,8 @@
               "AFTERSALE",
               "POINTS",
               "NONE",
-              "SHOP_APPLICATION"
+              "SHOP_APPLICATION",
+              "SECURITY"
             ],
             "examples": [
               "ORDER"
@@ -142587,7 +144645,8 @@
               "AFTERSALE",
               "POINTS_EXPIRY",
               "SYSTEM",
-              "SHOP_APPLICATION"
+              "SHOP_APPLICATION",
+              "SECURITY"
             ],
             "examples": [
               "ORDER"
@@ -148394,6 +150453,29 @@
             "examples": [
               false
             ]
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "主评未曾通过审核时允许本人编辑",
+            "examples": [
+              true
+            ]
+          },
+          "imageFileIds": {
+            "type": "array",
+            "description": "本人可编辑主评的READY文件引用",
+            "items": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "minItems": 0,
+            "maxItems": 9
           }
         },
         "required": [
@@ -148419,7 +150501,9 @@
           "version",
           "appendImages",
           "appendCreatedAt",
-          "anonymous"
+          "anonymous",
+          "canEdit",
+          "imageFileIds"
         ],
         "additionalProperties": false
       },
@@ -151499,7 +153583,7 @@
           },
           "code": {
             "type": "string",
-            "description": "本租户唯一员工编号",
+            "description": "本租户唯一员工编号；不填写时省略",
             "minLength": 1,
             "maxLength": 32,
             "examples": [
@@ -151529,7 +153613,7 @@
               ],
               "pattern": "^[1-9][0-9]{0,18}$"
             },
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 50
           },
           "status": {
@@ -151544,8 +153628,6 @@
         },
         "required": [
           "nickName",
-          "code",
-          "phoneNum",
           "roleIds",
           "status"
         ],
@@ -151566,7 +153648,7 @@
           },
           "code": {
             "type": "string",
-            "description": "本租户唯一员工编号",
+            "description": "本租户唯一员工编号；不填写时省略",
             "minLength": 1,
             "maxLength": 32,
             "examples": [
@@ -151596,7 +153678,7 @@
               ],
               "pattern": "^[1-9][0-9]{0,18}$"
             },
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 50
           },
           "status": {
@@ -151708,7 +153790,7 @@
           },
           "code": {
             "type": "string",
-            "description": "本租户唯一员工编号",
+            "description": "本租户唯一员工编号；不填写时省略",
             "minLength": 1,
             "maxLength": 32,
             "examples": [
@@ -151738,7 +153820,7 @@
               ],
               "pattern": "^[1-9][0-9]{0,18}$"
             },
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 50
           },
           "status": {
@@ -152832,13 +154914,12 @@
           },
           "resourceId": {
             "type": "string",
-            "description": "服务端不透明业务标识",
+            "description": "实际业务资源ID",
             "minLength": 1,
-            "maxLength": 80,
+            "maxLength": 128,
             "examples": [
-              "Q_demo_1001"
-            ],
-            "pattern": "^[A-Za-z0-9_-]+$"
+              "1101"
+            ]
           },
           "result": {
             "type": "string",
@@ -158734,9 +160815,14 @@
                 "format": "uri"
               },
               {
+                "type": "string",
+                "pattern": "^/mall4cloud_order/[am]/orders/[1-9][0-9]{0,18}/invoice/document$"
+              },
+              {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "仅本人或本店可读取的TEST凭证端点，或短期私有文件签名URL；公开页面不能暴露。"
           },
           "isTest": {
             "type": "boolean",
@@ -158760,6 +160846,15 @@
                 "type": "null"
               }
             ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
           }
         },
         "required": [
@@ -158767,7 +160862,8 @@
           "status",
           "documentUrl",
           "isTest",
-          "reason"
+          "reason",
+          "version"
         ],
         "additionalProperties": false
       },
@@ -160012,6 +162108,149 @@
         ],
         "additionalProperties": false
       },
+      "MSTAFFView": {
+        "type": "object",
+        "description": "MSTAFFView",
+        "properties": {
+          "shopUserId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "nickName": {
+            "type": "string",
+            "description": "名称或标题",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "数码生活"
+            ]
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "员工编号",
+                "minLength": 1,
+                "maxLength": 32,
+                "examples": [
+                  "EMP001"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phoneNum": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "11位大陆手机号",
+                "minLength": 11,
+                "maxLength": 11,
+                "examples": [
+                  "13800000000"
+                ],
+                "pattern": "^1[3-9][0-9]{9}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "HTTPS可访问URL；本机可loopback HTTP",
+                "minLength": 1,
+                "maxLength": 2048,
+                "examples": [
+                  "https://example.com/product.jpg"
+                ],
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasAccount": {
+            "type": "integer",
+            "description": "1启用，0停用",
+            "minimum": 0,
+            "maximum": 1,
+            "examples": [
+              1
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "description": "1启用，0停用",
+            "minimum": 0,
+            "maximum": 1,
+            "examples": [
+              1
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          },
+          "shopId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roleIds": {
+            "type": "array",
+            "description": "角色",
+            "items": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "minItems": 0,
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "shopUserId",
+          "nickName",
+          "hasAccount",
+          "status",
+          "version"
+        ],
+        "additionalProperties": false
+      },
       "MSTAFFUpdate": {
         "type": "object",
         "description": "MSTAFFUpdate",
@@ -160027,7 +162266,7 @@
           },
           "code": {
             "type": "string",
-            "description": "本租户唯一员工编号",
+            "description": "本租户唯一员工编号；不填写时省略",
             "minLength": 1,
             "maxLength": 32,
             "examples": [
@@ -160057,7 +162296,7 @@
               ],
               "pattern": "^[1-9][0-9]{0,18}$"
             },
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 50
           },
           "status": {
@@ -160091,11 +162330,152 @@
         },
         "required": [
           "nickName",
-          "code",
-          "phoneNum",
           "roleIds",
           "status",
           "shopUserId",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "PSTAFFView": {
+        "type": "object",
+        "description": "PSTAFFView",
+        "properties": {
+          "sysUserId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "nickName": {
+            "type": "string",
+            "description": "名称或标题",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "数码生活"
+            ]
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "员工编号",
+                "minLength": 1,
+                "maxLength": 32,
+                "examples": [
+                  "EMP001"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phoneNum": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "11位大陆手机号",
+                "minLength": 11,
+                "maxLength": 11,
+                "examples": [
+                  "13800000000"
+                ],
+                "pattern": "^1[3-9][0-9]{9}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "HTTPS可访问URL；本机可loopback HTTP",
+                "minLength": 1,
+                "maxLength": 2048,
+                "examples": [
+                  "https://example.com/product.jpg"
+                ],
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasAccount": {
+            "type": "integer",
+            "description": "1启用，0停用",
+            "minimum": 0,
+            "maximum": 1,
+            "examples": [
+              1
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "description": "1启用，0停用",
+            "minimum": 0,
+            "maximum": 1,
+            "examples": [
+              1
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          },
+          "shopId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+                "minLength": 1,
+                "maxLength": 19,
+                "examples": [
+                  "1001"
+                ],
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roleIds": {
+            "type": "array",
+            "description": "角色",
+            "items": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "minItems": 0,
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "sysUserId",
+          "nickName",
+          "hasAccount",
+          "status",
           "version"
         ],
         "additionalProperties": false
@@ -160115,7 +162495,7 @@
           },
           "code": {
             "type": "string",
-            "description": "本租户唯一员工编号",
+            "description": "本租户唯一员工编号；不填写时省略",
             "minLength": 1,
             "maxLength": 32,
             "examples": [
@@ -160145,7 +162525,7 @@
               ],
               "pattern": "^[1-9][0-9]{0,18}$"
             },
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 50
           },
           "status": {
@@ -160179,8 +162559,6 @@
         },
         "required": [
           "nickName",
-          "code",
-          "phoneNum",
           "roleIds",
           "status",
           "sysUserId",
@@ -161680,6 +164058,56 @@
         ],
         "additionalProperties": false
       },
+      "InvoiceTestDocument": {
+        "type": "object",
+        "description": "InvoiceTestDocument",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "isTest": {
+            "type": "boolean",
+            "const": true
+          },
+          "title": {
+            "type": "string",
+            "description": "纯文本，展示转义",
+            "minLength": 0,
+            "maxLength": 500,
+            "examples": [
+              "商品资料完整。"
+            ]
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/Invoice"
+          },
+          "processedAt": {
+            "type": "string",
+            "description": "UTC ISO8601，带Z或明确偏移",
+            "minLength": 1,
+            "maxLength": 35,
+            "examples": [
+              "2026-11-29T02:00:00Z"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "orderId",
+          "isTest",
+          "title",
+          "invoice",
+          "processedAt"
+        ],
+        "additionalProperties": false
+      },
       "PageShopPublic": {
         "type": "object",
         "description": "PageShopPublic",
@@ -163037,15 +165465,74 @@
         ],
         "additionalProperties": false
       },
-      "PageEmployee": {
+      "PageMSTAFFView": {
         "type": "object",
-        "description": "PageEmployee",
+        "description": "PageMSTAFFView",
         "properties": {
           "list": {
             "type": "array",
             "description": "本页记录",
             "items": {
-              "$ref": "#/components/schemas/Employee"
+              "$ref": "#/components/schemas/MSTAFFView"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "total": {
+            "type": "integer",
+            "description": "匹配总数",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "examples": [
+              1
+            ]
+          },
+          "pages": {
+            "type": "integer",
+            "description": "ceil(total/pageSize)，空列表为0",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "examples": [
+              1
+            ]
+          },
+          "pageNum": {
+            "type": "integer",
+            "description": "请求页码",
+            "minimum": 1,
+            "maximum": 500,
+            "examples": [
+              1
+            ]
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页数量",
+            "minimum": 1,
+            "maximum": 100,
+            "examples": [
+              20
+            ]
+          }
+        },
+        "required": [
+          "list",
+          "total",
+          "pages",
+          "pageNum",
+          "pageSize"
+        ],
+        "additionalProperties": false
+      },
+      "PagePSTAFFView": {
+        "type": "object",
+        "description": "PagePSTAFFView",
+        "properties": {
+          "list": {
+            "type": "array",
+            "description": "本页记录",
+            "items": {
+              "$ref": "#/components/schemas/PSTAFFView"
             },
             "minItems": 0,
             "maxItems": 100
@@ -163806,6 +166293,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "0d6545c83a6f2ef3d6e31eb02144fb0a6aa9f77d11654a3099c068db3845cd32",
+  "x-source-backend-fingerprint": "f7cdf76d3aa96bdf66e979da8441b076dfd279c0b7acfff188a7dcde6b2718a1",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

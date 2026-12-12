@@ -187,8 +187,15 @@ crud('P-ACT','/mall4cloud_platform/p/activities','平台限时活动','平台营
 for prefix,base,read,roles in [('M-COUPON','/mall4cloud_multishop/m/coupons','Coupon',MER),('P-COUPON','/mall4cloud_platform/p/coupons','Coupon',PLAT),('M-ACT','/mall4cloud_multishop/m/activities','Activity',MER),('P-ACT','/mall4cloud_platform/p/activities','Activity',PLAT)]:
     a(prefix+'-06','POST',base+'/{id}/publish','发布券/活动排期','营销发布','VersionInput',read,roles,'P2',rules=('R06','R19','R20'),errors=('SCHEDULE_CONFLICT','RESOURCE_CONFLICT'),idem=True,permission='promotion:publish')
     a(prefix+'-07','POST',base+'/{id}/disable','停发/停止新参加','营销发布','ReasonInput',read,roles,'P2',rules=('R06','R19'),idem=True,permission='promotion:disable',note='不能抹掉已领取/使用券和成交快照；已预占资源需随订单生命周期处理；运行/已领取后仅允许不破坏权益的变更。')
-crud('M-STAFF','/mall4cloud_multishop/m/shop_user','店铺员工','员工','Employee','EmployeeWrite','shopUserId',MER,('R18',))
-crud('P-STAFF','/mall4cloud_platform/sys_user','平台员工','员工','Employee','EmployeeWrite','sysUserId',PLAT,('R18',))
+for prefix,base,title,idfield,roles in [('M-STAFF','/mall4cloud_multishop/m/shop_user','店铺员工','shopUserId',MER),('P-STAFF','/mall4cloud_platform/sys_user','平台员工','sysUserId',PLAT)]:
+    model=prefix.replace('-','')
+    obj(model+'View',{idfield:ID,'nickName':NAME,'code':nullable(st('员工编号','EMP001',hi=32)),'phoneNum':nullable(PHONE),'avatar':nullable(URL),'hasAccount':STATUS,'status':STATUS,'version':VER,'shopId':nullable(ID),'roleIds':arr(ID,'角色',hi=50)},[idfield,'nickName','hasAccount','status','version'])
+    extend(model+'Update','EmployeeWrite',{idfield:ID,'version':VER},['nickName','roleIds','status',idfield,'version'])
+    a(prefix+'-01','GET',base+'/page',title+'分页','员工',res=('page',model+'View'),roles=roles,p='P2',params=PAGE+[q('nickName',NAME)],rules=('R18',),permission=prefix.lower()+':read')
+    a(prefix+'-02','GET',base,title+'详情','员工',res=model+'View',roles=roles,p='P2',params=[q(idfield,ID,True)],rules=('R18',),permission=prefix.lower()+':read')
+    a(prefix+'-03','POST',base,'新增'+title,'员工','EmployeeWrite',roles=roles,p='P2',rules=('R18',),errors=('RESOURCE_CONFLICT',),permission=prefix.lower()+':write',note='成功data为空；按唯一工号读回列表获取身份ID和version，不把写响应当员工投影。')
+    a(prefix+'-04','PUT',base,'修改'+title,'员工',model+'Update',roles=roles,p='P2',rules=('R18',),errors=('VERSION_CONFLICT','RESOURCE_CONFLICT'),permission=prefix.lower()+':write',note='成功data为空；重新读取员工及版本。')
+    a(prefix+'-05','DELETE',base,'删除'+title,'员工',roles=roles,p='P2',params=[q(idfield,ID,True),q('version',VER,True)],rules=('R18',),errors=('LAST_ADMIN_PROTECTED',),permission=prefix.lower()+':delete')
 for prefix,base,idfield,roles in [('M-ACC','/mall4cloud_multishop/shop_user/account','shopUserId',MER),('P-ACC','/mall4cloud_platform/sys_user/account','sysUserId',PLAT)]:
     obj(prefix.replace('-','')+'Write',{idfield:ID,**S['EmployeeAccountWrite']['properties']})
     obj(prefix.replace('-','')+'Update',{idfield:ID,**{k:v for k,v in S['EmployeeAccountUpdate']['properties'].items() if k!='employeeId'}},[idfield,'userName','status','version'])
@@ -324,3 +331,14 @@ for operation in OPS:
     if operation['id']=='PROMO-007': operation['note']='R08权威规则：POINT_EXCHANGE专用订单，商品/运费零现金，不叠券，不发消费奖励；原积分批次及普通库存原子预占/消费，无外部支付尝试。'
     if operation['id']=='P-SHOP-03': operation['note']='已弃用并保持FORBIDDEN，不能直接绕过资质/审核建店。替代为申请人SHOP-002/003、平台P-APP-03审核以及AUTH-016本人短信激活；不重开旧不安全写。'
     if operation['id'].startswith('P-EXCHANGE'): operation['note']+=' 真实配置/额度/CAS与审计；已发生兑换不能删除，停用可保留历史，SKU不可换绑。无引用软删SKU再次新建恢复原配置ID并递增版本。'
+
+S['InvoiceRecord']['properties']['version']=VER
+S['InvoiceRecord']['required'].append('version')
+S['InvoiceRecord']['properties']['documentUrl']={'anyOf':[URL,{'type':'string','pattern':r'^/mall4cloud_order/[am]/orders/[1-9][0-9]{0,18}/invoice/document$'},{'type':'null'}],'description':'仅本人或本店可读取的TEST凭证端点，或短期私有文件签名URL；公开页面不能暴露。'}
+obj('InvoiceTestDocument',{'orderId':ID,'isTest':{'type':'boolean','const':True},'title':TEXT,'invoice':R('Invoice'),'processedAt':TIME})
+a('ORD-013','GET','/mall4cloud_order/a/orders/{orderId}/invoice/document','本人订单TEST凭证内容','订单',res='InvoiceTestDocument',rules=('R17',))
+a('M-ORD-05','GET','/mall4cloud_order/m/orders/{orderId}/invoice','本店订单发票处理状态','商家订单',res='InvoiceRecord',roles=MER,p='P2',rules=('R17',),permission='invoice:process')
+a('M-ORD-06','GET','/mall4cloud_order/m/orders/{orderId}/invoice/document','本店订单TEST凭证内容','商家订单',res='InvoiceTestDocument',roles=MER,p='P2',rules=('R17',),permission='invoice:process')
+a('NOTICE-004','GET','/mall4cloud_user/a/wechat/subscriptions/templates','本次微信订阅允许模板','消息',res=arr(st('微信模板ID','configured-template',hi=128),'空列表表示尚未配置',hi=100),rules=('R20',))
+S['Message']['properties']['type']['enum'].append('SECURITY')
+S['MessageTarget']['properties']['type']['enum'].append('SECURITY')

@@ -22,6 +22,8 @@ export interface PublicReview {
   appendContent: string | null
   appendImages: string[]
   appendCreatedAt: string | null
+  likeCount: number
+  liked: boolean
 }
 export interface ReviewPage {
   list: PublicReview[]
@@ -78,7 +80,12 @@ export function parseShopHeader(value: unknown, requestedId: string): ShopHeader
     shopName: text(row.shopName),
     intro: optionalText(row.intro) || '',
     shopLogo: optionalText(row.shopLogo) || '',
-    servicePromises: Array.isArray(row.servicePromises) ? row.servicePromises.map((value) => { const item = record(value); return { code: text(item.code), label: text(item.label), icon: text(item.icon) } }) : [],
+    servicePromises: Array.isArray(row.servicePromises)
+      ? row.servicePromises.map((value) => {
+          const item = record(value)
+          return { code: text(item.code), label: text(item.label), icon: text(item.icon) }
+        })
+      : [],
   }
 }
 export function parseReviewPage(value: unknown, spuId: string, pageNum: number): ReviewPage {
@@ -92,6 +99,7 @@ export function parseReviewPage(value: unknown, spuId: string, pageNum: number):
     const item = record(value),
       rating = integer(item.rating, 1)
     if (id(item.spuId) !== spuId || rating > 5) return invalid()
+    if (typeof item.liked !== 'boolean') return invalid()
     return {
       reviewId: id(item.reviewId),
       spuId,
@@ -104,6 +112,8 @@ export function parseReviewPage(value: unknown, spuId: string, pageNum: number):
       appendContent: optionalText(item.appendContent),
       appendImages: images(item.appendImages),
       appendCreatedAt: optionalText(item.appendCreatedAt),
+      likeCount: integer(item.likeCount),
+      liked: item.liked,
     }
   })
   if (new Set(list.map((item) => item.reviewId)).size !== list.length) return invalid()

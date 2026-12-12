@@ -12,6 +12,7 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.user.mapper.UserMapper;
 import com.mall4j.cloud.user.model.User;
 import com.mall4j.cloud.user.dto.UserRegisterDTO;
+import com.mall4j.cloud.user.service.MemberService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -32,10 +33,12 @@ class UserRegistrationFlowTest {
         AccountFeignClient accounts = mock(AccountFeignClient.class);
         SegmentFeignClient ids = mock(SegmentFeignClient.class);
         ConfigFeignClient config = mock(ConfigFeignClient.class);
+        MemberService members = mock(MemberService.class);
         ReflectionTestUtils.setField(service, "userMapper", users);
         ReflectionTestUtils.setField(service, "accountFeignClient", accounts);
         ReflectionTestUtils.setField(service, "segmentFeignClient", ids);
         ReflectionTestUtils.setField(service, "configFeignClient", config);
+        ReflectionTestUtils.setField(service, "members", members);
 
         when(accounts.getByUsernameAndSysType(PHONE, SysTypeEnum.ORDINARY))
                 .thenReturn(ServerResponseEntity.success((AuthAccountVO) null));
@@ -66,6 +69,7 @@ class UserRegistrationFlowTest {
         assertEquals(USER_ID, user.getValue().getUserId());
         assertEquals("Morrow learner", user.getValue().getNickName());
         verify(users).insertRegistrationConsent(USER_ID, "TERMS", TERMS_VERSION, "127.0.0.1");
+        verify(members).initialize(USER_ID);
         verify(accounts, never()).storeTokenAndGetVo(any());
     }
 

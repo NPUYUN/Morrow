@@ -15,6 +15,8 @@ import {
 } from '../lib/trade'
 import { money } from '../lib/money'
 import { siteStorageKey } from '../lib/site'
+import OrderInvoicePanel from '../components/OrderInvoicePanel.vue'
+import OrderAddressChange from '../components/OrderAddressChange.vue'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
 import { useSession } from '../stores/session'
@@ -142,6 +144,52 @@ async function mutate(action: 'cancel' | 'receipt') {
     if (isCurrent(owner)) busy.value = false
   }
 }
+async function cancelPaid() {
+  const current = order.value
+  if (!current || busy.value || !hasOrderAction(current, 'CANCEL_PAID')) return
+  const owner = context()
+  busy.value = true
+  confirming = true
+  const scope = `paid-cancel-${session.sessionId}-${current.orderId}`
+  const storage = siteStorageKey(`${scope}.input`)
+  try {
+    await ElMessageBox.confirm(
+      '取消全部未发货商品并申请原路退还商品实付及相应权益？运费按当前售后规则不退。处理期间禁止发货。',
+      '取消并退款',
+      { confirmButtonText: '确认取消', cancelButtonText: '返回' },
+    )
+  } catch {
+    if (isCurrent(owner)) busy.value = false
+    return
+  } finally {
+    if (isCurrent(owner)) confirming = false
+  }
+  if (!isCurrent(owner)) return
+  try {
+    const saved = sessionStorage.getItem(storage)
+    const input = saved
+      ? (JSON.parse(saved) as { version: number; reason: string })
+      : { version: current.version, reason: '消费者取消已付未发货订单' }
+    sessionStorage.setItem(storage, JSON.stringify(input))
+    const key = idempotencyKey(scope, input)
+    markIntentState(scope, 'PROCESSING')
+    const result = await tradeApi.cancelPaid(current.orderId, input, key)
+    if (!isCurrent(owner)) return
+    markIntentState(scope, result.operationState === 'COMPLETED' ? 'COMPLETED' : 'PROCESSING')
+    message.value =
+      result.operationState === 'COMPLETED'
+        ? '取消退款已完成。'
+        : '取消申请已受理，退款与权益正在原路恢复。可在售后记录查看进度。'
+    await load()
+  } catch (reason) {
+    if (!isCurrent(owner)) return
+    markIntentState(scope, operationState(reason) || 'UNKNOWN')
+    message.value = errorMessage(reason)
+    await load()
+  } finally {
+    if (isCurrent(owner)) busy.value = false
+  }
+}
 function actionReason(name: string) {
   return order.value?.unavailableReasons?.[name] || '该操作当前不可用。'
 }
@@ -189,6 +237,14 @@ onUnmounted(() => {
       <p class="order-number">订单号 {{ order.orderId }} · 店铺 {{ order.shopName }}</p>
       <nav class="product-extra-actions">
         <button class="button" :disabled="busy || loading" @click="load">查询订单状态</button>
+        <button
+          v-if="hasOrderAction(order, 'CANCEL_PAID')"
+          class="button"
+          :disabled="busy"
+          @click="cancelPaid"
+        >
+          取消并退款
+        </button>
         <RouterLink
           v-if="hasOrderAction(order, 'APPEND_REVIEW')"
           to="/account/reviews"
@@ -425,6 +481,9 @@ onUnmounted(() => {
         >
       </dl>
     </section>
+    <OrderAddressChange :order="order" @refresh="load" /><OrderInvoicePanel
+      :order-id="order.orderId"
+    />
   </template>
 </template>
 

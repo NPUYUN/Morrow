@@ -1,6 +1,7 @@
 import { merchantResources } from '../../portal/schema'
 import { prototypeMode } from '../../lib/mode'
 import type { Resource } from '../../portal/schema'
+import { merchantExtras } from './extra'
 const returnAddress: Resource = {
   key: 'return-address',
   title: '退货地址',
@@ -10,4 +11,4 @@ const returnAddress: Resource = {
   fields: [],
 }
 export const siteResources = () =>
-  prototypeMode ? merchantResources : [...merchantResources, returnAddress]
+  prototypeMode ? merchantResources : [...merchantResources, returnAddress, ...merchantExtras]

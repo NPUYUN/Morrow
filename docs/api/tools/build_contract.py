@@ -83,7 +83,22 @@ def constraints(s):
     pairs=[(k,s[k]) for k in ['minimum','maximum','minLength','maxLength','minItems','maxItems','minProperties','maxProperties','uniqueItems','propertyNames','pattern','const','default','deprecated','writeOnly'] if k in s]
     return '; '.join(k+'='+str(v) for k,v in pairs)
 def get_source(op,inventory):
-    return [r for r in inventory if r['method']==op['method'] and r['path']==op['path']]
+    def matches(template, concrete):
+        left,right=template.strip('/').split('/'),concrete.strip('/').split('/')
+        if len(left)!=len(right):return False
+        for source,target in zip(left,right):
+            if source==target:continue
+            if source.startswith('{') and source.endswith('}'):
+                constraint=source[1:-1].partition(':')[2]
+                if target.startswith('{') and target.endswith('}'):continue
+                if constraint:
+                    try:
+                        if not re.fullmatch(constraint,target):return False
+                    except re.error:return False
+                elif not target:return False
+            else:return False
+        return True
+    return [r for r in inventory if r['method']==op['method'] and matches(r['path'],op['path'])]
 
 def source_fingerprint(root):
     """Hash normalized backend Java contents and repo-relative paths, independent of Git and OS."""

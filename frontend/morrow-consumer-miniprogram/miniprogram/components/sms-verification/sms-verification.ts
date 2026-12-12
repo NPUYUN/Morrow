@@ -4,7 +4,11 @@ import { request, row, string, integer, message } from '../../services/transport
 import { configuration } from '../../services/config'
 Component({
   options: { pureDataPattern: /^_/ },
-  properties: { scene: { type: String, value: 'PAYMENT_PASSWORD' }, disabled: Boolean },
+  properties: {
+    phoneLabel: { type: String, value: '手机号' },
+    scene: { type: String, value: 'PAYMENT_PASSWORD' },
+    disabled: Boolean,
+  },
   data: {
     phone: '',
     code: '',
@@ -50,11 +54,15 @@ Component({
         show: false,
         localLink: '',
       })
-      this.triggerEvent('change', { requestId: '', code: '' })
+      this.triggerEvent('change', { phone: this.data.phone, requestId: '', code: '' })
     },
     code(event: WechatMiniprogram.Input) {
       this.setData({ code: event.detail.value })
-      this.triggerEvent('change', { requestId: this.data.requestId, code: event.detail.value })
+      this.triggerEvent('change', {
+        phone: this.data.phone,
+        requestId: this.data.requestId,
+        code: event.detail.value,
+      })
     },
     async getCode() {
       if (
@@ -119,7 +127,7 @@ Component({
             ? 'http://127.0.0.1:9101/ua/local-test/sms/' + phone + '/' + requestId
             : '',
         })
-        this.triggerEvent('change', { requestId, code: '' })
+        this.triggerEvent('change', { phone, requestId, code: '' })
       } catch (error) {
         if (this.data._alive && current === this.data._revision) {
           this.data._challenge = null

@@ -116,7 +116,8 @@ public class AuthFilter implements Filter {
 		// 校验token，并返回用户信息
 		ServerResponseEntity<UserInfoInTokenBO> userInfoInTokenVoServerResponseEntity = tokenFeignClient
 				.checkToken(accessToken);
-		if (!userInfoInTokenVoServerResponseEntity.isSuccess()) {
+		if (userInfoInTokenVoServerResponseEntity == null || !userInfoInTokenVoServerResponseEntity.isSuccess()
+				|| userInfoInTokenVoServerResponseEntity.getData() == null) {
 			httpHandler.printServerResponseToWeb(ServerResponseEntity.fail(ResponseEnum.UNAUTHORIZED));
 			return;
 		}

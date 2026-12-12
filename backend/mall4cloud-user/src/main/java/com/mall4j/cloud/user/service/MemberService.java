@@ -8,8 +8,12 @@ import com.mall4j.cloud.api.user.vo.MemberIdentity;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.security.BusinessAccess;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.cache.CacheManager;
+import com.mall4j.cloud.common.cache.constant.UserCacheNames;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import io.seata.spring.annotation.GlobalTransactional;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -21,8 +25,9 @@ public class MemberService {
     public java.util.List<String> activeLevelIds(){return jdbc.queryForList("SELECT CAST(member_level_id AS CHAR) FROM morrow_member_level WHERE status=1 ORDER BY member_level_id",String.class);}
     private final JdbcTemplate jdbc;private final BusinessAccess access;private final AccountFeignClient auth;
     private final PointsLedgerService points;private final ObjectMapper json;
-    public MemberService(JdbcTemplate jdbc,BusinessAccess access,AccountFeignClient auth,PointsLedgerService points,ObjectMapper json) {
-        this.jdbc=jdbc;this.access=access;this.auth=auth;this.points=points;this.json=json;
+    private final CacheManager caches;
+    public MemberService(JdbcTemplate jdbc,BusinessAccess access,AccountFeignClient auth,PointsLedgerService points,ObjectMapper json,CacheManager caches) {
+        this.jdbc=jdbc;this.access=access;this.auth=auth;this.points=points;this.json=json;this.caches=caches;
     }
     @Transactional public void initialize(long user) {
         if(jdbc.queryForList("SELECT user_id FROM `user` WHERE user_id=? FOR UPDATE",Long.class,user).isEmpty())throw ApiV1Exception.rejected("NOT_FOUND");
@@ -57,10 +62,10 @@ public class MemberService {
         audit(actor.getUserId(),level,"LEVEL",before,row,reason);
         return Map.of("memberLevelId",Long.toString(level),"name",row.get("name"),"status",row.get("status"),"version",row.get("version"));
     }
-    public Map<String,Object> page(int page,int size,String keyword) {
+    @Transactional public Map<String,Object> page(int page,int size,String keyword) {
         return page(page,size,keyword,null);
     }
-    public Map<String,Object> page(int page,int size,String keyword,Integer status) {
+    @Transactional public Map<String,Object> page(int page,int size,String keyword,Integer status) {
         access.require(2,"/p/members",1);com.mall4j.cloud.common.util.BusinessInput.page(page,size);
         if(keyword!=null && keyword.length()>100) throw field("keyword","关键词过长");
         String filter=keyword==null || keyword.isBlank()?"":" AND (u.nick_name LIKE ? OR CAST(u.user_id AS CHAR)=?)";
@@ -71,7 +76,7 @@ public class MemberService {
         var ids=jdbc.queryForList("SELECT u.user_id FROM `user` u WHERE u.status IN(0,1)"+filter+" ORDER BY u.user_id DESC LIMIT ? OFFSET ?",Long.class,args.toArray());
         var list=ids.stream().map(this::projection).toList();return Map.of("list",list,"total",total,"pageNum",page,"pageSize",size,"pages",(total+size-1)/size);
     }
-    public Map<String,Object> detail(long user) { access.require(2,"/p/members",1);return projection(user); }
+    @Transactional public Map<String,Object> detail(long user) { access.require(2,"/p/members",1);return projection(user); }
     @GlobalTransactional(rollbackFor=Exception.class)
     @Transactional(rollbackFor=Exception.class)
     public Map<String,Object> update(long user,JsonNode body) {
@@ -92,7 +97,14 @@ public class MemberService {
             var response=auth.updateAuthAccountStatus(input);if(response==null || !response.isSuccess()) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         }
         audit(actor.getUserId(),user,"MEMBER",before.get(0),Map.of("nickname",nickname,"status",status,"memberLevelId",Long.toString(level),"version",expected+1),reason);
+        evictAfterCommit(user);
         return projection(user);
+    }
+    private void evictAfterCommit(long user) {
+        Runnable evict=()->{var cache=caches.getCache(UserCacheNames.USER_INFO);if(cache!=null)cache.evict(user);};
+        if(TransactionSynchronizationManager.isSynchronizationActive())TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){
+            @Override public void afterCommit(){evict.run();}
+        });else evict.run();
     }
     private Map<String,Object> projection(long user) {
         MemberIdentity member=identity(user);

@@ -125,7 +125,7 @@ export interface AccountMessage {
   createdAt: string
   readAt: string | null
   target: {
-    type: 'ORDER' | 'AFTERSALE' | 'POINTS' | 'SHOP_APPLICATION' | 'NONE'
+    type: 'ORDER' | 'AFTERSALE' | 'POINTS' | 'SHOP_APPLICATION' | 'SECURITY' | 'NONE'
     id: string | null
   }
 }
@@ -310,14 +310,16 @@ export const consumerCenter = {
         !validPublicId(item.messageId) ||
         typeof item.title !== 'string' ||
         typeof item.content !== 'string' ||
-        !['ORDER', 'AFTERSALE', 'POINTS_EXPIRY', 'SYSTEM', 'SHOP_APPLICATION'].includes(
+        !['ORDER', 'AFTERSALE', 'POINTS_EXPIRY', 'SYSTEM', 'SECURITY', 'SHOP_APPLICATION'].includes(
           item.type,
         ) ||
         !Number.isFinite(Date.parse(item.createdAt)) ||
         (item.readAt !== null && !Number.isFinite(Date.parse(item.readAt))) ||
         !item.target ||
-        !['ORDER', 'AFTERSALE', 'POINTS', 'SHOP_APPLICATION', 'NONE'].includes(item.target.type) ||
-        (['ORDER', 'AFTERSALE', 'SHOP_APPLICATION'].includes(item.target.type)
+        !['ORDER', 'AFTERSALE', 'POINTS', 'SHOP_APPLICATION', 'SECURITY', 'NONE'].includes(
+          item.target.type,
+        ) ||
+        (['ORDER', 'AFTERSALE', 'SHOP_APPLICATION', 'SECURITY'].includes(item.target.type)
           ? typeof item.target.id !== 'string' || !validPublicId(item.target.id)
           : item.target.id !== null)
       )
@@ -353,8 +355,17 @@ export const consumerCenter = {
       maskedPhone: string
       paymentPasswordSet: boolean
       paymentPasswordVersion: number
-      sessions: unknown[]
+      sessions: number
+      version: number
     }>('GET', `${auth}/a/security`, { signal }),
+  changePhone: (data: {
+    newPhone: string
+    oldSmsRequestId: string
+    oldCode: string
+    newSmsRequestId: string
+    newCode: string
+    version: number
+  }) => request<unknown>('PUT', `${auth}/a/phone`, { data }),
   setPaymentPassword: (data: {
     smsRequestId: string
     smsCode: string

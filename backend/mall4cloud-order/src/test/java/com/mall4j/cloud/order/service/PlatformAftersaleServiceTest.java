@@ -39,12 +39,14 @@ class PlatformAftersaleServiceTest {
     @Mock private PermissionFeignClient permissions;
     @Mock private ShopDetailFeignClient shops;
     @Mock private FileReferenceFeignClient files;
+    @Mock private ConsumerMessageOutbox consumerMessages;
     private PlatformAftersaleService service;
     private UserInfoInTokenBO identity;
     private AftersaleEntity after;
 
     @BeforeEach void setup(){
         service=new PlatformAftersaleService(mapper,aftersales,checkout,orders,merchant,permissions,shops,files,new ObjectMapper());
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"consumerMessages",consumerMessages);
         identity=new UserInfoInTokenBO();identity.setUserId(ACTOR);identity.setSysType(2);
         after=new AftersaleEntity();after.setAftersaleId(AFTER);after.setOrderId(ORDER);after.setUserId(USER);after.setShopId(SHOP);
         after.setStatus("PLATFORM_PENDING");after.setType("REFUND_ONLY");after.setVersion(1);after.setRefundGoodsFee(1000L);
@@ -62,7 +64,7 @@ class PlatformAftersaleServiceTest {
             after.setStatus(call.getArgument(4));after.setVersion(2);return 1;
         });
         lenient().when(mapper.insertDecision(anyLong(),anyLong(),anyInt(),anyString(),anyString(),anyLong(),anyLong(),anyString(),anyString())).thenReturn(1);
-        lenient().when(aftersales.insertEvent(any())).thenReturn(1);
+        lenient().when(aftersales.insertEvent(any())).thenAnswer(call->{AftersaleEventEntity event=call.getArgument(0);event.setEventId(event.getAftersaleId()+1000);return 1;});
         lenient().when(checkout.completeOrderOperation(anyLong(),anyString(),anyString(),anyString())).thenReturn(1);
     }
 
@@ -97,6 +99,7 @@ class PlatformAftersaleServiceTest {
         sequence.verify(aftersales).lockFulfillmentGuard(ORDER);sequence.verify(orders).selectOwnedOrderForUpdate(ORDER,USER);
         sequence.verify(mapper).lockAccessible(AFTER);verify(merchant,never()).createAuthorization(any(),anyLong(),anyInt());
         verify(checkout).completeOrderOperation(ACTOR,"/mall4cloud_order/p/aftersales/900/arbitrate",KEY,"{\"aftersaleId\":\"900\"}");
+        verify(consumerMessages).aftersale(1900L);
     }
     @Test void refundApprovalUsesOriginalTrustedAuthorizationAndExistingOutbox(){
         ArbitrationInput request=input("APPROVE_REFUND");operation(request,"PROCESSING");

@@ -55,6 +55,9 @@ class SkuServiceOwnershipTest {
         ReflectionTestUtils.setField(service, "skuStockLockMapper", stockLockMapper);
         ReflectionTestUtils.setField(service, "skuStockMapper", stockMapper);
         ReflectionTestUtils.setField(service, "spuExtensionMapper", extensionMapper);
+        ReflectionTestUtils.setField(service, "memberPrices", new com.mall4j.cloud.product.service.MemberSkuPriceService(
+                mock(org.springframework.jdbc.core.JdbcTemplate.class), mock(com.mall4j.cloud.api.user.feign.MemberFeignClient.class),
+                new com.fasterxml.jackson.databind.ObjectMapper()));
 
         SkuVO owned = new SkuVO();
         owned.setSkuId(OWN_SKU_ID);

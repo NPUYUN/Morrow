@@ -19,7 +19,17 @@ final class TakeoverRouteGrant {
         }
         String expected = null, permission = null;
         int identity = 2;
-        if (path.equals("/m/shop_user") || path.equals("/m/shop_user/page") || path.equals("/sys_user") || path.equals("/sys_user/page")) {
+        if(path.equals("/admin/category/page")) {
+            expected="mall4cloud_product";identity=Integer.valueOf(1).equals(type)?1:2;
+            if(Integer.valueOf(1).equals(method))permission="product:category:read";
+        } else if(path.equals("/p/notices") || path.equals("/p/notices/page")) {
+            expected="mall4cloud_platform";
+            if(Integer.valueOf(1).equals(method))permission="p-notice:read";
+            else if(path.equals("/p/notices"))permission=Integer.valueOf(2).equals(method)||Integer.valueOf(3).equals(method)?"p-notice:write":Integer.valueOf(4).equals(method)?"p-notice:delete":null;
+        } else if(path.equals("/p/audit-logs/page") || path.equals("/m/audit-logs/page")) {
+            identity=path.startsWith("/m/")?1:2;expected=identity==1?"mall4cloud_multishop":"mall4cloud_platform";
+            if(Integer.valueOf(1).equals(method))permission="audit:read";
+        } else if (path.equals("/m/shop_user") || path.equals("/m/shop_user/page") || path.equals("/sys_user") || path.equals("/sys_user/page")) {
             identity = path.startsWith("/m/") ? 1 : 2;
             expected = identity == 1 ? "mall4cloud_multishop" : "mall4cloud_platform";
             String prefix = identity == 1 ? "m-staff:" : "p-staff:";
@@ -33,6 +43,9 @@ final class TakeoverRouteGrant {
             expected = "mall4cloud_user";
             if (Integer.valueOf(1).equals(method)) permission = "member:read";
             if (Integer.valueOf(3).equals(method) && path.matches(".*/[1-9][0-9]{0,18}$")) permission = "member:write";
+        } else if (path.matches("^/m/orders/[1-9][0-9]{0,18}/invoice(?:/document)?$")) {
+            expected="mall4cloud_order";identity=1;
+            if(Integer.valueOf(1).equals(method) || Integer.valueOf(2).equals(method))permission="invoice:process";
         } else if (path.equals("/p/member-levels")) {
             expected = "mall4cloud_user";
             permission = Integer.valueOf(1).equals(method) ? "member:read" :

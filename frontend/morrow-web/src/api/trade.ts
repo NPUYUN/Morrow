@@ -924,6 +924,11 @@ export const tradeApi = {
       data,
       headers: key ? { 'Idempotency-Key': key } : undefined,
     }),
+  cancelPaid: (id: Id, data: CancelInput, key: string) =>
+    request<CancelResult>('POST', `${order}/a/orders/${encodeURIComponent(id)}/cancel-paid`, {
+      data,
+      headers: { 'Idempotency-Key': key },
+    }),
   receipt: async (id: Id, data?: VersionInput): Promise<OrderDetail> =>
     parseOrderDetail(
       await request<unknown>('PUT', `${order}/p/myOrder/receipt/${encodeURIComponent(id)}`, {

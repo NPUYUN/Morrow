@@ -1,2 +1,5 @@
 import { platformResources } from '../../portal/schema'
-export const siteResources = () => platformResources
+import { prototypeMode } from '../../lib/mode'
+import { platformExtras } from './extra'
+export const siteResources = () =>
+  prototypeMode ? platformResources : [...platformResources, ...platformExtras]

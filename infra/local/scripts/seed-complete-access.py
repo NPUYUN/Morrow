@@ -12,6 +12,7 @@ import secrets
 import subprocess
 import bcrypt
 from management_demo_context import parse_env_file
+from complete_runtime import is_private_runtime_file
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -23,7 +24,7 @@ def main():
     args = parser.parse_args()
     env_path = args.env_file.resolve()
     runtime_root = (ROOT / 'infra/local/.runtime').resolve()
-    if not env_path.is_relative_to(runtime_root) or not re.fullmatch(r'morrow-[a-z0-9-]+', args.project):
+    if not is_private_runtime_file(env_path,ROOT) or not re.fullmatch(r'morrow-[a-z0-9-]+', args.project):
         raise SystemExit('Use a dedicated local runtime and project.')
     config = parse_env_file(env_path)
     if config.get('MORROW_COMPOSE_PROJECT') != args.project:

@@ -216,7 +216,9 @@ public class OrderServiceImpl implements OrderService {
         notifyStockReleaseAfterCommit(List.of(orderId));
     }
 
-    private void notifyStockReleaseAfterCommit(List<Long> orderIds) {
+    @Override
+    public void notifyStockReleaseAfterCommit(List<Long> orderIds) {
+        if (orderIds == null || orderIds.isEmpty()) return;
         List<Long> committedIds = List.copyOf(orderIds);
         if (RootContext.getXID() != null) {
             // A local AT branch commit is still reversible. Publish only after the

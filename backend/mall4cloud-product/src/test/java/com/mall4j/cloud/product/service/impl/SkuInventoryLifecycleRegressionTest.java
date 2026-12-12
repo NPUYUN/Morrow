@@ -70,6 +70,9 @@ class SkuInventoryLifecycleRegressionTest {
         ReflectionTestUtils.setField(skuService, "skuStockLockMapper", lockMapper);
         ReflectionTestUtils.setField(skuService, "skuStockMapper", skuStockMapper);
         ReflectionTestUtils.setField(skuService, "spuExtensionMapper", extensionMapper);
+        ReflectionTestUtils.setField(skuService, "memberPrices", new com.mall4j.cloud.product.service.MemberSkuPriceService(
+                mock(org.springframework.jdbc.core.JdbcTemplate.class), mock(com.mall4j.cloud.api.user.feign.MemberFeignClient.class),
+                new com.fasterxml.jackson.databind.ObjectMapper()));
 
         when(skuMapper.listBySpuId(anyLong())).thenAnswer(invocation -> activeSkus.stream()
                 .filter(row -> row.getSpuId().equals(invocation.<Long>getArgument(0))).toList());

@@ -23,8 +23,16 @@ public class BusinessAccess {
     public UserInfoInTokenBO require(int type,String uri,int method) {
         var auth=identity(type);
         String resource=uri.startsWith("/mall4cloud_")?uri:"/"+applicationName.replace('-','_')+uri;
-        var result=permissions.checkPermission(auth.getUserId(),type,resource,auth.getIsAdmin(),auth.getTenantId(),method);
-        if(result==null || !result.isSuccess() || !Boolean.TRUE.equals(result.getData())) throw ApiV1Exception.rejected("FORBIDDEN");
+        try {
+            var result=permissions.checkPermission(auth.getUserId(),type,resource,auth.getIsAdmin(),auth.getTenantId(),method);
+            if(result==null || !result.isSuccess() && !"FORBIDDEN".equals(result.getCode()))
+                throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            if(!result.isSuccess() || !Boolean.TRUE.equals(result.getData())) throw ApiV1Exception.rejected("FORBIDDEN");
+        } catch (ApiV1Exception exception) {
+            throw exception;
+        } catch (RuntimeException exception) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
         return auth;
     }
 }

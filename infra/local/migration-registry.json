@@ -307,6 +307,16 @@
       "order": 650,
       "id": "20261211_order_address_owner_repair.sql",
       "phase": "features"
+    },
+    {
+      "order": 660,
+      "id": "20261212_staff_code_uniqueness.sql",
+      "phase": "features"
+    },
+    {
+      "order": 670,
+      "id": "20261212_frozen_contract_completion.sql",
+      "phase": "features"
     }
   ]
 }

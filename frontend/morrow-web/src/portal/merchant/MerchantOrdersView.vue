@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage } from '../../api/client'
+import OrderInvoicePanel from '../../components/OrderInvoicePanel.vue'
 import PageState from '../../components/PageState.vue'
 import { useMerchantContext } from './useMerchantContext'
 import {
@@ -544,6 +545,11 @@ onBeforeUnmount(() => {
           发货结果尚未确认。恢复会重复完全相同的请求，并沿用原版本与幂等键。
           <button class="button" :disabled="saving" @click="recoverDelivery">恢复本次发货</button>
         </div>
+        <OrderInvoicePanel
+          v-if="context.can('invoice:process')"
+          :order-id="detail.orderId"
+          merchant
+        />
         <section v-if="detail.status === 2" class="merchant-action-form">
           <h3>发货</h3>
           <p v-if="!shipAllowedByServer" class="merchant-warning" role="status">

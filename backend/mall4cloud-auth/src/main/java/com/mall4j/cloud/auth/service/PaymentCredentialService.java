@@ -69,7 +69,11 @@ public class PaymentCredentialService {
             var existing=jdbc.queryForList("SELECT amount_fee,currency,consumed_at FROM consumer_payment_proof WHERE user_id=? AND intent_id=? FOR UPDATE",request.getUserId(),request.getIntentId());
             if(!existing.isEmpty()) {
                 if(((Number)existing.get(0).get("amount_fee")).longValue()!=request.getAmountFee() || !request.getCurrency().equals(existing.get(0).get("currency"))) return new Authorization(null,"IDEMPOTENCY_CONFLICT");
-                jdbc.update("DELETE FROM consumer_payment_proof WHERE user_id=? AND intent_id=? AND consumed_at IS NULL",request.getUserId(),request.getIntentId());
+                // A remote consume may have committed before the wallet's local hold rolled back.
+                // Rechecking the password and original bindings permits that same intent to recover.
+                // Rotate its ephemeral proof, including consumed rows; the wallet's durable hold
+                // and ledger still enforce at-most-once movement for the original attempt.
+                jdbc.update("DELETE FROM consumer_payment_proof WHERE user_id=? AND intent_id=?",request.getUserId(),request.getIntentId());
             }
             byte[] random=new byte[32];new SecureRandom().nextBytes(random);String proof=Base64.getUrlEncoder().withoutPadding().encodeToString(random);
             jdbc.update("INSERT INTO consumer_payment_proof(proof_hash,user_id,intent_id,amount_fee,currency,credential_version,expires_at) VALUES(?,?,?,?,?,?,?)",hash(proof),request.getUserId(),request.getIntentId(),request.getAmountFee(),request.getCurrency(),row.get("version"),LocalDateTime.ofInstant(now.plusSeconds(120),ZoneOffset.UTC));

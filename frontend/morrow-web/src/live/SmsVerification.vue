@@ -4,11 +4,15 @@ import CaptchaSlider from '../portal/CaptchaSlider.vue'
 import { authApi, allowsLocalSmsTestLink } from '../api/auth'
 import { errorMessage } from '../api/client'
 import { useSession } from '../stores/session'
-const props = defineProps<{ scene: 'PAYMENT_PASSWORD' | 'ACTIVATE_MERCHANT'; disabled?: boolean }>()
+const props = defineProps<{
+  scene: 'PAYMENT_PASSWORD' | 'ACTIVATE_MERCHANT' | 'LOGIN' | 'CHANGE_PHONE' | 'BIND_WECHAT'
+  disabled?: boolean
+  phoneLabel?: string
+}>()
 const requestId = defineModel<string>('requestId', { required: true })
 const code = defineModel<string>('code', { required: true })
-const phone = ref(''),
-  captcha = ref(false),
+const phone = defineModel<string>('phone', { default: '' })
+const captcha = ref(false),
   busy = ref(false),
   notice = ref(''),
   mode = ref(''),
@@ -56,7 +60,8 @@ async function verified(proof: string) {
 </script>
 <template>
   <label
-    >本人绑定手机号<input
+    >{{ phoneLabel || (scene === 'LOGIN' ? '手机号' : '本人绑定手机号')
+    }}<input
       v-model="phone"
       type="tel"
       autocomplete="tel"

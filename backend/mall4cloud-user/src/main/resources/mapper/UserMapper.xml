@@ -60,7 +60,7 @@
   </update>
 
   <select id="getUserByUserIds" resultType="com.mall4j.cloud.api.user.vo.UserApiVO">
-    select `user_id`,`nick_name`,`pic` from user
+    select `user_id`,`nick_name`,`pic`,`status` from user
     where user_id in
       <foreach collection="userIds" item="userId" separator="," open="(" close=")">
         #{userId}

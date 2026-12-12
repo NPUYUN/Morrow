@@ -8,6 +8,7 @@ import {
   saveSessionCredentials,
 } from '../lib/session-credentials'
 import { clearSiteSessionStorage } from '../lib/site'
+import type { TokenInfo } from '../lib/session-credentials'
 
 export const useSession = defineStore('session', () => {
   const identity = ref(readSessionId() || '')
@@ -24,9 +25,18 @@ export const useSession = defineStore('session', () => {
     captchaVerification?: string,
     signal?: AbortSignal,
   ) {
+    return authenticate(
+      () => authApi.login(principal, credentials, captchaVerification, signal),
+      signal,
+    )
+  }
+  async function loginSms(phone: string, requestId: string, code: string, signal?: AbortSignal) {
+    return authenticate(() => authApi.loginSms(phone, requestId, code, signal), signal)
+  }
+  async function authenticate(send: () => Promise<TokenInfo>, signal?: AbortSignal) {
     const attempt = ++generation
     const issuedAt = Date.now()
-    const result = await authApi.login(principal, credentials, captchaVerification, signal)
+    const result = await send()
     if (attempt !== generation || signal?.aborted) {
       void authApi.logout(result.accessToken).catch(() => {})
       throw new Error('登录请求已取消。')
@@ -46,5 +56,5 @@ export const useSession = defineStore('session', () => {
     const token = (await rotation?.catch(() => undefined)) || credentials.accessToken
     await authApi.logout(token)
   }
-  return { loggedIn, sessionId: computed(() => identity.value), login, logout, clear }
+  return { loggedIn, sessionId: computed(() => identity.value), login, loginSms, logout, clear }
 })

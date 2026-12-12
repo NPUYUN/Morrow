@@ -202,6 +202,10 @@ public class OrderTransactionProjectionService {
         if (unpaid && canCancel) {
             if (payable) actions.add("PAY");
             actions.add("CANCEL_UNPAID");
+        } else if (Objects.equals(order.getStatus(), OrderStatus.PADYED.value())
+                && Integer.valueOf(1).equals(order.getIsPayed()) && group!=null
+                && "PAID".equals(group.getStatus()) && group.getSettlementAttemptId()!=null) {
+            actions.add("CANCEL_PAID");
         } else if (Objects.equals(order.getStatus(), OrderStatus.CONSIGNMENT.value())) {
             actions.add("CONFIRM_RECEIPT");
             actions.add("VIEW_LOGISTICS");

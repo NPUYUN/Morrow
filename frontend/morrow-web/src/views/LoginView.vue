@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { safeRedirect } from '../router'
 import CaptchaSlider from '../portal/CaptchaSlider.vue'
 import { usePasswordLogin } from '../portal/usePasswordLogin'
+import SmsLoginForm from '../portal/SmsLoginForm.vue'
+const smsMode = ref(false)
 const route = useRoute()
 const router = useRouter()
 const account = ref('')
@@ -23,7 +25,9 @@ const successNotice = computed(() =>
     ? '注册完成，请使用手机号和新密码登录。'
     : route.query.passwordReset === '1'
       ? '密码已重设，请使用新密码登录。'
-      : '',
+      : route.query.phoneChanged === '1'
+        ? '手机号已更换，请使用新手机号登录。'
+        : '',
 )
 async function login() {
   const loggedIn = await submit(() => {
@@ -37,54 +41,61 @@ async function login() {
 <template>
   <div class="login-layout">
     <div class="login-brand"><h1>鑫动商城</h1></div>
-    <form class="login-form" @submit.prevent="login">
-      <h2>登录</h2>
-      <p v-if="successNotice" class="login-success" role="status">{{ successNotice }}</p>
-      <label for="account">手机号</label
-      ><input
-        id="account"
-        v-model="account"
-        name="username"
-        type="tel"
-        inputmode="tel"
-        autocomplete="username"
-        maxlength="11"
-        :disabled="busy"
-        required
-      /><label for="password">密码</label
-      ><input
-        id="password"
-        v-model="password"
-        name="password"
-        type="password"
-        autocomplete="current-password"
-        minlength="6"
-        maxlength="20"
-        :disabled="busy"
-        required
-      />
-      <p v-if="error" class="field-error" role="alert">{{ error }}</p>
-      <CaptchaSlider
-        v-if="challengeRequired && !verified && !busy"
-        :key="challengeVersion"
-        cancellable
-        @verified="acceptProof"
-        @cancel="cancelChallenge"
-      />
-      <p v-if="verified" class="inline-notice" role="status">图形验证通过。</p>
-      <button
-        class="button primary"
-        :disabled="busy || (challengeRequired && !verified)"
-        type="submit"
-      >
-        {{ busy ? '正在登录…' : '登录' }}
-      </button>
-      <nav class="login-auth-links" aria-label="账号帮助">
-        <RouterLink to="/register">注册账号</RouterLink>
-        <RouterLink to="/forgot-password">忘记密码？</RouterLink>
+    <div>
+      <nav class="login-auth-links">
+        <button class="button" :disabled="busy" @click="smsMode = false">密码登录</button
+        ><button class="button" :disabled="busy" @click="smsMode = true">短信登录</button>
       </nav>
-      <RouterLink to="/">返回商城</RouterLink>
-    </form>
+      <SmsLoginForm v-if="smsMode" />
+      <form v-else class="login-form" @submit.prevent="login">
+        <h2>登录</h2>
+        <p v-if="successNotice" class="login-success" role="status">{{ successNotice }}</p>
+        <label for="account">手机号</label
+        ><input
+          id="account"
+          v-model="account"
+          name="username"
+          type="tel"
+          inputmode="tel"
+          autocomplete="username"
+          maxlength="11"
+          :disabled="busy"
+          required
+        /><label for="password">密码</label
+        ><input
+          id="password"
+          v-model="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          minlength="6"
+          maxlength="20"
+          :disabled="busy"
+          required
+        />
+        <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+        <CaptchaSlider
+          v-if="challengeRequired && !verified && !busy"
+          :key="challengeVersion"
+          cancellable
+          @verified="acceptProof"
+          @cancel="cancelChallenge"
+        />
+        <p v-if="verified" class="inline-notice" role="status">图形验证通过。</p>
+        <button
+          class="button primary"
+          :disabled="busy || (challengeRequired && !verified)"
+          type="submit"
+        >
+          {{ busy ? '正在登录…' : '登录' }}
+        </button>
+        <nav class="login-auth-links" aria-label="账号帮助">
+          <RouterLink to="/register">注册账号</RouterLink>
+          <RouterLink to="/forgot-password">忘记密码？</RouterLink>
+        </nav>
+        <RouterLink to="/">返回商城</RouterLink>
+      </form>
+    </div>
   </div>
 </template>
 

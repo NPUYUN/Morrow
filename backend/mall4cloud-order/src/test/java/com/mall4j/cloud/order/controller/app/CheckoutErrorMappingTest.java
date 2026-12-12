@@ -110,4 +110,41 @@ class CheckoutErrorMappingTest {
         info.setUserId(7L);
         AuthUserContext.set(info);
     }
+
+    @Test
+    void missingFreightRuleIsAVisibleDefiniteRejectionRatherThanUnknownServerFailure() throws Exception {
+        var rules = mock(com.mall4j.cloud.api.multishop.feign.FreightRuleFeignClient.class);
+        when(rules.rule(81L)).thenReturn(com.mall4j.cloud.common.response.ServerResponseEntity.success(Map.of("configured", false)));
+        var freight = new com.mall4j.cloud.order.service.checkout.FreightPricingService(rules);
+        CheckoutService service = mock(CheckoutService.class);
+        when(service.buyNowQuote(eq(7L), any())).thenAnswer(call -> { freight.require(81L, 61L, 1000L); throw new AssertionError("missing rule cannot produce a quote"); });
+        CheckoutController controller = new CheckoutController();
+        ReflectionTestUtils.setField(controller, "checkoutService", service); setUserContext();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
+            .setControllerAdvice(new ApiContractResponseAdvice(objectMapper, new V1ErrorCatalog(objectMapper))).build();
+        mvc.perform(post("/a/checkout/buy-now/quote").contentType("application/json")
+            .content("{\"skuId\":\"1001\",\"count\":1,\"addressId\":\"9\"}"))
+            .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+            .andExpect(jsonPath("$.details.operationState").value("REJECTED"))
+            .andExpect(jsonPath("$.details.fieldErrors[0].field").value("freightRule"))
+            .andExpect(jsonPath("$.details.fieldErrors[0].message").value("店铺尚未配置运费，请联系商家完成配送设置"));
+        verify(rules).rule(81L);
+    }
+
+    @Test
+    void freightRpcOutageKeepsItsServiceUnavailableSemantics() throws Exception {
+        var rules = mock(com.mall4j.cloud.api.multishop.feign.FreightRuleFeignClient.class);
+        when(rules.rule(81L)).thenThrow(new IllegalStateException("transport unavailable"));
+        var freight = new com.mall4j.cloud.order.service.checkout.FreightPricingService(rules);
+        CheckoutService service = mock(CheckoutService.class);
+        when(service.buyNowQuote(eq(7L), any())).thenAnswer(call -> { freight.require(81L, 61L, 1000L); throw new AssertionError("outage cannot produce a quote"); });
+        CheckoutController controller = new CheckoutController();
+        ReflectionTestUtils.setField(controller, "checkoutService", service); setUserContext();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
+            .setControllerAdvice(new ApiContractResponseAdvice(objectMapper, new V1ErrorCatalog(objectMapper))).build();
+        mvc.perform(post("/a/checkout/buy-now/quote").contentType("application/json")
+            .content("{\"skuId\":\"1001\",\"count\":1,\"addressId\":\"9\"}"))
+            .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"))
+            .andExpect(jsonPath("$.details.operationState").value("UNKNOWN"));
+    }
 }

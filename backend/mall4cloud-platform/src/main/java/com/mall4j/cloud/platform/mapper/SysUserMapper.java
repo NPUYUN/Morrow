@@ -12,6 +12,9 @@ import java.util.List;
  * @date 2020/12/22
  */
 public interface SysUserMapper {
+    @org.apache.ibatis.annotations.Insert("INSERT INTO morrow_operation_audit(actor_id,sys_type,tenant_id,action,resource_type,resource_id,result,reason,request_id) VALUES(#{actor},2,#{tenant},CONCAT('STAFF_',#{action}),'STAFF',CAST(#{employee} AS CHAR),'SUCCEEDED',CONCAT('员工修订 ',#{version}),UUID())")
+    void auditProjection(@Param("employee") Long employee,@Param("actor") Long actor,@Param("action") String action,@Param("version") Integer version,@Param("tenant") Long tenant);
+
     @org.apache.ibatis.annotations.Insert("INSERT INTO morrow_staff_audit(employee_id,actor_id,action,version) VALUES(#{employee},#{actor},#{action},#{version})")
     void audit(@Param("employee") Long employee, @Param("actor") Long actor, @Param("action") String action, @Param("version") Integer version);
 

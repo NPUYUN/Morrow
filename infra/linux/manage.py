@@ -74,6 +74,9 @@ def main():
     if args.action in ['init','start']:
         if not shutil.which('pwsh'):raise RuntimeError('PowerShell 7 is required for the shared migration/bootstrap scripts')
         run('pwsh','-NoProfile','-File',ROOT/'infra/local/scripts/start-infra.ps1')
+        run('python3',ROOT/'infra/local/scripts/seed-complete-access.py','--env-file',env,'--project',project)
+        run('python3',ROOT/'infra/local/scripts/seed-complete-site.py','--env-file',env,'--project',project)
+        run('python3',ROOT/'infra/local/scripts/write-local-access.py','--env-file',env)
         # Persist the fully resolved configuration privately for the existing encrypted backup tools.
         rendered=run(*base,'config','--format','json',capture=True)
         config_path=runtime/'compose.resolved.json'

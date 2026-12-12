@@ -157,7 +157,7 @@ try {
     $currentFingerprint = Get-MorrowBuildFingerprint
     $previousBuild = if (Test-Path -LiteralPath $buildManifestPath) { Get-Content -LiteralPath $buildManifestPath -Raw | ConvertFrom-Json } else { $null }
     $needsBuild = -not $previousBuild -or $previousBuild.sourceFingerprint -ne $currentFingerprint -or
-        $previousBuild.javaExecutable -ne $script:MorrowJavaExecutable -or $previousBuild.javaVersion -ne $script:MorrowJavaVersion
+        [IO.Path]::GetFullPath($previousBuild.javaExecutable) -ne [IO.Path]::GetFullPath($script:MorrowJavaExecutable) -or $previousBuild.javaVersion -ne $script:MorrowJavaVersion
     foreach ($service in $services) {
         $name = [string]$service.name
         $currentJarHash = Get-MorrowJarHash $name
@@ -311,7 +311,7 @@ try {
         $hostsFile = Join-Path $script:MorrowRuntimeRoot 'java.hosts'
         $javaArguments = @(
             $javaMemoryOptions
-            "-Djdk.net.hosts.file=$hostsFile", '-jar', $jar,
+            '-Duser.timezone=UTC', "-Djdk.net.hosts.file=$hostsFile", '-jar', $jar,
             '--spring.profiles.active=local', '--server.address=127.0.0.1',
             '--spring.cloud.nacos.discovery.ip=127.0.0.1'
         )

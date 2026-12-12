@@ -2,7 +2,7 @@
 
 这里部署现有十二应用及原定中间件，三站使用正式静态产物。Linux 实际启动尚未验收；Windows 本地业务结果不能替代 Linux 验收。
 
-需要 Linux x86_64、Docker Engine/Compose v2、PowerShell 7、Python 3、可用镜像源及足够内存。应用采用 host 网络，仅绑定回环地址；对外访问通过自有 TLS 入口转发。与其他环境同时部署时应使用不同主机，不能只改 Compose 项目名后共用相同端口。
+需要 Linux x86_64、Docker Engine/Compose v2、PowerShell 7、Python 3（安装 `infra/local/requirements.txt`）、可用镜像源及足够内存。应用采用 host 网络，仅绑定回环地址；对外访问通过自有 TLS 入口转发。与其他环境同时部署时应使用不同主机，不能只改 Compose 项目名后共用相同端口。
 
 在 Windows 已完成构建和运行指纹核验后打包：
 
@@ -24,7 +24,7 @@ python3 infra/linux/manage.py logs --env /etc/morrow/runtime.env --runtime /srv/
 python3 infra/linux/manage.py stop --env /etc/morrow/runtime.env --runtime /srv/morrow/runtime
 ```
 
-`init` 复用原迁移、Nacos、MinIO/ClamAV、ES、Canal、RocketMQ、Seata 初始化；新空库建表，已有库按 registry 检查摘要后增量迁移，不清库。`start` 也执行这些初始化检查，再依序启动应用并等待受保护健康读数。测试支付、短信收件箱、余额测试入账及活动事务默认关闭；仅在专用演示环境按交付记录启用。
+`init` 还准备独立合成管理角色及缺失的本地公开配置/协议，私有凭据写到环境文件同目录。它复用原迁移、Nacos、MinIO/ClamAV、ES、Canal、RocketMQ、Seata 初始化；新空库建表，已有库按 registry 检查摘要后增量迁移，不清库。`start` 也执行这些初始化检查，再依序启动应用并等待受保护健康读数。测试支付、短信收件箱、余额测试入账及活动事务默认关闭；仅在专用演示环境按交付记录启用。
 
 应用升级前使用[现有加密备份流程](../backup/README.md)，将 `MORROW_COMPOSE_FILE` 指向运行目录中 mode 0600 的 `compose.resolved.json`，其项目名与环境一致。备份遍历十二数据库全部表，因此包含会员、账户、活动、兑换、入驻及恢复新增表。需要独立保存 age 私钥和备份恢复材料。
 

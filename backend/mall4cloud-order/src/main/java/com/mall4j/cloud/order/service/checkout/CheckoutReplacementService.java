@@ -74,6 +74,9 @@ public class CheckoutReplacementService {
             // Pre-BE-06 orders have no group. Preserve their legacy cancel route.
             if (expectedVersion == null) orderService.cancelOrderAndGetCancelOrderIds(List.of(orderId));
             else orderService.cancelOrderAtVersion(orderId, userId, expectedVersion);
+            // Seata 2.0 clears thread hooks when a nested participant returns.
+            // Register on this owning boundary, after that cleanup has finished.
+            orderService.notifyStockReleaseAfterCommit(List.of(orderId));
             return new CheckoutCancellationVO(String.valueOf(orderId), null, "CANCELLED", null,
                     List.of(), false, null);
         }
@@ -116,6 +119,11 @@ public class CheckoutReplacementService {
             if (!otherIds.isEmpty()) orderService.cancelOrderAndGetCancelOrderIds(otherIds);
         }
         checkoutMapper.deactivatePaymentGroupOrders(group.getPaymentGroupId(), groupExpired ? activeIds : List.of(orderId));
+
+        // Keep the standalone helper's global transaction for legacy callers, but
+        // register again here after all nested global participants have returned.
+        // Only this outer transaction's confirmed commit may publish the event.
+        orderService.notifyStockReleaseAfterCommit(cancelIds);
 
         if (groupExpired) {
             return new CheckoutCancellationVO(String.valueOf(orderId), group.getPaymentGroupId(), "EXPIRED",

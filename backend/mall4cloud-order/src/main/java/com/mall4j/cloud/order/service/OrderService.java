@@ -81,6 +81,9 @@ public interface OrderService {
 	void cancelOrderAndGetCancelOrderIds(List<Long> orderId);
 	void cancelOrderAtVersion(Long orderId, Long userId, Long version);
 
+    /** Register after the last nested global participant returns, on the owning transaction. */
+    void notifyStockReleaseAfterCommit(List<Long> orderIds);
+
 	/**
 	 * 根据订单号和用户id获取订单
 	 * @param orderId orderId

@@ -1,11 +1,14 @@
 import { createContext } from './complete-business-context.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { execFile as execute } from 'node:child_process'
+import { promisify } from 'node:util'
 const ctx = await createContext(process.env.MORROW_ENV_FILE)
 const { state, need, request, write, save } = ctx
 const phase = process.argv[2]
 const suffix = state.runId.slice(0, 6)
 state.businessEvidence ??= []
+const evidenceStart = state.businessEvidence.length
 async function check(name, actual, detail = {}) {
   state.businessEvidence.push({ phase, name, passed: Boolean(actual), detail, at: new Date().toISOString() })
   await save()
@@ -66,10 +69,22 @@ async function pay(label, trade, channel) {
   return attempt
 }
 const pause = () => new Promise(resolve => setTimeout(resolve, 1000))
+async function zeroCashProof(after, orderId) {
+  if(!/^[1-9][0-9]{0,18}$/.test(after.aftersaleId) || !/^[1-9][0-9]{0,18}$/.test(orderId)) throw Error('Invalid proof IDs')
+  const execFile=promisify(execute)
+  const found=await execFile('docker',['ps','--filter',`label=com.docker.compose.project=${ctx.config.MORROW_COMPOSE_PROJECT}`,'--filter','label=com.docker.compose.service=mysql','--format','{{.ID}}'])
+  const ids=found.stdout.trim().split(/\s+/)
+  if(ids.length!==1 || !ids[0]) throw Error('Expected one owned proof database')
+  // Read-only evidence; all business state changes happen through the original APIs/outboxes.
+  const sql=`SELECT COUNT(*) FROM mall4cloud_payment.checkout_aftersale_refund WHERE aftersale_id=${after.aftersaleId}; SELECT COUNT(*) FROM mall4cloud_payment.checkout_payment_attempt p JOIN mall4cloud_order.checkout_payment_group_order g ON g.payment_group_id=p.payment_group_id WHERE g.order_id=${orderId};`
+  const result=await execFile('docker',['exec',ids[0],'sh','-c','MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -e "$1"','sh',sql])
+  const values=result.stdout.trim().split(/\s+/).map(Number)
+  await check('Zero-cash settlement has no provider refund or payment attempt',values.length===2 && values.every(value=>value===0),{aftersaleId:after.aftersaleId,providerRefunds:values[0],paymentAttempts:values[1]})
+}
 async function settleAftersale(label, id, zeroCash = false) {
   for (let i = 0; i < 25; i++) {
     const after = await get('consumer', '/mall4cloud_order/a/aftersales/' + id)
-    if (after.status === 'COMPLETED') return after
+    if (after.status === 'COMPLETED' && after.rightsSettlement?.status === 'COMPLETED') return after
     if (after.refundId && !zeroCash) {
       const refund = await request('consumer', 'GET', '/mall4cloud_payment/a/refunds/' + after.refundId)
       if (refund.body.code === '00000' && refund.body.data.status !== 'SUCCEEDED') {
@@ -169,8 +184,7 @@ if (phase === 'onboarding') {
   if (mine.status === 3) need(await write('zero-return-receipt','consumer','PUT','/mall4cloud_order/p/myOrder/receipt/'+exchange.orderId,{version:mine.version}))
   const after = await returnAndInspect('zero-return',exchange.orderId,1,0,true)
   await check('Zero-cash return completes original rights compensation', after.refundTotalFee === 0 && after.rightsSettlement?.status === 'COMPLETED', { aftersaleId:after.aftersaleId })
-  const provider = await request('consumer','GET','/mall4cloud_payment/a/refunds/'+after.refundId)
-  await check('Zero-cash return creates no provider refund', provider.status === 404)
+  await zeroCashProof(after,exchange.orderId)
 } else if (phase === 'pickup-messages') {
   const orderId = state.channelTrades.PAYPAL.orders[0].orderId
   const mine = await get('consumer','/mall4cloud_order/p/myOrder/order_detail?orderId='+orderId)
@@ -207,14 +221,23 @@ if (phase === 'onboarding') {
   const partial = await returnAndInspect('partial-cash', state.channelTrades.ALIPAY.orders[0].orderId, 1, 9000)
   const native = await get('consumer', '/mall4cloud_order/p/myOrder/order_detail?orderId=' + state.channelTrades.ALIPAY.orders[0].orderId)
   await check('Partial refund respects quantity and paid amount', native.orderItems[0].refundedQuantity === 1 && native.orderItems[0].refundedFee === 9000)
-  const after = await get('merchant', '/mall4cloud_product/admin/spu?spuId=' + state.customProduct.spuId)
-  await check('Inspected resale stock returns exactly once', after.skus[0].actualStock === before.skus[0].actualStock + (state.businessEvidence.some(item => item.name === 'Inspected resale stock returns exactly once' && item.passed) ? 0 : 1))
+  const restockBusiness = 'aftersale:' + partial.aftersaleId + ':restock:' + native.orderItems[0].orderItemId
+  let restocks = []
+  for (let i=0;i<25;i++) {
+    const ledger = await get('merchant','/mall4cloud_product/m/inventory/ledger?skuId='+state.customProduct.skus[0].skuId+'&pageNum=1&pageSize=100')
+    restocks = ledger.list.filter(row=>row.businessId===restockBusiness)
+    if(restocks.length) break
+    await pause()
+  }
+  await check('Inspected resale stock returns exactly once', restocks.length===1 && restocks[0].kind==='REFUND_RESTOCK' && restocks[0].actualDelta===1,{businessId:restockBusiness,entryId:restocks[0]?.entryId})
   const orderId = state.replacementTrade.orders[0].orderId
   const order = await get('consumer', '/mall4cloud_order/p/myOrder/order_detail?orderId=' + orderId)
-  const cancelled = await once('balance-paid-cancel', 'consumer', '/mall4cloud_order/a/orders/' + orderId + '/cancel-paid', { version: order.version, reason: '本地整单余额及券积分原路恢复自检' })
+  let cancelled = await once('balance-paid-cancel', 'consumer', '/mall4cloud_order/a/orders/' + orderId + '/cancel-paid', state.intents['balance-paid-cancel']?.body ?? { version: order.version, reason: '本地整单余额及券积分原路恢复自检' })
   state.balancePaidCancel = cancelled; await save()
   let result
   for (let i=0;i<25;i++) {
+    const original = state.intents['balance-paid-cancel']
+    cancelled = need(await request('consumer','POST','/mall4cloud_order/a/orders/'+orderId+'/cancel-paid',original.body,original.key))
     result = await get('consumer', '/mall4cloud_order/p/myOrder/order_detail?orderId=' + orderId)
     if (cancelled.refundId) await request('consumer','GET','/mall4cloud_payment/a/refunds/'+cancelled.refundId)
     if (result.status === 6) break
@@ -270,31 +293,33 @@ if (phase === 'onboarding') {
       const home = await get('', `/mall4cloud_multishop/ua/storefront/home?shopId=${shop}&client=${client}`)
       const sectionId = state.storefront[actor + '-' + client + '-sections'].sectionId
       const bannerId = state.storefront[actor + '-' + client + '-banners'].imgId
-      await check(actor + ' ' + client + ' published content is publicly readable', home.sections.some(item => item.sectionId === sectionId && item.items?.some(product => product.spuId === state.customProduct.spuId)) && home.banners.some(item => item.imgId === bannerId))
+      await check(actor + ' ' + client + ' published content is publicly readable', home.sections.some(item => item.sectionId === sectionId && item.products?.some(product => product.spuId === state.customProduct.spuId)) && home.banners.some(item => item.imgId === bannerId))
     }
   }
-} else if (phase === 'unknown') {
-  const trade = await quoteOrder('unknown', { skuId: state.customProduct.skus[0].skuId, count: 1, addressId: state.shippingAddresses.consumer.addrId, points: 0 })
-  state.unknownTrade = trade; await save()
-  const attempt = await once('unknown-attempt', 'consumer', `/mall4cloud_payment/a/payment/groups/${trade.paymentGroupId}/attempts`, { channel: 'WECHAT' })
-  state.unknownAttempt = attempt; await save()
+} else if (phase === 'unknown' || phase === 'unknown-fresh') {
+  const scope = phase === 'unknown-fresh' ? 'unknown-fresh' : 'unknown'
+  const trade = await quoteOrder(scope, { skuId: state.customProduct.skus[0].skuId, count: 1, addressId: state.shippingAddresses.consumer.addrId, points: 0 })
+  state[scope === 'unknown' ? 'unknownTrade' : 'freshUnknownTrade'] = trade; await save()
+  const attempt = await once(scope + '-attempt', 'consumer', `/mall4cloud_payment/a/payment/groups/${trade.paymentGroupId}/attempts`, { channel: 'WECHAT' })
+  state[scope === 'unknown' ? 'unknownAttempt' : 'freshUnknownAttempt'] = attempt; await save()
   let control = await get('consumer', `/mall4cloud_payment/a/payment/attempts/${attempt.attemptId}/test-result`)
-  if (!state.intents['unknown-set']?.completed) need(await write('unknown-set', 'consumer', 'POST', `/mall4cloud_payment/a/payment/attempts/${attempt.attemptId}/test-result`, { outcome: 'UNKNOWN', version: control.version }))
+  if (!state.intents[scope + '-set']?.completed) need(await write(scope + '-set', 'consumer', 'POST', `/mall4cloud_payment/a/payment/attempts/${attempt.attemptId}/test-result`, { outcome: 'UNKNOWN', version: control.version }))
   const status = await get('consumer', `/mall4cloud_payment/a/payment/attempts/${attempt.attemptId}`)
   await check('Unknown payment remains unresolved', status.status === 'UNKNOWN')
-  const competing = await write('unknown-competing', 'consumer', 'POST', `/mall4cloud_payment/a/payment/groups/${trade.paymentGroupId}/attempts`, { channel: 'PAYPAL' })
+  const competing = await write(scope + '-competing', 'consumer', 'POST', `/mall4cloud_payment/a/payment/groups/${trade.paymentGroupId}/attempts`, { channel: 'PAYPAL' })
   await check('Unknown blocks another payment channel', ['PAYMENT_IN_PROGRESS', 'ORDER_STATE_CONFLICT'].includes(competing.body.code))
   const stranger = await request('second', 'GET', `/mall4cloud_payment/a/payment/attempts/${attempt.attemptId}`)
   await check('Cross-user attempt denied', stranger.status === 404)
   const group = await get('consumer', '/mall4cloud_payment/a/payment/groups/' + trade.paymentGroupId)
-  const closed = await write('unknown-close', 'consumer', 'POST', `/mall4cloud_payment/a/payment/groups/${trade.paymentGroupId}/close`, state.intents['unknown-close']?.body ?? { version: group.version, reason: '核验未知付款不可提前释放' })
+  const closed = await write(scope + '-close', 'consumer', 'POST', `/mall4cloud_payment/a/payment/groups/${trade.paymentGroupId}/close`, state.intents[scope + '-close']?.body ?? { version: group.version, reason: '核验未知付款不可提前释放' })
   const frozen = await get('consumer', '/mall4cloud_payment/a/payment/groups/' + trade.paymentGroupId)
   await check('Unknown does not close or release payment group', frozen.status === 'UNKNOWN' && (closed.body.data?.canRequote === false || ['PAYMENT_IN_PROGRESS','PAYMENT_RESULT_UNKNOWN'].includes(closed.body.code)))
   control = await get('consumer', `/mall4cloud_payment/a/payment/attempts/${attempt.attemptId}/test-result`)
-  need(await write('unknown-resolve', 'consumer', 'POST', `/mall4cloud_payment/a/payment/attempts/${attempt.attemptId}/test-result`, { outcome: 'SUCCEEDED', version: control.version }))
+  const outcome = Date.parse(trade.expiresAt) <= Date.now() ? 'FAILED' : 'SUCCEEDED'
+  need(await write(scope + '-resolve', 'consumer', 'POST', `/mall4cloud_payment/a/payment/attempts/${attempt.attemptId}/test-result`, { outcome, version: control.version }))
   const resolved = await get('consumer', `/mall4cloud_payment/a/payment/attempts/${attempt.attemptId}`)
-  state.unknownResolved = resolved; await save()
-  await check('Original unknown payment resolves without replacement attempt', resolved.status === 'SUCCEEDED' && resolved.attemptId === attempt.attemptId)
+  state[scope === 'unknown' ? 'unknownResolved' : 'freshUnknownResolved'] = resolved; await save()
+  await check('Original unknown payment resolves without replacement attempt', resolved.status === outcome && resolved.attemptId === attempt.attemptId)
 } else if (phase === 'trade') {
   if (!state.twoShopQuote) {
     let cart = await get('consumer', '/mall4cloud_product/a/shop_cart/info')
@@ -338,9 +363,36 @@ if (phase === 'onboarding') {
   state.exchangeOrder = exchange; await save()
   const native = await get('consumer', '/mall4cloud_order/p/myOrder/order_detail?orderId=' + exchange.orderId)
   await check('Point exchange uses zero-cash paid order', exchange.freightFee === 0 && exchange.orderType === 'POINT_EXCHANGE' && native.actualTotal === 0, { exchangeOrderId: exchange.exchangeOrderId, orderId: exchange.orderId })
+} else if (phase === 'onboarding-product') {
+  const app=state.applicationApproved
+  await ctx.loginAs('newMerchant',app.merchantUserName ?? state.activationResult.userName,state.credentials.merchantPassword,1)
+  const base='/mall4cloud_product/admin/category'
+  let categories=await get('newMerchant',base+'/shop_categories')
+  for(const name of ['入驻交付分类','入驻交付商品']) {
+    if(categories.some(item=>item.name===name)) continue
+    const parentId=name==='入驻交付分类'?'0':categories.find(item=>item.name==='入驻交付分类').categoryId
+    need(await request('newMerchant','POST',base,{scope:'SHOP',name,parentId,imgFileId:null,seq:1,status:1}))
+    categories=await get('newMerchant',base+'/shop_categories')
+  }
+  const image=await ctx.upload('newMerchant','PRODUCT','new-merchant-product')
+  const input=structuredClone(state.customProductInput)
+  input.name='新入驻店铺交付商品-'+suffix
+  input.shopCategoryId=categories.find(item=>item.name==='入驻交付商品').categoryId
+  input.mainImgFileId=image.fileId;input.imageFileIds=[image.fileId]
+  input.skuList[0].merchantCode='NEW-'+state.runId.slice(0,8)
+  const published=await product('newMerchant','newMerchantProduct',input)
+  await check('Approved applicant owns and publishes product',published.shopId===app.shopId && published.saleStatus==='ON_SALE',{spuId:published.spuId,shopId:app.shopId})
+  let found=false
+  for(let i=0;i<30;i++) {
+    const result=await get('','/mall4cloud_search/ua/search/simple_page?pageNum=1&pageSize=20&keyword='+encodeURIComponent(input.name))
+    found=result.list.some(group=>group.spus.some(item=>item.spuId===published.spuId))
+    if(found) break
+    await pause()
+  }
+  await check('Approved applicant product reaches public search',found)
 } else {
   throw Error('Choose onboarding, marketing, channels, trade or exchange')
 }
-const summary = { phase, checks: state.businessEvidence.filter(item => item.phase === phase), at: new Date().toISOString() }
+const summary = { phase, checks: state.businessEvidence.slice(evidenceStart).filter(item => item.phase === phase), at: new Date().toISOString() }
 await fs.writeFile(path.join(ctx.runtime, 'business-' + phase + '.json'), JSON.stringify(summary, null, 2))
 console.log(JSON.stringify({ phase, passed: summary.checks.filter(item => item.passed).length }))

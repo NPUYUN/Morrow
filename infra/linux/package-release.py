@@ -45,6 +45,9 @@ def main():
                     key=name+'/'+file.relative_to(dist).as_posix()
                     if site_artifacts.get(key,'').upper()!=hashlib.sha256(file.read_bytes()).hexdigest().upper():raise ValueError('Site artifact differs: '+key)
             shutil.copytree(dist,output/f'frontend/morrow-{name}/dist')
+        public_docs=['docs/交接/本地完整软件最终交付-2026-12-12.md','docs/交接/本地完整软件课程与规则覆盖-2026-12-12.csv','docs/交接/本地完整软件接口执行清单-2026-12-11.csv','docs/testing/本地完整软件整体测试计划-2026-12-11.md','docs/使用指南-本地完整软件.md','docs/管理与运维-本地完整软件.md','docs/版本锁定.md','docs/接口映射.md','docs/演示路径.md','docs/多端交付与打包准备.md','docs/api/openapi-v1.json','docs/api/error-codes-v1.json','docs/api/课程220条源操作映射.csv']
+        for relative in public_docs:
+            target=output/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/relative,target)
         files={file.relative_to(output).as_posix():hashlib.sha256(file.read_bytes()).hexdigest() for file in sorted(output.rglob('*')) if file.is_file()}
         manifest={'formatVersion':1,'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'backendFingerprint':backend['sourceFingerprint'],'siteFingerprint':sites['sourceFingerprint'],'migrations':[m['id'] for m in json.loads((ROOT/'infra/local/migration-registry.json').read_text(encoding='utf-8-sig'))['migrations']],'files':files,'linuxRuntimeVerified':False}
         (output/'release-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

@@ -390,6 +390,9 @@ public class CheckoutCommitService {
         checkoutMapper.setTradeActiveGroup(oldGroup.getTradeId(),oldGroup.getPaymentGroupId(),"CLOSED");
         var result=new CheckoutSubmitVO(oldGroup.getTradeId().toString(),oldGroup.getPaymentGroupId(),shopOrders,total,Instant.ofEpochMilli(snapshot.replacementPaymentDeadlineEpochMs()),"CLOSED");
         try{if(checkoutMapper.markQuoteSubmitted(quote.getQuoteId(),user)!=1||checkoutMapper.completeSubmission(user,key,objectMapper.writeValueAsString(result))!=1)throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","恢复结果无法保存");}catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","恢复结果无法保存");}
+        // The nested cancellation participant clears Seata's thread hooks on
+        // return. Register only after the owning recovery has completed its writes.
+        if(!toCancel.isEmpty())orderService.notifyStockReleaseAfterCommit(toCancel);
         return result;
     }
 

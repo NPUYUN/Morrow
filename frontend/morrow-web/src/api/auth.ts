@@ -65,6 +65,14 @@ export async function encryptCaptchaPoint(captchaToken: string, point: { x: numb
 }
 
 export const authApi = {
+  async loginSms(phone: string, smsRequestId: string, code: string, signal?: AbortSignal) {
+    const result = await request<TokenInfo>('POST', '/mall4cloud_auth/ua/sms/login', {
+      data: { phone, smsRequestId, code },
+      signal,
+    })
+    if (!result?.accessToken || result.sysType !== 0) throw new Error('短信登录响应无效。')
+    return result
+  },
   async login(
     principal: string,
     credentials: string,
@@ -93,7 +101,14 @@ export const authApi = {
   },
   async sendSms(
     phone: string,
-    scene: 'REGISTER' | 'RESET_PASSWORD' | 'PAYMENT_PASSWORD' | 'ACTIVATE_MERCHANT',
+    scene:
+      | 'REGISTER'
+      | 'LOGIN'
+      | 'CHANGE_PHONE'
+      | 'BIND_WECHAT'
+      | 'RESET_PASSWORD'
+      | 'PAYMENT_PASSWORD'
+      | 'ACTIVATE_MERCHANT',
     captchaVerification: string,
   ) {
     const response = await http.request<{

@@ -245,7 +245,15 @@ export const cancelOrder = (
   orderId: string,
   input: { version: number; reason: string },
   key: string,
-) => protectedRequest('PUT', orders + '/cancel/' + id(orderId), { data: input, key })
+  paid = false,
+) =>
+  protectedRequest(
+    paid ? 'POST' : 'PUT',
+    paid
+      ? '/mall4cloud_order/a/orders/' + id(orderId) + '/cancel-paid'
+      : orders + '/cancel/' + id(orderId),
+    { data: input, key },
+  )
 export const receiveOrder = (entry: Order) =>
   protectedRequest('PUT', orders + '/receipt/' + id(entry.id), { data: { version: entry.version } })
 export const hideOrder = (entry: Order) =>

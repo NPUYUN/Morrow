@@ -3,6 +3,7 @@ import { adminRoutes } from './admin'
 const resourceWorkspace = () => import('../../portal/management/ResourceWorkspace.vue')
 
 const productionComponents = {
+  'review-reports': () => import('../../portal/management/ReviewReportsWorkspace.vue'),
   reviews: () => import('../../portal/platform/PlatformReviewsView.vue'),
   'product-audit': () => import('../../portal/platform/PlatformProductsView.vue'),
   products: () => import('../../portal/platform/PlatformProductsView.vue'),
@@ -25,6 +26,8 @@ const productionComponents = {
   'shop-menus': resourceWorkspace,
   resources: () => import('../../portal/platform/PlatformResourcesView.vue'),
   settings: resourceWorkspace,
+  notices: resourceWorkspace,
+  'audit-logs': () => import('../../portal/management/AuditLogWorkspace.vue'),
   monitoring: () => import('../../portal/platform/PlatformContractView.vue'),
 } satisfies Partial<Record<string, RouteRecordRaw['component']>>
 

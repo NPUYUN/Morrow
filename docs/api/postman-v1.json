@@ -8494,16 +8494,10 @@
               "description": "每页数量，默认20，最大100"
             },
             {
-              "key": "keyword",
-              "value": "耳机",
+              "key": "nickName",
+              "value": "数码生活",
               "disabled": true,
-              "description": "关键词，精确字段过滤优先"
-            },
-            {
-              "key": "status",
-              "value": "1",
-              "disabled": true,
-              "description": "1启用，0停用"
+              "description": "名称或标题"
             }
           ]
         }
@@ -8551,7 +8545,7 @@
       "name": "M-STAFF-03 新增店铺员工",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "成功data为空；按唯一工号读回列表获取身份ID和version，不把写响应当员工投影。",
         "header": [
           {
             "key": "locale",
@@ -8580,7 +8574,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nickName\": \"运营同学\",\n  \"code\": \"EMP001\",\n  \"phoneNum\": \"13800000000\",\n  \"roleIds\": [\n    \"1001\"\n  ],\n  \"status\": 1\n}",
+          "raw": "{\n  \"nickName\": \"运营同学\",\n  \"roleIds\": [],\n  \"status\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -8594,7 +8588,7 @@
       "name": "M-STAFF-04 修改店铺员工",
       "request": {
         "method": "PUT",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "成功data为空；重新读取员工及版本。",
         "header": [
           {
             "key": "locale",
@@ -8623,7 +8617,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nickName\": \"运营同学\",\n  \"code\": \"EMP001\",\n  \"phoneNum\": \"13800000000\",\n  \"roleIds\": [\n    \"1001\"\n  ],\n  \"status\": 1,\n  \"shopUserId\": \"1101\",\n  \"version\": 1\n}",
+          "raw": "{\n  \"nickName\": \"运营同学\",\n  \"roleIds\": [],\n  \"status\": 1,\n  \"shopUserId\": \"1101\",\n  \"version\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -8637,7 +8631,7 @@
       "name": "M-STAFF-05 删除店铺员工",
       "request": {
         "method": "DELETE",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
         "header": [
           {
             "key": "locale",
@@ -8715,16 +8709,10 @@
               "description": "每页数量，默认20，最大100"
             },
             {
-              "key": "keyword",
-              "value": "耳机",
+              "key": "nickName",
+              "value": "数码生活",
               "disabled": true,
-              "description": "关键词，精确字段过滤优先"
-            },
-            {
-              "key": "status",
-              "value": "1",
-              "disabled": true,
-              "description": "1启用，0停用"
+              "description": "名称或标题"
             }
           ]
         }
@@ -8771,7 +8759,7 @@
       "name": "P-STAFF-03 新增平台员工",
       "request": {
         "method": "POST",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "成功data为空；按唯一工号读回列表获取身份ID和version，不把写响应当员工投影。",
         "header": [
           {
             "key": "locale",
@@ -8799,7 +8787,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nickName\": \"运营同学\",\n  \"code\": \"EMP001\",\n  \"phoneNum\": \"13800000000\",\n  \"roleIds\": [\n    \"1001\"\n  ],\n  \"status\": 1\n}",
+          "raw": "{\n  \"nickName\": \"运营同学\",\n  \"roleIds\": [],\n  \"status\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -8813,7 +8801,7 @@
       "name": "P-STAFF-04 修改平台员工",
       "request": {
         "method": "PUT",
-        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "description": "成功data为空；重新读取员工及版本。",
         "header": [
           {
             "key": "locale",
@@ -8841,7 +8829,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nickName\": \"运营同学\",\n  \"code\": \"EMP001\",\n  \"phoneNum\": \"13800000000\",\n  \"roleIds\": [\n    \"1001\"\n  ],\n  \"status\": 1,\n  \"sysUserId\": \"1201\",\n  \"version\": 1\n}",
+          "raw": "{\n  \"nickName\": \"运营同学\",\n  \"roleIds\": [],\n  \"status\": 1,\n  \"sysUserId\": \"1201\",\n  \"version\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -8855,7 +8843,7 @@
       "name": "P-STAFF-05 删除平台员工",
       "request": {
         "method": "DELETE",
-        "description": "仅无引用/允许删除的记录；业务流水不可删，删除采用软删并记审计。",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
         "header": [
           {
             "key": "locale",
@@ -13659,6 +13647,136 @@
             "a",
             "exchange-orders",
             "1001"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "ORD-013 本人订单TEST凭证内容",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/a/orders/9001/invoice/document",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "a",
+            "orders",
+            "9001",
+            "invoice",
+            "document"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "M-ORD-05 本店订单发票处理状态",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/m/orders/9001/invoice",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "m",
+            "orders",
+            "9001",
+            "invoice"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "M-ORD-06 本店订单TEST凭证内容",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/m/orders/9001/invoice/document",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "m",
+            "orders",
+            "9001",
+            "invoice",
+            "document"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "NOTICE-004 本次微信订阅允许模板",
+      "request": {
+        "method": "GET",
+        "description": "按请求/响应模型实现；校验身份、归属、字段和状态，成功后返回权威数据。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_user/a/wechat/subscriptions/templates",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_user",
+            "a",
+            "wechat",
+            "subscriptions",
+            "templates"
           ],
           "query": []
         }

@@ -37,6 +37,9 @@ public class FreightPricingService {
     private long amount(Object raw){if(!(raw instanceof Number number))throw new IllegalArgumentException();long value=number.longValue();if(value<0 || value>1_000_000_000_000L)throw new IllegalArgumentException();return value;}
     public Result require(long shopId,Long provinceId,long basisFee){
         var result=evaluate(shopId,provinceId,basisFee);
+        if("NOT_CONFIGURED".equals(result.status()))throw new CheckoutException("NOT_CONFIGURED","店铺尚未配置运费，暂不能结算",
+            new com.mall4j.cloud.order.vo.app.CheckoutErrorData("NOT_CONFIGURED",null,null,null,null,
+                Map.of("fieldErrors",Map.of("freightRule","店铺尚未配置运费，请联系商家完成配送设置"))));
         if(!"AVAILABLE".equals(result.status()))throw new CheckoutException(result.status(),"无法确认配送运费，请核对地址和店铺运费配置");
         return result;
     }

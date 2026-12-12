@@ -24,12 +24,16 @@ if ($Action -eq 'stop') {
     return
 }
 if ($Action -eq 'start') {
-    if (-not $env:JAVA_HOME -and (Test-Path -LiteralPath 'D:/JAVA/JDK17/bin/java.exe')) { $env:JAVA_HOME='D:/JAVA/JDK17' }
+    $configuredJava = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/java.exe' } else { 'java' }
+    $javaVersion = if (Get-Command $configuredJava -ErrorAction SilentlyContinue) { (& $configuredJava -version 2>&1 | Out-String) } else { '' }
+    if ($javaVersion -notmatch 'version\s+"17\.' -and (Test-Path -LiteralPath 'D:/JAVA/JDK17/bin/java.exe')) { $env:JAVA_HOME='D:/JAVA/JDK17' }
     if ($env:JAVA_HOME) { $env:PATH = (Join-Path $env:JAVA_HOME 'bin') + [IO.Path]::PathSeparator + $env:PATH }
     & (Join-Path $PSScriptRoot 'scripts/start-backend.ps1') -StartupConcurrency 2 -SkipBuild:$SkipBuild
     if ($LASTEXITCODE -ne 0) { throw 'Backend candidate did not start.' }
     & python (Join-Path $PSScriptRoot 'scripts/seed-complete-access.py') --env-file $script:MorrowEnvFile --project $env:MORROW_COMPOSE_PROJECT
     if ($LASTEXITCODE -ne 0) { throw 'Dedicated manager fixture preparation failed.' }
+    & python (Join-Path $PSScriptRoot 'scripts/seed-complete-site.py') --env-file $script:MorrowEnvFile --project $env:MORROW_COMPOSE_PROJECT
+    if ($LASTEXITCODE -ne 0) { throw 'Dedicated public/legal configuration preparation failed.' }
     & python (Join-Path $PSScriptRoot 'scripts/write-local-access.py') --env-file $script:MorrowEnvFile
     if ($LASTEXITCODE -ne 0) { throw 'Private access file could not be written.' }
     & (Join-Path $PSScriptRoot 'scripts/sites.ps1') -Action start -SkipBuild:$SkipBuild

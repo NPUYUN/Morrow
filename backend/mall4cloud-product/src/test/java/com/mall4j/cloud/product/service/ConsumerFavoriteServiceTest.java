@@ -31,6 +31,7 @@ class ConsumerFavoriteServiceTest {
     private final SpuMapper products = mock(SpuMapper.class);
     private final ProductAvailabilityService availability = mock(ProductAvailabilityService.class);
     private final ShopDetailFeignClient shops = mock(ShopDetailFeignClient.class);
+    private final ConsumerPricingProjection prices = mock(ConsumerPricingProjection.class);
     private ConsumerFavoriteMapper mapper;
     private ConsumerFavoriteService service;
     private JdbcTemplate jdbc;
@@ -51,6 +52,8 @@ class ConsumerFavoriteServiceTest {
         var factory = new MybatisSqlSessionFactoryBean(); factory.setDataSource(source); factory.setConfiguration(config);
         mapper = new SqlSessionTemplate(factory.getObject()).getMapper(ConsumerFavoriteMapper.class);
         service = new ConsumerFavoriteService(mapper, products, availability, shops);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"prices",prices);
+        when(prices.minimum(anyLong(),eq(100L))).thenAnswer(call -> jdbc.queryForObject("SELECT price_fee FROM spu WHERE spu_id=100",Long.class));
         product = new SpuVO(); product.setSpuId(100L); product.setName("收藏快照"); product.setShopId(10L); product.setCategoryId(20L);
         product.setMainImgUrl("https://images.example/snapshot.png"); product.setPriceFee(1000L); product.setMarketPriceFee(1500L);
         when(products.getBySpuId(100L)).thenReturn(product);
