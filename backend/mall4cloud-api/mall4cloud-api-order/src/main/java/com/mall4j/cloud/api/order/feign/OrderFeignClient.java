@@ -74,13 +74,13 @@ public interface OrderFeignClient {
     ServerResponseEntity<OrderItemReviewQualificationBO> getReviewQualification(
             @RequestParam("orderItemId") Long orderItemId, @RequestParam("userId") Long userId);
 
-    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/checkout/payment-groups/get")
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/checkout/payment-groups/get")
     ServerResponseEntity<CheckoutPaymentGroupVO> getCheckoutPaymentGroup(@RequestParam("paymentGroupId") String paymentGroupId);
 
-    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/checkout/payment-groups/by-order")
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/checkout/payment-groups/by-order")
     ServerResponseEntity<CheckoutPaymentGroupVO> getCheckoutPaymentGroupByOrder(@RequestParam("orderId") Long orderId,
                                                                                 @RequestParam("userId") Long userId);
 
-    @org.springframework.web.bind.annotation.PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/checkout/payment-groups/state")
+    @org.springframework.web.bind.annotation.PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/checkout/payment-groups/state")
     ServerResponseEntity<CheckoutPaymentGroupVO> transitionCheckoutPaymentGroup(@RequestBody CheckoutPaymentGroupStateDTO state);
 }

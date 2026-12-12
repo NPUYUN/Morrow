@@ -11,9 +11,6 @@ import com.mall4j.cloud.common.model.BaseModel;
  * @date 2020-12-21 14:16:34
  */
 public class SysUser extends BaseModel implements Serializable{
-    private Integer version;
-    public Integer getVersion() { return version; }
-    public void setVersion(Integer value) { version = value; }
 
     /**
      * 平台用户id
@@ -24,6 +21,7 @@ public class SysUser extends BaseModel implements Serializable{
     private Integer version;
     public Integer getVersion() { return version; }
     public void setVersion(Integer value) { version = value; }
+
 
 
     /**
