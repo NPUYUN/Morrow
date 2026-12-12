@@ -20,6 +20,10 @@ public class Order extends BaseModel implements Serializable{
      * 订单ID
      */
     private Long orderId;
+    private Long version;
+    private String orderType="PURCHASE";
+    public String getOrderType(){return orderType;}
+    public void setOrderType(String value){orderType=value;}
 
     /**
      * 店铺id
@@ -117,6 +121,9 @@ public class Order extends BaseModel implements Serializable{
 	public Long getOrderId() {
 		return orderId;
 	}
+
+	public Long getVersion() { return version; }
+	public void setVersion(Long version) { this.version = version; }
 
 	public void setOrderId(Long orderId) {
 		this.orderId = orderId;

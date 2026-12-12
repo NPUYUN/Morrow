@@ -5,6 +5,7 @@ import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
 import com.mall4j.cloud.api.order.bo.EsOrderBO;
 import com.mall4j.cloud.api.order.bo.OrderSimpleAmountInfoBO;
 import com.mall4j.cloud.api.order.bo.OrderStatusBO;
+import com.mall4j.cloud.api.order.bo.OrderItemReviewQualificationBO;
 import com.mall4j.cloud.api.order.constant.DeliveryType;
 import com.mall4j.cloud.api.order.constant.OrderStatus;
 import com.mall4j.cloud.api.order.dto.DeliveryOrderDTO;
@@ -28,9 +29,13 @@ import com.mall4j.cloud.order.model.OrderItem;
 import com.mall4j.cloud.order.service.OrderAddrService;
 import com.mall4j.cloud.order.service.OrderItemService;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.order.service.CartCleanupPolicy;
 import com.mall4j.cloud.order.vo.OrderCountVO;
 import com.mall4j.cloud.order.vo.OrderVO;
 import io.seata.spring.annotation.GlobalTransactional;
+import io.seata.core.context.RootContext;
+import io.seata.tm.api.transaction.TransactionHookAdapter;
+import io.seata.tm.api.transaction.TransactionHookManager;
 import com.mall4j.cloud.common.util.BeanUtil;
 import org.apache.rocketmq.client.producer.SendStatus;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
@@ -40,6 +45,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.support.GenericMessage;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -54,6 +61,8 @@ import java.util.Objects;
  */
 @Service
 public class OrderServiceImpl implements OrderService {
+    @Autowired private com.mall4j.cloud.order.service.CommercialSettlementService commercialSettlement;
+    @org.springframework.beans.factory.annotation.Autowired private com.mall4j.cloud.order.service.ConsumerMessageOutbox consumerMessages;
     private static final Logger log = LoggerFactory.getLogger(OrderServiceImpl.class);
 
 
@@ -89,7 +98,14 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(rollbackFor = Exception.class)
     @GlobalTransactional(rollbackFor = Exception.class)
     public List<Long>  submit(Long userId, ShopCartOrderMergerVO mergerOrder) {
-        List<Order> orders = saveOrder(userId, mergerOrder);
+        return submit(userId, mergerOrder, CartCleanupPolicy.DELETE_PURCHASED_ITEMS);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @GlobalTransactional(rollbackFor = Exception.class)
+    public List<Long> submit(Long userId, ShopCartOrderMergerVO mergerOrder, CartCleanupPolicy cartCleanupPolicy) {
+        List<Order> orders = saveOrder(userId, mergerOrder, cartCleanupPolicy);
         List<Long> orderIds = new ArrayList<>();
         List<SkuStockLockDTO> skuStockLocks = new ArrayList<>();
         for (Order order : orders) {
@@ -140,8 +156,20 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateByToPaySuccess(List<Long> orderIds) {
         orderMapper.updateByToPaySuccess(orderIds);
+        orderIds.forEach(id -> consumerMessages.order(id,"PAID"));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void completeZeroAmountOrders(List<Long> orderIds) {
+        if (CollectionUtil.isEmpty(orderIds) || orderMapper.completeZeroAmountOrders(orderIds) != orderIds.size()) {
+            throw new com.mall4j.cloud.order.service.checkout.CheckoutException(
+                    "ORDER_STATE_CONFLICT", "零元子订单金额或支付状态已变化，提交已回滚");
+        }
+        orderIds.forEach(id -> consumerMessages.order(id,"PAID"));
     }
 
     @Override
@@ -154,23 +182,72 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @io.seata.spring.annotation.GlobalTransactional(name="cancel-orders-with-activity",rollbackFor=Exception.class)
     public void cancelOrderAndGetCancelOrderIds(List<Long> orderIds) {
         List<OrderStatusBO> ordersStatus = orderMapper.getOrdersStatus(orderIds);
         List<Long> cancelOrderIds = new ArrayList<>();
         for (OrderStatusBO orderStatusBO : ordersStatus) {
-            if (orderStatusBO.getStatus() != null || !Objects.equals(orderStatusBO.getStatus(), OrderStatus.CLOSE.value()))  {
+            if (orderStatusBO.getStatus() == null || !Objects.equals(orderStatusBO.getStatus(), OrderStatus.CLOSE.value()))  {
                 cancelOrderIds.add(orderStatusBO.getOrderId());
             }
         }
         if (CollectionUtil.isEmpty(cancelOrderIds)) {
             return;
         }
-        orderMapper.cancelOrders(cancelOrderIds);
+        int cancelledCount = orderMapper.cancelOrders(cancelOrderIds);
+        if (cancelledCount == 0) {
+            return;
+        }
         // 解锁库存状态
-        SendStatus stockSendStatus = stockMqTemplate.syncSend(RocketMqConstant.STOCK_UNLOCK_TOPIC, new GenericMessage<>(orderIds)).getSendStatus();
-        if (!Objects.equals(stockSendStatus,SendStatus.SEND_OK)) {
-            // 消息发不出去就抛异常，发的出去无所谓
-            throw new Mall4cloudException(ResponseEnum.EXCEPTION);
+        commercialSettlement.releaseClosed(cancelOrderIds);
+        cancelOrderIds.forEach(id -> consumerMessages.order(id,"CANCELLED"));
+        notifyStockReleaseAfterCommit(cancelOrderIds);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @io.seata.spring.annotation.GlobalTransactional(name="cancel-order-with-activity",rollbackFor=Exception.class)
+    public void cancelOrderAtVersion(Long orderId, Long userId, Long version) {
+        int changed = orderMapper.cancelOrderAtVersion(orderId, userId, version);
+        if (changed != 1) throw new com.mall4j.cloud.order.service.checkout.CheckoutException(
+                "VERSION_CONFLICT", "订单状态或版本已变化，请刷新后重试");
+        commercialSettlement.releaseClosed(List.of(orderId));
+        consumerMessages.order(orderId,"CANCELLED");
+        notifyStockReleaseAfterCommit(List.of(orderId));
+    }
+
+    @Override
+    public void notifyStockReleaseAfterCommit(List<Long> orderIds) {
+        if (orderIds == null || orderIds.isEmpty()) return;
+        List<Long> committedIds = List.copyOf(orderIds);
+        if (RootContext.getXID() != null) {
+            // A local AT branch commit is still reversible. Publish only after the
+            // coordinating global transaction is committed, never on rollback/UNKNOWN.
+            TransactionHookManager.registerHook(new TransactionHookAdapter() {
+                @Override public void afterCommit() { publishCommittedStockRelease(committedIds); }
+            });
+        } else if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() { publishCommittedStockRelease(committedIds); }
+            });
+        } else {
+            publishCommittedStockRelease(committedIds);
+        }
+    }
+
+    private void publishCommittedStockRelease(List<Long> orderIds) {
+        try {
+            var result = stockMqTemplate.syncSend(RocketMqConstant.STOCK_UNLOCK_TOPIC, new GenericMessage<>(orderIds));
+            if (result == null || !Objects.equals(result.getSendStatus(), SendStatus.SEND_OK)) {
+                log.warn("Committed cancellation stock notification not acknowledged; count={}, status={}; delayed reservation verification remains active",
+                        orderIds.size(), result == null ? "NO_RESULT" : result.getSendStatus());
+            }
+        } catch (Exception failure) {
+            // The cancellation is already committed. A notification failure cannot
+            // truthfully turn it into a failed/rolled-back API result. The previously
+            // scheduled reservation-verification message is the recovery fallback.
+            log.warn("Committed cancellation stock notification failed; count={}, failureType={}; delayed reservation verification remains active",
+                    orderIds.size(), failure.getClass().getSimpleName());
         }
     }
 
@@ -199,8 +276,15 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int receiptOrder(Long orderId) {
-        return orderMapper.receiptOrder(orderId);
+    public int receiptOrder(Long orderId, Long userId, Long version) {
+        int changed=orderMapper.receiptOrder(orderId, userId, version);
+        if(changed==1) consumerMessages.order(orderId,"RECEIVED");
+        return changed;
+    }
+
+    @Override
+    public OrderItemReviewQualificationBO getReviewQualification(Long orderItemId, Long userId) {
+        return orderMapper.getReviewQualification(orderItemId, userId);
     }
 
 
@@ -238,12 +322,20 @@ public class OrderServiceImpl implements OrderService {
 
 
     public List<Order> saveOrder(Long userId, ShopCartOrderMergerVO mergerOrder) {
+        return saveOrder(userId, mergerOrder, CartCleanupPolicy.DELETE_PURCHASED_ITEMS);
+    }
+
+    public List<Order> saveOrder(Long userId, ShopCartOrderMergerVO mergerOrder, CartCleanupPolicy cartCleanupPolicy) {
         OrderAddr orderAddr = BeanUtil.map(mergerOrder.getUserAddr(), OrderAddr.class);
         // 地址信息
         if (Objects.isNull(orderAddr)) {
             // 请填写收货地址
             throw new Mall4cloudException("请填写收货地址");
         }
+        // UserAddrVO intentionally omits its owner across the public contract.
+        // The trusted checkout principal owns the newly frozen address.
+        orderAddr.setOrderAddrId(null);
+        orderAddr.setUserId(userId);
         // 保存收货地址
         orderAddrService.save(orderAddr);
         // 订单商品参数
@@ -255,20 +347,24 @@ public class OrderServiceImpl implements OrderService {
             // 每个店铺生成一个订单
             for (ShopCartOrderVO shopCartOrderDto : shopCartOrders) {
                 Order order = getOrder(userId, mergerOrder.getDvyType(), shopCartOrderDto);
+                List<OrderItem> shopOrderItems = new ArrayList<>();
                 for (ShopCartItemVO shopCartItemVO : shopCartOrderDto.getShopCartItemVO()) {
                     OrderItem orderItem = getOrderItem(order, shopCartItemVO);
+                    shopOrderItems.add(orderItem);
                     orderItems.add(orderItem);
-                    shopCartItemIds.add(shopCartItemVO.getCartItemId());
+                    if (shopCartItemVO.getCartItemId() != null) shopCartItemIds.add(shopCartItemVO.getCartItemId());
                 }
-                order.setOrderItems(orderItems);
+                order.setOrderItems(shopOrderItems);
                 order.setOrderAddrId(orderAddr.getOrderAddrId());
                 orders.add(order);
             }
         }
         orderMapper.saveBatch(orders);
         orderItemService.saveBatch(orderItems);
-        // 清空购物车
-        shopCartFeignClient.deleteItem(shopCartItemIds);
+        if (cartCleanupPolicy == CartCleanupPolicy.DELETE_PURCHASED_ITEMS && !shopCartItemIds.isEmpty()) {
+            // Delete only the cart rows that backed this transaction's selected order lines.
+            shopCartFeignClient.deleteItem(shopCartItemIds);
+        }
         return orders;
     }
 
@@ -310,7 +406,10 @@ public class OrderServiceImpl implements OrderService {
         order.setIsPayed(0);
         order.setDeleteStatus(0);
         order.setAllCount(shopCartOrderDto.getTotalCount());
-        order.setDeliveryType(DeliveryType.NOT_DELIVERY.value());
+        // Checkout selects EXPRESS on the server; legacy no-logistics callers retain type 3.
+        DeliveryType delivery = dvyType == null ? DeliveryType.NOT_DELIVERY : DeliveryType.instance(dvyType);
+        if (delivery == null) throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError("VALIDATION_FAILED", "deliveryType", "不支持此配送类型");
+        order.setDeliveryType(delivery.value());
         return order;
     }
 

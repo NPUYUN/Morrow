@@ -1,0 +1,37 @@
+<view class="screen page-checkout">
+  <navigation-bar title="{{remoteMode ? '确认订单' : '结算预览'}}" back="{{true}}" color="#20272e" background="#fff" />
+  <scroll-view class="main-scroll" scroll-y>
+    <view class="content cx-mini-content cx-mini-checkout">
+      <text wx:if="{{error}}" class="error">{{error}}</text>
+      <view wx:if="{{!remoteMode}}">
+        <view wx:for="{{lines}}" wx:key="skuId" class="panel row between"><view><text>{{item.product.title}}</text><view class="muted">{{item.sku.name}} × {{item.count}}</view></view><text class="price">¥{{item.lineText}}</text></view>
+        <view class="panel row between"><text>商品小计</text><text class="price">¥{{totalText}}</text></view>
+      </view>
+      <view wx:elif="{{loginRequired}}" class="empty"><text class="empty-title">登录后结算</text><button size="mini" class="button primary" bindtap="login">登录</button></view>
+      <block wx:else>
+        <view class="panel checkout-address">
+          <view class="row between"><text class="h2">收货地址</text><navigator class="text-link" url="/pages/addresses/addresses">管理地址</navigator></view>
+          <picker mode="selector" range="{{choices}}" range-key="full" value="{{addressIndex < 0 ? 0 : addressIndex}}" bindchange="addressChange" disabled="{{busy || pending || !choices.length}}"><view wx:if="{{addressIndex >= 0}}"><text>{{choices[addressIndex].consignee}}　{{choices[addressIndex].mobile}}</text><view class="muted">{{choices[addressIndex].full}}</view></view><text wx:else class="muted">请选择可用地址</text></picker><navigator wx:if="{{!choices.length}}" class="address-empty text-link" url="/pages/addresses/addresses">添加收货地址</navigator>
+        </view>
+        <view wx:for="{{quote.shops}}" wx:key="id" wx:for-item="shop" class="panel checkout-shop">
+          <view class="heading first"><text class="h2">{{shop.name}}</text><text>{{shop.payable}}</text></view>
+          <view wx:for="{{shop.items}}" wx:key="id" class="row between"><view><text>{{item.name}}</text><view class="muted">{{item.skuName}} × {{item.count}}</view></view><text>{{item.total}}</text></view>
+        </view>
+        <view class="panel checkout-options"><view class="heading first"><text class="h2">优惠与订单信息</text></view><label>平台优惠券</label><picker range="{{platformChoices}}" range-key="name" bindchange="couponChange" disabled="{{busy||pending||platformChoices.length<2}}"><view>{{platformCouponLabel}}</view></picker><view wx:for="{{shopChoices}}" wx:key="shopId"><label>{{item.name}}优惠券</label><picker range="{{item.coupons}}" range-key="name" data-shop="{{item.shopId}}" bindchange="couponChange" disabled="{{busy||pending||item.coupons.length<2}}"><view>{{shopCouponLabels[item.shopId] || '不使用店铺券'}}</view></picker><label>订单备注<input value="{{remarks[item.shopId]}}" data-shop="{{item.shopId}}" bindinput="remarkInput" maxlength="200" disabled="{{busy||pending}}"/></label></view><label>积分（可用 {{availablePoints}}）<input value="{{pointsText}}" data-field="pointsText" bindinput="optionInput" type="number" placeholder="0" disabled="{{busy||pending||!availablePoints}}"/></label><label>发票</label><picker range="{{invoiceKinds}}" value="{{invoiceIndex}}" bindchange="invoiceChange" disabled="{{busy||pending}}"><view>{{invoiceKinds[invoiceIndex]}}</view></picker><block wx:if="{{invoiceIndex}}"><label>发票抬头<input value="{{invoiceTitle}}" data-field="invoiceTitle" bindinput="optionInput" maxlength="100" disabled="{{busy||pending}}"/></label><label>纳税人识别号<input value="{{invoiceTax}}" data-field="invoiceTax" bindinput="optionInput" maxlength="30" disabled="{{busy||pending}}"/></label></block><block wx:if="{{invoiceIndex===2}}"><label>开户银行<input value="{{invoiceBank}}" data-field="invoiceBank" bindinput="optionInput" maxlength="100" disabled="{{busy||pending}}"/></label><label>银行账号<input value="{{invoiceBankAccount}}" data-field="invoiceBankAccount" bindinput="optionInput" maxlength="40" disabled="{{busy||pending}}"/></label><label>企业地址<input value="{{invoiceAddress}}" data-field="invoiceAddress" bindinput="optionInput" maxlength="200" disabled="{{busy||pending}}"/></label><label>企业电话<input value="{{invoicePhone}}" data-field="invoicePhone" bindinput="optionInput" maxlength="30" disabled="{{busy||pending}}"/></label></block></view>
+        <view wx:if="{{quote}}" class="panel checkout-fees">
+          <view class="row between"><text>商品金额</text><text>{{quote.fees.goods}}</text></view>
+          <view class="row between"><text>运费</text><text>{{quote.fees.freight}}</text></view>
+          <view class="row between"><text>优惠</text><text>{{quote.fees.discount}}</text></view>
+          <view class="row between"><text>积分抵扣</text><text>{{quote.fees.points}}</text></view>
+          <view class="row between"><text>应付</text><text class="price">{{quote.fees.payable}}</text></view>
+        </view>
+        <view wx:if="{{notice}}" class="footnote">{{notice}}</view>
+      </block>
+    </view>
+  </scroll-view>
+  <view wx:if="{{!remoteMode}}" class="bottom-bar safe"><text class="muted">离线结算预览</text><button size="mini" class="button primary" disabled="{{true}}">提交订单</button></view>
+  <view wx:elif="{{!loginRequired}}" class="bottom-bar safe">
+    <block wx:if="{{pending}}"><button size="mini" class="button" bindtap="recover" disabled="{{busy}}">查询下单结果</button><button wx:if="{{canRetry}}" size="mini" class="button primary" bindtap="retry" disabled="{{busy}}">恢复提交</button></block>
+    <block wx:else><button size="mini" class="button" bindtap="requestQuote" disabled="{{busy || !enabled}}">{{quote ? '刷新报价' : '获取报价'}}</button><button size="mini" class="button primary" bindtap="submit" disabled="{{busy || !quote}}">提交订单</button></block>
+  </view>
+</view>

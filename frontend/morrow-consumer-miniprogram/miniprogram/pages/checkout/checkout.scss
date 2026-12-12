@@ -1,0 +1,123 @@
+.address-needed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.address-needed view {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.address-title {
+  font-size: 16px;
+  font-weight: 500;
+}
+.address-needed .muted {
+  font-size: 13px;
+}
+.checkout-line {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #e1e6eb;
+}
+.checkout-line image {
+  width: 80px;
+  height: 80px;
+  border-radius: 8px;
+  background: #f7f8fa;
+  flex: none;
+}
+.checkout-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+  flex: 1;
+}
+.line-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+.checkout-info .muted {
+  font-size: 12px;
+}
+.line-price {
+  margin-top: auto;
+  font-weight: 600;
+}
+.fee-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+.checkout-note {
+  color: #606b76;
+  padding: 0 4px 12px;
+  line-height: 1.8;
+  font-size: 13px;
+}
+
+.panel {
+  border-radius: 18px;
+  border-color: var(--line);
+}
+.panel .row.between {
+  padding: 10px 0;
+}
+.panel .row.between:last-child .price {
+  font-size: 25px;
+}
+.bottom-bar {
+  flex-wrap: wrap;
+}
+.bottom-bar .button {
+  flex: 1;
+  white-space: nowrap;
+}
+
+/* Consumer layout and task hierarchy. */
+.checkout-address {
+  border: 1px solid #e5b6a8 !important;
+  background: var(--brand-soft) !important;
+}
+.checkout-address picker {
+  padding-top: 14px;
+  min-height: 64px;
+}
+.checkout-address .address-empty {
+  padding: 16px 0;
+  border-top: 1px dashed var(--brand-line);
+  margin-top: 12px;
+}
+.checkout-shop .row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.checkout-fees .row {
+  padding: 8px 0;
+  font-size: 13px;
+}
+.checkout-fees .row:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 8px;
+}
+.checkout-fees .price {
+  font-size: 24px;
+  font-weight: 800;
+}
+.checkout-options label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 13px;
+}
+.checkout-options picker {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+}

@@ -133,8 +133,8 @@ public class AuthAccount extends BaseModel {
 	public String toString() {
 		return "AuthAccount{" +
 				"uid=" + uid +
-				", username='" + username + '\'' +
-				", password='" + password + '\'' +
+				", username='[REDACTED]'" +
+				", password='[REDACTED]'" +
 				", createIp='" + createIp + '\'' +
 				", status=" + status +
 				", sysType=" + sysType +

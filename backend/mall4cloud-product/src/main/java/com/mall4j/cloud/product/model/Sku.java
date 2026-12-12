@@ -38,6 +38,9 @@ public class Sku extends BaseModel implements Serializable{
      */
     private String imgUrl;
 
+    /** Verified attachment ID for the merchant edit projection. */
+    private Long imgFileId;
+
     /**
      * 售价，整数方式保存
      */
@@ -112,6 +115,9 @@ public class Sku extends BaseModel implements Serializable{
 	public void setImgUrl(String imgUrl) {
 		this.imgUrl = imgUrl;
 	}
+
+    public Long getImgFileId() { return imgFileId; }
+    public void setImgFileId(Long imgFileId) { this.imgFileId = imgFileId; }
 
 	public Long getPriceFee() {
 		return priceFee;

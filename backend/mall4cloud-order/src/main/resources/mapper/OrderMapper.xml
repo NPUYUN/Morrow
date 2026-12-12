@@ -4,6 +4,8 @@
 <mapper namespace="com.mall4j.cloud.order.mapper.OrderMapper">
     <resultMap id="orderMap" type="com.mall4j.cloud.order.model.Order">
         <id column="order_id" property="orderId"/>
+        <result column="version" property="version"/>
+        <result column="order_type" property="orderType"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
         <result column="shop_id" property="shopId"/>
@@ -15,10 +17,10 @@
         <result column="delivery_type" property="deliveryType"/>
         <result column="close_type" property="closeType"/>
         <result column="all_count" property="allCount"/>
-        <result column="pay_time" property="payTime"/>
-        <result column="delivery_time" property="deliveryTime"/>
-        <result column="finally_time" property="finallyTime"/>
-        <result column="cancel_time" property="cancelTime"/>
+        <result column="pay_time" property="payTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="delivery_time" property="deliveryTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="finally_time" property="finallyTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="cancel_time" property="cancelTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
         <result column="is_payed" property="isPayed"/>
         <result column="delete_status" property="deleteStatus"/>
     </resultMap>
@@ -42,13 +44,30 @@
         </collection>
     </resultMap>
 
-    <resultMap type="com.mall4j.cloud.api.order.bo.EsOrderBO" id="esOrderAndOrderItemAndUserAddrMap" extends="orderMap">
+    <resultMap type="com.mall4j.cloud.api.order.bo.EsOrderBO" id="esOrderAndOrderItemAndUserAddrMap">
+        <id column="order_id" property="orderId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="shop_id" property="shopId"/>
+        <result column="user_id" property="userId"/>
+        <result column="order_addr_id" property="orderAddrId"/>
+        <result column="shop_name" property="shopName"/>
+        <result column="total" property="total"/>
+        <result column="status" property="status"/>
+        <result column="delivery_type" property="deliveryType"/>
+        <result column="close_type" property="closeType"/>
+        <result column="all_count" property="allCount"/>
+        <result column="pay_time" property="payTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="delivery_time" property="deliveryTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="finally_time" property="finallyTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="cancel_time" property="cancelTime" typeHandler="com.mall4j.cloud.order.mapper.UtcEventDateTypeHandler"/>
+        <result column="is_payed" property="isPayed"/>
+        <result column="delete_status" property="deleteStatus"/>
         <result column="mobile" jdbcType="VARCHAR" property="mobile"/>
         <result column="consignee" jdbcType="VARCHAR" property="consignee"/>
-        <collection property="orderItems" columnPrefix="oi_" ofType="com.mall4j.cloud.order.model.OrderItem">
+        <collection property="orderItems" columnPrefix="oi_" ofType="com.mall4j.cloud.api.order.bo.EsOrderItemBO">
             <id column="order_item_id" jdbcType="BIGINT" property="orderItemId"/>
             <result column="shop_id" property="shopId"/>
-            <result column="order_id" property="orderId"/>
             <result column="spu_id" property="spuId"/>
             <result column="sku_id" property="skuId"/>
             <result column="user_id" property="userId"/>
@@ -65,6 +84,7 @@
 
     <sql id="Vo_Column_List">
         `order_id`,
+        `version`,
         `create_time`,
         `update_time`,
         `shop_id`,
@@ -86,6 +106,7 @@
     <update id="update">
         update `order`
         <set>
+            `version` = `version` + 1,
             <if test="order.shopId != null">
                 `shop_id` = #{order.shopId},
             </if>
@@ -160,8 +181,16 @@
         </foreach>
     </select>
     <update id="updateByToPaySuccess">
-        update `order` set `status` = 2,is_payed =1,update_time=NOW(),pay_time=NOW()
-        where order_id in
+        update `order` set `status` = 2,is_payed =1,version=version+1,update_time=UTC_TIMESTAMP(3),pay_time=UTC_TIMESTAMP(3)
+        where `status`=1 and is_payed=0 and order_id in
+        <foreach collection="orderIds" item="orderId" separator="," open="(" close=")">
+            #{orderId}
+        </foreach>
+    </update>
+    <update id="completeZeroAmountOrders">
+        update `order` set `status`=2,is_payed=1,version=version+1,
+               update_time=UTC_TIMESTAMP(3),pay_time=UTC_TIMESTAMP(3)
+        where `status`=1 and is_payed=0 and total=0 and order_id in
         <foreach collection="orderIds" item="orderId" separator="," open="(" close=")">
             #{orderId}
         </foreach>
@@ -175,10 +204,15 @@
         </foreach>
     </select>
     <update id="cancelOrders">
-        update `order` set `status`=6,cancel_time = NOW(),update_time=NOW() where is_payed = 0 and order_id in
+        update `order` set `status`=6,cancel_time = UTC_TIMESTAMP(3),version=version+1,update_time=UTC_TIMESTAMP(3)
+        where is_payed = 0 and `status` = 1 and order_id in
         <foreach collection="orderIds" item="orderId" open="(" close=")" separator=",">
             #{orderId}
         </foreach>
+    </update>
+    <update id="cancelOrderAtVersion">
+        update `order` set `status`=6,cancel_time=UTC_TIMESTAMP(3),version=version+1,update_time=UTC_TIMESTAMP(3)
+        where order_id=#{orderId} and user_id=#{userId} and is_payed=0 and `status`=1 and version=#{version}
     </update>
     <select id="getOrderByOrderIdAndUserId" resultMap="orderMap">
         select o.* from `order` o where o.order_id = #{orderId} and o.user_id = #{userId}
@@ -186,12 +220,24 @@
     <update id="receiptOrder">
         update `order`
         set `status` = 5,
-            finally_time = NOW(),
-            update_time = NOW()
-        where order_id = #{orderId} and `status` = 3
+            finally_time = UTC_TIMESTAMP(3),
+            version = version + 1,
+            update_time = UTC_TIMESTAMP(3)
+        where order_id = #{orderId} and user_id=#{userId} and delete_status=0 and is_payed=1
+          and `status` = 3 and version=#{version} and version &lt; 2147483647
     </update>
+    <select id="getReviewQualification" resultType="com.mall4j.cloud.api.order.bo.OrderItemReviewQualificationBO">
+        SELECT o.order_id AS orderId,oi.order_item_id AS orderItemId,o.user_id AS userId,o.shop_id AS shopId,
+               oi.spu_id AS spuId,oi.sku_id AS skuId,oi.count AS quantity,o.status AS orderStatus,
+               o.finally_time AS completedAt
+        FROM `order` o
+        JOIN order_item oi ON oi.order_id=o.order_id AND oi.user_id=o.user_id
+        WHERE oi.order_item_id=#{orderItemId} AND o.user_id=#{userId} AND o.delete_status=0
+          AND o.status=5 AND o.is_payed=1 AND o.finally_time IS NOT NULL
+        LIMIT 1
+    </select>
     <update id="deleteOrder">
-        UPDATE `order` SET `delete_status` = 2 where order_id = #{orderId}
+        UPDATE `order` SET `delete_status` = 2,version=version+1,update_time=UTC_TIMESTAMP(3) where order_id = #{orderId}
     </update>
     <select id="getOrderByOrderIdAndShopId" resultMap="orderMap">
         select o.* from `order` o where o.order_id = #{orderId} and o.shop_id = #{shopId}
@@ -220,6 +266,18 @@
             and o.shop_id = #{shopId}
         </if>
     </select>
+
+    <update id="markShippedAtVersion">
+        UPDATE `order`
+        SET status = 3, delivery_time = UTC_TIMESTAMP(3), update_time = UTC_TIMESTAMP(3), version = version + 1
+        WHERE order_id = #{orderId} AND shop_id = #{shopId} AND delete_status = 0
+          AND status = 2 AND is_payed = 1 AND version = #{version} AND version &lt; 2147483647
+    </update>
+    <update id="closePaidUnshippedAtVersion">
+        UPDATE `order` SET status=6,cancel_time=UTC_TIMESTAMP(3),update_time=UTC_TIMESTAMP(3),version=version+1
+        WHERE order_id=#{orderId} AND user_id=#{userId} AND status=2 AND is_payed=1 AND version=#{version}
+          AND version &lt; 2147483647
+    </update>
     <select id="getSubmitOrderPayAmountInfo" resultType="com.mall4j.cloud.order.bo.SubmitOrderPayAmountInfoBO">
         select sum(total) as totalFee, max(create_time) as createTime from `order` where order_id in
         <foreach collection="orderIdList" item="orderId" separator="," close=")" open="(">
@@ -258,5 +316,12 @@
                COUNT(CASE WHEN o.status = 3 THEN o.order_id ELSE NULL END)        AS consignment,
                COUNT(CASE WHEN o.status = 5 THEN o.order_id ELSE NULL END)        AS success
         FROM `order` o WHERE o.user_id = #{userId} AND o.delete_status = 0
+    </select>
+    <select id="countDashboardPendingShipmentByShopId" resultType="long">
+        SELECT COUNT(*)
+        FROM `order`
+        WHERE shop_id = #{shopId}
+          AND status = 2
+          AND delete_status = 0
     </select>
 </mapper>

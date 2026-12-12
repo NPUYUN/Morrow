@@ -3,12 +3,16 @@ package com.mall4j.cloud.api.order.feign;
 import com.mall4j.cloud.api.order.bo.EsOrderBO;
 import com.mall4j.cloud.api.order.bo.OrderStatusBO;
 import com.mall4j.cloud.api.order.bo.OrderSimpleAmountInfoBO;
+import com.mall4j.cloud.api.order.bo.OrderItemReviewQualificationBO;
+import com.mall4j.cloud.api.order.dto.CheckoutPaymentGroupStateDTO;
 import com.mall4j.cloud.api.order.vo.OrderAmountVO;
+import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.common.feign.FeignInsideAuthConfig;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
 
@@ -64,4 +68,19 @@ public interface OrderFeignClient {
      */
     @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/updateOrderState")
     ServerResponseEntity<Void> updateOrderState(@RequestParam("orderIds") List<Long> orderIds);
+
+    /** Internal fact lookup used by product reviews. The browser-facing user ID is never accepted here. */
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/reviews/order-items/qualification")
+    ServerResponseEntity<OrderItemReviewQualificationBO> getReviewQualification(
+            @RequestParam("orderItemId") Long orderItemId, @RequestParam("userId") Long userId);
+
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/checkout/payment-groups/get")
+    ServerResponseEntity<CheckoutPaymentGroupVO> getCheckoutPaymentGroup(@RequestParam("paymentGroupId") String paymentGroupId);
+
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/checkout/payment-groups/by-order")
+    ServerResponseEntity<CheckoutPaymentGroupVO> getCheckoutPaymentGroupByOrder(@RequestParam("orderId") Long orderId,
+                                                                                @RequestParam("userId") Long userId);
+
+    @org.springframework.web.bind.annotation.PostMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/checkout/payment-groups/state")
+    ServerResponseEntity<CheckoutPaymentGroupVO> transitionCheckoutPaymentGroup(@RequestBody CheckoutPaymentGroupStateDTO state);
 }

@@ -1,0 +1,68 @@
+.panel {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #e1e6eb;
+  border-radius: 12px;
+}
+input,
+textarea {
+  border: 1px solid #bdc6cf;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 10px 0;
+}
+.choice {
+  margin: 8px 0;
+}
+
+.panel {
+  border-color: var(--line);
+  border-radius: 18px;
+  padding: 22px 18px;
+}
+input,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border-color: #d5cdc3;
+  border-radius: 12px;
+}
+.tag-row {
+  margin: 16px 0;
+}
+
+/* Consumer layout and task hierarchy. */
+.after-sales-form picker {
+  min-height: 48px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.after-sales-form textarea,
+.after-sales-form input {
+  margin-top: 16px;
+}
+.after-sales-form > .primary {
+  margin-top: 20px;
+  width: 100%;
+}
+.upload-files {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border: 1px dashed var(--field-border);
+  border-radius: 12px;
+  margin: 12px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.aftersale-event {
+  padding: 14px 0 14px 16px;
+  border-left: 1px solid var(--line);
+  margin: 0 0 0 5px;
+  font-size: 13px;
+}
+.page-after-sales .tag-row {
+  margin: 12px 0;
+}

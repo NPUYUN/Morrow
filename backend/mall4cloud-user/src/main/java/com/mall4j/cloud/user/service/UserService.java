@@ -49,5 +49,5 @@ public interface UserService {
 	 * @param param 注册信息
 	 * @return uid
 	 */
-    Long save(UserRegisterDTO param);
+    Long save(UserRegisterDTO param, String registrationIp);
 }

@@ -27,6 +27,9 @@ public class ProductSearchDTO {
     @Schema(description = "平台一级分类id" )
     private Long primaryCategoryId;
 
+    @Schema(description = "平台二级分类id" )
+    private Long secondaryCategoryId;
+
     @Schema(description = "平台三级分类id" )
     private Long categoryId;
 
@@ -180,6 +183,14 @@ public class ProductSearchDTO {
         this.primaryCategoryId = primaryCategoryId;
     }
 
+    public Long getSecondaryCategoryId() {
+        return secondaryCategoryId;
+    }
+
+    public void setSecondaryCategoryId(Long secondaryCategoryId) {
+        this.secondaryCategoryId = secondaryCategoryId;
+    }
+
     public Long getCategoryId() {
         return categoryId;
     }
@@ -300,6 +311,7 @@ public class ProductSearchDTO {
                 ", shopPrimaryCategoryId=" + shopPrimaryCategoryId +
                 ", shopSecondaryCategoryId=" + shopSecondaryCategoryId +
                 ", primaryCategoryId=" + primaryCategoryId +
+                ", secondaryCategoryId=" + secondaryCategoryId +
                 ", categoryId=" + categoryId +
                 ", sort=" + sort +
                 ", selfShop=" + selfShop +

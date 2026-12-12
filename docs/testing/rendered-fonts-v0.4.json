@@ -1,0 +1,62 @@
+{
+  ".brand": {
+    "fonts": [
+      {
+        "familyName": "Noto Sans SC",
+        "postScriptName": "Noto-Sans-SC-Medium",
+        "isCustomFont": false,
+        "glyphCount": 4
+      }
+    ],
+    "style": {
+      "family": "\"Morrow UI\", \"Noto Sans SC\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"PingFang SC\", system-ui, sans-serif",
+      "weight": "600",
+      "size": "27px"
+    }
+  },
+  "h1": {
+    "fonts": [
+      {
+        "familyName": "Noto Sans SC",
+        "postScriptName": "Noto-Sans-SC-Medium",
+        "isCustomFont": false,
+        "glyphCount": 4
+      }
+    ],
+    "style": {
+      "family": "\"Morrow UI\", \"Noto Sans SC\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"PingFang SC\", system-ui, sans-serif",
+      "weight": "600",
+      "size": "26px"
+    }
+  },
+  ".price": {
+    "fonts": [
+      {
+        "familyName": "Noto Sans SC",
+        "postScriptName": "Noto-Sans-SC-Medium",
+        "isCustomFont": false,
+        "glyphCount": 7
+      }
+    ],
+    "style": {
+      "family": "\"Morrow UI\", \"Noto Sans SC\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"PingFang SC\", system-ui, sans-serif",
+      "weight": "600",
+      "size": "18px"
+    }
+  },
+  ".product-card h2": {
+    "fonts": [
+      {
+        "familyName": "Noto Sans SC",
+        "postScriptName": "Noto-Sans-SC-Medium",
+        "isCustomFont": false,
+        "glyphCount": 15
+      }
+    ],
+    "style": {
+      "family": "\"Morrow UI\", \"Noto Sans SC\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"PingFang SC\", system-ui, sans-serif",
+      "weight": "600",
+      "size": "13px"
+    }
+  }
+}

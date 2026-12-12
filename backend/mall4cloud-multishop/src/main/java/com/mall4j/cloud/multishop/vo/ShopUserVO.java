@@ -9,6 +9,9 @@ import java.util.List;
  * @date 2020/9/2
  */
 public class ShopUserVO {
+    private Integer version;
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer value) { version = value; }
 
 	/**
 	 * shopUserId
@@ -36,6 +39,7 @@ public class ShopUserVO {
 
 	@Schema(description = "是否已经有账号了" )
 	private Integer hasAccount;
+	private Integer status;
 
 	@Schema(description = "店铺id" )
 	private Long shopId;
@@ -82,6 +86,9 @@ public class ShopUserVO {
 	public void setHasAccount(Integer hasAccount) {
 		this.hasAccount = hasAccount;
 	}
+
+	public Integer getStatus() { return status; }
+	public void setStatus(Integer status) { this.status = status; }
 
 	public List<Long> getRoleIds() {
 		return roleIds;

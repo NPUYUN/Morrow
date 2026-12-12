@@ -55,6 +55,8 @@
     <select id="getListByShopId" resultType="com.mall4j.cloud.multishop.vo.IndexImgVO">
     select `img_id`,`img_url`,`seq`,`spu_id`,`img_type` from index_img
     where `status` = 1 and shop_id = #{shopId}
+      and (starts_at is null or starts_at &lt;= UTC_TIMESTAMP(3))
+      and (ends_at is null or ends_at &gt; UTC_TIMESTAMP(3))
     order by seq desc,img_id desc
   </select>
 </mapper>

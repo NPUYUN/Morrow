@@ -14,6 +14,11 @@ import org.springframework.web.bind.annotation.RequestParam;
  */
 @FeignClient(value = "mall4cloud-user",contextId = "userAddr")
 public interface UserAddrFeignClient {
+    @GetMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/userAddr/owned-snapshot")
+    ServerResponseEntity<java.util.Map<String,Object>> ownedSnapshot(@RequestParam("userId") Long userId,
+                                                                     @RequestParam("addrId") Long addrId);
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/userAddr/provinceIds")
+    ServerResponseEntity<java.util.List<String>> provinceIds();
 
 
     /**

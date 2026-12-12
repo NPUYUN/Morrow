@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.product.mapper.StockLedgerMapper">
+    <insert id="insertEvent">
+        insert into inventory_ledger(sku_id, business_id, kind, actual_delta, reserved_delta,
+                                     actual_after, reserved_after, reason)
+        values(#{skuId}, #{businessId}, #{kind}, #{actualDelta}, #{reservedDelta},
+               #{actualAfter}, #{reservedAfter}, #{reason})
+    </insert>
+</mapper>

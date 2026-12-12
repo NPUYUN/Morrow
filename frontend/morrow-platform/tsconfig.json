@@ -1,0 +1,11 @@
+{
+  "extends": "../morrow-web/tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@site/routes": ["../morrow-web/src/sites/routes/platform.ts"],
+      "@site/resources": ["../morrow-web/src/sites/resources/platform.ts"],
+      "@prototype/adapter": ["../morrow-web/src/prototype/adapter.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "vite.config.ts", "../morrow-web/src/site-env.d.ts"]
+}

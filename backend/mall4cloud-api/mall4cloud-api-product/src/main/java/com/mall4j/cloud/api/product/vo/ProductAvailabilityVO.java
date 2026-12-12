@@ -1,0 +1,40 @@
+package com.mall4j.cloud.api.product.vo;
+
+import java.io.Serializable;
+
+/**
+ * Internal product availability result shared with cart and checkout.
+ * Monetary values are integer RMB cents.
+ */
+public class ProductAvailabilityVO implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    private Long spuId;
+    private Long shopId;
+    private Long skuId;
+    private String saleStatus;
+    private Boolean available;
+    private boolean outOfStock;
+    private Integer availableStock;
+    private Long skuPriceFee;
+    private String unavailableReason;
+
+    public Long getSpuId() { return spuId; }
+    public void setSpuId(Long spuId) { this.spuId = spuId; }
+    public Long getShopId() { return shopId; }
+    public void setShopId(Long shopId) { this.shopId = shopId; }
+    public Long getSkuId() { return skuId; }
+    public void setSkuId(Long skuId) { this.skuId = skuId; }
+    public String getSaleStatus() { return saleStatus; }
+    public void setSaleStatus(String saleStatus) { this.saleStatus = saleStatus; }
+    public Boolean getAvailable() { return available; }
+    public void setAvailable(Boolean available) { this.available = available; }
+    public boolean isOutOfStock() { return outOfStock; }
+    public void setOutOfStock(boolean outOfStock) { this.outOfStock = outOfStock; }
+    public Integer getAvailableStock() { return availableStock; }
+    public void setAvailableStock(Integer availableStock) { this.availableStock = availableStock; }
+    public Long getSkuPriceFee() { return skuPriceFee; }
+    public void setSkuPriceFee(Long skuPriceFee) { this.skuPriceFee = skuPriceFee; }
+    public String getUnavailableReason() { return unavailableReason; }
+    public void setUnavailableReason(String unavailableReason) { this.unavailableReason = unavailableReason; }
+}

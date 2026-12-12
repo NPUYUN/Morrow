@@ -22,7 +22,7 @@ public interface UserFeignClient {
      * @param userIds 用户id列表
      * @return 用户列表信息
      */
-    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/user/getUserByUserIds")
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/user/getUserByUserIds")
     ServerResponseEntity<List<UserApiVO>> getUserByUserIds(@RequestParam("userId") List<Long> userIds);
 
     /**
@@ -30,7 +30,7 @@ public interface UserFeignClient {
      * @param userId
      * @return
      */
-    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/user/getUserData")
-    ServerResponseEntity<UserApiVO> getUserData(Long userId);
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/user/getUserData")
+    ServerResponseEntity<UserApiVO> getUserData(@RequestParam("userId") Long userId);
 
 }

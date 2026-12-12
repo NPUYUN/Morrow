@@ -12,17 +12,26 @@
     <result column="code" property="code" />
     <result column="phone_num" property="phoneNum" />
     <result column="has_account" property="hasAccount"/>
+    <result column="status" property="status"/>
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    shop_user_id, create_time, update_time, shop_id, nick_name,`code`,phone_num,has_account
+    shop_user_id, create_time, update_time, shop_id, nick_name,`code`,phone_num,has_account,status,version
   </sql>
 
   <select id="getByUserId" resultType="com.mall4j.cloud.multishop.vo.ShopUserVO">
-    select shop_user_id,nick_name,`code`,phone_num,has_account,shop_id  from shop_user where shop_user_id = #{userId}
+    select shop_user_id,nick_name,`code`,phone_num,has_account,shop_id,status,version from shop_user
+    where shop_user_id = #{userId} and shop_id = #{shopId}
+  </select>
+  <select id="getShopIdByUserId" resultType="java.lang.Long">
+    select shop_id from shop_user where shop_user_id = #{userId}
+  </select>
+  <select id="lockByUserId" resultType="com.mall4j.cloud.multishop.vo.ShopUserVO">
+    SELECT shop_user_id,nick_name,`code`,phone_num,has_account,shop_id,status,version FROM shop_user
+    WHERE shop_user_id=#{userId} AND shop_id=#{shopId} FOR UPDATE
   </select>
   <select id="listByShopId" resultType="com.mall4j.cloud.multishop.vo.ShopUserVO">
-    select shop_user_id,nick_name,`code`,phone_num,has_account from shop_user
+    select shop_user_id,nick_name,`code`,phone_num,has_account,status,version from shop_user
     where shop_id = #{shopId}
     <if test="nickName != null and nickName != ''">
      and nick_name like concat('%', #{nickName}, '%')
@@ -30,12 +39,13 @@
     order by shop_user_id desc
   </select>
   <insert id="save" useGeneratedKeys="true" keyProperty="shopUser.shopUserId">
-    insert into `shop_user` ( `shop_user_id`, `shop_id`, `nick_name`, `code`, `phone_num`,has_account)
-    values (#{shopUser.shopUserId},#{shopUser.shopId},#{shopUser.nickName},#{shopUser.code},#{shopUser.phoneNum}, #{shopUser.hasAccount});
+    insert into `shop_user` ( `shop_user_id`, `shop_id`, `nick_name`, `code`, `phone_num`,has_account,status)
+    values (#{shopUser.shopUserId},#{shopUser.shopId},#{shopUser.nickName},#{shopUser.code},#{shopUser.phoneNum}, #{shopUser.hasAccount},COALESCE(#{shopUser.status},1));
   </insert>
   <update id="update">
     update shop_user
     <set>
+      version = version + 1,
       <if test="shopUser.nickName != null">
         nick_name = #{shopUser.nickName},
       </if>
@@ -48,12 +58,15 @@
       <if test="shopUser.hasAccount != null">
         has_account = #{shopUser.hasAccount},
       </if>
+      <if test="shopUser.status != null">
+        status = #{shopUser.status},
+      </if>
     </set>
     where shop_user_id = #{shopUser.shopUserId} and shop_id = #{shopUser.shopId}
   </update>
 
   <delete id="deleteById">
-    delete  from shop_user where shop_user_id = #{shopUserId}
+    delete from shop_user where shop_user_id = #{shopUserId} and shop_id = #{shopId}
   </delete>
 
   <select id="getUserIdByShopId" resultType="java.lang.Long">

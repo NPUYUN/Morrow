@@ -60,6 +60,7 @@ public class SysUserController {
 		SysUser sysUser = BeanUtil.map(sysUserDTO, SysUser.class);
 		sysUser.setSysUserId(null);
 		sysUser.setHasAccount(0);
+		if (sysUser.getStatus() == null) sysUser.setStatus(1);
 		sysUserService.save(sysUser,sysUserDTO.getRoleIds());
 		return ServerResponseEntity.success();
 	}
@@ -74,8 +75,9 @@ public class SysUserController {
 
 	@DeleteMapping
 	@Operation(summary = "删除平台用户信息" , description = "根据平台用户id删除平台用户信息")
-	public ServerResponseEntity<Void> delete(@RequestParam Long sysUserId) {
-		sysUserService.deleteById(sysUserId);
+	public ServerResponseEntity<Void> delete(@RequestParam Long sysUserId, @RequestParam Integer version) {
+		if (version == null || version < 1) throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VALIDATION_FAILED");
+        sysUserService.deleteById(sysUserId, version);
 		return ServerResponseEntity.success();
 	}
 }

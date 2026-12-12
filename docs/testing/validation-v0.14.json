@@ -1,0 +1,67 @@
+{
+  "version": "0.14.0",
+  "tag": "v0.14.0-flow.1",
+  "round": 18,
+  "date": "2026-12-03",
+  "baseCommit": "bae73bb25f4718c7a16d07c7105e5fd9caca67dc",
+  "mergedBackendSource": "a62023e2cdbc16bd33bd03b33c939a7e0751aee1",
+  "backendBusinessSourceChanged": false,
+  "backendBuildFingerprint": "DCC9ACDA2D457B19841D0832ACAD5EB02C730E3101BD1992F3CCBB2B4A1BBE9A",
+  "checks": {
+    "unit": 114,
+    "normalBrowser": 99,
+    "normalBrowserRuns": [
+      {
+        "scope": "order/address and existing ordinary cases",
+        "passed": 91
+      },
+      {
+        "scope": "new refund panel",
+        "passed": 8
+      }
+    ],
+    "legacyPrototypeBrowser": 94,
+    "independentSitesBrowser": 101,
+    "roleCasesSkipped": 25,
+    "totalFrontend": 408,
+    "mavenTests": 532,
+    "mavenSuites": 127,
+    "mavenFailures": 0,
+    "scriptProtection": 26,
+    "contractOperations": 274,
+    "contractSchemas": 264,
+    "contractExamples": 2851,
+    "contractBoundaryProbes": 29,
+    "contractToolTests": 6,
+    "format": "PASS",
+    "typecheck": "PASS",
+    "normalAndPrototypeBuilds": "PASS",
+    "roleAndPrototypeIsolation": "PASS",
+    "pythonSyntax": "PASS"
+  },
+  "realHttp": {
+    "addressAssertions": 105,
+    "addressBrowserChecks": 6,
+    "addressFixtureCleaned": true,
+    "fulfillmentInitialAssertions": 134,
+    "fulfillmentIncludingRestorationAssertions": 145,
+    "paymentMode": "TEST",
+    "realFunds": false,
+    "stockAndCartRestored": true,
+    "paymentDisabledRestored": true,
+    "carrierRestored": true,
+    "auditRecordsRetained": true,
+    "previousFulfillmentJournalPreserved": true,
+    "originalRowsPreserved": {
+      "retainedOrders": true,
+      "existingAddresses": true
+    }
+  },
+  "limitations": [
+    "Consumer refund result display is verified with HTTP fixtures; positive live refund read awaits joint merchant refund flow verification.",
+    "Merchant aftersale/review/return-address management UI is listed for the next integration batch.",
+    "Production SMS/legal content, official payment/refund providers, points/coupon reversals and mobile runtimes remain separate tasks.",
+    "Legacy deliveryType=3 orders require individual evidence review; only newly created physical orders were verified in this round."
+  ],
+  "githubChecks": "https://github.com/NPUYUN/Morrow/pull/2/checks"
+}

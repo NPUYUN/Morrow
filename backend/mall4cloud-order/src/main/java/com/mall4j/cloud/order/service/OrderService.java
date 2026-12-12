@@ -3,11 +3,13 @@ package com.mall4j.cloud.order.service;
 import com.mall4j.cloud.api.order.bo.EsOrderBO;
 import com.mall4j.cloud.api.order.bo.OrderSimpleAmountInfoBO;
 import com.mall4j.cloud.api.order.bo.OrderStatusBO;
+import com.mall4j.cloud.api.order.bo.OrderItemReviewQualificationBO;
 import com.mall4j.cloud.api.order.dto.DeliveryOrderDTO;
 import com.mall4j.cloud.api.order.vo.OrderAmountVO;
 import com.mall4j.cloud.common.order.vo.ShopCartOrderMergerVO;
 import com.mall4j.cloud.order.bo.SubmitOrderPayAmountInfoBO;
 import com.mall4j.cloud.order.model.Order;
+import com.mall4j.cloud.order.service.CartCleanupPolicy;
 import com.mall4j.cloud.order.vo.OrderCountVO;
 import com.mall4j.cloud.order.vo.OrderVO;
 
@@ -41,6 +43,9 @@ public interface OrderService {
 	 */
     List<Long> submit(Long userId, ShopCartOrderMergerVO mergerOrder);
 
+	/** Submit with server-selected cleanup behavior for CART versus BUY_NOW quote sources. */
+	List<Long> submit(Long userId, ShopCartOrderMergerVO mergerOrder, CartCleanupPolicy cartCleanupPolicy);
+
 	/**
 	 * 查询订单状态
 	 * @param orderIds 多个订单的订单id
@@ -60,6 +65,7 @@ public interface OrderService {
 	 * @param orderIds 订单ids
 	 */
     void updateByToPaySuccess(List<Long> orderIds);
+    void completeZeroAmountOrders(List<Long> orderIds);
 
 	/**
 	 * 获取订单中的金额信息，不包含退款
@@ -73,6 +79,10 @@ public interface OrderService {
 	 * @param orderId 订单id
 	 */
 	void cancelOrderAndGetCancelOrderIds(List<Long> orderId);
+	void cancelOrderAtVersion(Long orderId, Long userId, Long version);
+
+    /** Register after the last nested global participant returns, on the owning transaction. */
+    void notifyStockReleaseAfterCommit(List<Long> orderIds);
 
 	/**
 	 * 根据订单号和用户id获取订单
@@ -93,7 +103,8 @@ public interface OrderService {
 	 * @param orderId 订单号
 	 * @return
 	 */
-	int receiptOrder(Long orderId);
+	int receiptOrder(Long orderId, Long userId, Long version);
+	OrderItemReviewQualificationBO getReviewQualification(Long orderItemId, Long userId);
 
 	/**
 	 * 根据订单号删除订单

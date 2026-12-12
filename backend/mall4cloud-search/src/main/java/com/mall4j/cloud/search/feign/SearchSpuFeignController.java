@@ -28,7 +28,21 @@ public class SearchSpuFeignController implements SearchSpuFeignClient {
 
     @Autowired
     private ProductSearchManager productSearchManager;
+    @Autowired private com.mall4j.cloud.api.product.feign.CategoryFeignClient storefrontCategories;
 
+    @Override
+    public ServerResponseEntity<List<List<SpuSearchVO>>> storefrontBatch(List<com.mall4j.cloud.api.dto.StorefrontSearchQuery> queries){
+        if(queries==null||queries.size()>10)throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VALIDATION_FAILED");
+        var result=new ArrayList<List<SpuSearchVO>>();
+        for(var query:queries){
+            if(query==null||query.limit()<1||query.limit()>10||query.shopId()!=null&&query.shopId()<0||query.keyword()!=null&&query.keyword().length()>100)throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VALIDATION_FAILED");
+            var filter=new ProductSearchDTO();if(query.shopId()!=null&&query.shopId()>0)filter.setShopId(query.shopId());if(query.categoryId()!=null){var category=storefrontCategories.consumerCategory(query.categoryId());if(category==null||!category.isSuccess()||category.getData()==null)throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("NOT_FOUND");Integer level=category.getData().getLevel();if(Integer.valueOf(0).equals(level))filter.setPrimaryCategoryId(query.categoryId());else if(Integer.valueOf(1).equals(level))filter.setSecondaryCategoryId(query.categoryId());else if(Integer.valueOf(2).equals(level))filter.setCategoryId(query.categoryId());else throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VALIDATION_FAILED");}filter.setKeyword(query.keyword());
+            var page=new EsPageDTO();page.setPageNum(1);page.setPageSize(query.limit());
+            var found=productSearchManager.simplePage(page,filter);
+            result.add(found.getList().stream().filter(group->group.getSpus()!=null).flatMap(group->group.getSpus().stream()).limit(query.limit()).toList());
+        }
+        return ServerResponseEntity.success(result);
+    }
     @Override
     public ServerResponseEntity<EsPageVO<ProductSearchVO>> search(EsPageDTO pageDTO, ProductSearchDTO productSearchDTO) {
         return ServerResponseEntity.success(productSearchManager.simplePage(pageDTO, productSearchDTO));

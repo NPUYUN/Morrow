@@ -11,6 +11,9 @@ import java.util.List;
  * @date 2020/9/2
  */
 public class SysUserVO {
+    private Integer version;
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer value) { version = value; }
 
 	/**
 	 * sysUserId
@@ -45,6 +48,7 @@ public class SysUserVO {
 
 	@Schema(description = "是否已经有账号了" )
 	private Integer hasAccount;
+	private Integer status;
 
 	@Schema(description = "平台id" )
 	private Long shopId;
@@ -99,6 +103,9 @@ public class SysUserVO {
 	public void setHasAccount(Integer hasAccount) {
 		this.hasAccount = hasAccount;
 	}
+
+	public Integer getStatus() { return status; }
+	public void setStatus(Integer status) { this.status = status; }
 
 	public List<Long> getRoleIds() {
 		return roleIds;

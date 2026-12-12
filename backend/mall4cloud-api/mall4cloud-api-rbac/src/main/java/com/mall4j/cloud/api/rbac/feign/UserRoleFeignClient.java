@@ -34,11 +34,11 @@ public interface UserRoleFeignClient {
 
 	/**
 	 * 删除用户角色关联信息
-	 * @param userId 用户id
+	 * @param userRoleDTO scoped user role request
 	 * @return void
 	 */
 	@DeleteMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/userRole/deleteByUserIdAndSysType")
-	ServerResponseEntity<Void> deleteByUserIdAndSysType(@RequestParam("userId") Long userId);
+	ServerResponseEntity<Void> deleteByUserIdAndSysType(@RequestBody UserRoleDTO userRoleDTO);
 
 	/**
 	 * 获取用户角色关联信息
@@ -46,5 +46,7 @@ public interface UserRoleFeignClient {
 	 * @return 用户角色关联ids
 	 */
 	@GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/userRole/getRoleIds")
-	ServerResponseEntity<List<Long>> getRoleIds(@RequestParam("userId") Long userId);
+	ServerResponseEntity<List<Long>> getRoleIds(@RequestParam("userId") Long userId,
+	                                            @RequestParam("sysType") Integer sysType,
+	                                            @RequestParam(value = "tenantId", required = false) Long tenantId);
 }

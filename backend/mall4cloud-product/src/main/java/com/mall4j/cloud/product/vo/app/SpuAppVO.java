@@ -1,5 +1,6 @@
 package com.mall4j.cloud.product.vo.app;
 
+import com.mall4j.cloud.product.vo.consumer.ReviewSummaryVO;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.mall4j.cloud.api.product.vo.SpuAttrValueVO;
 import com.mall4j.cloud.common.serializer.ImgJsonSerializer;
@@ -14,6 +15,18 @@ import java.util.List;
  * @date 2020-10-28 15:27:24
  */
 public class SpuAppVO {
+	private String shopName;
+	private Long categoryId;
+	private Long primaryCategoryId;
+	private Boolean supportsSevenDay;
+	public String getShopName() { return shopName; }
+	public void setShopName(String value) { this.shopName = value; }
+	public Long getCategoryId() { return categoryId; }
+	public void setCategoryId(Long value) { this.categoryId = value; }
+	public Long getPrimaryCategoryId() { return primaryCategoryId; }
+	public void setPrimaryCategoryId(Long value) { this.primaryCategoryId = value; }
+	public Boolean getSupportsSevenDay() { return supportsSevenDay; }
+	public void setSupportsSevenDay(Boolean value) { this.supportsSevenDay = value; }
 	private static final long serialVersionUID = 1L;
 
 	@Schema(description = "spu id" )
@@ -56,6 +69,15 @@ public class SpuAppVO {
 
 	@Schema(description = "商品销量" )
 	private Integer saleNum;
+
+	@Schema(description = "销售状态：ON_SALE/OFF_SHELF/SHOP_CLOSED/REVIEWING")
+	private String saleStatus;
+
+	@Schema(description = "商品不可售原因")
+	private String unavailableReason;
+
+	@Schema(description = "仅统计审核通过的消费者评价")
+	private ReviewSummaryVO reviewSummary;
 
 	public String getMainImgUrl() {
 		return mainImgUrl;
@@ -160,6 +182,25 @@ public class SpuAppVO {
 	public void setSaleNum(Integer saleNum) {
 		this.saleNum = saleNum;
 	}
+
+	public String getSaleStatus() {
+		return saleStatus;
+	}
+
+	public void setSaleStatus(String saleStatus) {
+		this.saleStatus = saleStatus;
+	}
+
+	public String getUnavailableReason() {
+		return unavailableReason;
+	}
+
+	public void setUnavailableReason(String unavailableReason) {
+		this.unavailableReason = unavailableReason;
+	}
+
+	public ReviewSummaryVO getReviewSummary() { return reviewSummary; }
+	public void setReviewSummary(ReviewSummaryVO reviewSummary) { this.reviewSummary = reviewSummary; }
 
 	@Override
 	public String toString() {

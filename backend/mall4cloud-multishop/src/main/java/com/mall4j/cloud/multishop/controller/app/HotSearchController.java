@@ -28,8 +28,9 @@ public class HotSearchController {
 	@GetMapping("/list")
 	@Operation(summary = "获取热搜列表" , description = "获取热搜列表")
 	@Parameter(name = "shopId", description = "店铺id")
-	public ServerResponseEntity<List<HotSearchVO>> listByShopId(@RequestParam("shopId") Long shopId) {
-		List<HotSearchVO> hotSearches = hotSearchService.listByShopId(shopId);
-		return ServerResponseEntity.success(hotSearches);
+	public ServerResponseEntity<List<java.util.Map<String,Object>>> listByShopId(@RequestParam("shopId") Long shopId) {
+		if(shopId==null||shopId<0)throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VALIDATION_FAILED");
+        List<HotSearchVO> hotSearches = hotSearchService.listByShopId(shopId);
+		return ServerResponseEntity.success(hotSearches.stream().map(value->java.util.Map.<String,Object>of("hotSearchId",value.getHotSearchId().toString(),"content",value.getContent())).toList());
 	}
 }

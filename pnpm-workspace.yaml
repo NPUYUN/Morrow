@@ -1,0 +1,17 @@
+packages:
+  - frontend/morrow-web
+  - frontend/morrow-consumer
+  - frontend/morrow-merchant
+  - frontend/morrow-platform
+  - frontend/morrow-consumer-app
+
+allowBuilds:
+  '@parcel/watcher': true
+  core-js: false
+  esbuild: true
+  vue-demi: true
+
+minimumReleaseAgeExclude:
+  - '@capacitor/android@8.7.1'
+  - '@capacitor/cli@8.7.1'
+  - '@capacitor/core@8.7.1'

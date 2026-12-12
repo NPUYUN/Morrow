@@ -59,7 +59,9 @@ public interface AttrMapper {
 	 *
 	 * @param attrId
 	 */
-	void deleteById(@Param("attrId") Long attrId);
+	void deleteAttrCategoryLinksByAttrId(@Param("attrId") Long attrId);
+	void deleteAttrValuesByAttrId(@Param("attrId") Long attrId);
+	int deleteAttrById(@Param("attrId") Long attrId);
 
 	/**
 	 * 根据分类和属性类型，获取对应的属性列表

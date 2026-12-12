@@ -1,0 +1,16 @@
+SET NAMES utf8mb4;
+USE mall4cloud_multishop;
+CREATE TABLE morrow_staff_audit (audit_id BIGINT NOT NULL AUTO_INCREMENT,employee_id BIGINT NOT NULL,actor_id BIGINT NOT NULL,action VARCHAR(24) NOT NULL,version INT NOT NULL,created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),PRIMARY KEY(audit_id),KEY idx_staff_audit(employee_id,audit_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+ALTER TABLE shop_user ADD COLUMN version INT NOT NULL DEFAULT 1;
+USE mall4cloud_platform;
+CREATE TABLE morrow_staff_audit (audit_id BIGINT NOT NULL AUTO_INCREMENT,employee_id BIGINT NOT NULL,actor_id BIGINT NOT NULL,action VARCHAR(24) NOT NULL,version INT NOT NULL,created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),PRIMARY KEY(audit_id),KEY idx_staff_audit(employee_id,audit_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+ALTER TABLE sys_user ADD COLUMN version INT NOT NULL DEFAULT 1;
+USE mall4cloud_rbac;
+INSERT IGNORE INTO menu_permission(menu_id,biz_type,permission,name,uri,method) SELECT MIN(menu_id),1,'m-staff:read','员工管理','/mall4cloud_multishop/m/shop_user',1 FROM menu WHERE permission='morrow:business:1' AND biz_type=1;
+INSERT IGNORE INTO menu_permission(menu_id,biz_type,permission,name,uri,method) SELECT MIN(menu_id),1,'m-staff:write','员工管理','/mall4cloud_multishop/m/shop_user',3 FROM menu WHERE permission='morrow:business:1' AND biz_type=1;
+INSERT IGNORE INTO menu_permission(menu_id,biz_type,permission,name,uri,method) SELECT MIN(menu_id),1,'m-staff:delete','员工管理','/mall4cloud_multishop/m/shop_user',4 FROM menu WHERE permission='morrow:business:1' AND biz_type=1;
+INSERT IGNORE INTO menu_permission(menu_id,biz_type,permission,name,uri,method) SELECT MIN(menu_id),1,'employee:account','员工管理','/mall4cloud_multishop/m/shop_user',3 FROM menu WHERE permission='morrow:business:1' AND biz_type=1;
+INSERT IGNORE INTO menu_permission(menu_id,biz_type,permission,name,uri,method) SELECT MIN(menu_id),2,'p-staff:read','员工管理','/mall4cloud_platform/sys_user',1 FROM menu WHERE permission='morrow:business:2' AND biz_type=2;
+INSERT IGNORE INTO menu_permission(menu_id,biz_type,permission,name,uri,method) SELECT MIN(menu_id),2,'p-staff:write','员工管理','/mall4cloud_platform/sys_user',3 FROM menu WHERE permission='morrow:business:2' AND biz_type=2;
+INSERT IGNORE INTO menu_permission(menu_id,biz_type,permission,name,uri,method) SELECT MIN(menu_id),2,'p-staff:delete','员工管理','/mall4cloud_platform/sys_user',4 FROM menu WHERE permission='morrow:business:2' AND biz_type=2;
+INSERT IGNORE INTO menu_permission(menu_id,biz_type,permission,name,uri,method) SELECT MIN(menu_id),2,'employee:account','员工管理','/mall4cloud_platform/sys_user',3 FROM menu WHERE permission='morrow:business:2' AND biz_type=2;

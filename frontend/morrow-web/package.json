@@ -1,0 +1,56 @@
+{
+  "name": "@morrow/web",
+  "version": "0.18.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "format": "prettier --write src tests scripts *.ts *.json index.html build \"../morrow-{consumer,merchant,platform}/src/**/*.ts\" \"../morrow-{consumer,merchant,platform}/*.{ts,json,html}\"",
+    "format:check": "prettier --check src tests scripts *.ts *.json index.html build \"../morrow-{consumer,merchant,platform}/src/**/*.ts\" \"../morrow-{consumer,merchant,platform}/*.{ts,json,html}\"",
+    "prototype": "vite --mode prototype --host 127.0.0.1 --port 5174",
+    "build:prototype": "vue-tsc --noEmit && vite build --mode prototype --outDir dist-prototype",
+    "test:prototype": "playwright test -c playwright.prototype.config.ts",
+    "check:production": "node scripts/check-production.mjs",
+    "capture:prototype": "node scripts/capture-prototype.mjs",
+    "check:sites": "node scripts/check-sites.mjs",
+    "check:normal-isolation": "node scripts/check-normal-isolation.mjs",
+    "test:sites": "playwright test -c playwright.sites.config.ts",
+    "capture:sites": "node scripts/capture-sites.mjs",
+    "capture:consumer": "node scripts/capture-consumer-ux.mjs",
+    "test:management": "playwright test -c playwright.management.config.ts"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "2.3.2",
+    "axios": "1.21.1",
+    "element-plus": "2.11.8",
+    "json-bigint": "1.0.0",
+    "pinia": "3.0.4",
+    "qrcode": "1.5.4",
+    "vue": "3.5.46",
+    "vue-router": "4.6.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0",
+    "@types/json-bigint": "1.0.4",
+    "@types/node": "22.19.1",
+    "@types/qrcode": "1.5.6",
+    "@vitejs/plugin-vue": "6.0.2",
+    "miniprogram-automator": "0.13.0",
+    "prettier": "3.10.1",
+    "sass": "1.94.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12",
+    "vue-tsc": "3.1.5"
+  },
+  "exports": {
+    "./bootstrap": "./src/bootstrap.ts",
+    "./consumer": "./src/ConsumerApp.vue",
+    "./admin": "./src/sites/AdminApp.vue"
+  }
+}

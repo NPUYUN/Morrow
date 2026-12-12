@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:${MORROW_MYSQL_PORT:13306}/mall4cloud_payment?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&forceConnectionTimeZoneToSession=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_APP_USER:morrow_app}
+    password: ${MYSQL_APP_PASSWORD}
+morrow:
+  balance:
+    enabled: ${MORROW_BALANCE_ENABLED:true}
+    test-credit-enabled: ${MORROW_BALANCE_TEST_CREDIT_ENABLED:false}
+  inside:
+    events:
+      secret: ${MORROW_INSIDE_EVENTS_SECRET:}
+  payment:
+    test-control-enabled: ${MORROW_PAYMENT_TEST_CONTROL_ENABLED:false}
+    adapter: ${MORROW_PAYMENT_ADAPTER:disabled}
+    test-outcome: ${MORROW_PAYMENT_TEST_OUTCOME:PENDING}

@@ -34,7 +34,7 @@
         select
         <include refid="Vo_Column_List"/>
         from menu_permission
-        where menu_permission_id = #{menuPermissionId}
+        where menu_permission_id = #{menuPermissionId} and biz_type = #{sysType}
     </select>
     <insert id="save">
         insert into menu_permission (`menu_id`, `biz_type`, `permission`, `name`, `uri`, `method`)
@@ -63,7 +63,7 @@
                 method = #{menuPermission.method},
             </if>
         </set>
-        where menu_permission_id = #{menuPermission.menuPermissionId}
+        where menu_permission_id = #{menuPermission.menuPermissionId} and biz_type = #{menuPermission.bizType}
     </update>
     <delete id="deleteById">
         delete from menu_permission
@@ -78,12 +78,15 @@
 
     </select>
     <select id="listPermissionByUserIdAndSysType" resultType="java.lang.String">
-        SELECT mp.permission FROM user_role ur
-          JOIN role_menu rm
-            ON ur.role_id = rm.role_id
-          JOIN menu_permission mp
-            ON rm.menu_permission_id = mp.menu_permission_id
+        SELECT DISTINCT mp.permission FROM user_role ur
+          JOIN role r ON ur.role_id = r.role_id
+          JOIN role_menu rm ON ur.role_id = rm.role_id
+          JOIN menu_permission mp ON rm.menu_permission_id = mp.menu_permission_id
             WHERE ur.user_id = #{userId}
+              AND mp.biz_type = #{sysType}
+              AND r.biz_type = #{sysType}
+              AND ((#{sysType} = 1 AND r.tenant_id = #{tenantId})
+                   OR (#{sysType} = 2 AND r.tenant_id IS NULL))
     </select>
     <select id="listUriPermissionInfo" resultType="com.mall4j.cloud.api.rbac.bo.UriPermissionBO">
         select permission, uri, method
@@ -94,11 +97,21 @@
         select
         <include refid="Vo_Column_List"/>
         from menu_permission
-        where menu_id = #{menuId}
+        where menu_id = #{menuId} and biz_type = #{sysType}
     </select>
     <select id="getByPermission" resultMap="BaseResultMap">
         select <include refid="Vo_Column_List"/>
         from menu_permission
         where permission = #{permission} and biz_type = #{sysType}
+    </select>
+    <select id="countByIdsInScope" resultType="long">
+        SELECT COUNT(DISTINCT menu_permission_id) FROM menu_permission
+        WHERE biz_type=#{sysType} AND menu_permission_id IN
+        <foreach collection="permissionIds" item="permissionId" open="(" close=")" separator=",">#{permissionId}</foreach>
+    </select>
+    <select id="listPermissionsByIdsInScope" resultType="java.lang.String">
+        SELECT permission FROM menu_permission WHERE biz_type=#{sysType} AND menu_permission_id IN
+        <foreach collection="permissionIds" item="permissionId" open="(" close=")" separator=",">#{permissionId}</foreach>
+        ORDER BY permission
     </select>
 </mapper>

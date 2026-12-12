@@ -30,6 +30,17 @@ public class SpuFeignController implements SpuFeignClient {
     private SkuService skuService;
 
     @Override
+    public ServerResponseEntity<SpuVO> consumerPolicy(Long spuId) {
+        SpuVO source = spuService.getBySpuId(spuId);
+        if (source == null) return ServerResponseEntity.fail(ResponseEnum.SPU_NOT_EXIST);
+        SpuVO result = new SpuVO();
+        result.setSpuId(source.getSpuId());
+        result.setShopId(source.getShopId());
+        result.setSupportsSevenDay(source.getSupportsSevenDay());
+        return ServerResponseEntity.success(result);
+    }
+
+    @Override
     public ServerResponseEntity<SpuVO> getById(Long spuId) {
         SpuVO spuVO = spuService.getBySpuId(spuId);
         SpuVO spu = new SpuVO();

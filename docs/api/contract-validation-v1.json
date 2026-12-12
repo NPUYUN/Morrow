@@ -1,0 +1,30 @@
+{
+  "operationCount": 323,
+  "schemaCount": 305,
+  "validatedExamples": 3333,
+  "responseExamples": 2768,
+  "boundaryProbes": 29,
+  "knownValueProbes": 6,
+  "mappedManagementModules": 37,
+  "sourceMatched": 323,
+  "newRoutes": 0,
+  "checks": [
+    "local refs",
+    "unique paths/operationIds",
+    "path parameters",
+    "role/auth/permissions",
+    "registered errors",
+    "schema description isolation",
+    "JSON Schema 2020-12 request/response/parameter examples",
+    "Postman coverage/empty credentials",
+    "source file/line existence",
+    "human-readable operation/schema/checklist coverage",
+    "37 management module mappings",
+    "positive/negative schema boundary probes",
+    "unknown settlement/logistics/deadline and role-scoped SHIP samples",
+    "AUTH-008 null success data",
+    "quote example fee arithmetic"
+  ],
+  "result": "PASS",
+  "runtimeBackendTested": false
+}

@@ -92,14 +92,19 @@ public class PayInfoServiceImpl implements PayInfoService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void paySuccess(PayInfoResultBO payInfoResult, List<Long> orderIds) {
-        // 标记为支付成功状态
+        // CAS protects both the accounting row and the order notification from duplicate callbacks.
         PayInfo payInfo = new PayInfo();
         payInfo.setPayId(payInfoResult.getPayId());
         payInfo.setBizPayNo(payInfoResult.getBizPayNo());
         payInfo.setCallbackContent(payInfoResult.getCallbackContent());
         payInfo.setCallbackTime(new Date());
         payInfo.setPayStatus(PayStatus.PAYED.value());
-        payInfoMapper.update(payInfo);
+        int changed = payInfoMapper.markPaySuccessIfUnpaid(payInfo);
+        if (changed == 0) {
+            PayInfo existing = payInfoMapper.getByPayId(payInfoResult.getPayId());
+            if (existing != null && Objects.equals(existing.getPayStatus(), PayStatus.PAYED.value())) return;
+            throw new Mall4cloudException(ResponseEnum.ORDER_NOT_EXIST);
+        }
         // 发送消息，订单支付成功
         SendStatus sendStatus = orderNotifyTemplate.syncSend(RocketMqConstant.ORDER_NOTIFY_TOPIC, new GenericMessage<>(new PayNotifyBO(orderIds))).getSendStatus();
         if (!Objects.equals(sendStatus, SendStatus.SEND_OK)) {

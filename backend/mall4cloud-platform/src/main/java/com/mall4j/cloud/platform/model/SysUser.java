@@ -18,6 +18,12 @@ public class SysUser extends BaseModel implements Serializable{
 	@DistributedId("mall4cloud-platform-user")
     private Long sysUserId;
 
+    private Integer version;
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer value) { version = value; }
+
+
+
     /**
      * 昵称
      */
@@ -42,6 +48,8 @@ public class SysUser extends BaseModel implements Serializable{
      * 是否已经设置账号
      */
     private Integer hasAccount;
+
+    private Integer status;
 
 	public Long getSysUserId() {
 		return sysUserId;
@@ -90,6 +98,9 @@ public class SysUser extends BaseModel implements Serializable{
 	public void setHasAccount(Integer hasAccount) {
 		this.hasAccount = hasAccount;
 	}
+
+	public Integer getStatus() { return status; }
+	public void setStatus(Integer status) { this.status = status; }
 
 	@Override
 	public String toString() {

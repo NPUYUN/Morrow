@@ -4,6 +4,7 @@ import com.mall4j.cloud.api.auth.vo.AuthAccountVO;
 import com.mall4j.cloud.auth.model.AuthAccount;
 import com.mall4j.cloud.common.security.bo.AuthAccountInVerifyBO;
 import org.apache.ibatis.annotations.Param;
+import java.util.List;
 
 /**
  * @author FrozenWatermelon
@@ -30,7 +31,13 @@ public interface AuthAccountMapper {
 	 * @return 平台唯一用户
 	 */
     AuthAccount getByUserIdAndType(@Param("userId") Long userId, @Param("sysType") Integer sysType);
-
+	AuthAccount getByUserIdAndScope(@Param("userId") Long userId, @Param("sysType") Integer sysType,
+	                               @Param("tenantId") Long tenantId);
+	long countEnabledSystemAdmins(@Param("sysType") Integer sysType, @Param("tenantId") Long tenantId);
+	boolean isSystemAdmin(@Param("userId") Long userId, @Param("sysType") Integer sysType,
+	                     @Param("tenantId") Long tenantId);
+	List<Long> listEnabledAccountIds(@Param("userIds") List<Long> userIds, @Param("sysType") Integer sysType,
+	                               @Param("tenantId") Long tenantId);
 	/**
 	 * 根据getByUid获取平台唯一用户
 	 *
@@ -46,7 +53,7 @@ public interface AuthAccountMapper {
 	 * @param sysType     系统类型
 	 * @param newPassWord 新密码
 	 */
-	void updatePassword(@Param("userId") Long userId, @Param("sysType") Integer sysType, @Param("newPassWord") String newPassWord);
+	int updatePassword(@Param("userId") Long userId, @Param("sysType") Integer sysType, @Param("newPassWord") String newPassWord);
 
 	/**
 	 * 保存
@@ -68,7 +75,8 @@ public interface AuthAccountMapper {
 	 * @param userId  用户id
 	 * @param sysType 系统类型
 	 */
-    void deleteByUserIdAndSysType(@Param("userId") Long userId, @Param("sysType") Integer sysType);
+	void deleteByUserIdAndSysType(@Param("userId") Long userId, @Param("sysType") Integer sysType,
+	                             @Param("tenantId") Long tenantId);
 
 	/**
 	 * 根据用户名和系统类型获取用户信息

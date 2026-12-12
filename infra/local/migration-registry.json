@@ -1,0 +1,322 @@
+{
+  "formatVersion": 1,
+  "legacyAdoptionMaxOrder": 270,
+  "baseSchemas": [
+    "database/mall4cloud-all.sql",
+    "database/upstream-middleware/mall4cloud_nacos.sql",
+    "database/upstream-middleware/mall4cloud_seata.sql"
+  ],
+  "historyMigration": "20261209_infra_schema_history.sql",
+  "migrations": [
+    {
+      "order": 10,
+      "id": "20261128_auth_phone_username_unique.sql",
+      "phase": "core"
+    },
+    {
+      "order": 20,
+      "id": "20261129_product_stock_permissions.sql",
+      "phase": "core"
+    },
+    {
+      "order": 30,
+      "id": "20261129_dashboard_permissions.sql",
+      "phase": "core"
+    },
+    {
+      "order": 40,
+      "id": "BE-06-order.sql",
+      "phase": "core"
+    },
+    {
+      "order": 50,
+      "id": "BE-06-payment.sql",
+      "phase": "core"
+    },
+    {
+      "order": 60,
+      "id": "BE-06-07-order-idempotency-and-payment-allocation.sql",
+      "phase": "guarded-order"
+    },
+    {
+      "order": 70,
+      "id": "BE-06-07-payment-one-open-attempt.sql",
+      "phase": "guarded-payment"
+    },
+    {
+      "order": 80,
+      "id": "BE-06-08-transaction-recovery.sql",
+      "phase": "guarded-recovery"
+    },
+    {
+      "order": 90,
+      "id": "20261130_product_review_state.sql",
+      "phase": "features"
+    },
+    {
+      "order": 100,
+      "id": "20261130_merchant_order_shipping.sql",
+      "phase": "features"
+    },
+    {
+      "order": 110,
+      "id": "20261130_merchant_employee_status_admin_guard.sql",
+      "phase": "features"
+    },
+    {
+      "order": 120,
+      "id": "20261130_rbac_session_permissions.sql",
+      "phase": "features"
+    },
+    {
+      "order": 130,
+      "id": "20261130_product_v1_permissions.sql",
+      "phase": "features"
+    },
+    {
+      "order": 140,
+      "id": "20261130_biz_file_asset_service.sql",
+      "phase": "features"
+    },
+    {
+      "order": 150,
+      "id": "20261130_order_after_sale_settlement.sql",
+      "phase": "features"
+    },
+    {
+      "order": 160,
+      "id": "20261130_consumer_review_tables.sql",
+      "phase": "features"
+    },
+    {
+      "order": 170,
+      "id": "20261130_consumer_review_leaf_segment.sql",
+      "phase": "features"
+    },
+    {
+      "order": 180,
+      "id": "20261130_order_aftersale_leaf_segment.sql",
+      "phase": "features"
+    },
+    {
+      "order": 190,
+      "id": "20261201_consumer_registration_consent.sql",
+      "phase": "features"
+    },
+    {
+      "order": 200,
+      "id": "20261202_consumer_address_version.sql",
+      "phase": "features"
+    },
+    {
+      "order": 210,
+      "id": "20261202_area_reference_encoding.sql",
+      "phase": "features"
+    },
+    {
+      "order": 220,
+      "id": "20261202_order_merchant_aftersale.sql",
+      "phase": "features"
+    },
+    {
+      "order": 230,
+      "id": "20261202_payment_aftersale_refunds.sql",
+      "phase": "features"
+    },
+    {
+      "order": 240,
+      "id": "20261202_consumer_review_moderation.sql",
+      "phase": "features"
+    },
+    {
+      "order": 250,
+      "id": "20261202_aftersale_review_permissions.sql",
+      "phase": "features"
+    },
+    {
+      "order": 260,
+      "id": "20261203_aftersale_inspection_file_context.sql",
+      "phase": "features"
+    },
+    {
+      "order": 270,
+      "id": "20261203_consumer_review_merchant_reply_idempotency.sql",
+      "phase": "features"
+    },
+    {
+      "order": 280,
+      "id": "20261209_marketing_entitlements.sql",
+      "phase": "features"
+    },
+    {
+      "order": 290,
+      "id": "20261209_rbac_menu_resource_exact_permissions.sql",
+      "phase": "features"
+    },
+    {
+      "order": 300,
+      "id": "20261209_marketing_exact_permissions.sql",
+      "phase": "features"
+    },
+    {
+      "order": 310,
+      "id": "20261209_points_refund_compensation.sql",
+      "phase": "features"
+    },
+    {
+      "order": 320,
+      "id": "20261209_coupon_refund_compensation.sql",
+      "phase": "features"
+    },
+    {
+      "order": 330,
+      "id": "20261209_order_marketing_refund_outbox.sql",
+      "phase": "features"
+    },
+    {
+      "order": 340,
+      "id": "20261209_platform_arbitration.sql",
+      "phase": "features"
+    },
+    {
+      "order": 350,
+      "id": "20261209_marketing_leaf_segments.sql",
+      "phase": "features"
+    },
+    {
+      "order": 410,
+      "id": "20261209_product_consumer_favorites.sql",
+      "phase": "features"
+    },
+    {
+      "order": 420,
+      "id": "20261209_consumer_profile_preferences.sql",
+      "phase": "features"
+    },
+    {
+      "order": 430,
+      "id": "20261209_product_management_contract.sql",
+      "phase": "features"
+    },
+    {
+      "order": 440,
+      "id": "20261209_rbac_config_contract.sql",
+      "phase": "features"
+    },
+    {
+      "order": 450,
+      "id": "20261209_settings_metadata_utf8.sql",
+      "phase": "features"
+    },
+    {
+      "order": 460,
+      "id": "20261210_shop_service_policy.sql",
+      "phase": "features"
+    },
+    {
+      "order": 470,
+      "id": "20261210_shop_service_policy_permissions.sql",
+      "phase": "features"
+    },
+    {
+      "order": 480,
+      "id": "20261210_shop_freight_rule.sql",
+      "phase": "features"
+    },
+    {
+      "order": 490,
+      "id": "20261210_order_freight_snapshot.sql",
+      "phase": "features"
+    },
+    {
+      "order": 500,
+      "id": "20261210_marketing_reservation_transfer.sql",
+      "phase": "features"
+    },
+    {
+      "order": 510,
+      "id": "20261210_activity_management.sql",
+      "phase": "features"
+    },
+    {
+      "order": 520,
+      "id": "20261210_storefront_content.sql",
+      "phase": "features"
+    },
+    {
+      "order": 530,
+      "id": "20261210_replacement_allocation_history.sql",
+      "phase": "features"
+    },
+    {
+      "order": 540,
+      "id": "20261210_replacement_recovery.sql",
+      "phase": "features"
+    },
+    {
+      "order": 550,
+      "id": "20261210_hot_search_management.sql",
+      "phase": "features"
+    },
+    {
+      "order": 560,
+      "id": "20261210_consumer_messages_pickup.sql",
+      "phase": "features"
+    },
+    {
+      "order": 570,
+      "id": "20261211_member_security.sql",
+      "phase": "features"
+    },
+    {
+      "order": 580,
+      "id": "20261211_balance_persistent_channels.sql",
+      "phase": "features"
+    },
+    {
+      "order": 590,
+      "id": "20261211_member_prices_activity_transactions.sql",
+      "phase": "features"
+    },
+    {
+      "order": 600,
+      "id": "20261211_shop_application_activation.sql",
+      "phase": "features"
+    },
+    {
+      "order": 610,
+      "id": "20261211_point_exchange_orders.sql",
+      "phase": "features"
+    },
+    {
+      "order": 620,
+      "id": "20261211_shop_settings_monitoring.sql",
+      "phase": "features"
+    },
+    {
+      "order": 630,
+      "id": "20261211_leaf_allocator_watermarks.sql",
+      "phase": "features"
+    },
+    {
+      "order": 640,
+      "id": "20261211_staff_contract_versions.sql",
+      "phase": "features"
+    },
+    {
+      "order": 650,
+      "id": "20261211_order_address_owner_repair.sql",
+      "phase": "features"
+    },
+    {
+      "order": 660,
+      "id": "20261212_staff_code_uniqueness.sql",
+      "phase": "features"
+    },
+    {
+      "order": 670,
+      "id": "20261212_frozen_contract_completion.sql",
+      "phase": "features"
+    }
+  ]
+}

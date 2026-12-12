@@ -23,6 +23,9 @@ public interface CategoryMapper {
 	 */
 	CategoryVO getById(@Param("categoryId") Long categoryId);
 
+	/** Category must belong to the expected platform or merchant scope. */
+	CategoryVO getByIdAndShopId(@Param("categoryId") Long categoryId, @Param("shopId") Long shopId);
+
 	/**
 	 * 保存分类信息
 	 *
@@ -43,7 +46,7 @@ public interface CategoryMapper {
 	 *
 	 * @param categoryId
 	 */
-	void deleteById(@Param("categoryId") Long categoryId);
+	int deleteById(@Param("categoryId") Long categoryId, @Param("shopId") Long shopId);
 
 	/**
 	 * 获取分类被关联的数量
@@ -86,7 +89,8 @@ public interface CategoryMapper {
 	 * @param status
 	 * @return
 	 */
-	int updateBatchOfStatus(@Param("categoryIds") List<Long> categoryIds, @Param("status") Integer status);
+	int updateBatchOfStatus(@Param("categoryIds") List<Long> categoryIds, @Param("status") Integer status,
+			@Param("shopId") Long shopId);
 
 	/**
 	 * 查询分类名是否存在
