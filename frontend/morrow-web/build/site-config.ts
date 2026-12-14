@@ -48,7 +48,8 @@ export function createSiteConfig(site: Site, configUrl: string) {
         proxy: {
           '/api': {
             target: env.MORROW_API_TARGET || 'http://127.0.0.1:8000',
-            changeOrigin: true,
+            // Preserve the browser host and port for same-origin gateway checks.
+            changeOrigin: false,
             rewrite: (path: string) => path.replace(/^\/api/, ''),
           },
         },
@@ -60,7 +61,8 @@ export function createSiteConfig(site: Site, configUrl: string) {
         proxy: {
           '/api': {
             target: env.MORROW_API_TARGET || 'http://127.0.0.1:8000',
-            changeOrigin: true,
+            // Preserve the browser host and port for same-origin gateway checks.
+            changeOrigin: false,
             rewrite: (path: string) => path.replace(/^\/api/, ''),
           },
         },

@@ -46,8 +46,12 @@ class PublicSiteConfigServiceTest {
     @Test void arbitraryDocumentKeysCannotReadSecrets() {
         SysConfigMapper mapper = mock(SysConfigMapper.class);
         var service = new PublicSiteConfigService(mapper, new ObjectMapper());
-        assertEquals("NOT_FOUND", assertThrows(ApiV1Exception.class, () -> service.document("payment.secret")).getCode());
-        assertEquals("NOT_FOUND", assertThrows(ApiV1Exception.class, () -> service.document(null)).getCode());
+        for (String type : new String[] {null, "INVALID", "payment.secret", "terms", "TERMS "}) {
+            ApiV1Exception invalid = assertThrows(ApiV1Exception.class, () -> service.document(type));
+            assertEquals("VALIDATION_FAILED", invalid.getCode());
+            assertEquals(1, invalid.getFieldErrors().size());
+            assertEquals("type", invalid.getFieldErrors().get(0).field());
+        }
         verifyNoInteractions(mapper);
     }
 

@@ -4,6 +4,7 @@ param(
     [switch] $Restart,
     [ValidateRange(1, 3)][int] $StartupConcurrency = 1,
     [ValidateRange(128, 2048)][int] $JavaMaxHeapMb = 256,
+    [ValidateRange(1, 64)][int] $JavaActiveProcessorCount = 2,
     [ValidateSet('PENDING', 'SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestOutcome,
     [ValidateSet('PENDING', 'SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestRefundOutcome = 'UNKNOWN',
     [ValidateSet('SUCCEEDED', 'FAILED', 'UNKNOWN')][string] $PaymentTestRefundRetryOutcome,
@@ -26,7 +27,7 @@ if ($javaVersionLine -notmatch 'version\s+"(17(?:\.[0-9]+){1,2}[^\"]*)"') {
     throw "JDK 17 is required for local backend startup; detected $javaVersionLine. Set JAVA_HOME and PATH to JDK 17."
 }
 $script:MorrowJavaVersion = $Matches[1]
-$javaMemoryOptions = @('-Xms32m', "-Xmx${JavaMaxHeapMb}m", '-XX:ReservedCodeCacheSize=64m')
+$javaMemoryOptions = @('-Xms32m', "-Xmx${JavaMaxHeapMb}m", '-XX:ReservedCodeCacheSize=64m', "-XX:ActiveProcessorCount=$JavaActiveProcessorCount")
 $mavenVersionOutput = @(& mvn -version 2>&1)
 if ($LASTEXITCODE -ne 0 -or (@($mavenVersionOutput) -join "`n") -notmatch '(?m)^Java version:\s+17(?:\.|\s)') {
     throw 'Maven must run on JDK 17. Set JAVA_HOME and PATH to JDK 17 before starting the backend.'

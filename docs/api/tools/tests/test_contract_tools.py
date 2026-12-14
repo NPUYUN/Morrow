@@ -11,7 +11,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
-from build_contract import build, source_fingerprint  # noqa: E402
+from build_contract import build, source_fingerprint, write_stable  # noqa: E402
 from probe_http_contract import probe  # noqa: E402
 from summarize_surefire import exit_code, summarize  # noqa: E402
 from validate_contract import run as validate_contract  # noqa: E402
@@ -20,6 +20,28 @@ from jsonschema import Draft202012Validator  # noqa: E402
 from copy import deepcopy
 
 ROOT = TOOLS.parents[2]
+
+
+class AtomicGenerationTest(unittest.TestCase):
+    def test_identical_generation_does_not_reopen_a_watched_target_for_writing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / '契约.json'
+            write_stable(target, '{"名称":"商品"}\n')
+            with patch('build_contract.os.replace', side_effect=AssertionError('identical artifact must remain untouched')):
+                write_stable(target, '{"名称":"商品"}\n')
+            self.assertEqual(target.read_bytes(), '{"名称":"商品"}\n'.encode('utf-8'))
+
+    def test_failed_replacement_preserves_the_previous_complete_contract(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / 'contract.json'
+            write_stable(target, '{"version":1}\n')
+            with patch('build_contract.os.replace', side_effect=PermissionError('target busy')):
+                with self.assertRaises(PermissionError):
+                    write_stable(target, '{"version":2}\n')
+            self.assertEqual(target.read_bytes(), b'{"version":1}\n')
+            self.assertEqual(list(Path(temporary).iterdir()), [target])
+
+
 GENERATED = [
     'openapi-v1.json',
     'interface-inventory-v1.json',

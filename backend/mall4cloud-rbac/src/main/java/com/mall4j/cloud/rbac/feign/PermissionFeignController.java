@@ -34,6 +34,8 @@ public class PermissionFeignController implements PermissionFeignClient {
 			@RequestParam("isAdmin") Integer isAdmin, @RequestParam(value = "tenantId", required = false) Long tenantId,
 			@RequestParam("method") Integer method) {
 		if (uri == null || userId == null || userId <= 0 || sysType == null || method == null) return forbidden();
+		// Platform identities are global, including administrators and self-reads.
+		if (Integer.valueOf(2).equals(sysType) && tenantId != null && tenantId != 0L) return forbidden();
 		boolean platformManagement = isPlatformManagementUri(uri);
 		if (platformManagement && !Integer.valueOf(2).equals(sysType)) {
 			return forbidden();
@@ -70,6 +72,8 @@ public class PermissionFeignController implements PermissionFeignClient {
 		if (isRbacSelfRead(uri, method, sysType)) {
 			return ServerResponseEntity.success(Boolean.TRUE);
 		}
+
+		if (isUnmappedDeliveryRoute(uri)) return forbidden();
 
 		if ("/m/service-policy".equals(uri) || "/mall4cloud_multishop/m/service-policy".equals(uri)) {
 			if (!Integer.valueOf(1).equals(sysType) || tenantId == null || tenantId <= 0 || userId == null || userId <= 0) return forbidden();
@@ -282,6 +286,14 @@ public class PermissionFeignController implements PermissionFeignClient {
 
 	private record RoleRouteGrant(boolean matched, String permission) { }
 	private record MetadataGrant(boolean matched, List<String> permissions) { }
+
+	/** Keep unregistered children of the exact delivery routes out of the legacy URI catalog. */
+	private boolean isUnmappedDeliveryRoute(String uri) {
+		String path = localPath(uri);
+		return path.matches("^/p/(?:dashboard|monitoring|members|member-levels|exchanges|balance|shop_applications)(?:/.*)?$")
+				|| path.matches("^/m/(?:dashboard|member-levels)(?:/.*)?$")
+				|| path.matches("^/platform/(?:shop_detail|shops)(?:/.*)?$");
+	}
 
 	/** Product dictionaries use different read/create/update/delete rights; never accept a legacy wrong-method row. */
 	private MetadataGrant metadataRouteGrant(String uri, Integer method, Integer sysType, Long tenantId) {

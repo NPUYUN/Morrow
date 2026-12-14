@@ -1,6 +1,9 @@
 package com.mall4j.cloud.product.controller.app;
 
-import com.mall4j.cloud.product.vo.app.*;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
+import com.mall4j.cloud.common.security.BusinessAccess;
+import com.mall4j.cloud.product.mapper.SkuStockMapper;
+import com.mall4j.cloud.product.model.SkuStock;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.product.model.SpuExtension;
@@ -14,7 +17,6 @@ import com.mall4j.cloud.product.vo.app.SpuAppVO;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
-import com.mall4j.cloud.common.util.BeanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import com.mall4j.cloud.api.multishop.feign.ShopDetailFeignClient;
@@ -46,6 +50,9 @@ public class SpuController {
     private SkuService skuService;
 
     @Autowired
+    private SkuStockMapper skuStockMapper;
+
+    @Autowired
     private ProductAvailabilityService productAvailabilityService;
 
     @Autowired
@@ -64,12 +71,27 @@ public class SpuController {
     @Operation(summary = "商品详情信息" , description = "根据商品ID（prodId）获取商品信息")
     @Parameter(name = "spuId", description = "商品ID" , required = true)
     public ServerResponseEntity<SpuAppVO> prodInfo(@RequestParam("spuId") Long spuId) {
-
+        if (spuId == null || spuId <= 0) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "spuId", "商品编号必须为正整数");
+        }
         SpuVO spu = spuService.getBySpuId(spuId);
         if (spu == null) {
             return ServerResponseEntity.fail(ResponseEnum.SPU_NOT_EXIST);
         }
-        SpuAppVO spuAppVO = BeanUtil.map(spu, SpuAppVO.class);
+        SpuAppVO spuAppVO = new SpuAppVO();
+        spuAppVO.setSpuId(spu.getSpuId());
+        spuAppVO.setShopId(spu.getShopId());
+        spuAppVO.setName(spu.getName());
+        spuAppVO.setSellingPoint(spu.getSellingPoint() == null ? "" : spu.getSellingPoint());
+        spuAppVO.setDetail(spu.getDetail() == null ? "" : spu.getDetail());
+        spuAppVO.setPriceFee(spu.getPriceFee());
+        spuAppVO.setMarketPriceFee(spu.getMarketPriceFee());
+        spuAppVO.setMainImgUrl(spu.getMainImgUrl());
+        spuAppVO.setImgUrls(spu.getImgUrls() == null || spu.getImgUrls().isBlank() ? spu.getMainImgUrl() : spu.getImgUrls());
+        spuAppVO.setAttributes(spu.getSpuAttrValues() == null ? List.of() : spu.getSpuAttrValues().stream()
+                .filter(attr -> attr.getAttrName() != null && !attr.getAttrName().isBlank()
+                        && attr.getAttrValueName() != null && !attr.getAttrValueName().isBlank())
+                .map(attr -> new SpuAppVO.Attribute(attr.getAttrName(), attr.getAttrValueName())).toList());
         spuAppVO.setCategoryId(spu.getCategoryId());
         spuAppVO.setSupportsSevenDay(spu.getSupportsSevenDay());
         Long categoryId = spu.getCategoryId();
@@ -99,17 +121,40 @@ public class SpuController {
                 ? 0 : spuExtension.getActualStock());
         spuAppVO.setSaleNum(spuExtension == null || spuExtension.getSaleNum() == null
                 ? 0 : spuExtension.getSaleNum());
-        List<SkuAppVO> skuAppVO = skuService.getSkuBySpuId(spu.getSpuId());
-        spuAppVO.setSkus(skuAppVO);
         com.mall4j.cloud.api.product.vo.ProductAvailabilityVO saleability = productAvailabilityService.getSpuSaleability(spuId);
         spuAppVO.setSaleStatus(saleability.getSaleStatus());
         spuAppVO.setUnavailableReason(saleability.getUnavailableReason());
-        if(Boolean.TRUE.equals(saleability.getAvailable())){
-            Long user=com.mall4j.cloud.common.security.BusinessAccess.optionalConsumer();
-            for(var sku:skuAppVO)sku.setPriceFee(consumerPrices.sku(user,sku.getSkuId(),1).effectivePriceFee());
-            if(!skuAppVO.isEmpty())spuAppVO.setPriceFee(skuAppVO.stream().mapToLong(SkuAppVO::getPriceFee).min().orElseThrow());
+        boolean available = Boolean.TRUE.equals(saleability.getAvailable());
+        List<SpuAppVO.PublicSku> skus = publicSkus(spu, available);
+        spuAppVO.setSkus(skus);
+        if (available && !skus.isEmpty()) {
+            spuAppVO.setPriceFee(skus.stream().mapToLong(SpuAppVO.PublicSku::priceFee).min().orElseThrow());
         }
         spuAppVO.setReviewSummary(consumerReviewService.summary(spuId));
         return ServerResponseEntity.success(spuAppVO);
+    }
+
+    private List<SpuAppVO.PublicSku> publicSkus(SpuVO spu, boolean available) {
+        List<SkuAppVO> variants = skuService.getSkuBySpuId(spu.getSpuId());
+        if (variants.isEmpty()) return List.of();
+        Map<Long, SkuStock> inventory = new HashMap<>();
+        for (SkuStock stock : skuStockMapper.listActiveBySpuId(spu.getSpuId())) {
+            inventory.put(stock.getSkuId(), stock);
+        }
+        Long user = available ? BusinessAccess.optionalConsumer() : null;
+        // Never put per-user prices or changing inventory into the shared SKU cache.
+        return variants.stream().map(sku -> {
+            SkuStock stock = inventory.get(sku.getSkuId());
+            if (stock == null || stock.getStock() == null || stock.getLockStock() == null
+                    || stock.getActualStock() == null || stock.getVersion() == null) {
+                throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            }
+            Long price = available ? consumerPrices.sku(user, sku.getSkuId(), 1).effectivePriceFee() : sku.getPriceFee();
+            String image = sku.getImgUrl() == null || sku.getImgUrl().isBlank() ? spu.getMainImgUrl() : sku.getImgUrl();
+            String properties = sku.getProperties() == null || sku.getProperties().isBlank() ? "-" : sku.getProperties();
+            return new SpuAppVO.PublicSku(sku.getSkuId().toString(), sku.getSkuName(), properties,
+                    price, sku.getMarketPriceFee(), stock.getStock(), stock.getLockStock(),
+                    stock.getActualStock(), image, stock.getVersion());
+        }).toList();
     }
 }

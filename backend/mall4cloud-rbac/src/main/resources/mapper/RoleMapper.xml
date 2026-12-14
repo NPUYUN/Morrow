@@ -63,7 +63,7 @@
   <select id="lockRolesInScope" resultType="java.lang.Long">
     SELECT role_id FROM role WHERE role_id IN
     <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">#{roleId}</foreach>
-      AND biz_type=#{sysType} AND tenant_id &lt;=&gt; #{tenantId}
+      AND biz_type=#{sysType} AND tenant_id &lt;=&gt; #{tenantId} AND status=1
     ORDER BY role_id FOR UPDATE
   </select>
   <select id="countAssignments" resultType="long">

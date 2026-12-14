@@ -32,6 +32,7 @@ class TakeoverRouteGrantTest {
         "mall4cloud_multishop,/m/shop_detail/info,3,1,shop:write",
         "mall4cloud_multishop,/platform/shop_detail/page,1,2,shop:read",
         "mall4cloud_multishop,/platform/shop_detail/update_shop,3,2,shop:write",
+        "mall4cloud_multishop,/platform/shop_detail/reset_shop_password,3,2,shop:account",
         "mall4cloud_multishop,/platform/shops/123/business-status,2,2,shop:status",
         "mall4cloud_platform,/p/monitoring,1,2,monitor:read",
         "mall4cloud_multishop,/m/dashboard,1,1,dashboard:read",

@@ -13,6 +13,8 @@ pwsh -File infra/local/local.ps1 stop
 
 `start` 按源码、JDK和产物指纹决定是否构建，执行registry增量迁移、配置发布、受控合成账号准备和三站正式构建。`start -SkipBuild` 仅适用于已有相同指纹的产物，仍执行初始化与迁移。首次启动需要Docker Desktop、Java17、Maven、Python本地依赖、Node22和pnpm依赖；保留已生成的私有环境文件，不能用新文件覆盖。
 
+本地每个JVM默认按2个可用处理器设置线程池。需要调整时使用`start-backend.ps1 -JavaActiveProcessorCount <1至64>`；堆上限仍由`-JavaMaxHeapMb`控制。无需设置全局`JAVA_TOOL_OPTIONS`。
+
 `stop` 只处理PID清单确认归属的服务和当前Compose项目，不删除卷。`status`显示12应用和三站的实际状态。日志位于 `.runtime/complete-local/*.out.log`；构建和业务核验记录位于 `.runtime/takeover` 与当前runtime。
 
 | 入口 | URL |
@@ -52,3 +54,7 @@ Linux可移植交付见 `infra/linux/README.md`，复用12应用、registry和�
 整体回归使用另一个隔离Compose项目和runtime，完成后停止并恢复`morrow-complete`，原数据卷保留。见[本轮结果](../../docs/testing/本地整体测试结果-2026-12-12.md)及[Android交付](../../docs/Android消费者App迁移与内测交付-2026-12-12.md)。新回归驱动`regression-*.mjs`和`android-acceptance.mjs`要求显式的`MORROW_ENV_FILE`且项目名为`morrow-regression-*`，不得默认写日常库。
 
 MySQL默认/会话时区统一UTC，Nacos数据源强制会话UTC；旧混合DATETIME不自动平移。Android使用独立JBR21，后端仍Java17。APK和密钥不入Git；本机原始证据及加密备份留在`.runtime/regression-20261212-7c6064d2`，加密私钥在仓库外私有目录。
+
+## 2026-12-13课程交付补测
+
+新增迁移680，补齐角色状态/版本、接口资源版本和契约长度。RBAC接口与管理前端须同步更新，修改/删除携带当前版本；资源使用HTTP方法字符串及`path`。已执行历史SQL保持原摘要，旧合成时间只读核查。补测、当前APK和课程剩余事项见[补充测试结果](../../docs/testing/本机补充测试结果-2026-12-13.md)及[课程提交清单](../../docs/交接/课程作业提交就绪核查-2026-12-13.md)。

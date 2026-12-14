@@ -70,6 +70,9 @@ final class TakeoverRouteGrant {
         } else if (path.equals("/m/shop_detail/info")) {
             expected = "mall4cloud_multishop"; identity = 1;
             permission = Integer.valueOf(1).equals(method) ? "shop:read" : Integer.valueOf(3).equals(method) ? "shop:write" : null;
+        } else if (path.equals("/platform/shop_detail/reset_shop_password")) {
+            expected = "mall4cloud_multishop";
+            if (Integer.valueOf(3).equals(method)) permission = "shop:account";
         } else if (path.matches("^/platform/shop_detail/(?:page|info|update_shop)$")) {
             expected = "mall4cloud_multishop";
             if (path.endsWith("/update_shop")) { if (Integer.valueOf(3).equals(method)) permission = "shop:write"; }

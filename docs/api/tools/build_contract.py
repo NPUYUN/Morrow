@@ -1,5 +1,5 @@
 """Generate deterministic OpenAPI, field reference, operation checklist and Postman collection."""
-import hashlib,json,re,sys,subprocess
+import hashlib,json,re,sys,subprocess,os,tempfile
 from datetime import datetime,timezone
 from collections import Counter,defaultdict
 from pathlib import Path
@@ -12,7 +12,16 @@ ROOT=Path(__file__).resolve().parents[3]
 OUT=ROOT/'docs/api'
 BT=chr(96)
 def write_stable(path,content):
-    with path.open('w',encoding='utf-8',newline='\n') as stream:stream.write(content)
+    data=content.encode('utf-8')
+    if path.exists() and path.read_bytes()==data:return
+    temporary=None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent,prefix='.'+path.name+'.',suffix='.tmp',delete=False) as stream:
+            temporary=Path(stream.name)
+            stream.write(data)
+        os.replace(temporary,path)
+    finally:
+        if temporary is not None:temporary.unlink(missing_ok=True)
 def code(s):return BT+str(s)+BT
 def schema(v):
     if v is None:return {'type':'null'}

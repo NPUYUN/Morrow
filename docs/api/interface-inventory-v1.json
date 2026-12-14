@@ -956,7 +956,7 @@
           "method": "GET",
           "path": "/mall4cloud_product/ua/spu/prod_info",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/SpuController.java",
-          "line": 63,
+          "line": 70,
           "handler": "prodInfo",
           "signature": "public ServerResponseEntity<SpuAppVO> prodInfo(@RequestParam(\"spuId\") Long spuId) {"
         }
@@ -990,9 +990,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/ua/shop_detail/head_info",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ShopDetailController.java",
-          "line": 43,
+          "line": 44,
           "handler": "getShopHeadInfo",
-          "signature": "public ServerResponseEntity<ShopHeadInfoVO> getShopHeadInfo(Long shopId, @RequestParam(required=false) Long spuId) {"
+          "signature": "public ServerResponseEntity<ShopHeadInfoVO> getShopHeadInfo(@RequestParam(\"shopId\") String rawShopId, @RequestParam(value=\"spuId\", required=false) String rawSpuId) {"
         }
       ],
       "requestSchema": null,
@@ -1088,9 +1088,9 @@
           "method": "GET",
           "path": "/mall4cloud_product/ua/brand/page",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/BrandController.java",
-          "line": 30,
+          "line": 31,
           "handler": "page",
-          "signature": "public ServerResponseEntity<PageVO<BrandVO>> page(@Valid PageDTO pageDTO, BrandDTO brandDTO) {"
+          "signature": "public ServerResponseEntity<CatalogManagementPage<PublicBrandService.Brand>> page( @RequestParam(value = \"pageNum\", defaultValue = \"1\") int pageNum, @RequestParam(value = \"pageSize\", defaultValue = \"20\") int pageSize, @RequestParam(value = \"categoryId\", required = false) Long categoryId) {"
         }
       ],
       "requestSchema": null,
@@ -3807,7 +3807,7 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/ua/shop_detail/check_shop_name",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/app/ShopDetailController.java",
-          "line": 36,
+          "line": 37,
           "handler": "checkShopName",
           "signature": "public ServerResponseEntity<Boolean> checkShopName(@RequestParam(\"shopName\") String shopName) {"
         }
@@ -7796,9 +7796,9 @@
           "method": "GET",
           "path": "/mall4cloud_rbac/role/page",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
-          "line": 38,
+          "line": 12,
           "handler": "page",
-          "signature": "public ServerResponseEntity<PageVO<RoleVO>> page(@Valid PageDTO pageDTO) {"
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword){"
         }
       ],
       "requestSchema": null,
@@ -7831,9 +7831,9 @@
           "method": "GET",
           "path": "/mall4cloud_rbac/role",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
-          "line": 53,
-          "handler": "getByRoleId",
-          "signature": "public ServerResponseEntity<RoleVO> getByRoleId(@RequestParam Long roleId) {"
+          "line": 14,
+          "handler": "detail",
+          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@RequestParam long roleId){"
         }
       ],
       "requestSchema": null,
@@ -7866,9 +7866,9 @@
           "method": "POST",
           "path": "/mall4cloud_rbac/role",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
-          "line": 60,
-          "handler": "save",
-          "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody RoleDTO roleDTO) {"
+          "line": 15,
+          "handler": "create",
+          "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
         }
       ],
       "requestSchema": {
@@ -7903,9 +7903,9 @@
           "method": "PUT",
           "path": "/mall4cloud_rbac/role",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
-          "line": 73,
+          "line": 16,
           "handler": "update",
-          "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody RoleDTO roleDTO) {"
+          "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
         }
       ],
       "requestSchema": {
@@ -7940,9 +7940,9 @@
           "method": "DELETE",
           "path": "/mall4cloud_rbac/role",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
-          "line": 90,
+          "line": 17,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long roleId) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam long roleId,@RequestParam int version){"
         }
       ],
       "requestSchema": null,
@@ -7973,9 +7973,9 @@
           "method": "GET",
           "path": "/mall4cloud_rbac/role/list",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/RoleController.java",
-          "line": 46,
+          "line": 13,
           "handler": "list",
-          "signature": "public ServerResponseEntity<List<RoleVO>> list() {"
+          "signature": "public ServerResponseEntity<List<Map<String,Object>>> list(){"
         }
       ],
       "requestSchema": null,
@@ -8253,9 +8253,9 @@
           "method": "GET",
           "path": "/mall4cloud_rbac/menu_permission/page",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-          "line": 93,
+          "line": 77,
           "handler": "pagePermissions",
-          "signature": "public ServerResponseEntity<PageVO<MenuPermissionVO>> pagePermissions(PageDTO pageDTO) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> pagePermissions(PageDTO pageDTO) {"
         }
       ],
       "requestSchema": null,
@@ -8285,9 +8285,9 @@
           "method": "GET",
           "path": "/mall4cloud_rbac/menu_permission",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-          "line": 44,
+          "line": 45,
           "handler": "getByMenuPermissionId",
-          "signature": "public ServerResponseEntity<MenuPermissionVO> getByMenuPermissionId(@RequestParam Long menuPermissionId) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> getByMenuPermissionId(@RequestParam Long menuPermissionId) {"
         }
       ],
       "requestSchema": null,
@@ -8317,9 +8317,9 @@
           "method": "POST",
           "path": "/mall4cloud_rbac/menu_permission",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-          "line": 52,
+          "line": 50,
           "handler": "save",
-          "signature": "public ServerResponseEntity<Void> save(@Valid @RequestBody MenuPermissionDTO menuPermissionDTO) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> save(@RequestBody com.fasterxml.jackson.databind.JsonNode body) {"
         }
       ],
       "requestSchema": {
@@ -8351,9 +8351,9 @@
           "method": "PUT",
           "path": "/mall4cloud_rbac/menu_permission",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-          "line": 63,
+          "line": 55,
           "handler": "update",
-          "signature": "public ServerResponseEntity<Void> update(@Valid @RequestBody MenuPermissionDTO menuPermissionDTO) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> update(@RequestBody com.fasterxml.jackson.databind.JsonNode body) {"
         }
       ],
       "requestSchema": {
@@ -8385,9 +8385,9 @@
           "method": "DELETE",
           "path": "/mall4cloud_rbac/menu_permission",
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
-          "line": 73,
+          "line": 60,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long menuPermissionId) {"
+          "signature": "public ServerResponseEntity<Void> delete(@RequestParam Long menuPermissionId,@RequestParam int version) {"
         }
       ],
       "requestSchema": null,

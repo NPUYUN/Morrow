@@ -84,7 +84,7 @@
           JOIN menu_permission mp ON rm.menu_permission_id = mp.menu_permission_id
             WHERE ur.user_id = #{userId}
               AND mp.biz_type = #{sysType}
-              AND r.biz_type = #{sysType}
+              AND r.biz_type = #{sysType} AND r.status=1
               AND ((#{sysType} = 1 AND r.tenant_id = #{tenantId})
                    OR (#{sysType} = 2 AND r.tenant_id IS NULL))
     </select>

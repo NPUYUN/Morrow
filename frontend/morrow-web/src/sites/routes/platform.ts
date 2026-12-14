@@ -24,7 +24,7 @@ const productionComponents = {
   members: () => import('../../portal/platform/PlatformContractView.vue'),
   menus: () => import('../../portal/platform/PlatformResourcesView.vue'),
   'shop-menus': resourceWorkspace,
-  resources: () => import('../../portal/platform/PlatformResourcesView.vue'),
+  resources: resourceWorkspace,
   settings: resourceWorkspace,
   notices: resourceWorkspace,
   'audit-logs': () => import('../../portal/management/AuditLogWorkspace.vue'),

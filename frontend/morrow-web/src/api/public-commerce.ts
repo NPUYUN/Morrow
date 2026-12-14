@@ -61,25 +61,43 @@ function integer(value: unknown, min = 0): number {
 function images(value: unknown): string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : invalid()
 }
+function readShopStatus(row: Record<string, unknown>): number {
+  switch (row.businessStatus) {
+    case 'OPEN':
+      return 1
+    case 'CLOSED':
+      return 0
+    case 'NOT_OPEN':
+      return -1
+    case undefined:
+      if (typeof row.shopStatus === 'number' && [-1, 0, 1, 2, 3].includes(row.shopStatus))
+        return row.shopStatus
+  }
+  return invalid()
+}
 export function parseShopHeader(value: unknown, requestedId: string): ShopHeader {
   const row = record(value)
-  if (![-1, 0, 1, 2, 3].includes(row.shopStatus as number)) return invalid()
-  if (row.shopStatus !== 1)
+  const shopStatus = readShopStatus(row)
+  // Legacy closed-shop responses may omit the ID or explicitly serialize it as null.
+  if (row.businessStatus !== undefined || row.shopId != null || shopStatus === 1) {
+    if (id(row.shopId) !== requestedId) return invalid()
+  }
+  if (shopStatus !== 1)
     return {
       shopId: requestedId,
-      shopStatus: row.shopStatus as number,
+      shopStatus,
       shopName: '',
       intro: '',
       shopLogo: '',
       servicePromises: [],
     }
-  if (id(row.shopId) !== requestedId || !text(row.shopName).trim()) return invalid()
+  if (!text(row.shopName).trim()) return invalid()
   return {
     shopId: requestedId,
     shopStatus: 1,
     shopName: text(row.shopName),
-    intro: optionalText(row.intro) || '',
-    shopLogo: optionalText(row.shopLogo) || '',
+    intro: optionalText(row.description ?? row.intro) || '',
+    shopLogo: optionalText(row.logoUrl ?? row.shopLogo) || '',
     servicePromises: Array.isArray(row.servicePromises)
       ? row.servicePromises.map((value) => {
           const item = record(value)

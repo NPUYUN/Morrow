@@ -317,6 +317,11 @@
       "order": 670,
       "id": "20261212_frozen_contract_completion.sql",
       "phase": "features"
+    },
+    {
+      "order": 680,
+      "id": "20261213_rbac_contract_versions.sql",
+      "phase": "features"
     }
   ]
 }

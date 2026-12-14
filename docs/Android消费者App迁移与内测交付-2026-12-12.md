@@ -1,5 +1,7 @@
 # Android消费者App迁移与内测交付（2026-12-12）
 
+**2026-12-13更新**：店铺公开字段适配更新后已重建APK，当前SHA-256为`40782CFC05F177AFBAD8243E89D88C06929C1DB7CB4663983469809FBCED477E`，路径为`infra/local/.runtime/regression-20261213-aa558337/android-delivery/morrow-consumer-0.1.0-debug.apk`。本次在Android14模拟器安装、正式资源启动及原生桥接2项通过；以下17项完整业务记录对应12日包。新包与本轮实际范围见[补充结果](testing/本机补充测试结果-2026-12-13.md)。
+
 “鑫动商城”Android内测包已构建、安装并完成本机模拟器验证。独立工程`frontend/morrow-consumer-app`复用消费者Vue正式资源和真实接口，未重写第三套业务，也没有使用Vite server.url。上游uni-app来源保留在`docs/upstream`，本轮薄容器路线按用户提示词执行。
 
 | 项目 | 实际值 |

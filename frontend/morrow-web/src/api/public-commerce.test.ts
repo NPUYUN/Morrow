@@ -25,8 +25,45 @@ describe('public commerce boundaries', () => {
   })
   it('requires shop identity to match and does not fabricate closed-shop details', () => {
     expect(parseShopHeader({ shopStatus: 0 }, '1')).toMatchObject({ shopStatus: 0, shopName: '' })
+    expect(parseShopHeader({ shopStatus: 0, shopId: null }, '1')).toMatchObject({
+      shopId: '1',
+      shopStatus: 0,
+      shopName: '',
+    })
+    expect(() => parseShopHeader({ shopStatus: 0, shopId: '2' }, '1')).toThrow()
+    expect(() => parseShopHeader({ shopStatus: 1, shopId: null, shopName: '无 ID' }, '1')).toThrow()
+    expect(() => parseShopHeader({ businessStatus: 'CLOSED', shopId: null }, '1')).toThrow()
     expect(() => parseShopHeader({ shopStatus: 1, shopId: '2', shopName: '别家店' }, '1')).toThrow()
     expect(() => parseShopHeader({ shopStatus: 99 }, '1')).toThrow()
+  })
+  it('maps the public profile and preserves the legacy open-shop contract', () => {
+    const shop = {
+      shopId: '1',
+      shopName: '课程店',
+      description: '店铺介绍',
+      logoUrl: 'https://images.example/logo.png',
+      businessStatus: 'OPEN',
+      servicePromises: [{ code: 'INVOICE_REQUEST', label: '支持发票申请', icon: 'check' }],
+    }
+    const legacy = {
+      shopId: shop.shopId,
+      shopName: shop.shopName,
+      shopStatus: 1,
+      intro: shop.description,
+      shopLogo: shop.logoUrl,
+      servicePromises: shop.servicePromises,
+    }
+    expect(parseShopHeader(shop, '1')).toEqual(legacy)
+    expect(parseShopHeader(legacy, '1')).toEqual(legacy)
+    expect(parseShopHeader({ ...shop, logoUrl: null }, '1').shopLogo).toBe('')
+    expect(parseShopHeader({ ...shop, businessStatus: 'CLOSED' }, '1')).toMatchObject({
+      shopStatus: 0,
+      shopName: '',
+      servicePromises: [],
+    })
+    expect(parseShopHeader({ ...shop, businessStatus: 'NOT_OPEN' }, '1').shopStatus).toBe(-1)
+    expect(() => parseShopHeader({ ...shop, businessStatus: 'CLOSED' }, '2')).toThrow()
+    expect(() => parseShopHeader({ ...legacy, businessStatus: 'OTHER' }, '1')).toThrow()
   })
   it('retains unknown dates and projects public review fields only', () => {
     const value = parseReviewPage(

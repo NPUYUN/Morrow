@@ -81,8 +81,15 @@ public class StorefrontContentService {
  public List<Map<String,Object>> publicBanners(long shop,String client,String position){
   if(shop<0||client==null||!Set.of("WEB","MINI").contains(client)||position!=null&&!Set.of("HERO","SIDE_A","SIDE_B","FLOOR").contains(position))throw invalid();
   if(!open(shop))return List.of();
-  var rows=jdbc.queryForList("SELECT * FROM index_img WHERE shop_id=? AND img_type=? AND status=1 AND (starts_at IS NULL OR starts_at<=UTC_TIMESTAMP(3)) AND (ends_at IS NULL OR ends_at>UTC_TIMESTAMP(3)) ORDER BY seq DESC,img_id DESC LIMIT 30",shop,client.equals("WEB")?1:0);
-  var items=rows.stream().filter(row->position==null||position.equals(row.get("position"))).map(this::banner).toList();
+  // Legacy images without a file reference or schedule remain on the no-client endpoint.
+  var rows=jdbc.queryForList("""
+    SELECT * FROM index_img
+    WHERE shop_id=? AND img_type=? AND status=1 AND (? IS NULL OR position=?)
+      AND file_id>0 AND CHAR_LENGTH(TRIM(title)) BETWEEN 1 AND 100
+      AND starts_at<=UTC_TIMESTAMP(3) AND ends_at>UTC_TIMESTAMP(3)
+    ORDER BY seq DESC,img_id DESC LIMIT 30
+    """,shop,client.equals("WEB")?1:0,position,position);
+  var items=rows.stream().map(this::banner).toList();
   var targets=items.stream().filter(item->"SPU".equals(item.get("linkType"))).map(item->id(Objects.toString(item.get("linkValue")))).distinct().toList();
   var available=new HashSet<String>();boolean targetUnknown=false;
   try{if(!targets.isEmpty()){var result=products.consumerCards(new ConsumerCardQuery("SPU",targets,shop));if(result==null||!result.isSuccess()||result.getData()==null)throw invalid();for(var card:result.getData())available.add(card.spuId());}}catch(RuntimeException e){targetUnknown=true;}

@@ -57,7 +57,7 @@ public class ShopApplicationService {
  }
  public Map<String,Object> detail(long application){access.require(2,"/p/shop_applications/"+application,1);return view(load(application,false));}
  /** Only the protected workbench bridge calls this projection; use the same facts as application detail. */
- public List<Map<String,Object>> workbenchApplications(){return jdbc.queryForList(select()+" WHERE status<>'DRAFT' ORDER BY submitted_at DESC,application_id DESC LIMIT 5").stream().map(row->{var full=view(row);Map<String,Object> minimal=new LinkedHashMap<>();for(String key:List.of("applicationId","shopName","status","submittedAt","shopId","version"))minimal.put(key,full.get(key));minimal.put("minimalSummary",true);return minimal;}).toList();}
+ public List<Map<String,Object>> workbenchApplications(){return jdbc.queryForList(select()+" WHERE status<>'DRAFT' ORDER BY submitted_at DESC,application_id DESC LIMIT 5").stream().map(row->{var full=view(row);Map<String,Object> minimal=new LinkedHashMap<>();for(String key:List.of("applicationId","shopName","status","submittedAt","shopId","version"))minimal.put(key,full.get(key));return minimal;}).toList();}
  public Map<String,Object> qualification(long application,long file){access.require(2,"/p/shop_applications/"+application+"/qualifications/"+file,1);var row=load(application,false);if(!fileIds(decode(row.get("details").toString())).contains(file))throw ApiV1Exception.rejected("NOT_FOUND");var request=new FileReferenceAccessRequest();request.setFileId(file);request.setReferenceType("SHOP_APPLICATION");request.setReferenceId(Long.toString(application));var response=files.signedRead(request);ensure(response);if(response.getData()==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");return Map.of("fileId",Long.toString(file),"url",response.getData());}
  @GlobalTransactional(name="shop-application-review",rollbackFor=Exception.class) @Transactional(rollbackFor=Exception.class)
  public Map<String,Object> review(long application,JsonNode body,String key){
@@ -67,7 +67,7 @@ public class ShopApplicationService {
   Long shop=null,merchant=null;String username=null;
   if("APPROVE".equals(decision)){
    var details=decode(row.get("details").toString());validate(details,true);claim(n(row,"applicant_user_id"),application,fileIds(details));String name=text(details,"shopName",2,30);nameAvailable(name);
-   shop=next("mall4cloud-shop-detail");merchant=next("mall4cloud-multishop-user");username="m"+Long.toString(shop,36);
+   shop=next("mall4cloud-shop-detail");merchant=next("mall4cloud-multishop-user");username="s"+Long.toString(shop,36);
    if(body.has("merchantAccount")){fields(body.get("merchantAccount"),Set.of("userName"),"userName");username=text(body.get("merchantAccount"),"userName",4,16);}if(!username.matches("(?![0-9]+$)[A-Za-z0-9_]{4,16}"))throw field("merchantAccount","账号格式无效");
    try{jdbc.update("INSERT INTO morrow_shop_name_claim(shop_name,shop_id,application_id) VALUES(?,?,?)",name,shop,application);}catch(DuplicateKeyException conflict){throw ApiV1Exception.rejected("SHOP_NAME_EXISTS");}
    jdbc.update("INSERT INTO shop_detail(shop_id,shop_name,intro,shop_status,business_license,type,onboarding_pending,create_time,update_time) VALUES(?,?,?,0,'',2,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))",shop,name,text(details,"description",0,500).substring(0,Math.min(200,text(details,"description",0,500).length())));

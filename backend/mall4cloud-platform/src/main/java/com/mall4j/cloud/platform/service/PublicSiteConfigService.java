@@ -47,7 +47,9 @@ public class PublicSiteConfigService {
     }
 
     public LegalDocument document(String type) {
-        if (type == null || !TYPES.contains(type)) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (type == null || !TYPES.contains(type)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "type", "不支持的文档类型");
+        }
         return document(type, settings());
     }
 

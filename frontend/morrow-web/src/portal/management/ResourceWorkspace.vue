@@ -14,7 +14,16 @@ type Row = Record<string, unknown>
 type Field = {
   key: string
   label: string
-  kind?: 'number' | 'select' | 'lines' | 'image' | 'datetime' | 'choices' | 'parent' | 'textarea'
+  kind?:
+    | 'number'
+    | 'select'
+    | 'lines'
+    | 'image'
+    | 'datetime'
+    | 'choices'
+    | 'parent'
+    | 'textarea'
+    | 'menu'
   options?: [string, string][]
   max?: number
   optional?: boolean
@@ -54,6 +63,28 @@ const state: Field = {
 const seq: Field = { key: 'seq', label: '排序', kind: 'number', initial: '0' }
 const fields = (...value: Field[]) => value
 const configs: Record<string, Config> = {
+  resources: {
+    title: '接口资源',
+    path: '/mall4cloud_rbac/menu_permission',
+    id: 'menuPermissionId',
+    label: 'name',
+    read: ['p-resource:read'],
+    write: ['p-resource:write'],
+    remove: ['p-resource:delete'],
+    fields: fields(
+      { key: 'name', label: '资源名称', max: 100 },
+      { key: 'menuId', label: '关联菜单', kind: 'menu' },
+      {
+        key: 'method',
+        label: '请求方法',
+        kind: 'select',
+        initial: 'GET',
+        options: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((v) => [v, v] as [string, string]),
+      },
+      { key: 'path', label: '接口路径', max: 300 },
+      { key: 'permission', label: '权限标识', max: 100 },
+    ),
+  },
   notices: {
     title: '平台公告',
     path: '/mall4cloud_platform/p/notices',
@@ -347,6 +378,7 @@ const options = ref<Record<string, { id: string; name: string }[]>>({}),
   notice = ref(''),
   busy = ref(false),
   confirming = ref(false)
+const resourceMenuScopes = new Map<string, number>()
 const shopPassword = ref(''),
   resetConfirm = ref(false)
 const unknown = ref(false),
@@ -469,6 +501,37 @@ async function detail(id: string) {
   }
 }
 async function loadOptions(ctx: ReturnType<typeof page.capture>) {
+  if (resource === 'resources') {
+    const catalogs = await Promise.all(
+      [1, 2].map(async (sysType) => {
+        const menus: Row[] = []
+        for (let pageNum = 1; pageNum <= 500; pageNum++) {
+          const result = await request<{ list: Row[]; pages: number }>(
+            'GET',
+            '/mall4cloud_rbac/menu/page',
+            {
+              params: { sysType, pageNum, pageSize: 100 },
+              expectedSession: ctx.token,
+            },
+          )
+          if (!page.isCurrent(ctx)) return []
+          if (rows(result.list).some((row) => row.sysType !== sysType))
+            throw new Error('菜单目录范围不一致。')
+          menus.push(...result.list)
+          if (pageNum >= result.pages) break
+        }
+        return menus
+      }),
+    )
+    if (!page.isCurrent(ctx)) return
+    resourceMenuScopes.clear()
+    options.value.menuId = catalogs.flat().map((row) => {
+      const id = text(row.menuId)
+      if (!validPublicId(id)) throw new Error('菜单编号不完整。')
+      resourceMenuScopes.set(id, Number(row.sysType))
+      return { id, name: `${row.sysType === 1 ? '店铺' : '平台'} · ${text(row.title)}` }
+    })
+  }
   if (resource === 'employees') {
     const raw = rows(
       await request<unknown>('GET', '/mall4cloud_rbac/role/list', { expectedSession: ctx.token }),
@@ -643,6 +706,10 @@ function payload() {
       const date = new Date(str)
       if (!Number.isFinite(date.getTime())) throw new Error('请选择有效时间。')
       result[field.key] = date.toISOString()
+    } else if (field.kind === 'menu') {
+      if (!validPublicId(str) || !resourceMenuScopes.has(str))
+        throw new Error('请选择有效的关联菜单。')
+      result[field.key] = str
     } else if (field.kind === 'parent') {
       if (
         str !== '0' &&
@@ -708,6 +775,7 @@ function payload() {
     }
   }
   if (resource === 'shops' && !result.returnAddressId) result.returnAddressId = null
+  if (resource === 'resources') result.sysType = resourceMenuScopes.get(String(result.menuId))
   if (selected.value) {
     const version = selected.value.version
     if (!Number.isSafeInteger(version) || Number(version) < 1)
@@ -897,7 +965,7 @@ function cancelShopReset() {
             <thead>
               <tr>
                 <th>名称</th>
-                <th>状态</th>
+                <th>{{ resource === 'resources' ? '请求方法与路径' : '状态' }}</th>
                 <th>操作</th>
               </tr>
             </thead>
@@ -908,7 +976,17 @@ function cancelShopReset() {
                     text(row[config.label]) || text(row.name || row.imgUrl) || text(row[config.id])
                   }}
                 </td>
-                <td>{{ row.status === 1 ? '启用' : row.status === 0 ? '停用' : '—' }}</td>
+                <td>
+                  {{
+                    resource === 'resources'
+                      ? `${text(row.method)} ${text(row.path)}`
+                      : row.status === 1
+                        ? '启用'
+                        : row.status === 0
+                          ? '停用'
+                          : '—'
+                  }}
+                </td>
                 <td>
                   <button class="text-button" :disabled="busy || unknown" @click="edit(row)">
                     {{ canEdit ? '编辑' : '查看' }}
@@ -951,6 +1029,10 @@ function cancelShopReset() {
         </select>
         <select v-else-if="field.kind === 'parent'" v-model="form[field.key]" :disabled="busy">
           <option value="0">无上级</option>
+          <option v-for="o in options[field.key]" :key="o.id" :value="o.id">{{ o.name }}</option>
+        </select>
+        <select v-else-if="field.kind === 'menu'" v-model="form[field.key]" :disabled="busy">
+          <option value="">请选择菜单</option>
           <option v-for="o in options[field.key]" :key="o.id" :value="o.id">{{ o.name }}</option>
         </select>
         <select

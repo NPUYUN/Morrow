@@ -1,98 +1,18 @@
 package com.mall4j.cloud.rbac.controller;
-
-import com.mall4j.cloud.common.exception.ApiV1Exception;
-import com.mall4j.cloud.rbac.model.Role;
-import com.mall4j.cloud.rbac.service.RoleService;
-import com.mall4j.cloud.rbac.vo.RoleVO;
-import com.mall4j.cloud.rbac.dto.RoleDTO;
-import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
-import com.mall4j.cloud.common.database.dto.PageDTO;
-import com.mall4j.cloud.common.database.vo.PageVO;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.mall4j.cloud.rbac.service.ManagementRoleService;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
-import com.mall4j.cloud.common.security.AuthUserContext;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Operation;
-import com.mall4j.cloud.common.util.BeanUtil;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import jakarta.validation.Valid;
-import java.util.List;
-import java.util.Objects;
-
-/**
- * 角色
- *
- * @author FrozenWatermelon
- * @date 2020-09-17 19:15:44
- */
+import java.util.*;
 @RestController
 @RequestMapping("/role")
-@Tag(name = "角色")
 public class RoleController {
-
-    @Autowired
-    private RoleService roleService;
-
-
-
-	@GetMapping("/page")
-	@Operation(summary = "分页获取角色列表" , description = "分页获取角色列表")
-	public ServerResponseEntity<PageVO<RoleVO>> page(@Valid PageDTO pageDTO) {
-        UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
-		PageVO<RoleVO> rolePage = roleService.page(pageDTO, userInfoInTokenBO.getSysType(), userInfoInTokenBO.getTenantId());
-		return ServerResponseEntity.success(rolePage);
-	}
-
-    @GetMapping("/list")
-    @Operation(summary = "获取角色列表" , description = "分页获取角色列表")
-    public ServerResponseEntity<List<RoleVO>> list() {
-        UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
-        return ServerResponseEntity.success(roleService.list(userInfoInTokenBO.getSysType(), userInfoInTokenBO.getTenantId()));
-    }
-
-	@GetMapping
-    @Operation(summary = "获取角色" , description = "根据roleId获取角色")
-    public ServerResponseEntity<RoleVO> getByRoleId(@RequestParam Long roleId) {
-        UserInfoInTokenBO identity = AuthUserContext.get();
-        return ServerResponseEntity.success(roleService.getByRoleId(roleId, identity.getSysType(), identity.getTenantId()));
-    }
-
-    @PostMapping
-    @Operation(summary = "保存角色" , description = "保存角色")
-    public ServerResponseEntity<Void> save(@Valid @RequestBody RoleDTO roleDTO) {
-        Role role = BeanUtil.map(roleDTO, Role.class);
-        UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
-        role.setBizType(userInfoInTokenBO.getSysType());
-        role.setRoleId(null);
-        role.setCreateUserId(userInfoInTokenBO.getUserId());
-        role.setTenantId(userInfoInTokenBO.getTenantId());
-        roleService.save(role, roleDTO.getMenuIds(), roleDTO.getMenuPermissionIds());
-        return ServerResponseEntity.success();
-    }
-
-    @PutMapping
-    @Operation(summary = "更新角色" , description = "更新角色")
-    public ServerResponseEntity<Void> update(@Valid @RequestBody RoleDTO roleDTO) {
-
-        UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
-
-
-        roleService.getByRoleId(roleDTO.getRoleId(), userInfoInTokenBO.getSysType(), userInfoInTokenBO.getTenantId());
-        Role role = BeanUtil.map(roleDTO, Role.class);
-        role.setBizType(userInfoInTokenBO.getSysType());
-        role.setTenantId(userInfoInTokenBO.getTenantId());
-
-        roleService.update(role, roleDTO.getMenuIds(), roleDTO.getMenuPermissionIds(),
-                userInfoInTokenBO.getSysType(), userInfoInTokenBO.getTenantId());
-        return ServerResponseEntity.success();
-    }
-
-    @DeleteMapping
-    @Operation(summary = "删除角色" , description = "根据角色id删除角色")
-    public ServerResponseEntity<Void> delete(@RequestParam Long roleId) {
-        UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
-
-        roleService.deleteById(roleId, userInfoInTokenBO.getSysType(), userInfoInTokenBO.getTenantId());
-        return ServerResponseEntity.success();
-    }
+ private final ManagementRoleService service;
+ public RoleController(ManagementRoleService service){this.service=service;}
+ @GetMapping("/page") public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue="1") int pageNum,@RequestParam(defaultValue="20") int pageSize,@RequestParam(required=false) String keyword){return ServerResponseEntity.success(service.page(pageNum,pageSize,keyword));}
+ @GetMapping("/list") public ServerResponseEntity<List<Map<String,Object>>> list(){return ServerResponseEntity.success(service.list());}
+ @GetMapping public ServerResponseEntity<Map<String,Object>> detail(@RequestParam long roleId){return ServerResponseEntity.success(service.get(roleId));}
+ @PostMapping public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){return ServerResponseEntity.success(service.get(service.save(body,false)));}
+ @PutMapping public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){return ServerResponseEntity.success(service.get(service.save(body,true)));}
+ @DeleteMapping public ServerResponseEntity<Void> delete(@RequestParam long roleId,@RequestParam int version){service.delete(roleId,version);return ServerResponseEntity.success();}
 }

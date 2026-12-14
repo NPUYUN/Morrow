@@ -46,7 +46,7 @@ public class ShopApplicationServiceTest {
         var actor=new UserInfoInTokenBO();actor.setUserId(99L);actor.setSysType(2);when(access.require(2,"/p/shop_applications/55/review",2)).thenReturn(actor);
         var row=application();when(jdbc.queryForList(anyString(),any(Object[].class))).thenAnswer(call->call.<String>getArgument(0).startsWith("SELECT action,")?List.of():List.of(row));
         when(jdbc.queryForObject(anyString(),eq(Long.class),any(Object[].class))).thenReturn(0L);
-        when(jdbc.update(anyString(),any(Object[].class))).thenAnswer(call->{if(call.<String>getArgument(0).startsWith("UPDATE morrow_shop_application SET status=")){row.put("status","APPROVED");row.put("version",3);row.put("shop_id",Long.MAX_VALUE);row.put("merchant_user_id",44L);row.put("merchant_username","m"+Long.toString(Long.MAX_VALUE,36));}return 1;});
+        when(jdbc.update(anyString(),any(Object[].class))).thenAnswer(call->{if(call.<String>getArgument(0).startsWith("UPDATE morrow_shop_application SET status=")){row.put("status","APPROVED");row.put("version",3);row.put("shop_id",Long.MAX_VALUE);row.put("merchant_user_id",44L);row.put("merchant_username","s"+Long.toString(Long.MAX_VALUE,36));}return 1;});
         when(leaf.getSegmentId("mall4cloud-shop-detail")).thenReturn(ServerResponseEntity.success(Long.MAX_VALUE));when(leaf.getSegmentId("mall4cloud-multishop-user")).thenReturn(ServerResponseEntity.success(44L));
         var category=new CategoryVO();category.setCategoryId(3L);category.setLevel(2);category.setParentId(2L);when(categories.consumerCategory(anyLong())).thenReturn(ServerResponseEntity.success(category));
         var ready=new FileReferenceVO();ready.setFileId(88L);ready.setPrivateFile(true);ready.setScanState("CLEAN");ready.setStatus("READY");when(files.claim(any())).thenReturn(ServerResponseEntity.success(List.of(ready)));
@@ -62,7 +62,7 @@ public class ShopApplicationServiceTest {
         when(jdbc.queryForObject("SELECT COUNT(*) FROM morrow_shop_application WHERE status='SUBMITTED'",Long.class)).thenReturn(1L);
         var result=new WorkbenchApplicationController(jdbc,service).facts().getData();
         assertEquals(1L,result.get("pendingApplications"));var recent=(List<?>)result.get("recentApplications");var item=(Map<?,?>)recent.get(0);
-        assertTrue(item.keySet().containsAll(List.of("applicationId","shopName","status","submittedAt","shopId","version")));
+        assertEquals(Set.of("applicationId","shopName","status","submittedAt","shopId","version"),item.keySet());
         for(String privateField:List.of("contactName","contactPhone","qualificationFileIds","businessAddress","merchantUserName")) assertFalse(item.containsKey(privateField));
         assertEquals("Fixture Shop",item.get("shopName"));
     }

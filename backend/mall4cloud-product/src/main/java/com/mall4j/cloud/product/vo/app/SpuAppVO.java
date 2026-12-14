@@ -2,10 +2,10 @@ package com.mall4j.cloud.product.vo.app;
 
 import com.mall4j.cloud.product.vo.consumer.ReviewSummaryVO;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.mall4j.cloud.api.product.vo.SpuAttrValueVO;
 import com.mall4j.cloud.common.serializer.ImgJsonSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -62,10 +62,33 @@ public class SpuAppVO {
 	private Integer totalStock;
 
 	@Schema(description = "规格属性" )
-	private List<SpuAttrValueVO> spuAttrValues;
+	private List<Attribute> attributes;
 
 	@Schema(description = "sku列表" )
-	private List<SkuAppVO> skus;
+	private List<PublicSku> skus;
+
+	public record PublicSku(String skuId, String skuName, String properties, Long priceFee,
+			Long marketPriceFee, Integer stock, Integer reservedStock, Integer actualStock,
+			@JsonSerialize(using = ImgJsonSerializer.class) String imgUrl, Integer version) { }
+
+	public record Attribute(String name, String value) { }
+
+	public record ReturnPolicy(boolean supportsSevenDay, List<String> exclusions) { }
+
+	public ReturnPolicy getReturnPolicy() {
+		// A nullable legacy flag stays visible at the top level. Only explicit opt-in grants returns.
+		return new ReturnPolicy(Boolean.TRUE.equals(supportsSevenDay), List.of());
+	}
+
+	public boolean getHasStock() {
+		return skus != null && skus.stream().anyMatch(sku -> sku.stock() > 0);
+	}
+
+	@JsonSerialize(contentUsing = ImgJsonSerializer.class)
+	public List<String> getImages() {
+		return imgUrls == null ? List.of() : Arrays.stream(imgUrls.split(","))
+				.map(String::trim).filter(image -> !image.isEmpty()).toList();
+	}
 
 	@Schema(description = "商品销量" )
 	private Integer saleNum;
@@ -87,20 +110,20 @@ public class SpuAppVO {
 		this.mainImgUrl = mainImgUrl;
 	}
 
-	public List<SkuAppVO> getSkus() {
+	public List<PublicSku> getSkus() {
 		return skus;
 	}
 
-	public void setSkus(List<SkuAppVO> skus) {
+	public void setSkus(List<PublicSku> skus) {
 		this.skus = skus;
 	}
 
-	public List<SpuAttrValueVO> getSpuAttrValues() {
-		return spuAttrValues;
+	public List<Attribute> getAttributes() {
+		return attributes;
 	}
 
-	public void setSpuAttrValues(List<SpuAttrValueVO> spuAttrValues) {
-		this.spuAttrValues = spuAttrValues;
+	public void setAttributes(List<Attribute> attributes) {
+		this.attributes = attributes;
 	}
 
 	public Integer getTotalStock() {
@@ -214,7 +237,7 @@ public class SpuAppVO {
 				", marketPriceFee=" + marketPriceFee +
 				", detail='" + detail + '\'' +
 				", totalStock=" + totalStock +
-				", spuAttrValues=" + spuAttrValues +
+				", attributes=" + attributes +
 				", skus=" + skus +
 				", saleNum=" + saleNum +
 				'}';
