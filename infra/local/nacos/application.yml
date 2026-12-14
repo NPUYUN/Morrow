@@ -1,0 +1,66 @@
+spring:
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: ${REDIS_PASSWORD}
+      database: 0
+      timeout: 5s
+
+# Leaf keeps its standalone MyBatis starter; business services use the MP starter.
+mybatis:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+rocketmq:
+  name-server: 127.0.0.1:9876
+
+feign:
+  inside:
+    key: ${MORROW_FEIGN_KEY}
+    secret: ${MORROW_FEIGN_SECRET}
+    ips: 127.0.0.1,::1,${MORROW_HOST_IP:host.docker.internal}
+
+biz:
+  oss:
+    endpoint: http://127.0.0.1:9000
+    public-endpoint: ${MORROW_FILE_PUBLIC_ORIGIN:http://127.0.0.1:9000}
+    resources-url: ${MORROW_FILE_PUBLIC_ORIGIN:http://127.0.0.1:9000}/${MINIO_PUBLIC_BUCKET:mall4cloud}
+    bucket: ${MINIO_PUBLIC_BUCKET:mall4cloud}
+    private-bucket: ${MINIO_PRIVATE_BUCKET:morrow-private}
+    access-key-id: ${MINIO_ROOT_USER}
+    access-key-secret: ${MINIO_ROOT_PASSWORD}
+    # OssConfig binds this value to an Integer; 1 selects MinIO in Mall4Cloud.
+    type: 1
+    maxLength: 20
+  files:
+    scanner:
+      host: ${CLAMAV_HOST:127.0.0.1}
+      port: ${CLAMAV_PORT:3310}
+      timeout-ms: ${CLAMAV_TIMEOUT_MS:15000}
+
+seata:
+  enabled: true
+  application-id: ${spring.application.name}
+  tx-service-group: morrow_tx_group
+  service:
+    vgroup-mapping:
+      morrow_tx_group: default
+    grouplist:
+      default: 127.0.0.1:8091
+  registry:
+    type: file
+  config:
+    type: file
+
+morrow:
+  marketing:
+    transactions-enabled: ${MORROW_MARKETING_TRANSACTIONS_ENABLED:false}

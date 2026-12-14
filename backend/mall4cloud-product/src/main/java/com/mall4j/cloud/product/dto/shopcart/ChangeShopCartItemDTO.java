@@ -1,5 +1,6 @@
 package com.mall4j.cloud.product.dto.shopcart;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import jakarta.validation.constraints.NotNull;
@@ -28,6 +29,7 @@ public class ChangeShopCartItemDTO {
     private Long shopId;
 
     @NotNull(message = "商品个数不能为空")
+    @JsonDeserialize(using = StrictIntegerDeserializer.class)
     @Schema(description = "商品个数" , requiredMode = Schema.RequiredMode.REQUIRED)
     private Integer count;
 

@@ -1,0 +1,1710 @@
+{
+  "version": "0.12.0",
+  "round": 16,
+  "startedOn": "2026-12-01",
+  "backendSource": "60b3cbcdd9c1b948d62f7a0da1d4d93875f49e91",
+  "scope": "Synthetic local TEST payment and paid-order aftersale; fulfillment blocked by FLOW-API-01",
+  "creationRequests": [
+    {
+      "name": "submit-one-order",
+      "method": "POST",
+      "path": "/mall4cloud_order/a/checkout/submit",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_8890b1c5f7234a498ab38334f3312cde"
+    },
+    {
+      "name": "test-payment-attempt",
+      "method": "POST",
+      "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910/attempts",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_3a0ae4817c0f430cb96e6fafeb0cb03b"
+    },
+    {
+      "name": "query-test-attempt",
+      "method": "GET",
+      "path": "/mall4cloud_payment/a/payment/attempts/aa1a9eb4-68fa-4ca5-823b-7834917506a0",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_368cb5b2bcf449a5b8200cfcc7283b15"
+    },
+    {
+      "name": "query-payment-group",
+      "method": "GET",
+      "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910",
+      "status": 200,
+      "code": "00000",
+      "requestId": "REQ_541f6dc4090a424e93c2c09b03048394"
+    }
+  ],
+  "paidAftersaleInitial": {
+    "time": "2026-12-01T15:57:23.568640+00:00",
+    "result": "partial",
+    "checks": [
+      {
+        "name": "synthetic-environment",
+        "passed": true
+      },
+      {
+        "name": "saved-payment-disabled",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "cart-read:http",
+        "passed": true
+      },
+      {
+        "name": "cart-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "payment-group:http",
+        "passed": true
+      },
+      {
+        "name": "payment-group:envelope",
+        "passed": true
+      },
+      {
+        "name": "only-test-payment-channel",
+        "passed": true
+      },
+      {
+        "name": "query-payment-group:http",
+        "passed": true
+      },
+      {
+        "name": "query-payment-group:envelope",
+        "passed": true
+      },
+      {
+        "name": "payment-group-authoritative-success",
+        "passed": true
+      },
+      {
+        "name": "retained-paid-attempt-id",
+        "passed": true
+      },
+      {
+        "name": "saved-test-payment-fact:http",
+        "passed": true
+      },
+      {
+        "name": "saved-test-payment-fact:envelope",
+        "passed": true
+      },
+      {
+        "name": "payment-fact-is-test",
+        "passed": true
+      },
+      {
+        "name": "order-read:http",
+        "passed": true
+      },
+      {
+        "name": "order-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "paid-order-observed",
+        "passed": true
+      },
+      {
+        "name": "paid-amount-matches-group",
+        "passed": true
+      },
+      {
+        "name": "other-merchant-route-blocked:http",
+        "passed": true
+      },
+      {
+        "name": "other-merchant-forbidden",
+        "passed": true
+      },
+      {
+        "name": "known-no-delivery-blocker",
+        "passed": true
+      },
+      {
+        "name": "order-read:http",
+        "passed": true
+      },
+      {
+        "name": "order-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "apply-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "apply-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "apply-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "apply-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "same-aftersale-application-replay",
+        "passed": true
+      },
+      {
+        "name": "order-read:http",
+        "passed": true
+      },
+      {
+        "name": "order-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "aftersale-reserves-quantity",
+        "passed": true
+      },
+      {
+        "name": "other-consumer-aftersale-hidden:http",
+        "passed": true
+      },
+      {
+        "name": "cancel-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "cancel-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "aftersale-closed-without-refund",
+        "passed": true
+      },
+      {
+        "name": "cancel-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "cancel-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "same-aftersale-cancellation-replay",
+        "passed": true
+      },
+      {
+        "name": "order-read:http",
+        "passed": true
+      },
+      {
+        "name": "order-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "aftersale-reservation-released",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:http",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "restock-one-consumed-test-unit:http",
+        "passed": true
+      },
+      {
+        "name": "restock-one-consumed-test-unit:envelope",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:http",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "inventory-restored-by-ledger",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-read:http",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-check:http",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-check:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "synthetic-environment",
+        "passed": true
+      },
+      {
+        "name": "saved-payment-disabled",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "baseline-payment-profile",
+        "passed": true
+      },
+      {
+        "name": "restored-payment-group:http",
+        "passed": true
+      },
+      {
+        "name": "restored-payment-group:envelope",
+        "passed": true
+      },
+      {
+        "name": "restored-payment-channels-disabled",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      }
+    ],
+    "requests": [
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_1f5143a87d984908890fd1e69422c57f"
+      },
+      {
+        "name": "login-MORROW_DEMO",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_2ecb2b2580654ef6a5d422ed50e124ba"
+      },
+      {
+        "name": "login-MORROW_DEMO",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_ce51fe88216945e9a42ca84d62185c60"
+      },
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_e0864eeae4f2484ba6f71a79e870c131"
+      },
+      {
+        "name": "cart-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/a/shop_cart/info",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_ee00aaea103f47fdb719861531343c04"
+      },
+      {
+        "name": "payment-group",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_ccbff831b6934e1faa6f3dccd4c0806f"
+      },
+      {
+        "name": "query-payment-group",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_1033b4ba09764998836b6d0607ab2ff1"
+      },
+      {
+        "name": "saved-test-payment-fact",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/attempts/aa1a9eb4-68fa-4ca5-823b-7834917506a0",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_baf5f4a1e6a748169f49555a180118ba"
+      },
+      {
+        "name": "order-read",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_2df44bb18bd043f28101fbf00b7065a9"
+      },
+      {
+        "name": "other-merchant-route-blocked",
+        "method": "GET",
+        "path": "/mall4cloud_order/m/order/order_info/1568693184",
+        "status": 403,
+        "code": "FORBIDDEN",
+        "requestId": "REQ_ae16015261ed44f48dca3df8d30f4a07"
+      },
+      {
+        "name": "order-read",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_17444380033a4fe79acb917d697f9861"
+      },
+      {
+        "name": "apply-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_21349d0f4bf643ab8fa13adb2c1336c2"
+      },
+      {
+        "name": "apply-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_ff2adc20cdc24788b27bae24d35a919e"
+      },
+      {
+        "name": "order-read",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_2536f0bf30eb4c7396497b3e4b895b21"
+      },
+      {
+        "name": "other-consumer-aftersale-hidden",
+        "method": "GET",
+        "path": "/mall4cloud_order/a/aftersales/1",
+        "status": 404,
+        "code": "NOT_FOUND",
+        "requestId": "REQ_19a9fb232e0d4dad99e33e35136089b9"
+      },
+      {
+        "name": "cancel-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales/1/cancel",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_d10f91b122754a9491347122e60594cb"
+      },
+      {
+        "name": "cancel-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales/1/cancel",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_6faa0d5f200b4f96bbe76fcc248ff621"
+      },
+      {
+        "name": "order-read",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_0b758f2a1a104ae28870ff509527a141"
+      },
+      {
+        "name": "inventory-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/m/inventory/page?pageNum=1&pageSize=100&spuId=9910000000011",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_02738977cd3a44bbb9f7deabddc1352c"
+      },
+      {
+        "name": "restock-one-consumed-test-unit",
+        "method": "POST",
+        "path": "/mall4cloud_product/m/inventory/adjustments",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_598635303bda413fa705150d5f9b9f06"
+      },
+      {
+        "name": "inventory-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/m/inventory/page?pageNum=1&pageSize=100&spuId=9910000000011",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_de76e9155aa24a58af074ee8700fbb93"
+      },
+      {
+        "name": "cleanup-cart-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/a/shop_cart/info",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_5282e0553cf945bf9ad00a94176365fc"
+      },
+      {
+        "name": "cleanup-cart-check",
+        "method": "GET",
+        "path": "/mall4cloud_product/a/shop_cart/info",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_fc38a8329d7845e08b0b6ee22fb9af43"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_7d80da87795b4bbc9e1525f361a35704"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_a8766046beeb47ee8751b44fd3eb02dc"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_de14e4ff368e4726afab41b4acf77f49"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_1b734c5ba81f417f86796ceb7f82d9a6"
+      },
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_6fc707c4eb9a4ff79734ca871e6dedfa"
+      },
+      {
+        "name": "restored-payment-group",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_9f59f1c32e7f4ba493be47510c0af63f"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_d5169e1c8f7849e687963336120c4889"
+      }
+    ],
+    "cleanup": {
+      "stockRestored": true,
+      "aftersaleClosed": true,
+      "auditRecordsRetained": true,
+      "cartRestored": true,
+      "paymentDisabledRestored": true
+    },
+    "orderId": "1568693184",
+    "paymentGroupId": "73b9f006-e5f7-4f03-8414-c0677ef31910",
+    "paymentMode": "TEST",
+    "blockedBy": "FLOW-API-01: checkout persisted deliveryType=3; merchant shipping rejects ORDER_STATE_CONFLICT",
+    "unverifiedStages": [
+      "shipping",
+      "logistics",
+      "receipt",
+      "main-review",
+      "append-review"
+    ],
+    "aftersaleId": "1",
+    "restorationResult": "passed"
+  },
+  "sameIntentReplay": {
+    "time": "2026-12-01T16:00:21.744652+00:00",
+    "result": "partial",
+    "checks": [
+      {
+        "name": "synthetic-environment",
+        "passed": true
+      },
+      {
+        "name": "saved-payment-disabled",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "cart-read:http",
+        "passed": true
+      },
+      {
+        "name": "cart-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "payment-group:http",
+        "passed": true
+      },
+      {
+        "name": "payment-group:envelope",
+        "passed": true
+      },
+      {
+        "name": "only-test-payment-channel",
+        "passed": true
+      },
+      {
+        "name": "query-payment-group:http",
+        "passed": true
+      },
+      {
+        "name": "query-payment-group:envelope",
+        "passed": true
+      },
+      {
+        "name": "payment-group-authoritative-success",
+        "passed": true
+      },
+      {
+        "name": "retained-paid-attempt-id",
+        "passed": true
+      },
+      {
+        "name": "saved-test-payment-fact:http",
+        "passed": true
+      },
+      {
+        "name": "saved-test-payment-fact:envelope",
+        "passed": true
+      },
+      {
+        "name": "payment-fact-is-test",
+        "passed": true
+      },
+      {
+        "name": "order-read:http",
+        "passed": true
+      },
+      {
+        "name": "order-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "paid-order-observed",
+        "passed": true
+      },
+      {
+        "name": "paid-amount-matches-group",
+        "passed": true
+      },
+      {
+        "name": "other-merchant-route-blocked:http",
+        "passed": true
+      },
+      {
+        "name": "other-merchant-forbidden",
+        "passed": true
+      },
+      {
+        "name": "known-no-delivery-blocker",
+        "passed": true
+      },
+      {
+        "name": "order-read:http",
+        "passed": true
+      },
+      {
+        "name": "order-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "apply-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "apply-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "apply-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "apply-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "same-aftersale-application-replay",
+        "passed": true
+      },
+      {
+        "name": "current-owned-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "current-owned-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "owned-aftersale-order",
+        "passed": true
+      },
+      {
+        "name": "other-consumer-aftersale-hidden:http",
+        "passed": true
+      },
+      {
+        "name": "cancel-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "cancel-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "aftersale-closed-without-refund",
+        "passed": true
+      },
+      {
+        "name": "cancel-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "cancel-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "same-aftersale-cancellation-replay",
+        "passed": true
+      },
+      {
+        "name": "order-read:http",
+        "passed": true
+      },
+      {
+        "name": "order-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "aftersale-reservation-released",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:http",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "restock-one-consumed-test-unit:http",
+        "passed": true
+      },
+      {
+        "name": "restock-one-consumed-test-unit:envelope",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:http",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "inventory-restored-by-ledger",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-read:http",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-check:http",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-check:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "synthetic-environment",
+        "passed": true
+      },
+      {
+        "name": "saved-payment-disabled",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "baseline-payment-profile",
+        "passed": true
+      },
+      {
+        "name": "restored-payment-group:http",
+        "passed": true
+      },
+      {
+        "name": "restored-payment-group:envelope",
+        "passed": true
+      },
+      {
+        "name": "restored-payment-channels-disabled",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      }
+    ],
+    "requests": [
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_f1edb65e917b446c8fe63c7452fb579c"
+      },
+      {
+        "name": "login-MORROW_DEMO",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_34461c2432ee4bf58d064944a7926dc8"
+      },
+      {
+        "name": "login-MORROW_DEMO",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_337b10bebe494b459ab49e421dc15aa1"
+      },
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_786948e2a3494a4eaf7a6f34fcc322a7"
+      },
+      {
+        "name": "cart-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/a/shop_cart/info",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_48edc61386ac458fb8d38c00201fd9a2"
+      },
+      {
+        "name": "payment-group",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_5490b04449ed4e58a823a405a40cd11e"
+      },
+      {
+        "name": "query-payment-group",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_46cd0cdc1b0247acad85db2819b4be4d"
+      },
+      {
+        "name": "saved-test-payment-fact",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/attempts/aa1a9eb4-68fa-4ca5-823b-7834917506a0",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_347b6aea053241b9a8827715999fa478"
+      },
+      {
+        "name": "order-read",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_006a845e5eea42eeacd786752c211485"
+      },
+      {
+        "name": "other-merchant-route-blocked",
+        "method": "GET",
+        "path": "/mall4cloud_order/m/order/order_info/1568693184",
+        "status": 403,
+        "code": "FORBIDDEN",
+        "requestId": "REQ_f2a1443ec10848bc97ba597c1172ebc2"
+      },
+      {
+        "name": "order-read",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_710d4e513d82458bad7277c70e4efef4"
+      },
+      {
+        "name": "apply-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_640e74fa5a4b44849d5795961996e012"
+      },
+      {
+        "name": "apply-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_24c22ae2d89f4df1aef28473ade98d41"
+      },
+      {
+        "name": "current-owned-aftersale",
+        "method": "GET",
+        "path": "/mall4cloud_order/a/aftersales/1",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_46f8e87d9ad24c9d868bccc26774637f"
+      },
+      {
+        "name": "other-consumer-aftersale-hidden",
+        "method": "GET",
+        "path": "/mall4cloud_order/a/aftersales/1",
+        "status": 404,
+        "code": "NOT_FOUND",
+        "requestId": "REQ_9b085b25f29943b3ad06d9c8b9e1e618"
+      },
+      {
+        "name": "cancel-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales/1/cancel",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_cde9178ff90a4a019393b68116a6de57"
+      },
+      {
+        "name": "cancel-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales/1/cancel",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_fd5116335d4c46e79eedfda28a2cdca9"
+      },
+      {
+        "name": "order-read",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_aa710dc5fafe43e396134f1dbbf5f5a3"
+      },
+      {
+        "name": "inventory-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/m/inventory/page?pageNum=1&pageSize=100&spuId=9910000000011",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_cf09d2ea2aba494bb6f346fa34fd5d5a"
+      },
+      {
+        "name": "restock-one-consumed-test-unit",
+        "method": "POST",
+        "path": "/mall4cloud_product/m/inventory/adjustments",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_f5bd115833da4f2d90f420d2773dd861"
+      },
+      {
+        "name": "inventory-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/m/inventory/page?pageNum=1&pageSize=100&spuId=9910000000011",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_45cf66115f884ef7aa697ac0015f6783"
+      },
+      {
+        "name": "cleanup-cart-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/a/shop_cart/info",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_e199911b408f48f889772cfeeabd2589"
+      },
+      {
+        "name": "cleanup-cart-check",
+        "method": "GET",
+        "path": "/mall4cloud_product/a/shop_cart/info",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_8090c349b5dd4acda382c8416e2986b1"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_f87e417045b4461ba98101370e6446ed"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_8750a6e7d9cc424890278a88f76d3490"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_c78c638aef4f4097a36b6f7a27227e7d"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_03c24ac375a54a68898692d219eba5f1"
+      },
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_dbfd80bfdd134849a4a28c67e7627a30"
+      },
+      {
+        "name": "restored-payment-group",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_5775ff3011e744f69fa035a624621e3f"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_6692685e240f4520a121c385f37e3599"
+      }
+    ],
+    "cleanup": {
+      "stockRestored": true,
+      "aftersaleClosed": true,
+      "auditRecordsRetained": true,
+      "cartRestored": true,
+      "paymentDisabledRestored": true
+    },
+    "orderId": "1568693184",
+    "paymentGroupId": "73b9f006-e5f7-4f03-8414-c0677ef31910",
+    "paymentMode": "TEST",
+    "blockedBy": "FLOW-API-01: checkout persisted deliveryType=3; merchant shipping rejects ORDER_STATE_CONFLICT",
+    "unverifiedStages": [
+      "shipping",
+      "logistics",
+      "receipt",
+      "main-review",
+      "append-review"
+    ],
+    "aftersaleId": "1",
+    "restorationResult": "passed"
+  },
+  "testCarrier": {
+    "carrierDisabled": true,
+    "mode": "TEST"
+  },
+  "shippingBlocker": {
+    "result": "failed",
+    "orderId": "1568693184",
+    "paymentGroupId": "73b9f006-e5f7-4f03-8414-c0677ef31910",
+    "paymentMode": "TEST",
+    "failure": {
+      "name": "ship-test-order",
+      "status": 409,
+      "code": "ORDER_STATE_CONFLICT",
+      "operationState": "REJECTED"
+    },
+    "checks": [
+      {
+        "name": "synthetic-environment",
+        "passed": true
+      },
+      {
+        "name": "saved-payment-disabled",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "cart-read:http",
+        "passed": true
+      },
+      {
+        "name": "cart-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "payment-group:http",
+        "passed": true
+      },
+      {
+        "name": "payment-group:envelope",
+        "passed": true
+      },
+      {
+        "name": "only-test-payment-channel",
+        "passed": true
+      },
+      {
+        "name": "query-payment-group:http",
+        "passed": true
+      },
+      {
+        "name": "query-payment-group:envelope",
+        "passed": true
+      },
+      {
+        "name": "payment-group-authoritative-success",
+        "passed": true
+      },
+      {
+        "name": "saved-test-payment-fact:http",
+        "passed": true
+      },
+      {
+        "name": "saved-test-payment-fact:envelope",
+        "passed": true
+      },
+      {
+        "name": "payment-fact-is-test",
+        "passed": true
+      },
+      {
+        "name": "order-read:http",
+        "passed": true
+      },
+      {
+        "name": "order-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "paid-order-observed",
+        "passed": true
+      },
+      {
+        "name": "paid-amount-matches-group",
+        "passed": true
+      },
+      {
+        "name": "other-merchant-route-blocked:http",
+        "passed": true
+      },
+      {
+        "name": "other-merchant-forbidden",
+        "passed": true
+      },
+      {
+        "name": "merchant-paid-order:http",
+        "passed": true
+      },
+      {
+        "name": "merchant-paid-order:envelope",
+        "passed": true
+      },
+      {
+        "name": "ship-test-order:http",
+        "passed": false
+      },
+      {
+        "name": "order-read:http",
+        "passed": true
+      },
+      {
+        "name": "order-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:http",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:http",
+        "passed": true
+      },
+      {
+        "name": "inventory-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-read:http",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-read:envelope",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-check:http",
+        "passed": true
+      },
+      {
+        "name": "cleanup-cart-check:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "synthetic-environment",
+        "passed": true
+      },
+      {
+        "name": "saved-payment-disabled",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "login-role",
+        "passed": true
+      },
+      {
+        "name": "baseline-payment-profile",
+        "passed": true
+      },
+      {
+        "name": "restored-payment-group:http",
+        "passed": true
+      },
+      {
+        "name": "restored-payment-group:envelope",
+        "passed": true
+      },
+      {
+        "name": "restored-payment-channels-disabled",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-test-session:envelope",
+        "passed": true
+      }
+    ],
+    "requests": [
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_f6e0ddf731ed46ce9f4031281cafd0b5"
+      },
+      {
+        "name": "login-MORROW_DEMO",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_9186b26d70a9407bb141a3c1a0aa9cab"
+      },
+      {
+        "name": "login-MORROW_DEMO",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_2cebbfd554414fb7b091064571f07557"
+      },
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_196ef1e381914959863559b23dc451f1"
+      },
+      {
+        "name": "cart-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/a/shop_cart/info",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_c13c8c71eab44d538bbc315d3ac878b2"
+      },
+      {
+        "name": "payment-group",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_746c52d495c9483d9c6856cbd4ed7fe2"
+      },
+      {
+        "name": "query-payment-group",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_ba8f6ecff09147389ac4cfd761617632"
+      },
+      {
+        "name": "saved-test-payment-fact",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/attempts/aa1a9eb4-68fa-4ca5-823b-7834917506a0",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_01114cd790d14632b6804a5918961e6c"
+      },
+      {
+        "name": "order-read",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_a58246581dd643b1bc3a907805f97d68"
+      },
+      {
+        "name": "other-merchant-route-blocked",
+        "method": "GET",
+        "path": "/mall4cloud_order/m/order/order_info/1568693184",
+        "status": 403,
+        "code": "FORBIDDEN",
+        "requestId": "REQ_3fed351ab02348e3ae43b96051fcdac3"
+      },
+      {
+        "name": "merchant-paid-order",
+        "method": "GET",
+        "path": "/mall4cloud_order/m/order/order_info/1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_b40773b718a64674b0c7ded7573c2169"
+      },
+      {
+        "name": "ship-test-order",
+        "method": "POST",
+        "path": "/mall4cloud_order/m/order/delivery",
+        "status": 409,
+        "code": "ORDER_STATE_CONFLICT",
+        "requestId": "REQ_2398f22a871144878718cd1b87d8454f"
+      },
+      {
+        "name": "order-read",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_a9c82da927794203acd4daeb7ec25b96"
+      },
+      {
+        "name": "inventory-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/m/inventory/page?pageNum=1&pageSize=100&spuId=9910000000011",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_130337fa123a42c8acf65a617907138e"
+      },
+      {
+        "name": "inventory-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/m/inventory/page?pageNum=1&pageSize=100&spuId=9910000000011",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_10c17d739d854cf2aae1cde17cb5e71b"
+      },
+      {
+        "name": "cleanup-cart-read",
+        "method": "GET",
+        "path": "/mall4cloud_product/a/shop_cart/info",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_b27aed2aea694f7a83493dff5a37fdfa"
+      },
+      {
+        "name": "cleanup-cart-check",
+        "method": "GET",
+        "path": "/mall4cloud_product/a/shop_cart/info",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_04d4abc899034a91b7732905ba19bf40"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_2a9e70b78a754ad191a8e8177920f799"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_435f257750364c2fbf4660b761c613f3"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_a87ecfe68dbe42eaa3689fb2cc1957c1"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_859c9f034d4249f5b0159a4f1336d1df"
+      },
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_a830a3a491da456e939a8721656b8900"
+      },
+      {
+        "name": "restored-payment-group",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/groups/73b9f006-e5f7-4f03-8414-c0677ef31910",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_02d0bd04844246dfa57b362645f55bbd"
+      },
+      {
+        "name": "logout-test-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_9d818d24bcef4f5aa90708f21f492c6c"
+      }
+    ],
+    "cleanup": {
+      "stockRestored": true,
+      "cartRestored": true,
+      "paymentDisabledRestored": true
+    }
+  }
+}

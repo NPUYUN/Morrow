@@ -68,6 +68,8 @@ public class MenuPermissionVO {
 		return uri;
 	}
 
+	public String getPath() { return uri; }
+
 	public void setUri(String uri) {
 		this.uri = uri;
 	}

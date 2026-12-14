@@ -52,6 +52,11 @@
   <select id="getById" resultMap="attachFileMap">
    select  <include refid="Vo_Column_List"/> from attach_file where file_id = #{fileId}
   </select>
+  <select id="getProductFilesByIdsAndShopId" resultMap="attachFileMap">
+    SELECT <include refid="Vo_Column_List"/> FROM attach_file
+    WHERE shop_id=#{shopId} AND type=1 AND file_id IN
+    <foreach collection="fileIds" item="fileId" separator="," open="(" close=")">#{fileId}</foreach>
+  </select>
 
   <update id="updateBatchByAttachFileGroupId">
     update attach_file

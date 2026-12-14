@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.payment.mapper.CheckoutPaymentAttemptMapper">
+    <select id="hasUnresolvedRefundIntent" resultType="boolean">
+        SELECT EXISTS(
+          SELECT 1 FROM checkout_refund_intent
+          WHERE payment_group_id=#{paymentGroupId} AND user_id=#{userId}
+            AND status NOT IN ('SUCCEEDED','FAILED','COMPLETED')
+          UNION ALL
+          SELECT 1 FROM checkout_aftersale_refund
+          WHERE payment_group_id=#{paymentGroupId} AND user_id=#{userId}
+            AND status NOT IN ('SUCCEEDED','FAILED','COMPLETED')
+        )
+    </select>
+    <resultMap id="fenceMap" type="com.mall4j.cloud.payment.model.CheckoutPaymentFence">
+        <id column="payment_group_id" property="paymentGroupId"/>
+        <result column="user_id" property="userId"/>
+        <result column="fence_state" property="fenceState"/>
+        <result column="version" property="version"/>
+    </resultMap>
+    <insert id="insertFenceIgnore">
+        insert ignore into checkout_payment_fence(payment_group_id,user_id,fence_state,version)
+        values(#{fence.paymentGroupId},#{fence.userId},#{fence.fenceState},0)
+    </insert>
+    <insert id="insertOperationIgnore">
+        insert ignore into checkout_payment_operation(user_id,operation_path,idempotency_key,request_digest,status)
+        values(#{userId},#{operationPath},#{idempotencyKey},#{requestDigest},'PROCESSING')
+    </insert>
+    <select id="getOperationDigest" resultType="string">
+        select request_digest from checkout_payment_operation
+        where user_id=#{userId} and operation_path=#{operationPath} and idempotency_key=#{idempotencyKey}
+    </select>
+    <select id="getOperationResult" resultType="string">
+        select result_json from checkout_payment_operation
+        where user_id=#{userId} and operation_path=#{operationPath} and idempotency_key=#{idempotencyKey}
+          and status='COMPLETED'
+    </select>
+    <update id="completeOperation">
+        update checkout_payment_operation set status='COMPLETED',result_json=#{resultJson},update_time=UTC_TIMESTAMP(3)
+        where user_id=#{userId} and operation_path=#{operationPath} and idempotency_key=#{idempotencyKey}
+    </update>
+    <resultMap id="refundMap" type="com.mall4j.cloud.payment.model.CheckoutRefundIntent">
+        <id column="refund_id" property="refundId"/>
+        <result column="attempt_id" property="attemptId"/>
+        <result column="payment_group_id" property="paymentGroupId"/>
+        <result column="user_id" property="userId"/>
+        <result column="business_key" property="businessKey"/>
+        <result column="amount_fee" property="amountFee"/>
+        <result column="currency" property="currency"/>
+        <result column="status" property="status"/>
+        <result column="provider_refund_id" property="providerRefundId"/>
+        <result column="failure_reason" property="failureReason"/>
+    </resultMap>
+    <insert id="insertRefundIgnore">
+        insert ignore into checkout_refund_intent(refund_id,attempt_id,payment_group_id,user_id,business_key,amount_fee,currency,status)
+        values(#{refund.refundId},#{refund.attemptId},#{refund.paymentGroupId},#{refund.userId},#{refund.businessKey},
+               #{refund.amountFee},#{refund.currency},'PROCESSING')
+    </insert>
+    <select id="getRefundByAttempt" resultMap="refundMap">
+        select refund_id,attempt_id,payment_group_id,user_id,business_key,amount_fee,currency,status,provider_refund_id,failure_reason
+        from checkout_refund_intent where attempt_id=#{attemptId}
+    </select>
+    <select id="getRefundById" resultMap="refundMap">
+        select refund_id,attempt_id,payment_group_id,user_id,business_key,amount_fee,currency,status,provider_refund_id,failure_reason
+        from checkout_refund_intent where refund_id=#{refundId}
+    </select>
+    <update id="updateRefundResult">
+        update checkout_refund_intent set status=#{status},provider_refund_id=#{providerRefundId},failure_reason=#{failureReason},
+               update_time=UTC_TIMESTAMP(3) where refund_id=#{refundId} and status&lt;&gt;'SUCCEEDED'
+    </update>
+    <insert id="insertNonceIgnore">
+        insert ignore into checkout_inside_nonce(nonce,expires_at_epoch_ms) values(#{nonce},#{expiresAtEpochMs})
+    </insert>
+    <resultMap id="eventMap" type="com.mall4j.cloud.payment.model.CheckoutPaymentEvent">
+        <id column="event_id" property="eventId"/>
+        <result column="event_type" property="eventType"/>
+        <result column="business_key" property="businessKey"/>
+        <result column="operation_path" property="operationPath"/>
+        <result column="idempotency_key" property="idempotencyKey"/>
+        <result column="request_digest" property="requestDigest"/>
+        <result column="status" property="status"/>
+        <result column="result_json" property="resultJson"/>
+    </resultMap>
+    <sql id="eventColumns">event_id,event_type,business_key,operation_path,idempotency_key,request_digest,status,result_json</sql>
+    <insert id="insertEventIgnore">
+        insert ignore into checkout_payment_event(event_id,event_type,business_key,operation_path,idempotency_key,request_digest,status)
+        values(#{event.eventId},#{event.eventType},#{event.businessKey},#{event.operationPath},#{event.idempotencyKey},#{event.requestDigest},'PROCESSING')
+    </insert>
+    <select id="getEventById" resultMap="eventMap">
+        select <include refid="eventColumns"/> from checkout_payment_event where event_id=#{eventId}
+    </select>
+    <select id="getEventByBusinessKey" resultMap="eventMap">
+        select <include refid="eventColumns"/> from checkout_payment_event where event_type=#{eventType} and business_key=#{businessKey}
+    </select>
+    <select id="getEventByKey" resultMap="eventMap">
+        select <include refid="eventColumns"/> from checkout_payment_event
+        where event_type=#{eventType} and operation_path=#{operationPath} and idempotency_key=#{idempotencyKey}
+    </select>
+    <update id="completeEvent">
+        update checkout_payment_event set status='COMPLETED',result_json=#{resultJson},update_time=UTC_TIMESTAMP(3) where event_id=#{eventId}
+    </update>
+    <select id="getByIdInternal" resultMap="attemptMap">
+        select <include refid="columns"/> from checkout_payment_attempt where attempt_id=#{attemptId}
+    </select>
+    <select id="lockByIdInternal" resultMap="attemptMap">
+        select <include refid="columns"/> from checkout_payment_attempt where attempt_id=#{attemptId} for update
+    </select>
+    <update id="recordRefundEvent">
+        update checkout_refund_intent set status=#{status},provider_refund_id=#{providerRefundId},
+          update_time=UTC_TIMESTAMP(3) where refund_id=#{refundId} and status&lt;&gt;'SUCCEEDED'
+    </update>
+    <delete id="purgeExpiredNonces">
+        delete from checkout_inside_nonce where expires_at_epoch_ms &lt; #{nowEpochMs}
+    </delete>
+    <select id="lockFence" resultMap="fenceMap">
+        select payment_group_id,user_id,fence_state,version from checkout_payment_fence
+        where payment_group_id=#{paymentGroupId} for update
+    </select>
+    <select id="getFence" resultMap="fenceMap">
+        select payment_group_id,user_id,fence_state,version from checkout_payment_fence where payment_group_id=#{paymentGroupId}
+    </select>
+    <update id="transitionFence">
+        update checkout_payment_fence set fence_state=#{nextState},version=version+1,update_time=UTC_TIMESTAMP(3)
+        where payment_group_id=#{paymentGroupId} and user_id=#{userId} and fence_state=#{expectedState}
+    </update>
+    <resultMap id="attemptMap" type="com.mall4j.cloud.payment.model.CheckoutPaymentAttempt">
+        <id column="attempt_id" property="attemptId"/>
+        <result column="payment_group_id" property="paymentGroupId"/>
+        <result column="user_id" property="userId"/>
+        <result column="idempotency_key" property="idempotencyKey"/>
+        <result column="operation_path" property="operationPath"/>
+        <result column="request_digest" property="requestDigest"/>
+        <result column="channel" property="channel"/>
+        <result column="mode" property="mode"/>
+        <result column="pay_id" property="payId"/>
+        <result column="payable_fee" property="payableFee"/>
+        <result column="currency" property="currency"/>
+        <result column="status" property="status"/>
+        <result column="provider_trade_no" property="providerTradeNo"/>
+        <result column="failure_reason" property="failureReason"/>
+        <result column="paid_fee" property="paidFee"/>
+        <result column="paid_at_epoch_ms" property="paidAtEpochMs"/>
+        <result column="expires_at_epoch_ms" property="expiresAtEpochMs"/>
+    </resultMap>
+    <sql id="columns">attempt_id,payment_group_id,user_id,idempotency_key,operation_path,request_digest,channel,mode,pay_id,
+        payable_fee,currency,status,provider_trade_no,failure_reason,paid_fee,paid_at_epoch_ms,expires_at_epoch_ms</sql>
+    <insert id="insertIgnore">
+        insert ignore into checkout_payment_attempt(attempt_id,payment_group_id,user_id,idempotency_key,operation_path,
+          request_digest,channel,mode,pay_id,payable_fee,currency,status,expires_at_epoch_ms)
+        values(#{attempt.attemptId},#{attempt.paymentGroupId},#{attempt.userId},#{attempt.idempotencyKey},#{attempt.operationPath},
+          #{attempt.requestDigest},#{attempt.channel},#{attempt.mode},#{attempt.payId},#{attempt.payableFee},#{attempt.currency},
+          #{attempt.status},#{attempt.expiresAtEpochMs})
+    </insert>
+    <select id="getById" resultMap="attemptMap">
+        select <include refid="columns"/> from checkout_payment_attempt where attempt_id=#{attemptId} and user_id=#{userId}
+    </select>
+    <select id="getByKey" resultMap="attemptMap">
+        select <include refid="columns"/> from checkout_payment_attempt where user_id=#{userId}
+          and operation_path=#{operationPath} and idempotency_key=#{idempotencyKey}
+    </select>
+    <select id="listOpenByGroup" resultMap="attemptMap">
+        select <include refid="columns"/> from checkout_payment_attempt
+        where payment_group_id=#{paymentGroupId} and status in ('CREATING','PENDING','PROCESSING','UNKNOWN') order by create_time
+    </select>
+    <select id="getLatestByGroup" resultMap="attemptMap">
+        select <include refid="columns"/> from checkout_payment_attempt where payment_group_id=#{paymentGroupId}
+        order by create_time desc limit 1
+    </select>
+    <update id="updateStatus">
+        update checkout_payment_attempt set status=#{status},provider_trade_no=#{providerTradeNo},paid_fee=#{paidFee},
+          paid_at_epoch_ms=#{paidAtEpochMs},failure_reason=#{failureReason},update_time=UTC_TIMESTAMP(3)
+        where attempt_id=#{attemptId} and status=#{expectedStatus}
+    </update>
+    <select id="countOpenByGroup" resultType="int">
+        select count(*) from checkout_payment_attempt
+        where payment_group_id=#{paymentGroupId} and status in ('CREATING','PENDING','PROCESSING','UNKNOWN')
+    </select>
+    <select id="countUnresolvedOrPaidByGroup" resultType="int">
+      SELECT COUNT(*) FROM checkout_payment_attempt WHERE payment_group_id=#{paymentGroupId} AND status NOT IN ('FAILED','CLOSED')
+    </select>
+</mapper>

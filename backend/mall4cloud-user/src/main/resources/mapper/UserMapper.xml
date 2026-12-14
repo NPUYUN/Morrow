@@ -38,6 +38,11 @@
     insert into user (`user_id`,`nick_name`,`pic`,`status`)
     values (#{user.userId},#{user.nickName},#{user.pic},#{user.status});
   </insert>
+
+  <insert id="insertRegistrationConsent">
+    INSERT INTO user_legal_consent (user_id, document_type, document_version, accepted_at, accepted_ip, source)
+    VALUES (#{userId}, #{documentType}, #{documentVersion}, UTC_TIMESTAMP(3), #{acceptedIp}, 'AUTH-008')
+  </insert>
   <update id="update">
     update user
     <set>
@@ -55,7 +60,7 @@
   </update>
 
   <select id="getUserByUserIds" resultType="com.mall4j.cloud.api.user.vo.UserApiVO">
-    select `user_id`,`nick_name`,`pic` from user
+    select `user_id`,`nick_name`,`pic`,`status` from user
     where user_id in
       <foreach collection="userIds" item="userId" separator="," open="(" close=")">
         #{userId}

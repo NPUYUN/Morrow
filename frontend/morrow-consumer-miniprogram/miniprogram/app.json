@@ -1,0 +1,61 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/categories/categories",
+    "pages/cart/cart",
+    "pages/account/account",
+    "pages/search/search",
+    "pages/product/product",
+    "pages/checkout/checkout",
+    "pages/orders/orders",
+    "pages/login/login",
+    "pages/addresses/addresses",
+    "pages/order/order",
+    "pages/payment/payment",
+    "pages/after-sales/after-sales",
+    "pages/review/review",
+    "pages/shop/shop",
+    "pages/member/member",
+    "pages/profile/profile"
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationStyle": "custom"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "tabBar": {
+    "color": "#606b76",
+    "selectedColor": "#bd3d26",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "assets/icons/home.png",
+        "selectedIconPath": "assets/icons/home-active.png"
+      },
+      {
+        "pagePath": "pages/categories/categories",
+        "text": "分类",
+        "iconPath": "assets/icons/grid.png",
+        "selectedIconPath": "assets/icons/grid-active.png"
+      },
+      {
+        "pagePath": "pages/cart/cart",
+        "text": "购物车",
+        "iconPath": "assets/icons/cart.png",
+        "selectedIconPath": "assets/icons/cart-active.png"
+      },
+      {
+        "pagePath": "pages/account/account",
+        "text": "我的",
+        "iconPath": "assets/icons/user.png",
+        "selectedIconPath": "assets/icons/user-active.png"
+      }
+    ]
+  },
+  "renderer": "webview"
+}

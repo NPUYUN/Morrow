@@ -1,5 +1,6 @@
 package com.mall4j.cloud.api.product.vo;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mall4j.cloud.common.vo.BaseVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -29,6 +30,8 @@ public class SkuVO extends BaseVO {
 
 	@Schema(description = "banner图片" )
 	private String imgUrl;
+
+	private Long imgFileId;
 
 	@Schema(description = "售价，整数方式保存" )
 	private Long priceFee;
@@ -152,6 +155,11 @@ public class SkuVO extends BaseVO {
 	public void setImgUrl(String imgUrl) {
 		this.imgUrl = imgUrl;
 	}
+
+	@JsonIgnore
+	public Long getImgFileId() { return imgFileId; }
+
+	public void setImgFileId(Long imgFileId) { this.imgFileId = imgFileId; }
 
 	public Integer getStatus() {
 		return status;

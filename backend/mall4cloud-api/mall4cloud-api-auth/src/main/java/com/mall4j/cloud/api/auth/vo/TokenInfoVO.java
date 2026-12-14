@@ -19,6 +19,14 @@ public class TokenInfoVO {
 	@Schema(description = "在多少秒后过期" )
 	private Integer expiresIn;
 
+	/** Remaining refresh token lifetime in seconds. */
+	@Schema(description = "刷新Token剩余有效秒数，最长604800")
+	private Integer refreshExpiresIn;
+
+	/** Authenticated system type from the server-side session. */
+	@Schema(description = "经服务端认证的身份：0消费者、1商家、2平台")
+	private Integer sysType;
+
 	public String getAccessToken() {
 		return accessToken;
 	}
@@ -43,10 +51,26 @@ public class TokenInfoVO {
 		this.expiresIn = expiresIn;
 	}
 
+	public Integer getRefreshExpiresIn() {
+		return refreshExpiresIn;
+	}
+
+	public void setRefreshExpiresIn(Integer refreshExpiresIn) {
+		this.refreshExpiresIn = refreshExpiresIn;
+	}
+
+	public Integer getSysType() {
+		return sysType;
+	}
+
+	public void setSysType(Integer sysType) {
+		this.sysType = sysType;
+	}
+
 	@Override
 	public String toString() {
-		return "TokenInfoVO{" + "accessToken='" + accessToken + '\'' + ", refreshToken='" + refreshToken + '\''
-				+ ", expiresIn=" + expiresIn + '}';
+		return "TokenInfoVO{accessToken='[REDACTED]', refreshToken='[REDACTED]', expiresIn=" + expiresIn
+				+ ", refreshExpiresIn=" + refreshExpiresIn + ", sysType=" + sysType + '}';
 	}
 
 }

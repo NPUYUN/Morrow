@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-03",
+  "frontendVersion": "0.15.0",
+  "frontendChecks": {
+    "unit": 120,
+    "ordinaryBrowser": 99,
+    "managementBrowser": 22,
+    "legacyPrototype": 94,
+    "independentSites": 101,
+    "roleNotApplicableSkips": 25,
+    "total": 436
+  },
+  "builds": {
+    "typecheck": true,
+    "standaloneProduction": true,
+    "sharedProduction": true,
+    "sharedPrototype": true,
+    "standalonePrototype": true,
+    "roleIsolation": true,
+    "normalIsolation": true,
+    "format": true
+  },
+  "contract": {
+    "operations": 274,
+    "schemas": 264,
+    "examples": 2851,
+    "boundaries": 29,
+    "toolTests": 6
+  },
+  "powershellGuards": 26,
+  "backendSourceChanged": false,
+  "backendBaselineTests": 532,
+  "backendBaselineSuites": 127,
+  "result": "PASS",
+  "tag": "v0.15.0-manage.1",
+  "backendSource": "a62023e2cdbc16bd33bd03b33c939a7e0751aee1",
+  "backendBuildFingerprint": "DCC9ACDA2D457B19841D0832ACAD5EB02C730E3101BD1992F3CCBB2B4A1BBE9A",
+  "realIntegration": {
+    "mainSuccessfulResumeChecks": 195,
+    "totalWithRestoration": 205,
+    "browserScenarios": 8,
+    "browserSubchecks": 53,
+    "countsAreNotAdditive": true,
+    "baselineRestored": true,
+    "report": "management-v0.15.json"
+  },
+  "githubChecks": "https://github.com/NPUYUN/Morrow/pull/2/checks",
+  "remainingBackendGaps": [
+    "MANAGE-API-01",
+    "MANAGE-API-02",
+    "MANAGE-API-03"
+  ]
+}

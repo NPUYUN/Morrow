@@ -5,7 +5,9 @@ import com.mall4j.cloud.api.multishop.feign.ShopDetailFeignClient;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.multishop.model.ShopDetail;
 import com.mall4j.cloud.multishop.service.ShopDetailService;
+import com.mall4j.cloud.multishop.service.ShopReturnAddressService;
 import com.mall4j.cloud.api.multishop.vo.ShopDetailVO;
+import com.mall4j.cloud.api.multishop.vo.ShopReturnAddressVO;
 import com.mall4j.cloud.common.util.BeanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,6 +24,9 @@ public class ShopDetailFeignController implements ShopDetailFeignClient {
 
     @Autowired
     private ShopDetailService shopDetailService;
+
+    @Autowired
+    private ShopReturnAddressService shopReturnAddressService;
 
 
     @Override
@@ -57,5 +62,10 @@ public class ShopDetailFeignController implements ShopDetailFeignClient {
     @Override
     public ServerResponseEntity<List<ShopDetailVO>> getShopDetailByShopIdAndShopName(List<Long> shopIds, String shopName) {
         return ServerResponseEntity.success(shopDetailService.getShopDetailByShopIdAndShopName(shopIds,shopName));
+    }
+
+    @Override
+    public ServerResponseEntity<ShopReturnAddressVO> getReturnAddressByShopId(Long shopId) {
+        return ServerResponseEntity.success(shopReturnAddressService.getInternal(shopId));
     }
 }

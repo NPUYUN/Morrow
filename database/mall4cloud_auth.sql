@@ -34,6 +34,7 @@ CREATE TABLE `auth_account` (
   `is_admin` tinyint DEFAULT NULL COMMENT '是否是管理员',
   PRIMARY KEY (`uid`) USING BTREE,
   UNIQUE KEY `uk_usertype_userid` (`sys_type`,`user_id`) USING BTREE,
+  UNIQUE KEY `uk_sys_type_username` (`sys_type`,`username`) USING BTREE,
   KEY `idx_username` (`username`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_is_0900_ai_ci COMMENT='统一账户信息';
 

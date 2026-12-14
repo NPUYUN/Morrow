@@ -6,6 +6,7 @@
     <id column="pay_id" property="payId" />
     <result column="create_time" property="createTime"/>
     <result column="update_time" property="updateTime"/>
+    <result column="order_ids" property="orderIds"/>
     <result column="user_id" property="userId"/>
     <result column="biz_pay_no" property="bizPayNo"/>
     <result column="sys_type" property="sysType"/>
@@ -61,6 +62,11 @@
       </if>
     </set>
     where pay_id = #{payInfo.payId}
+  </update>
+  <update id="markPaySuccessIfUnpaid">
+    update pay_info set biz_pay_no=#{payInfo.bizPayNo},callback_content=#{payInfo.callbackContent},
+      callback_time=#{payInfo.callbackTime},pay_status=1,update_time=UTC_TIMESTAMP(3)
+    where pay_id=#{payInfo.payId} and pay_status=0
   </update>
   <delete id="deleteById">
     delete from pay_info where pay_id = #{payId}

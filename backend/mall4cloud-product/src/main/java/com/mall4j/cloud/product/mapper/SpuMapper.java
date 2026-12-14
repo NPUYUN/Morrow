@@ -48,6 +48,9 @@ public interface SpuMapper {
 	 */
 	void update(@Param("spu") Spu spu);
 
+	/** Full merchant content update with a separate optimistic product version and forced re-review. */
+	int updateMerchantProduct(@Param("spu") Spu spu, @Param("expectedVersion") Integer expectedVersion);
+
 	/**
 	 * 根据spu信息id删除spu信息
 	 *
@@ -130,5 +133,8 @@ public interface SpuMapper {
 	 * @param spuIdList
 	 * @param status
 	 */
-	void batchChangeSpuStatusBySpuIdsAndStatus(@Param("spuIdList") List<Long> spuIdList, @Param("status") Integer status);
+	int batchChangeSpuStatusBySpuIdsAndStatus(@Param("spuIdList") List<Long> spuIdList, @Param("status") Integer status);
+
+	/** Count non-deleted merchant-disabled or platform-review SPUs from the authoritative product table. */
+	long countDashboardProducts(@Param("status") Integer status, @Param("shopId") Long shopId);
 }

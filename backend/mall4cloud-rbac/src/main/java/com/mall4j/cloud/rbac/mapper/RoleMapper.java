@@ -30,6 +30,8 @@ public interface RoleMapper {
 	 * @return 角色
 	 */
 	RoleVO getByRoleId(@Param("roleId") Long roleId);
+	RoleVO getByRoleIdInScope(@Param("roleId") Long roleId, @Param("sysType") Integer sysType,
+	                          @Param("tenantId") Long tenantId);
 
 	/**
 	 * 保存角色
@@ -60,4 +62,20 @@ public interface RoleMapper {
 	 * @return sysType
 	 */
     Integer getBizType(@Param("roleId") Long roleId);
+
+	Role lockByIdInScope(@Param("roleId") Long roleId, @Param("sysType") Integer sysType,
+	                     @Param("tenantId") Long tenantId);
+	List<Long> lockRolesInScope(@Param("roleIds") List<Long> roleIds, @Param("sysType") Integer sysType,
+	                           @Param("tenantId") Long tenantId);
+	long countAssignments(@Param("roleId") Long roleId);
+	List<Long> listUserIdsByRole(@Param("roleId") Long roleId);
+	boolean roleHasPermission(@Param("roleId") Long roleId, @Param("sysType") Integer sysType,
+	                          @Param("tenantId") Long tenantId, @Param("permission") String permission);
+	boolean rolesHavePermission(@Param("roleIds") List<Long> roleIds, @Param("sysType") Integer sysType,
+	                           @Param("tenantId") Long tenantId, @Param("permission") String permission);
+	boolean exists(@Param("roleId") Long roleId);
+	int updateInScope(@Param("role") Role role, @Param("sysType") Integer sysType,
+	                  @Param("tenantId") Long tenantId);
+	int deleteInScope(@Param("roleId") Long roleId, @Param("sysType") Integer sysType,
+	                  @Param("tenantId") Long tenantId);
 }

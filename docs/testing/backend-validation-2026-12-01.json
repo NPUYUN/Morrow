@@ -1,0 +1,258 @@
+{
+  "auditDate": "2026-12-01",
+  "timezone": "Asia/Shanghai",
+  "backendBranch": "origin/feat/backend-integration",
+  "backendCommit": "60b3cbcdd9c1b948d62f7a0da1d4d93875f49e91",
+  "frontendBaselineCommit": "1a3804c9655bb2ada5eab1e94f69970ca41db420",
+  "scope": "read-only source audit and Maven test; no application merge, infrastructure start, database mutation or real-service smoke run",
+  "contract": {
+    "version": "1.0.0",
+    "operations": 274,
+    "models": 262,
+    "openapiSha256": "cbdfef56198831b123781dcd9d7e21a5e7d501a8671caa956c014c9a4cfe19bd",
+    "textHashNormalization": "CRLF to LF; UTF-8 bytes, BOM preserved where present",
+    "localBuildAndValidation": "passed",
+    "validatedExamples": 2832,
+    "boundaryProbes": 23,
+    "runtimeBackendTestedByContractValidator": false
+  },
+  "staticRouteCheck": {
+    "scanner": "docs/api/tools/source_inventory.py",
+    "scannedMappings": 206,
+    "located": 149,
+    "unlocated": 125,
+    "groups": {
+      "AUTH": {
+        "located": 7,
+        "unlocated": 9
+      },
+      "FILE": {
+        "located": 4,
+        "unlocated": 0
+      },
+      "CAT": {
+        "located": 8,
+        "unlocated": 1
+      },
+      "CART": {
+        "located": 4,
+        "unlocated": 0
+      },
+      "ADDR": {
+        "located": 6,
+        "unlocated": 0
+      },
+      "MEM": {
+        "located": 2,
+        "unlocated": 11
+      },
+      "PROMO": {
+        "located": 0,
+        "unlocated": 9
+      },
+      "TRD": {
+        "located": 4,
+        "unlocated": 0
+      },
+      "PAY": {
+        "located": 4,
+        "unlocated": 0
+      },
+      "ORD": {
+        "located": 9,
+        "unlocated": 3
+      },
+      "AFTER": {
+        "located": 4,
+        "unlocated": 5
+      },
+      "REV": {
+        "located": 3,
+        "unlocated": 3
+      },
+      "SHOP": {
+        "located": 1,
+        "unlocated": 3
+      },
+      "M": {
+        "located": 23,
+        "unlocated": 30
+      },
+      "P": {
+        "located": 35,
+        "unlocated": 45
+      },
+      "ADM": {
+        "located": 33,
+        "unlocated": 1
+      },
+      "COMMON": {
+        "located": 0,
+        "unlocated": 2
+      },
+      "NOTICE": {
+        "located": 0,
+        "unlocated": 3
+      },
+      "INT": {
+        "located": 2,
+        "unlocated": 0
+      }
+    },
+    "normalization": "normalize names inside path parameters; exact method and path",
+    "limitations": "Controller annotation scan does not resolve all inherited/interface/constant/dynamic mappings; located is not acceptance and unlocated is not proof of absence",
+    "csv": "../api/后端接口核查-2026-12-01.csv",
+    "csvSha256": "8d4e213275f5f753d2008da585fa6cf93f479315d69843dcb9a3a84e6fd9d9f6"
+  },
+  "maven": {
+    "status": "passed",
+    "jdk": "17",
+    "mavenVersion": "3.9.11",
+    "command": "mvn -B -ntp -f backend/pom.xml test",
+    "reactorModules": 31,
+    "tests": 373,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "modulesWithTests": [
+      {
+        "module": "mall4cloud-auth",
+        "testSuites": 8,
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "mall4cloud-biz",
+        "testSuites": 2,
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "mall4cloud-common/mall4cloud-common-core",
+        "testSuites": 6,
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "mall4cloud-common/mall4cloud-common-security",
+        "testSuites": 2,
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "mall4cloud-multishop",
+        "testSuites": 3,
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "mall4cloud-order",
+        "testSuites": 27,
+        "tests": 119,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "mall4cloud-payment",
+        "testSuites": 10,
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "mall4cloud-platform",
+        "testSuites": 3,
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "mall4cloud-product",
+        "testSuites": 20,
+        "tests": 110,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "module": "mall4cloud-rbac",
+        "testSuites": 9,
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "testScope": "compiled source and Maven/JUnit tests, including Mockito and SQL-structure checks; no live database/MQ/object-store verification",
+    "logSha256": "d5a62d61856d59a2b65c33ee0837846643603f0f8ad8cba59649f7fe20ad34bc"
+  },
+  "runtime": {
+    "dockerLinuxEngine": "unavailable-pipe-not-found",
+    "listeningBackendPorts": [],
+    "checkedPorts": [
+      8000,
+      8101,
+      8102,
+      8103,
+      8104,
+      8105,
+      8106,
+      8107,
+      8108,
+      8109,
+      8110,
+      8111,
+      8112
+    ],
+    "gatewayHealthReachable": false,
+    "liveServiceTestsRerun": false
+  },
+  "github": {
+    "frontendPr": "https://github.com/NPUYUN/Morrow/pull/2",
+    "backendPrFound": false,
+    "handoffIssue": "https://github.com/NPUYUN/Morrow/issues/1",
+    "backendHeadRun": "https://github.com/NPUYUN/Morrow/actions/runs/46414867234",
+    "backendHeadRunConclusion": "success",
+    "backendHeadRunScope": "frontend-only",
+    "mavenCiFound": false
+  },
+  "historicalRuntimeClaims": {
+    "sourceCommit": "60b3cbcdd9c1b948d62f7a0da1d4d93875f49e91",
+    "source": "docs/testing/消费者v0.9统一收尾验收.md",
+    "date": "2026-11-30",
+    "independentlyRerunThisRound": false,
+    "fileChecks": 98,
+    "orderAftersaleReceiptLogisticsChecks": 56,
+    "reviewInventoryChecks": 150,
+    "newOrderCancellationChecks": 94,
+    "boundaries": [
+      "scanner unavailable, no real CLEAN/READY",
+      "SQL paid/completed order fixtures for aftersale/review",
+      "newly created order remained unpaid and was cancelled",
+      "no actual payment or refund channel acceptance"
+    ]
+  },
+  "priorityFindings": [
+    "BA-01",
+    "BA-02",
+    "BA-03",
+    "BA-04",
+    "BA-05",
+    "BA-06",
+    "BA-07",
+    "BA-08"
+  ]
+}

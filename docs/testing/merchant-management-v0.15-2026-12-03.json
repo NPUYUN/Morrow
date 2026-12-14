@@ -1,0 +1,1447 @@
+{
+  "result": "PASS",
+  "recordedAtUtc": "2026-12-03T13:33:46.013005+00:00",
+  "version": "0.15.0",
+  "branch": "feat/backend-integration",
+  "baseline": "5a7e83cdea7c0702e59ee3a90f386e575f4d060e",
+  "frontendReference": "8656772633db099654c69f74bd84f1c2263378b1",
+  "frontendWebVersion": "0.15.0",
+  "miniProgramNetworkScope": false,
+  "maven": {
+    "modules": {
+      "mall4cloud-auth": {
+        "suites": 16,
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-biz": {
+        "suites": 3,
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-common/mall4cloud-common-core": {
+        "suites": 7,
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-common/mall4cloud-common-security": {
+        "suites": 2,
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-gateway": {
+        "suites": 1,
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-multishop": {
+        "suites": 4,
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-order": {
+        "suites": 37,
+        "tests": 181,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-payment": {
+        "suites": 16,
+        "tests": 60,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-platform": {
+        "suites": 4,
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-product": {
+        "suites": 25,
+        "tests": 143,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-rbac": {
+        "suites": 9,
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-user": {
+        "suites": 4,
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "totals": {
+      "suites": 128,
+      "tests": 565,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "malformedReports": []
+  },
+  "frontend": {
+    "unitTests": 147,
+    "unitFiles": 23,
+    "typecheck": "PASS",
+    "normalBrowserPassed": 92,
+    "sitesBrowserPassed": 116,
+    "sitesRoleSkips": 40,
+    "managementSubsetPassed": 15,
+    "checks": [
+      {
+        "name": "format",
+        "exitCode": 0
+      },
+      {
+        "name": "sites-production-build",
+        "exitCode": 0
+      },
+      {
+        "name": "sites-isolation",
+        "exitCode": 0
+      },
+      {
+        "name": "sites-prototype-build",
+        "exitCode": 0
+      },
+      {
+        "name": "sites-browser",
+        "exitCode": 0
+      },
+      {
+        "name": "web-build",
+        "exitCode": 0
+      },
+      {
+        "name": "web-production-isolation",
+        "exitCode": 0
+      },
+      {
+        "name": "normal-isolation",
+        "exitCode": 0
+      },
+      {
+        "name": "normal-browser",
+        "exitCode": 0
+      }
+    ]
+  },
+  "contractToolTests": 7,
+  "localToolingChecks": 26,
+  "authRecoveryBranches": 5,
+  "contract": {
+    "operationCount": 275,
+    "schemaCount": 264,
+    "validatedExamples": 2862,
+    "responseExamples": 2359,
+    "boundaryProbes": 29,
+    "knownValueProbes": 6,
+    "mappedManagementModules": 35,
+    "sourceMatched": 169,
+    "newRoutes": 106,
+    "checks": [
+      "local refs",
+      "unique paths/operationIds",
+      "path parameters",
+      "role/auth/permissions",
+      "registered errors",
+      "schema description isolation",
+      "JSON Schema 2020-12 request/response/parameter examples",
+      "Postman coverage/empty credentials",
+      "source file/line existence",
+      "human-readable operation/schema/checklist coverage",
+      "35 prototype management module mappings",
+      "positive/negative schema boundary probes",
+      "unknown settlement/logistics/deadline and role-scoped SHIP samples",
+      "AUTH-008 null success data",
+      "quote example fee arithmetic"
+    ],
+    "result": "PASS",
+    "runtimeBackendTested": false
+  },
+  "inspection": {
+    "result": "PASS",
+    "assertions": 179,
+    "requests": 41,
+    "fixturesCleaned": true,
+    "financialOperations": false,
+    "rollbackInjection": true,
+    "restartVerification": "NOT_APPLICABLE",
+    "checks": [
+      {
+        "name": "known-local-demo-shop",
+        "passed": true
+      },
+      {
+        "name": "source-return-is-completed",
+        "passed": true
+      },
+      {
+        "name": "no-preexisting-order-biz-undo",
+        "passed": true
+      },
+      {
+        "name": "fixture-primary-id-space-unused",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_item",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_settlement_snapshot",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_item_settlement_snapshot",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_shipment",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-checkout_trade",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-checkout_payment_group",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-checkout_payment_group_order",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_aftersale",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_aftersale_item",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_aftersale_return",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_item",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_settlement_snapshot",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_item_settlement_snapshot",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_shipment",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-checkout_trade",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-checkout_payment_group",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-checkout_payment_group_order",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_aftersale",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_aftersale_item",
+        "passed": true
+      },
+      {
+        "name": "clone-columns-order_aftersale_return",
+        "passed": true
+      },
+      {
+        "name": "two-isolated-returning-fixtures-created",
+        "passed": true
+      },
+      {
+        "name": "login-writer:status",
+        "passed": true
+      },
+      {
+        "name": "login-writer:code",
+        "passed": true
+      },
+      {
+        "name": "login-readonly:status",
+        "passed": true
+      },
+      {
+        "name": "login-readonly:code",
+        "passed": true
+      },
+      {
+        "name": "login-foreign:status",
+        "passed": true
+      },
+      {
+        "name": "login-foreign:code",
+        "passed": true
+      },
+      {
+        "name": "login-consumer:status",
+        "passed": true
+      },
+      {
+        "name": "login-consumer:code",
+        "passed": true
+      },
+      {
+        "name": "synthetic-attempts-absent-from-payment-service",
+        "passed": true
+      },
+      {
+        "name": "good-ticket:status",
+        "passed": true
+      },
+      {
+        "name": "good-ticket:code",
+        "passed": true
+      },
+      {
+        "name": "good-ticket:schema",
+        "passed": true
+      },
+      {
+        "name": "good-local-signed-upload-only",
+        "passed": true
+      },
+      {
+        "name": "good-no-extra-credentials",
+        "passed": true
+      },
+      {
+        "name": "good-real-minio-put",
+        "passed": true
+      },
+      {
+        "name": "good-complete:status",
+        "passed": true
+      },
+      {
+        "name": "good-complete:code",
+        "passed": true
+      },
+      {
+        "name": "good-complete:schema",
+        "passed": true
+      },
+      {
+        "name": "good-metadata:status",
+        "passed": true
+      },
+      {
+        "name": "good-metadata:code",
+        "passed": true
+      },
+      {
+        "name": "good-metadata:schema",
+        "passed": true
+      },
+      {
+        "name": "good-scanned-ready",
+        "passed": true
+      },
+      {
+        "name": "good-clean-ready",
+        "passed": true
+      },
+      {
+        "name": "good-real-scanner-clean",
+        "passed": true
+      },
+      {
+        "name": "other_context-ticket:status",
+        "passed": true
+      },
+      {
+        "name": "other_context-ticket:code",
+        "passed": true
+      },
+      {
+        "name": "other_context-ticket:schema",
+        "passed": true
+      },
+      {
+        "name": "other_context-local-signed-upload-only",
+        "passed": true
+      },
+      {
+        "name": "other_context-no-extra-credentials",
+        "passed": true
+      },
+      {
+        "name": "other_context-real-minio-put",
+        "passed": true
+      },
+      {
+        "name": "other_context-complete:status",
+        "passed": true
+      },
+      {
+        "name": "other_context-complete:code",
+        "passed": true
+      },
+      {
+        "name": "other_context-complete:schema",
+        "passed": true
+      },
+      {
+        "name": "other_context-metadata:status",
+        "passed": true
+      },
+      {
+        "name": "other_context-metadata:code",
+        "passed": true
+      },
+      {
+        "name": "other_context-metadata:schema",
+        "passed": true
+      },
+      {
+        "name": "other_context-scanned-ready",
+        "passed": true
+      },
+      {
+        "name": "other_context-clean-ready",
+        "passed": true
+      },
+      {
+        "name": "other_context-real-scanner-clean",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-ticket:status",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-ticket:code",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-ticket:schema",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-local-signed-upload-only",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-no-extra-credentials",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-real-minio-put",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-complete:status",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-complete:code",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-complete:schema",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-metadata:status",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-metadata:code",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-metadata:schema",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-scanned-ready",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-clean-ready",
+        "passed": true
+      },
+      {
+        "name": "consumer_evidence-real-scanner-clean",
+        "passed": true
+      },
+      {
+        "name": "pending-ticket:status",
+        "passed": true
+      },
+      {
+        "name": "pending-ticket:code",
+        "passed": true
+      },
+      {
+        "name": "pending-ticket:schema",
+        "passed": true
+      },
+      {
+        "name": "foreign-shop-upload-denied:status",
+        "passed": true
+      },
+      {
+        "name": "foreign-shop-upload-denied:code",
+        "passed": true
+      },
+      {
+        "name": "consumer-inspection-scene-denied:status",
+        "passed": true
+      },
+      {
+        "name": "consumer-inspection-scene-denied:code",
+        "passed": true
+      },
+      {
+        "name": "denied-foreign:status",
+        "passed": true
+      },
+      {
+        "name": "denied-foreign:code",
+        "passed": true
+      },
+      {
+        "name": "denied-foreign:schema",
+        "passed": true
+      },
+      {
+        "name": "denied-readonly:status",
+        "passed": true
+      },
+      {
+        "name": "denied-readonly:code",
+        "passed": true
+      },
+      {
+        "name": "denied-readonly:schema",
+        "passed": true
+      },
+      {
+        "name": "denied-consumer:status",
+        "passed": true
+      },
+      {
+        "name": "denied-consumer:code",
+        "passed": true
+      },
+      {
+        "name": "denied-consumer:schema",
+        "passed": true
+      },
+      {
+        "name": "wrong-aftersale-context:status",
+        "passed": true
+      },
+      {
+        "name": "wrong-aftersale-context:code",
+        "passed": true
+      },
+      {
+        "name": "wrong-aftersale-context:schema",
+        "passed": true
+      },
+      {
+        "name": "consumer-file-cannot-be-merchant-evidence:status",
+        "passed": true
+      },
+      {
+        "name": "consumer-file-cannot-be-merchant-evidence:code",
+        "passed": true
+      },
+      {
+        "name": "consumer-file-cannot-be-merchant-evidence:schema",
+        "passed": true
+      },
+      {
+        "name": "unready-file-rejected:status",
+        "passed": true
+      },
+      {
+        "name": "unready-file-rejected:code",
+        "passed": true
+      },
+      {
+        "name": "unready-file-rejected:schema",
+        "passed": true
+      },
+      {
+        "name": "duplicate-files-rejected:status",
+        "passed": true
+      },
+      {
+        "name": "duplicate-files-rejected:code",
+        "passed": true
+      },
+      {
+        "name": "duplicate-files-rejected:schema",
+        "passed": true
+      },
+      {
+        "name": "denials-created-no-claims",
+        "passed": true
+      },
+      {
+        "name": "postclaim-local-failure:status",
+        "passed": true
+      },
+      {
+        "name": "postclaim-local-failure:code",
+        "passed": true
+      },
+      {
+        "name": "postclaim-local-failure:schema",
+        "passed": true
+      },
+      {
+        "name": "remote-reference-was-present-before-order-failure",
+        "passed": true
+      },
+      {
+        "name": "remote-reference-rolled-back",
+        "passed": true
+      },
+      {
+        "name": "rollback-cleared-order-biz-undo",
+        "passed": true
+      },
+      {
+        "name": "rollback-left-no-financial-intent",
+        "passed": true
+      },
+      {
+        "name": "rollback-retained-original-state",
+        "passed": true
+      },
+      {
+        "name": "successful-inspection:status",
+        "passed": true
+      },
+      {
+        "name": "successful-inspection:code",
+        "passed": true
+      },
+      {
+        "name": "successful-inspection:schema",
+        "passed": true
+      },
+      {
+        "name": "inspection-advanced-once",
+        "passed": true
+      },
+      {
+        "name": "successful-inspection-cleared-undo",
+        "passed": true
+      },
+      {
+        "name": "lost-afterCommit-left-real-global-gate",
+        "passed": true
+      },
+      {
+        "name": "tc-terminal-session-purged",
+        "passed": true
+      },
+      {
+        "name": "merchant-private-detail:status",
+        "passed": true
+      },
+      {
+        "name": "merchant-private-detail:code",
+        "passed": true
+      },
+      {
+        "name": "merchant-private-detail:schema",
+        "passed": true
+      },
+      {
+        "name": "merchant-detail-real-private-evidence",
+        "passed": true
+      },
+      {
+        "name": "signed-download-byte-hash",
+        "passed": true
+      },
+      {
+        "name": "anonymous-private-object-denied",
+        "passed": true
+      },
+      {
+        "name": "consumer-detail-omits-inspection-evidence:status",
+        "passed": true
+      },
+      {
+        "name": "consumer-detail-omits-inspection-evidence:code",
+        "passed": true
+      },
+      {
+        "name": "consumer-detail-omits-inspection-evidence:schema",
+        "passed": true
+      },
+      {
+        "name": "consumer-projection-has-no-merchant-files",
+        "passed": true
+      },
+      {
+        "name": "foreign-private-detail-denied:status",
+        "passed": true
+      },
+      {
+        "name": "foreign-private-detail-denied:code",
+        "passed": true
+      },
+      {
+        "name": "referenced-file-delete-protected:status",
+        "passed": true
+      },
+      {
+        "name": "referenced-file-delete-protected:code",
+        "passed": true
+      },
+      {
+        "name": "uploader-metadata-after-inspection:status",
+        "passed": true
+      },
+      {
+        "name": "uploader-metadata-after-inspection:code",
+        "passed": true
+      },
+      {
+        "name": "uploader-metadata-after-inspection:schema",
+        "passed": true
+      },
+      {
+        "name": "uploader-complete-replay-after-inspection:status",
+        "passed": true
+      },
+      {
+        "name": "uploader-complete-replay-after-inspection:code",
+        "passed": true
+      },
+      {
+        "name": "uploader-complete-replay-after-inspection:schema",
+        "passed": true
+      },
+      {
+        "name": "same-key-successful-replay:status",
+        "passed": true
+      },
+      {
+        "name": "same-key-successful-replay:code",
+        "passed": true
+      },
+      {
+        "name": "same-key-successful-replay:schema",
+        "passed": true
+      },
+      {
+        "name": "replay-kept-version-two",
+        "passed": true
+      },
+      {
+        "name": "same-key-changed-body-conflict:status",
+        "passed": true
+      },
+      {
+        "name": "same-key-changed-body-conflict:code",
+        "passed": true
+      },
+      {
+        "name": "same-key-changed-body-conflict:schema",
+        "passed": true
+      },
+      {
+        "name": "one-reference-authorization-outbox-event",
+        "passed": true
+      },
+      {
+        "name": "finished-witness-releases-gate-through-real-proxy",
+        "passed": true
+      },
+      {
+        "name": "finished-witness-cleared-original-xid",
+        "passed": true
+      },
+      {
+        "name": "no-payment-refund-created",
+        "passed": true
+      },
+      {
+        "name": "original-stock-payment-and-source-rows-unchanged",
+        "passed": true
+      },
+      {
+        "name": "cleanup-waits-for-seata-undo",
+        "passed": true
+      },
+      {
+        "name": "cleanup-no-active-fixture-global-session",
+        "passed": true
+      },
+      {
+        "name": "cleanup-file-good:status",
+        "passed": true
+      },
+      {
+        "name": "cleanup-file-good:code",
+        "passed": true
+      },
+      {
+        "name": "cleanup-file-other_context:status",
+        "passed": true
+      },
+      {
+        "name": "cleanup-file-other_context:code",
+        "passed": true
+      },
+      {
+        "name": "cleanup-file-consumer_evidence:status",
+        "passed": true
+      },
+      {
+        "name": "cleanup-file-consumer_evidence:code",
+        "passed": true
+      },
+      {
+        "name": "cleanup-file-pending:status",
+        "passed": true
+      },
+      {
+        "name": "cleanup-file-pending:code",
+        "passed": true
+      },
+      {
+        "name": "all-fixture-files-deleted",
+        "passed": true
+      },
+      {
+        "name": "logout-writer:status",
+        "passed": true
+      },
+      {
+        "name": "logout-writer:code",
+        "passed": true
+      },
+      {
+        "name": "logout-readonly:status",
+        "passed": true
+      },
+      {
+        "name": "logout-readonly:code",
+        "passed": true
+      },
+      {
+        "name": "logout-foreign:status",
+        "passed": true
+      },
+      {
+        "name": "logout-foreign:code",
+        "passed": true
+      },
+      {
+        "name": "logout-consumer:status",
+        "passed": true
+      },
+      {
+        "name": "logout-consumer:code",
+        "passed": true
+      },
+      {
+        "name": "synthetic-identity-and-aftersale-rows-cleaned",
+        "passed": true
+      },
+      {
+        "name": "scoped-triggers-removed",
+        "passed": true
+      },
+      {
+        "name": "final-original-financial-and-stock-state-unchanged",
+        "passed": true
+      }
+    ]
+  },
+  "reply": {
+    "result": "PASS",
+    "assertions": 111,
+    "requests": 34,
+    "fixturesCleaned": true,
+    "financialOperations": false,
+    "rollbackInjection": true,
+    "restartVerification": "PASS",
+    "checks": [
+      {
+        "name": "known-local-demo-tenants",
+        "passed": true
+      },
+      {
+        "name": "synthetic-consumer-phone-unused",
+        "passed": true
+      },
+      {
+        "name": "merchant-idempotency-migration-present",
+        "passed": true
+      },
+      {
+        "name": "six-isolated-identities-created",
+        "passed": true
+      },
+      {
+        "name": "login-writer:status",
+        "passed": true
+      },
+      {
+        "name": "login-writer:code",
+        "passed": true
+      },
+      {
+        "name": "login-peer:status",
+        "passed": true
+      },
+      {
+        "name": "login-peer:code",
+        "passed": true
+      },
+      {
+        "name": "login-readonly:status",
+        "passed": true
+      },
+      {
+        "name": "login-readonly:code",
+        "passed": true
+      },
+      {
+        "name": "login-foreign:status",
+        "passed": true
+      },
+      {
+        "name": "login-foreign:code",
+        "passed": true
+      },
+      {
+        "name": "login-platform:status",
+        "passed": true
+      },
+      {
+        "name": "login-platform:code",
+        "passed": true
+      },
+      {
+        "name": "login-consumer:status",
+        "passed": true
+      },
+      {
+        "name": "login-consumer:code",
+        "passed": true
+      },
+      {
+        "name": "same-key-3:status",
+        "passed": true
+      },
+      {
+        "name": "same-key-3:code",
+        "passed": true
+      },
+      {
+        "name": "same-key-3:schema",
+        "passed": true
+      },
+      {
+        "name": "same-key-2:status",
+        "passed": true
+      },
+      {
+        "name": "same-key-2:code",
+        "passed": true
+      },
+      {
+        "name": "same-key-2:schema",
+        "passed": true
+      },
+      {
+        "name": "same-key-0:status",
+        "passed": true
+      },
+      {
+        "name": "same-key-0:code",
+        "passed": true
+      },
+      {
+        "name": "same-key-0:schema",
+        "passed": true
+      },
+      {
+        "name": "same-key-1:status",
+        "passed": true
+      },
+      {
+        "name": "same-key-1:code",
+        "passed": true
+      },
+      {
+        "name": "same-key-1:schema",
+        "passed": true
+      },
+      {
+        "name": "concurrent-replays-return-version-two",
+        "passed": true
+      },
+      {
+        "name": "one-reply-history-and-completed-claim",
+        "passed": true
+      },
+      {
+        "name": "changed-text-conflict:status",
+        "passed": true
+      },
+      {
+        "name": "changed-text-conflict:code",
+        "passed": true
+      },
+      {
+        "name": "changed-text-conflict:schema",
+        "passed": true
+      },
+      {
+        "name": "changed-version-conflict:status",
+        "passed": true
+      },
+      {
+        "name": "changed-version-conflict:code",
+        "passed": true
+      },
+      {
+        "name": "changed-version-conflict:schema",
+        "passed": true
+      },
+      {
+        "name": "stale-distinct-key:status",
+        "passed": true
+      },
+      {
+        "name": "stale-distinct-key:code",
+        "passed": true
+      },
+      {
+        "name": "stale-distinct-key:schema",
+        "passed": true
+      },
+      {
+        "name": "failed-cas-rolls-back-new-claim",
+        "passed": true
+      },
+      {
+        "name": "denied-foreign:status",
+        "passed": true
+      },
+      {
+        "name": "denied-foreign:code",
+        "passed": true
+      },
+      {
+        "name": "denied-foreign:schema",
+        "passed": true
+      },
+      {
+        "name": "denied-readonly:status",
+        "passed": true
+      },
+      {
+        "name": "denied-readonly:code",
+        "passed": true
+      },
+      {
+        "name": "denied-readonly:schema",
+        "passed": true
+      },
+      {
+        "name": "denied-consumer:status",
+        "passed": true
+      },
+      {
+        "name": "denied-consumer:code",
+        "passed": true
+      },
+      {
+        "name": "denied-consumer:schema",
+        "passed": true
+      },
+      {
+        "name": "denied-platform:status",
+        "passed": true
+      },
+      {
+        "name": "denied-platform:code",
+        "passed": true
+      },
+      {
+        "name": "denied-platform:schema",
+        "passed": true
+      },
+      {
+        "name": "denied-replay-has-no-ledger-or-history-side-effects",
+        "passed": true
+      },
+      {
+        "name": "peer-same-key-independent-scope:status",
+        "passed": true
+      },
+      {
+        "name": "peer-same-key-independent-scope:code",
+        "passed": true
+      },
+      {
+        "name": "peer-same-key-independent-scope:schema",
+        "passed": true
+      },
+      {
+        "name": "old-key-returns-current-projection:status",
+        "passed": true
+      },
+      {
+        "name": "old-key-returns-current-projection:code",
+        "passed": true
+      },
+      {
+        "name": "old-key-returns-current-projection:schema",
+        "passed": true
+      },
+      {
+        "name": "old-key-does-not-overwrite-later-reply",
+        "passed": true
+      },
+      {
+        "name": "legacy-no-header:status",
+        "passed": true
+      },
+      {
+        "name": "legacy-no-header:code",
+        "passed": true
+      },
+      {
+        "name": "legacy-no-header:schema",
+        "passed": true
+      },
+      {
+        "name": "legacy-has-no-fabricated-claim",
+        "passed": true
+      },
+      {
+        "name": "pending-row-cannot-replay:status",
+        "passed": true
+      },
+      {
+        "name": "pending-row-cannot-replay:code",
+        "passed": true
+      },
+      {
+        "name": "pending-row-cannot-replay:schema",
+        "passed": true
+      },
+      {
+        "name": "distinct-key-cas-one-winner",
+        "passed": true
+      },
+      {
+        "name": "distinct-key-loser-claim-rolled-back",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_hist_389a2788015f-failure:status",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_hist_389a2788015f-failure:code",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_hist_389a2788015f-failure:schema",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_hist_389a2788015f-all-three-writes-rolled-back",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_hist_389a2788015f-original-key-after-rollback:status",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_hist_389a2788015f-original-key-after-rollback:code",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_hist_389a2788015f-original-key-after-rollback:schema",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_hist_389a2788015f-original-key-recoverable",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_done_389a2788015f-failure:status",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_done_389a2788015f-failure:code",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_done_389a2788015f-failure:schema",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_done_389a2788015f-all-three-writes-rolled-back",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_done_389a2788015f-original-key-after-rollback:status",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_done_389a2788015f-original-key-after-rollback:code",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_done_389a2788015f-original-key-after-rollback:schema",
+        "passed": true
+      },
+      {
+        "name": "morrow_reply_done_389a2788015f-original-key-recoverable",
+        "passed": true
+      },
+      {
+        "name": "restart-recorded-jdk17-path",
+        "passed": true
+      },
+      {
+        "name": "restart-actual-jdk17-version",
+        "passed": true
+      },
+      {
+        "name": "restart-powershell-available",
+        "passed": true
+      },
+      {
+        "name": "restart-guarded-launcher-exit",
+        "passed": true
+      },
+      {
+        "name": "restart-product-process-replaced",
+        "passed": true
+      },
+      {
+        "name": "restart-product-matches-verified-build",
+        "passed": true
+      },
+      {
+        "name": "restart-authorized-read-ready",
+        "passed": true
+      },
+      {
+        "name": "cross-process-original-key-replay:status",
+        "passed": true
+      },
+      {
+        "name": "cross-process-original-key-replay:code",
+        "passed": true
+      },
+      {
+        "name": "cross-process-original-key-replay:schema",
+        "passed": true
+      },
+      {
+        "name": "restart-replay-current-projection",
+        "passed": true
+      },
+      {
+        "name": "restart-replay-does-not-repeat-any-writes",
+        "passed": true
+      },
+      {
+        "name": "logout-writer:status",
+        "passed": true
+      },
+      {
+        "name": "logout-writer:code",
+        "passed": true
+      },
+      {
+        "name": "logout-peer:status",
+        "passed": true
+      },
+      {
+        "name": "logout-peer:code",
+        "passed": true
+      },
+      {
+        "name": "logout-readonly:status",
+        "passed": true
+      },
+      {
+        "name": "logout-readonly:code",
+        "passed": true
+      },
+      {
+        "name": "logout-foreign:status",
+        "passed": true
+      },
+      {
+        "name": "logout-foreign:code",
+        "passed": true
+      },
+      {
+        "name": "logout-platform:status",
+        "passed": true
+      },
+      {
+        "name": "logout-platform:code",
+        "passed": true
+      },
+      {
+        "name": "logout-consumer:status",
+        "passed": true
+      },
+      {
+        "name": "logout-consumer:code",
+        "passed": true
+      },
+      {
+        "name": "fixture-reviews-removed",
+        "passed": true
+      },
+      {
+        "name": "fixture-auth-identities-removed",
+        "passed": true
+      }
+    ]
+  },
+  "runtime": {
+    "sourceFingerprint": "8F29ABD10A3739C77F5AA6A0AF19BA5D13898F1E49181B95F2EA4F6903014A11",
+    "serviceCount": 12,
+    "services": [
+      {
+        "service": "mall4cloud-leaf",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-rbac",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-user",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-multishop",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-platform",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-biz",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-product",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-search",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-auth",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-payment",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-order",
+        "verified": true,
+        "profile": "local"
+      },
+      {
+        "service": "mall4cloud-gateway",
+        "verified": true,
+        "profile": "local"
+      }
+    ],
+    "pendingAuditTriggers": 0,
+    "undoRecords": 0,
+    "pendingGlobalTransactions": 0,
+    "gatewayPublicRead": "PASS",
+    "defaultPaymentAdapter": "disabled",
+    "defaultSmsTestSink": "false",
+    "verifiedAt": "2026-12-03T13:32:01.9545917Z"
+  },
+  "limits": {
+    "realFundsUsed": false,
+    "officialRefundChannelsTested": false,
+    "browserEvidenceUsesFixtures": true,
+    "allContractOperationsDelivered": false
+  }
+}

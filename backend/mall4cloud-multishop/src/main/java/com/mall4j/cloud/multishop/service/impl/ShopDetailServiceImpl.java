@@ -19,6 +19,7 @@ import com.mall4j.cloud.common.database.dto.PageDTO;
 import com.mall4j.cloud.common.database.util.PageUtil;
 import com.mall4j.cloud.common.database.vo.PageVO;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
@@ -136,15 +137,9 @@ public class ShopDetailServiceImpl implements ShopDetailService {
     @Transactional(rollbackFor = Exception.class)
     @GlobalTransactional
     public void applyShop(ShopDetailDTO shopDetailDTO) {
-        checkShopInfo(shopDetailDTO);
-        ShopDetail newShopDetail = BeanUtil.map(shopDetailDTO, ShopDetail.class);
-        // 申请开店
-        newShopDetail.setShopStatus(ShopStatus.OPEN.value());
-        newShopDetail.setType(ShopType.STOP.value());
-        shopDetailMapper.save(newShopDetail);
-        shopDetailDTO.setShopId(newShopDetail.getShopId());
-        // 创建账号
-        createShopAccount(shopDetailDTO, StatusEnum.ENABLE);
+        // Retired compatibility method: opening a shop here bypasses application
+        // review, verified private qualifications and AUTH-016 activation.
+        throw ApiV1Exception.rejected("FORBIDDEN");
     }
 
     @Override
@@ -167,39 +162,9 @@ public class ShopDetailServiceImpl implements ShopDetailService {
     @Transactional(rollbackFor = Exception.class)
     @GlobalTransactional(rollbackFor = Exception.class)
     public void createShop(ShopDetailDTO shopDetailDTO) {
-        checkShopInfo(shopDetailDTO);
-        UserInfoInTokenBO userInfoInTokenBO = AuthUserContext.get();
-        if (Objects.nonNull(userInfoInTokenBO.getTenantId())) {
-            throw new Mall4cloudException("该用户已经创建过店铺");
-        }
-        // 保存店铺
-        ShopDetail shopDetail = BeanUtil.map(shopDetailDTO, ShopDetail.class);
-        shopDetail.setShopStatus(ShopStatus.OPEN.value());
-        shopDetailMapper.save(shopDetail);
-        // 保存商家账号
-        // 保存到shopUser
-        ShopUser shopUser = new ShopUser();
-        shopUser.setShopId(shopDetail.getShopId());
-        shopUser.setHasAccount(1);
-        shopUser.setNickName(shopDetailDTO.getShopName());
-        shopUserService.save(shopUser, null);
-        // 保存到authAccount
-        AuthAccountDTO authAccountDTO = new AuthAccountDTO();
-        authAccountDTO.setTenantId(shopDetail.getShopId());
-        authAccountDTO.setUsername(shopDetailDTO.getUsername());
-        authAccountDTO.setPassword(shopDetailDTO.getPassword());
-        authAccountDTO.setCreateIp(IpHelper.getIpAddr());
-        authAccountDTO.setStatus(StatusEnum.ENABLE.value());
-        authAccountDTO.setSysType(SysTypeEnum.MULTISHOP.value());
-        authAccountDTO.setIsAdmin(UserAdminType.ADMIN.value());
-        authAccountDTO.setUserId(shopUser.getShopUserId());
-        accountFeignClient.save(authAccountDTO);
-
-        userInfoInTokenBO.setTenantId(shopDetail.getShopId());
-        ServerResponseEntity<Void> updateTenantIdRes = accountFeignClient.updateUserInfoByUserIdAndSysType(userInfoInTokenBO, AuthUserContext.get().getUserId(), SysTypeEnum.ORDINARY.value());
-        if (!Objects.equals(updateTenantIdRes.getCode(), ResponseEnum.OK.value())) {
-            throw new Mall4cloudException(updateTenantIdRes.getMsg());
-        }
+        // Retired compatibility method: neither a public consumer request nor a
+        // generic platform CRUD call may directly create an approved merchant.
+        throw ApiV1Exception.rejected("FORBIDDEN");
     }
 
     @Override

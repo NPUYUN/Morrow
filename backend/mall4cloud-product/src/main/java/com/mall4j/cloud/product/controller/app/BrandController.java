@@ -1,16 +1,14 @@
 package com.mall4j.cloud.product.controller.app;
 
-import com.mall4j.cloud.product.dto.BrandDTO;
+import com.mall4j.cloud.product.service.PublicBrandService;
+import com.mall4j.cloud.product.vo.CatalogManagementPage;
 import com.mall4j.cloud.product.service.BrandService;
 import com.mall4j.cloud.api.product.vo.BrandVO;
-import com.mall4j.cloud.common.database.dto.PageDTO;
-import com.mall4j.cloud.common.database.vo.PageVO;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import jakarta.validation.Valid;
 import java.util.List;
 
 /**
@@ -27,11 +25,16 @@ public class BrandController {
     @Autowired
     private BrandService brandService;
 
+    @Autowired
+    private PublicBrandService publicBrands;
+
     @GetMapping("/page")
     @Operation(summary = "获取品牌信息列表" , description = "分页获取品牌信息列表")
-    public ServerResponseEntity<PageVO<BrandVO>> page(@Valid PageDTO pageDTO, BrandDTO brandDTO) {
-        PageVO<BrandVO> brandPage = brandService.page(pageDTO, brandDTO);
-        return ServerResponseEntity.success(brandPage);
+    public ServerResponseEntity<CatalogManagementPage<PublicBrandService.Brand>> page(
+            @RequestParam(value = "pageNum", defaultValue = "1") int pageNum,
+            @RequestParam(value = "pageSize", defaultValue = "20") int pageSize,
+            @RequestParam(value = "categoryId", required = false) Long categoryId) {
+        return ServerResponseEntity.success(publicBrands.page(pageNum, pageSize, categoryId));
     }
 
     @GetMapping("/top_brand_list")

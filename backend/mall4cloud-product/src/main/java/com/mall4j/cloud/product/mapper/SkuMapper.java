@@ -27,7 +27,7 @@ public interface SkuMapper {
 	 *
 	 * @param sku sku信息
 	 */
-	void update(@Param("sku") Sku sku);
+	int update(@Param("sku") Sku sku);
 
 	/**
 	 * 根据sku信息id删除sku信息
@@ -59,13 +59,6 @@ public interface SkuMapper {
 	void updateBySpuId(Long spuId);
 
 	/**
-	 * 批量修改
-	 *
-	 * @param skus 修改后的信息
-	 */
-	void updateBatch(@Param("skus") List<Sku> skus);
-
-	/**
 	 * 获取商品详细信息
 	 *
 	 * @param spuId
@@ -80,6 +73,9 @@ public interface SkuMapper {
 	 * @return
 	 */
 	SkuVO getSkuBySkuId(@Param("skuId") Long skuId);
+
+    /** Lock the authoritative SKU while deciding whether a new order may reserve it. */
+    SkuVO getSkuBySkuIdForUpdate(@Param("skuId") Long skuId);
 
 	/**
 	 * 获取商品的sku列表（仅获取启用状态）

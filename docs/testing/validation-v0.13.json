@@ -1,0 +1,65 @@
+{
+  "version": "0.13.0",
+  "tag": "v0.13.0-authfile.1",
+  "round": 17,
+  "developedOn": "2026-12-02",
+  "finalizedOn": "2026-12-03",
+  "baseCommit": "bd7a3906e44c6fc8e2416a214098a907ac1c57f7",
+  "mergedBackendSource": "15dc7abbac633038b1161aeccc94d259aabc13af",
+  "checks": {
+    "unit": 100,
+    "normalBrowser": 77,
+    "legacyPrototypeBrowser": 94,
+    "independentSitesBrowser": 101,
+    "roleCasesSkipped": 25,
+    "totalFrontend": 372,
+    "mavenTests": 417,
+    "mavenSuites": 106,
+    "mavenFailures": 0,
+    "scriptProtection": 26,
+    "contractOperations": 274,
+    "contractSchemas": 262,
+    "contractExamples": 2851,
+    "contractBoundaryProbes": 29,
+    "contractToolTests": 4,
+    "typecheck": "PASS",
+    "format": "PASS",
+    "normalAndPrototypeBuilds": "PASS",
+    "roleAndPrototypeIsolation": "PASS",
+    "pythonSyntax": "PASS"
+  },
+  "realHttp": {
+    "authChecks": 92,
+    "authResult": "passed",
+    "smsCarrierDelivery": false,
+    "authConfigurationRestored": true,
+    "initialImageAftersaleChecks": 47,
+    "imageAftersaleReplayChecks": 41,
+    "independentCasesCombined": false,
+    "cleanReadyPrivateFile": true,
+    "infectedRejectedWithoutUrl": true,
+    "privateAnonymousStatus": 403,
+    "processingRecoveredOriginalIdAndKey": true,
+    "independentTerminalFilesDeleted": true,
+    "closedAftersaleAuditImageRetained": true,
+    "scannerRestoredHealthy": true,
+    "refundDispatched": false
+  },
+  "limitations": [
+    "Production SMS adapter and approved public legal content remain unconfigured.",
+    "The tested 15dc7ab runtime still has FLOW-API-01; remote 763de12/a62023e contains fixes and additions pending integration and local verification.",
+    "Nullable candidate and legacy order detail/eligibility differences remain pending joint contract confirmation.",
+    "Gesture checks used Chromium mouse and synthesized PointerEvent; physical touch and mobile runtimes not verified."
+  ],
+  "githubChecks": "https://github.com/NPUYUN/Morrow/pull/2/checks",
+  "latestBackendObserved": {
+    "commit": "a62023e2cdbc16bd33bd03b33c939a7e0751aee1",
+    "checkedOn": "2026-12-03",
+    "integrated": false,
+    "nextVerification": [
+      "physical fulfillment fix in 763de12",
+      "versioned addresses and immutable order snapshots",
+      "merchant aftersales, refunds and review moderation"
+    ]
+  }
+}

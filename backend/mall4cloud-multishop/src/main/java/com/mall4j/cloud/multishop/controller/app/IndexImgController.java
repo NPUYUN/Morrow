@@ -24,11 +24,13 @@ public class IndexImgController {
     @Autowired
     private IndexImgService indexImgService;
 
+    @Autowired private com.mall4j.cloud.multishop.service.StorefrontContentService content;
 	@GetMapping("/list")
 	@Operation(summary = "获取轮播图列表" , description = "分页获取轮播图列表")
 	@Parameter(name = "shopId", description = "店铺id（平台：0）")
-	public ServerResponseEntity<List<IndexImgVO>> getList(@RequestParam("shopId") Long shopId) {
-		List<IndexImgVO> indexImgPage = indexImgService.getListByShopId(shopId);
-		return ServerResponseEntity.success(indexImgPage);
-	}
+    public ServerResponseEntity<?> getList(@RequestParam("shopId") Long shopId,@RequestParam(required=false) String client,@RequestParam(required=false) String position) {
+        if(shopId==null||shopId<0)throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("VALIDATION_FAILED");
+        if(client!=null)return ServerResponseEntity.success(content.publicBanners(shopId,client,position));
+        return ServerResponseEntity.success(indexImgService.getListByShopId(shopId));
+    }
 }

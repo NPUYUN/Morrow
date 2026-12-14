@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.product.mapper.ProductReviewMapper">
+  <resultMap id="reviewStateMap" type="com.mall4j.cloud.product.model.SpuReviewState">
+    <id column="spu_id" property="spuId"/>
+    <result column="shop_id" property="shopId"/>
+    <result column="status" property="status"/>
+    <result column="review_status" property="reviewStatus"/>
+    <result column="review_reason" property="reviewReason"/>
+    <result column="version" property="version"/>
+  </resultMap>
+  <resultMap id="operationMap" type="com.mall4j.cloud.product.model.SpuReviewOperation">
+    <result column="request_hash" property="requestHash"/>
+    <result column="status" property="status"/>
+    <result column="result_json" property="resultJson"/>
+  </resultMap>
+  <select id="getStateForUpdate" resultMap="reviewStateMap">
+    SELECT spu_id, shop_id, status, review_status, review_reason, version
+    FROM spu WHERE spu_id=#{spuId} FOR UPDATE
+  </select>
+  <update id="updateReviewState">
+    UPDATE spu SET review_status=#{reviewStatus}, status=#{saleStatus}, review_reason=#{reviewReason}, version=version+1
+    WHERE spu_id=#{spuId} AND version=#{expectedVersion} AND version&lt;2147483647 AND status&lt;&gt;-1
+  </update>
+  <update id="markDeleted">
+    UPDATE spu SET status=-1, version=version+1
+    WHERE spu_id=#{spuId} AND shop_id=#{shopId} AND version=#{expectedVersion}
+      AND version&lt;2147483647 AND status&lt;&gt;-1
+  </update>
+  <select id="listReviewQueue" resultType="com.mall4j.cloud.api.product.vo.SpuVO">
+    SELECT spu_id, shop_id, brand_id, category_id, shop_category_id, name, selling_point,
+           main_img_url, img_urls, price_fee, market_price_fee, status, review_status, review_reason,
+           version, main_img_file_id, image_file_ids, supports_seven_day, seq
+    FROM spu WHERE status&lt;&gt;-1
+      AND review_status=#{reviewStatus}
+      <if test="shopId != null">AND shop_id=#{shopId}</if>
+      <if test="keyword != null and keyword != ''">AND name LIKE CONCAT('%',#{keyword},'%')</if>
+    ORDER BY update_time ASC, spu_id ASC LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="countReviewQueue" resultType="long">
+    SELECT COUNT(*) FROM spu WHERE status&lt;&gt;-1 AND review_status=#{reviewStatus}
+      <if test="shopId != null">AND shop_id=#{shopId}</if>
+      <if test="keyword != null and keyword != ''">AND name LIKE CONCAT('%',#{keyword},'%')</if>
+  </select>
+  <insert id="insertOperation">
+    INSERT IGNORE INTO product_spu_operation
+      (sys_type,user_id,operation,spu_id,idempotency_key,request_hash,status)
+    VALUES (#{sysType},#{userId},#{operation},#{spuId},#{idempotencyKey},#{requestHash},'PROCESSING')
+  </insert>
+  <select id="getOperationForUpdate" resultMap="operationMap">
+    SELECT request_hash,status,result_json FROM product_spu_operation
+    WHERE sys_type=#{sysType} AND user_id=#{userId} AND operation=#{operation}
+      AND spu_id=#{spuId} AND idempotency_key=#{idempotencyKey} FOR UPDATE
+  </select>
+  <update id="completeOperation">
+    UPDATE product_spu_operation SET status='COMPLETED',result_json=#{resultJson}
+    WHERE sys_type=#{sysType} AND user_id=#{userId} AND operation=#{operation} AND spu_id=#{spuId}
+      AND idempotency_key=#{idempotencyKey} AND request_hash=#{requestHash} AND status='PROCESSING'
+  </update>
+  <insert id="insertHistory">
+    INSERT INTO product_spu_review_history
+      (spu_id,shop_id,actor_id,actor_sys_type,action,from_status,to_status,reason,version,idempotency_key)
+    VALUES (#{spuId},#{shopId},#{actorId},#{actorSysType},#{action},#{fromStatus},#{toStatus},#{reason},#{version},#{idempotencyKey})
+  </insert>
+</mapper>

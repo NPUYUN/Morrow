@@ -20,6 +20,9 @@ import java.util.List;
  */
 @FeignClient(value = "mall4cloud-search",contextId = "searchSpu")
 public interface SearchSpuFeignClient {
+    @org.springframework.web.bind.annotation.PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/insider/searchSpu/storefrontBatch")
+    ServerResponseEntity<List<List<SpuSearchVO>>> storefrontBatch(@org.springframework.web.bind.annotation.RequestBody List<com.mall4j.cloud.api.dto.StorefrontSearchQuery> queries);
+
 
     /**
      * 商品搜索

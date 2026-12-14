@@ -1,0 +1,210 @@
+.managed-page {
+  .managed-heading,
+  .managed-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .managed-heading {
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .managed-heading h1 {
+    margin: 0;
+  }
+  .managed-panel {
+    background: var(--surface, #fff);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    min-width: 0;
+  }
+  h2 {
+    font-size: 20px;
+    margin: 0 0 16px;
+  }
+  h3 {
+    font-size: 16px;
+    margin: 20px 0 12px;
+  }
+  .managed-filters {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  label.managed-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin-bottom: 16px;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font: inherit;
+    color: var(--ink);
+    border: 1px solid var(--field-border);
+    border-radius: 6px;
+    background: var(--surface, #fff);
+    padding: 10px 12px;
+    min-height: 44px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 100px;
+    width: 100%;
+  }
+  fieldset {
+    border: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .button,
+  .text-button {
+    min-height: 44px;
+  }
+  .managed-filters label {
+    margin-bottom: 0;
+  }
+  .managed-filters input {
+    width: 260px;
+  }
+  .managed-table {
+    overflow-x: auto;
+    margin-top: 20px;
+  }
+  table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  th {
+    background: var(--soft, #f7f8fa);
+    font-weight: 600;
+  }
+  td,
+  th {
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  td {
+    overflow-wrap: anywhere;
+  }
+  .managed-cell {
+    max-width: 320px;
+    white-space: pre-wrap;
+  }
+  .managed-status {
+    font-weight: 600;
+  }
+  .managed-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+    margin: 0;
+  }
+  .managed-meta div {
+    min-width: 0;
+  }
+  dt {
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .managed-content {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .managed-error {
+    color: var(--error);
+    margin: 12px 0;
+    overflow-wrap: anywhere;
+  }
+  .managed-notice {
+    background: var(--surface, #fff);
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+  }
+  .managed-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-block: 16px;
+  }
+  .managed-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--action);
+  }
+  .managed-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .managed-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .managed-images a {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+  }
+  .managed-images img {
+    width: 100px;
+    height: 100px;
+    object-fit: contain;
+    background: var(--soft);
+    border-radius: 6px;
+  }
+  .managed-form {
+    max-width: 760px;
+  }
+  .managed-form .managed-actions {
+    margin-top: 20px;
+  }
+  .managed-recovery {
+    border-color: var(--brand-line, #edc1b5);
+  }
+  @media (max-width: 600px) {
+    .managed-panel {
+      padding: 16px;
+    }
+    .managed-meta {
+      grid-template-columns: 1fr;
+    }
+    .managed-filters label,
+    .managed-filters input {
+      width: 100%;
+    }
+    input:not([type='checkbox']),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+    .managed-pagination {
+      justify-content: flex-start;
+    }
+  }
+}

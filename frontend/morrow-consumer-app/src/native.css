@@ -1,0 +1,17 @@
+:root {
+  color-scheme: light;
+}
+html {
+  overscroll-behavior-y: none;
+}
+body {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+#native-login-error {
+  padding: 12px;
+  background: #fff0ed;
+  color: #9b3127;
+  text-align: center;
+}

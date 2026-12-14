@@ -1,0 +1,14 @@
+# Copy to /etc/morrow/backup-settings and set owner root:root mode 0600.
+# No secret values belong in this tracked template.
+MORROW_REPO_ROOT=/opt/morrow
+MORROW_COMPOSE_FILE=/etc/morrow/compose.yaml
+MORROW_ENV_FILE=/etc/morrow/runtime.env
+MORROW_BACKUP_CONFIG_ROOT=/etc/morrow
+MORROW_BACKUP_DIR=/srv/morrow/database-backups
+MORROW_BACKUP_RETENTION_DAYS=7
+MORROW_BACKUP_ACTION_CONFIRM=BACKUP_MORROW_DATABASES
+MORROW_BACKUP_QUIESCE_TIMEOUT_SECONDS=600
+MORROW_SEATA_STORE_MODE=db
+MORROW_SCHEMA_MAINTENANCE_LOCK=/run/lock/morrow-schema-maintenance.lock
+# Public recipient only. Keep the corresponding age identity outside the host/repository.
+MORROW_BACKUP_AGE_RECIPIENT=age1replace_with_approved_public_recipient

@@ -1,19 +1,18 @@
 package com.mall4j.cloud.user.controller.app;
 
 import com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.mall4j.cloud.api.user.vo.UserApiVO;
 import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.security.AuthUserContext;
-import com.mall4j.cloud.user.model.User;
 import com.mall4j.cloud.user.service.UserService;
-import com.mall4j.cloud.user.vo.UserSimpleInfoVO;
+import com.mall4j.cloud.user.service.ConsumerSettingsService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Objects;
 
 /**
  * 用户地址
@@ -28,20 +27,19 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+    @Autowired
+    private ConsumerSettingsService consumerSettings;
 
     @GetMapping("/simple_info")
     @Operation(summary = "用户头像昵称" , description = "用户头像昵称")
-    public ServerResponseEntity<UserSimpleInfoVO> getByAddrId() {
-        Long userId = AuthUserContext.get().getUserId();
-
-        UserApiVO userApiVO = userService.getByUserId(userId);
-        UserSimpleInfoVO userSimpleInfoVO = new UserSimpleInfoVO();
-        userSimpleInfoVO.setNickName(userApiVO.getNickName());
-        userSimpleInfoVO.setPic(userApiVO.getPic());
-
-        return ServerResponseEntity.success(userSimpleInfoVO);
+    public ServerResponseEntity<ConsumerSettingsService.Profile> getByAddrId() {
+        return ServerResponseEntity.success(consumerSettings.profile());
     }
 
+    @PostMapping
+    public ServerResponseEntity<ConsumerSettingsService.Profile> saveProfile(@RequestBody JsonNode input) {
+        return ServerResponseEntity.success(consumerSettings.saveProfile(input));
+    }
 
     @GetMapping("/ma/user_detail_info")
     @Operation(summary = "获取用户详细信息" , description = "返回用户详细信息")
@@ -56,15 +54,9 @@ public class UserController {
     }
 
     @PostMapping ("/ma/update_user")
-    @Operation(summary = "更新用户信息")
-    public ServerResponseEntity<Void> updateUser(@RequestBody UserApiVO userApiVO) {
-        Long userId = AuthUserContext.get().getUserId();
-        UserApiVO byUserId = userService.getByUserId(userId);
-        User user = new User();
-        user.setUserId(userId);
-        user.setNickName(Objects.isNull(userApiVO.getNickName())? byUserId.getNickName() : userApiVO.getNickName());
-        user.setPic(Objects.isNull(userApiVO.getPic())? byUserId.getPic() : userApiVO.getPic());
-        userService.update(user);
-        return ServerResponseEntity.success();
+    @Operation(summary = "旧版资料写入入口（已停用）")
+    public ServerResponseEntity<ConsumerSettingsService.Profile> updateUser(@RequestBody JsonNode input) {
+        throw ApiV1Exception.fieldError("VALIDATION_FAILED", "body",
+                "请使用新的资料接口，提供当前version；头像须提交本人READY文件的avatarFileId");
     }
 }

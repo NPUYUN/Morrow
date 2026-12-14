@@ -32,6 +32,8 @@ public interface AttrService {
 	 */
 	AttrVO getByAttrId(Long attrId);
 
+	AttrVO getByAttrIdForShop(Long attrId, Long shopId);
+
 	/**
 	 * 保存属性信息
 	 * @param attr 属性信息

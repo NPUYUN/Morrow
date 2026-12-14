@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar",
+    "product-card": "/components/product-card/product-card",
+    "store-state": "/components/store-state/store-state"
+  }
+}

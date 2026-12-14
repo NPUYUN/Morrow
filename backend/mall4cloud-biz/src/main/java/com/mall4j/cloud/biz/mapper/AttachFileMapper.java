@@ -56,6 +56,8 @@ public interface AttachFileMapper {
 	 */
     AttachFile getById(@Param("fileId") Long fileId);
 
+	List<AttachFile> getProductFilesByIdsAndShopId(@Param("fileIds") List<Long> fileIds, @Param("shopId") Long shopId);
+
 	/**
 	 * 批量更新文件的分组
 	 * @param attachFileGroupId

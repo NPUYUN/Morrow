@@ -1,0 +1,94 @@
+{
+  "version": "0.7.0",
+  "date": "2026-11-29",
+  "round": 9,
+  "baseCommit": "bd6f9ac7cf63df36faa8c4e82553b2b030f43dfd",
+  "auditIssuesReviewed": 41,
+  "auditSourceSha256": "ec59a0b8c6d608bd44b2b115f6775b3b5a27dddaf1623e146dc524fc451131be",
+  "checks": {
+    "unit": 56,
+    "normalBrowser": 25,
+    "legacyPrototypeBrowser": 94,
+    "independentSitesBrowser": 54,
+    "uniqueTestsTotal": 229,
+    "merchantWorkflowSubset": 10,
+    "frozenInstall": "PASS",
+    "format": "PASS",
+    "threeSitesProductionBuild": "PASS",
+    "threeSitesPrototypeBuild": "PASS",
+    "legacyProductionPrototypeBuild": "PASS",
+    "productionIsolation": "PASS",
+    "contractExamples": 2832,
+    "contractBoundaryProbes": 23
+  },
+  "captures": [
+    {
+      "file": "screenshots/v0.7/merchant-dashboard-1440.png",
+      "path": "/",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "9aa13bcdc1c6940d7ffc9fb19e64bf393d4cf1158e5cf98d460cd6b775264558"
+    },
+    {
+      "file": "screenshots/v0.7/merchant-products-1440.png",
+      "path": "/products",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "ae85f797720fbe6043a36ea0f7369fa1902c1828f955c26223082cc47b910068"
+    },
+    {
+      "file": "screenshots/v0.7/merchant-orders-1440.png",
+      "path": "/orders",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "61131cad7279a39db4507e1e6993ff8146f629bb0a81ca22403c8be60a224d21"
+    },
+    {
+      "file": "screenshots/v0.7/merchant-aftersales-1440.png",
+      "path": "/aftersales",
+      "width": 1440,
+      "scroll": 1440,
+      "sha256": "7a820e7c7a5010fed7bd5c40dc68ff13ba44dfbf5e6c87205d35d76fd4f285b5"
+    },
+    {
+      "file": "screenshots/v0.7/merchant-dashboard-390.png",
+      "path": "/",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "736600282177d88ca8622af1354a79f706f4a51c6d1dccfb8569d49c2c2f2e1f"
+    },
+    {
+      "file": "screenshots/v0.7/merchant-products-390.png",
+      "path": "/products",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "ad65942086bf717c80625ad31f38b95908d92bf401b6f28d1380e793e547958f"
+    },
+    {
+      "file": "screenshots/v0.7/merchant-orders-390.png",
+      "path": "/orders",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "d769953ce26aeb8dc69b7e651d8f63c6e60c7a29e61e27fb2ee34cb48a86887d"
+    },
+    {
+      "file": "screenshots/v0.7/merchant-aftersales-390.png",
+      "path": "/aftersales",
+      "width": 390,
+      "scroll": 390,
+      "sha256": "a672ff82b8306b0427d23f6eab04ce73f65b8f03cae30e7bbe499225ac9a6e93"
+    }
+  ],
+  "runtimeBackendTested": false,
+  "backendPending": [
+    "MUX-API-01",
+    "MUX-API-02",
+    "MUX-API-03",
+    "MUX-API-04",
+    "MUX-API-05",
+    "MUX-API-06",
+    "MUX-API-07",
+    "FE-13"
+  ],
+  "remoteChecks": "See PR #2 checks for the release commit."
+}

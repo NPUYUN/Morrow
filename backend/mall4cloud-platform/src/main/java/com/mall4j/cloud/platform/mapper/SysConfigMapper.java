@@ -54,4 +54,7 @@ public interface SysConfigMapper {
 	 * @return SysConfig
 	 */
 	SysConfig queryByKey(@Param("key") String key);
+
+    /** Fixed whitelist for public site and legal documents; no caller-supplied config key. */
+    List<SysConfig> listPublicRegistrationSettings();
 }

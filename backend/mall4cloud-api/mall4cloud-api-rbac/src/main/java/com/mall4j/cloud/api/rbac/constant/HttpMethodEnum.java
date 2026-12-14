@@ -27,7 +27,9 @@ public enum HttpMethodEnum {
 	/**
 	 * DELETE
 	 */
-	DELETE(4, "DELETE"),;
+	DELETE(4, "DELETE"),
+
+	PATCH(5, "PATCH");
 
 	private final Integer value;
 

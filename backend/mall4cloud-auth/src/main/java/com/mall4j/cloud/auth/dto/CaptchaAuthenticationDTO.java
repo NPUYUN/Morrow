@@ -24,7 +24,7 @@ public class CaptchaAuthenticationDTO extends AuthenticationDTO {
 
 	@Override
 	public String toString() {
-		return "CaptchaAuthenticationDTO{" + "captchaVerification='" + captchaVerification + '\'' + "} "
+		return "CaptchaAuthenticationDTO{captchaVerification='[REDACTED]'} "
 				+ super.toString();
 	}
 

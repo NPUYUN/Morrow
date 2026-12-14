@@ -37,6 +37,10 @@ public interface UserMapper {
 	 */
 	void save(@Param("user") User user);
 
+	void insertRegistrationConsent(@Param("userId") Long userId, @Param("documentType") String documentType,
+	                               @Param("documentVersion") String documentVersion,
+	                               @Param("acceptedIp") String acceptedIp);
+
 	/**
 	 * 更新用户表
 	 *

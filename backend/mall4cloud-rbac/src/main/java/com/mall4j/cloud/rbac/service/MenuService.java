@@ -21,7 +21,7 @@ public interface MenuService {
 	 * @param menuId 菜单管理id
 	 * @return 菜单管理
 	 */
-	MenuVO getByMenuId(Long menuId);
+	MenuVO getByMenuId(Long menuId, Integer sysType);
 
 	/**
 	 * 保存菜单管理
@@ -61,5 +61,5 @@ public interface MenuService {
 	 *  @param userId 用户id
 	 * @return 菜单列表
 	 */
-	List<Long> listMenuIds(Long userId);
+	List<Long> listMenuIds(Long userId, Integer sysType, Long tenantId);
 }

@@ -1,0 +1,10 @@
+SET NAMES utf8mb4;
+USE mall4cloud_product;
+CREATE TABLE sku_member_price_revision(sku_id BIGINT NOT NULL,version INT NOT NULL DEFAULT 1,PRIMARY KEY(sku_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE sku_member_price(sku_id BIGINT NOT NULL,member_level_id BIGINT NOT NULL,price_fee BIGINT NOT NULL,PRIMARY KEY(sku_id,member_level_id),CONSTRAINT chk_member_price CHECK(price_fee>=0 AND price_fee<=1000000000000)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+USE mall4cloud_multishop;
+ALTER TABLE morrow_marketing_activity_reservation ADD COLUMN order_item_id BIGINT NULL,ADD UNIQUE KEY uk_activity_order_item(order_item_id);
+CREATE TABLE morrow_activity_reservation_event(event_key VARCHAR(160) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,user_id BIGINT NOT NULL,order_item_id BIGINT NOT NULL,activity_id BIGINT NOT NULL,sku_id BIGINT NOT NULL,quantity INT NOT NULL,type VARCHAR(16) NOT NULL,payment_group_id VARCHAR(100) NOT NULL,created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),PRIMARY KEY(event_key),KEY idx_activity_event(order_item_id,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+USE mall4cloud_order;
+CREATE TABLE order_item_commercial_price(order_item_id BIGINT NOT NULL,order_id BIGINT NOT NULL,user_id BIGINT NOT NULL,quote_id VARCHAR(80) NOT NULL,price_json JSON NOT NULL,PRIMARY KEY(order_item_id),KEY idx_commercial_order(order_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE order_item_commercial_price_history(quote_id VARCHAR(80) NOT NULL,order_item_id BIGINT NOT NULL,price_json JSON NOT NULL,created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),PRIMARY KEY(quote_id,order_item_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

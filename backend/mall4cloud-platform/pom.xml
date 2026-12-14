@@ -14,6 +14,12 @@
     <packaging>jar</packaging>
 
     <dependencies>
+        <dependency><groupId>com.mall4j.cloud</groupId><artifactId>mall4cloud-api-order</artifactId><version>${project.version}</version></dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!--注册中心客户端-->
         <dependency>
             <groupId>com.alibaba.cloud</groupId>
@@ -61,6 +67,11 @@
             <groupId>com.mall4j.cloud</groupId>
             <artifactId>mall4cloud-common-core</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

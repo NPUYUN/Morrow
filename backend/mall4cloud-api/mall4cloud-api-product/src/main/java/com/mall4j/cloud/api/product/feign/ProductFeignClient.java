@@ -1,6 +1,7 @@
 package com.mall4j.cloud.api.product.feign;
 
 import com.mall4j.cloud.api.product.bo.EsProductBO;
+import com.mall4j.cloud.api.product.vo.ProductAvailabilityVO;
 import com.mall4j.cloud.common.feign.FeignInsideAuthConfig;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -15,6 +16,12 @@ import java.util.List;
  */
 @FeignClient(value = "mall4cloud-product",contextId = "product")
 public interface ProductFeignClient {
+    @org.springframework.web.bind.annotation.PostMapping(FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX+"/insider/product/consumerCards")
+    ServerResponseEntity<List<com.mall4j.cloud.api.product.vo.ConsumerProductCardVO>> consumerCards(@org.springframework.web.bind.annotation.RequestBody com.mall4j.cloud.api.product.dto.ConsumerCardQuery query);
+
+
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/product/getSpuSaleability")
+    ServerResponseEntity<ProductAvailabilityVO> getSpuSaleability(@RequestParam("spuId") Long spuId);
 
     /**
      * 通过spuId需要搜索的商品
@@ -55,5 +62,14 @@ public interface ProductFeignClient {
      */
     @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/product/getSpuIdsByShopId")
     ServerResponseEntity<List<Long>> getSpuIdsByShopId(@RequestParam("shopId")Long shopId);
+
+    /**
+     * Re-check current sale state, SKU ownership, price and available stock.
+     * Checkout must call this with its authenticated user's requested quantity.
+     */
+    @GetMapping(value = FeignInsideAuthConfig.FEIGN_INSIDE_URL_PREFIX + "/insider/product/getAvailability")
+    ServerResponseEntity<ProductAvailabilityVO> getAvailability(@RequestParam("spuId") Long spuId,
+                                                                 @RequestParam("skuId") Long skuId,
+                                                                 @RequestParam("count") Integer count);
 
 }

@@ -1,0 +1,389 @@
+{
+  "date": "2026-12-02",
+  "generatedAtUtc": "2026-12-02T01:02:53.733300+00:00",
+  "branch": "feat/backend-integration",
+  "backendBase": "15dc7abbac633038b1161aeccc94d259aabc13af",
+  "frontendReference": "bd7a3906e44c6fc8e2416a214098a907ac1c57f7",
+  "scope": [
+    "ADDR-001..006",
+    "ORD-002 persisted snapshots",
+    "ORD-011 unavailable eligibility",
+    "ORD-005 replay projection",
+    "v0.12 physical delivery source and compatibility",
+    "payment-owned unresolved refund check",
+    "same-order TEST shipping/receipt/reviews/aftersale cancellation"
+  ],
+  "maven": {
+    "modules": {
+      "mall4cloud-auth": {
+        "suites": 16,
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-biz": {
+        "suites": 3,
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-common/mall4cloud-common-core": {
+        "suites": 7,
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-common/mall4cloud-common-security": {
+        "suites": 2,
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-gateway": {
+        "suites": 1,
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-multishop": {
+        "suites": 3,
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-order": {
+        "suites": 30,
+        "tests": 134,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-payment": {
+        "suites": 10,
+        "tests": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-platform": {
+        "suites": 4,
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-product": {
+        "suites": 20,
+        "tests": 110,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-rbac": {
+        "suites": 9,
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-user": {
+        "suites": 4,
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "totals": {
+      "suites": 109,
+      "tests": 439,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "malformedReports": []
+  },
+  "frontend": {
+    "unitTests": 100,
+    "normalBrowserTests": 69,
+    "workspaceTypecheck": "PASS",
+    "format": "PASS",
+    "productionSiteBuilds": "PASS",
+    "siteIsolation": "PASS",
+    "browserEvidence": "HTTP fixtures, not production backend",
+    "siteBrowserTests": 101,
+    "roleSkipped": 25
+  },
+  "contractGeneration": {
+    "operationCount": 274,
+    "schemaCount": 264,
+    "validatedExamples": 2851,
+    "responseExamples": 2350,
+    "boundaryProbes": 29,
+    "knownValueProbes": 6,
+    "mappedManagementModules": 35,
+    "sourceMatched": 153,
+    "newRoutes": 121,
+    "checks": [
+      "local refs",
+      "unique paths/operationIds",
+      "path parameters",
+      "role/auth/permissions",
+      "registered errors",
+      "schema description isolation",
+      "JSON Schema 2020-12 request/response/parameter examples",
+      "Postman coverage/empty credentials",
+      "source file/line existence",
+      "human-readable operation/schema/checklist coverage",
+      "35 prototype management module mappings",
+      "positive/negative schema boundary probes",
+      "unknown settlement/logistics/deadline and role-scoped SHIP samples",
+      "AUTH-008 null success data",
+      "quote example fee arithmetic"
+    ],
+    "result": "PASS",
+    "runtimeBackendTested": false
+  },
+  "contractToolRegressionTests": 6,
+  "realAddress": {
+    "result": "PASS",
+    "assertions": 104,
+    "cleanupDone": true,
+    "testScript": "infra/local/scripts/verify-address-contract.py",
+    "sqlIdentityFixtureOnly": true
+  },
+  "realPublicReads": {
+    "result": "PASS",
+    "assertions": 55,
+    "consumerProxy": true
+  },
+  "realUnpaidCheckout": {
+    "result": "PASS",
+    "assertions": 94,
+    "paymentAttempted": false,
+    "allGeneratedOrdersCancelled": true,
+    "stockAndCartRestored": true,
+    "strictResponseChecks": [
+      {
+        "operationId": "ORD-002",
+        "httpStatus": 200,
+        "status": "PASS",
+        "knownAllocationSnapshotVerified": true
+      },
+      {
+        "operationId": "ORD-002",
+        "httpStatus": 200,
+        "status": "PASS",
+        "knownAllocationSnapshotVerified": true
+      },
+      {
+        "operationId": "ORD-002",
+        "httpStatus": 200,
+        "status": "PASS",
+        "knownAllocationSnapshotVerified": true
+      },
+      {
+        "operationId": "ORD-002",
+        "httpStatus": 200,
+        "status": "PASS",
+        "knownAllocationSnapshotVerified": true
+      },
+      {
+        "operationId": "ORD-002",
+        "httpStatus": 200,
+        "status": "PASS",
+        "knownAllocationSnapshotVerified": true
+      }
+    ]
+  },
+  "controlledOrderAndAftersale": {
+    "result": "PASS",
+    "assertions": 56,
+    "sqlPaidFixturesOnly": true,
+    "realPaymentEvidence": false,
+    "fixtureCleanupDone": true,
+    "terminalGlobalTransactions": 6,
+    "orderAndBizUndoClear": true,
+    "strictResponseChecks": [
+      {
+        "operationId": "ORD-002",
+        "httpStatus": 200,
+        "status": "PASS"
+      },
+      {
+        "operationId": "ORD-005",
+        "httpStatus": 200,
+        "status": "PASS"
+      },
+      {
+        "operationId": "ORD-005",
+        "httpStatus": 200,
+        "status": "PASS"
+      },
+      {
+        "operationId": "ORD-005",
+        "httpStatus": 200,
+        "status": "PASS"
+      },
+      {
+        "operationId": "ORD-005",
+        "httpStatus": 200,
+        "status": "PASS"
+      },
+      {
+        "operationId": "ORD-011",
+        "httpStatus": 200,
+        "status": "PASS"
+      },
+      {
+        "operationId": "ORD-011",
+        "httpStatus": 200,
+        "status": "PASS"
+      },
+      {
+        "operationId": "ORD-011",
+        "httpStatus": 200,
+        "status": "PASS"
+      }
+    ]
+  },
+  "representativeStrictHttp": {
+    "genericReadAndErrorCases": 7,
+    "genericReceiptProbe": "NOT_RUN",
+    "separateReceiptResponses": 4,
+    "combinedScenarioResult": "PASS",
+    "report": "strict-http-contract-2026-12-02.json"
+  },
+  "protectedOriginalData": {
+    "addresses": true,
+    "sku": true,
+    "spu": true,
+    "paid": true
+  },
+  "runtime": {
+    "services": [
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-leaf",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-rbac",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-user",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-multishop",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-platform",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-biz",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-product",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-search",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-auth",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-payment",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-order",
+        "javaVersion": "17.0.12"
+      },
+      {
+        "runtimeProfile": "local",
+        "verified": true,
+        "service": "mall4cloud-gateway",
+        "javaVersion": "17.0.12"
+      }
+    ],
+    "verifiedAtUtc": "2026-12-02T01:01:34.7385347Z",
+    "sourceFingerprint": "0B200AD5105B4D356C2B9A1D512E4D816431420F6E16334305F3310D94FCC54B",
+    "result": "PASS"
+  },
+  "contractJavaNormalizedSha256": "0cf3e9e007f2241b0b549babce0be844b90f2e7ca0310ba41d098c0463fb5952",
+  "smsMode": "TEST_SINK_NO_DELIVERY; explicitly approved local test mode, no carrier delivery",
+  "remainingScope": [
+    "Address editing UI",
+    "Production SMS/agreements/HTTPS configuration",
+    "Production payment/refunds",
+    "Points and marketing ledger",
+    "Unavailable dashboard domains",
+    "Real-time carrier events and mobile apps"
+  ],
+  "evidenceBoundary": "Reproducible repository unit/browser/contract checks and address script are distinct from local controlled trade/order audit harnesses. Recovery journals and runtime secrets are not committed.",
+  "realTestFulfillment": {
+    "result": "PASS",
+    "assertions": 122,
+    "paymentMode": "TEST",
+    "realFunds": false,
+    "sameOrderResumed": true,
+    "paymentRepeated": false,
+    "stockAndCartRestored": true,
+    "aftersaleClosed": true,
+    "auditRecordsRetained": true,
+    "paymentDisabledRestored": true,
+    "report": "fulfillment-backend-2026-12-02.json"
+  },
+  "internalRefundQueryUnauthenticatedChecks": [
+    {
+      "surface": "payment-direct",
+      "httpStatus": 200,
+      "code": "A00004",
+      "dataReturned": false,
+      "result": "PASS"
+    },
+    {
+      "surface": "gateway",
+      "httpStatus": 200,
+      "code": "A00004",
+      "dataReturned": false,
+      "result": "PASS"
+    }
+  ],
+  "infraScriptTests": 25
+}

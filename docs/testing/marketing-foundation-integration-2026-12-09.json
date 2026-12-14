@@ -1,0 +1,147 @@
+{
+  "validationResult": "PASS",
+  "scopeStatus": "PARTIAL_IMPLEMENTATION",
+  "recordedAtUtc": "2026-12-09T03:36:51.862065+00:00",
+  "gitBaseline": "8d10608e8ec4d04622f10b216586c57d45791cb4",
+  "frontendReference": "7ca2dfe215a35f8e2852b032ffb8cb67832d0ec8",
+  "runtimeFingerprint": "FA54B39C1BD5172EED93AD8688A61E9FFFD2DD563C2879A2ED4B1FB73AC77E18",
+  "maven": {
+    "suites": 142,
+    "tests": 635,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "offlineChecks": {
+    "localPython": 82,
+    "backupPython": 12,
+    "contractTools": 7,
+    "authPython": 5,
+    "recoveryPowerShell": 31,
+    "artifactBackupPowerShell": 7,
+    "migrationRunnerPowerShell": 49,
+    "startupScriptParses": 3
+  },
+  "isolatedSqlSequence": {
+    "result": "PASS",
+    "files": 34,
+    "mysql": "8.0.35",
+    "productionMigrationRunner": false
+  },
+  "legacyAdoption": {
+    "reviewResult": "COMPLETE_READ_ONLY_REVIEW",
+    "legacyPrefixMigrations": 27,
+    "maxOrder": 270,
+    "newMigrationsExecutedSeparately": 3,
+    "lineEndings": "LF pinned for SQL cross-platform checksums"
+  },
+  "httpFoundation": {
+    "result": "PASS",
+    "recordedAtUtc": "2026-12-09T03:35:00.827311+00:00",
+    "datasetId": "management-demo-01",
+    "signInWriteEnabled": true,
+    "checks": [
+      {
+        "name": "points-account-policy",
+        "passed": true
+      },
+      {
+        "name": "points-ledger-page",
+        "passed": true
+      },
+      {
+        "name": "public-coupon-page",
+        "passed": true
+      },
+      {
+        "name": "own-coupon-page",
+        "passed": true
+      },
+      {
+        "name": "merchant-cannot-read-consumer-points",
+        "passed": true
+      },
+      {
+        "name": "review-auditor-has-no-points-adjustment-grant",
+        "passed": true
+      },
+      {
+        "name": "existing-manager-not-silently-granted-coupon-management",
+        "passed": true
+      },
+      {
+        "name": "unfinished-points-checkout-is-disabled",
+        "passed": true
+      },
+      {
+        "name": "unfinished-coupon-checkout-is-disabled",
+        "passed": true
+      },
+      {
+        "name": "concurrent-daily-sign-in-at-most-one-award",
+        "passed": true
+      },
+      {
+        "name": "one-persisted-sign-in-ledger",
+        "passed": true
+      },
+      {
+        "name": "sign-in-account-and-ledger-agree",
+        "passed": true
+      },
+      {
+        "name": "sign-in-replay-no-second-award",
+        "passed": true
+      }
+    ],
+    "checksPassed": 13,
+    "boundaries": [
+      "No marketing payment or refund was created.",
+      "Coupon management/claim/concurrency remain separate from these HTTP probes."
+    ]
+  },
+  "readOnlySmoke": {
+    "management": {
+      "reads": 24,
+      "expectedDenials": 5,
+      "permissionGaps": 0
+    },
+    "originalSeed": {
+      "reads": 12,
+      "expectedPermissionGaps": 3
+    }
+  },
+  "localProtectiveRestore": {
+    "result": "PASS",
+    "schemas": 12,
+    "criticalTables": 34,
+    "financialAndInventorySummaries": 6,
+    "encryption": "AES-GCM; key protected with Windows DPAPI CurrentUser",
+    "linuxAgeWorkflow": "NOT_RUN",
+    "minioObjectsRestored": false,
+    "isolatedApplicationReadChecks": "NOT_RUN",
+    "temporarySnapshotCleanup": "BLOCKED_BY_POLICY; ignored local files retained",
+    "isolatedContainerRemoved": true
+  },
+  "runtime": {
+    "services": 12,
+    "profile": "local",
+    "paymentAdapter": "disabled",
+    "marketingTransactionsEnabled": false,
+    "jdkVersion": "17.0.12",
+    "allPidPortAndJarChecksPassed": true,
+    "schemaHistoryEntries": 31,
+    "allHistoryChecksumsMatchSource": true,
+    "existingRolesWithNewMarketingGrants": 0,
+    "artifactBackupDirectoryExists": false,
+    "originalJarCount": 0
+  },
+  "remaining": [
+    "member pricing, activities and exchange orders",
+    "marketing refunds and reservation replacement",
+    "complete paid cancellation and aftersale extensions",
+    "new shop application and arbitration workflows",
+    "complete operations dashboards and management domains",
+    "Linux cloud deployment, age backup workflow, performance and HA acceptance"
+  ]
+}

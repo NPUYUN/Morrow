@@ -7,6 +7,8 @@ import com.mall4j.cloud.leaf.common.Status;
 import com.mall4j.cloud.leaf.exception.LeafServerException;
 import com.mall4j.cloud.leaf.exception.NoKeyException;
 import com.mall4j.cloud.leaf.service.SegmentService;
+import io.seata.spring.annotation.GlobalTransactional;
+import io.seata.tm.api.transaction.Propagation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,9 @@ public class SegmentFeignController implements SegmentFeignClient {
 	private SegmentService segmentService;
 
 	@Override
+	// ID range reservation is durable infrastructure state. It must commit independently of an
+	// order transaction so a later order rollback cannot rewind an already-issued Leaf segment.
+	@GlobalTransactional(propagation = Propagation.NOT_SUPPORTED)
 	public ServerResponseEntity<Long> getSegmentId(String key) {
 		return ServerResponseEntity.success(get(key, segmentService.getId(key)));
 	}

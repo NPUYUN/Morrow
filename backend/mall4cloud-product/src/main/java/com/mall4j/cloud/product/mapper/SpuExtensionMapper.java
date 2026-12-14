@@ -37,49 +37,21 @@ public interface SpuExtensionMapper {
 	void save(@Param("spuExtension") SpuExtension spuExtension);
 
 	/**
-	 * 根据id删除
-	 *
-	 * @param spuId id
-	 */
-	void deleteById(@Param("spuId") Long spuId);
-
-	/**
-	 * 更新库存
-	 *
-	 * @param spuId 商品id
-	 * @param count 商品数量
-	 */
-    void updateStock(@Param("spuId") Long spuId, @Param("count") Integer count);
-
-	/**
 	 * 通过订单减少库存
 	 *
 	 * @param spuId 商品id
 	 * @param count 数量
 	 * @return
 	 */
-	int reduceStockByOrder(@Param("spuId") Long spuId, @Param("count") Integer count);
+	int reserveByOrder(@Param("spuId") Long spuId, @Param("count") Integer count);
 
-	/**
-	 * 通过订单添加库存
-	 *
-	 * @param skuWithStocks 库存信息
-	 */
-    void addStockByOrder(@Param("skuWithStocks") List<SkuWithStockBO> skuWithStocks);
+	int releaseReservation(@Param("spuId") Long spuId, @Param("count") Integer count);
 
-	/**
-	 * 通过订单减少实际库存
-	 *
-	 * @param skuWithStocks 库存信息
-	 */
-	void reduceActualStockByOrder(@Param("skuWithStocks") List<SkuWithStockBO> skuWithStocks);
+	int consumeReservation(@Param("spuId") Long spuId, @Param("count") Integer count);
 
-	/**
-	 * 通过已经取消的订单减少实际库存
-	 *
-	 * @param skuWithStocks 库存信息
-	 */
-	void reduceActualStockByCancelOrder(@Param("skuWithStocks") List<SkuWithStockBO> skuWithStocks);
+	int adjustInventory(@Param("spuId") Long spuId, @Param("delta") Integer delta);
+
+	SpuExtension getBySpuIdForUpdate(@Param("spuId") Long spuId);
 
 	/**
 	 * 获取spu扩展信息

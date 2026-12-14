@@ -27,7 +27,7 @@ public interface MenuPermissionMapper {
 	 * @param menuPermissionId 菜单资源id
 	 * @return 菜单资源
 	 */
-	MenuPermissionVO getByMenuPermissionId(@Param("menuPermissionId") Long menuPermissionId);
+	MenuPermissionVO getByMenuPermissionId(@Param("menuPermissionId") Long menuPermissionId, @Param("sysType") Integer sysType);
 
 	/**
 	 * 保存菜单资源
@@ -41,7 +41,7 @@ public interface MenuPermissionMapper {
 	 *
 	 * @param menuPermission 菜单资源
 	 */
-	void update(@Param("menuPermission") MenuPermission menuPermission);
+	int update(@Param("menuPermission") MenuPermission menuPermission);
 
 	/**
 	 * 根据菜单资源id删除菜单资源
@@ -49,7 +49,7 @@ public interface MenuPermissionMapper {
 	 * @param menuPermissionId
 	 * @param sysType
 	 */
-	void deleteById(@Param("menuPermissionId") Long menuPermissionId, @Param("sysType") Integer sysType);
+	int deleteById(@Param("menuPermissionId") Long menuPermissionId, @Param("sysType") Integer sysType);
 
 	/**
 	 * 获取某个类型用户的所有权限列表
@@ -66,7 +66,8 @@ public interface MenuPermissionMapper {
 	 * @param sysType 系统类型
 	 * @return 权限列表
 	 */
-	List<String> listPermissionByUserIdAndSysType(@Param("userId") Long userId, @Param("sysType") Integer sysType);
+	List<String> listPermissionByUserIdAndSysType(@Param("userId") Long userId,
+			@Param("sysType") Integer sysType, @Param("tenantId") Long tenantId);
 
 	/**
 	 * 根据系统类型，获取该类型用户拥有的所有权限数据
@@ -82,7 +83,7 @@ public interface MenuPermissionMapper {
 	 * @param menuId 菜单id
 	 * @return 菜单资源列表数据
 	 */
-    List<MenuPermissionVO> listByMenuId(@Param("menuId") Long menuId);
+    List<MenuPermissionVO> listByMenuId(@Param("menuId") Long menuId, @Param("sysType") Integer sysType);
 
 	/**
 	 * 通过权限对应的编码获取权限信息
@@ -92,4 +93,7 @@ public interface MenuPermissionMapper {
 	 * @return
 	 */
 	MenuPermission getByPermission(@Param("permission") String permission, @Param("sysType") Integer sysType);
+	long countByIdsInScope(@Param("permissionIds") List<Long> permissionIds, @Param("sysType") Integer sysType);
+	List<String> listPermissionsByIdsInScope(@Param("permissionIds") List<Long> permissionIds,
+	                                        @Param("sysType") Integer sysType);
 }

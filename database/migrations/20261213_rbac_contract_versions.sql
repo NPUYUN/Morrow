@@ -1,0 +1,9 @@
+USE mall4cloud_rbac;
+ALTER TABLE role MODIFY COLUMN remark VARCHAR(500), ADD COLUMN status INT NOT NULL DEFAULT 1,
+ ADD COLUMN version INT NOT NULL DEFAULT 1,
+ ADD CONSTRAINT chk_role_status CHECK(status IN(0,1)),
+ ADD CONSTRAINT chk_role_version CHECK(version>0);
+ALTER TABLE menu_permission MODIFY COLUMN name VARCHAR(100) NOT NULL,
+ MODIFY COLUMN uri VARCHAR(300) NOT NULL,
+ ADD COLUMN version INT NOT NULL DEFAULT 1,
+ ADD CONSTRAINT chk_menu_permission_version CHECK(version>0);

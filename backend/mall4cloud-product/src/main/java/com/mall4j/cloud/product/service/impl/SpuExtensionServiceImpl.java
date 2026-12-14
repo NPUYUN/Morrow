@@ -38,16 +38,6 @@ public class SpuExtensionServiceImpl implements SpuExtensionService {
     }
 
     @Override
-    public void updateStock(Long spuId, Integer count) {
-        spuExtensionMapper.updateStock(spuId,count);
-    }
-
-    @Override
-    public void deleteById(Long spuId) {
-        spuExtensionMapper.deleteById(spuId);
-    }
-
-    @Override
     public SpuExtension getBySpuId(Long spuId) {
         return spuExtensionMapper.getBySpuId(spuId);
     }

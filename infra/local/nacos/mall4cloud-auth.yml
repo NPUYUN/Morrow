@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:${MORROW_MYSQL_PORT:13306}/mall4cloud_auth?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&forceConnectionTimeZoneToSession=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_APP_USER:morrow_app}
+    password: ${MYSQL_APP_PASSWORD}
+mall4cloud:
+  auth:
+    login:
+      # This config is published only to the loopback development stack.
+      require-https: false
+morrow:
+  auth:
+    captcha:
+      public-base-url: ${MORROW_AUTH_CAPTCHA_PUBLIC_BASE_URL:}
+    sms:
+      hmac-key: ${MORROW_AUTH_SMS_HMAC_KEY:}
+      test-sink:
+        enabled: ${MORROW_AUTH_SMS_TEST_SINK_ENABLED:false}

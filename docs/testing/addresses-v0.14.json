@@ -1,0 +1,744 @@
+{
+  "result": "PASS",
+  "checks": [
+    {
+      "name": "fixture IDs are fresh",
+      "passed": true
+    },
+    {
+      "name": "fresh controlled phone is available",
+      "passed": true
+    },
+    {
+      "name": "AUTH-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "AUTH-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-006:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-006:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-006:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-006:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-006:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-006:http-code",
+      "passed": true
+    },
+    {
+      "name": "area root and levels follow the public contract",
+      "passed": true
+    },
+    {
+      "name": "known reference names are readable Unicode",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "first address is automatically default with a real version",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-002:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-002:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-004:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-004:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-005:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-005:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-005:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-005:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-004:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-004:http-code",
+      "passed": true
+    },
+    {
+      "name": "same-version concurrent updates have exactly one winner",
+      "passed": true
+    },
+    {
+      "name": "concurrent update strict contract",
+      "passed": true
+    },
+    {
+      "name": "concurrent loser is a version conflict",
+      "passed": true
+    },
+    {
+      "name": "concurrent update strict contract",
+      "passed": true
+    },
+    {
+      "name": "concurrent loser is a version conflict",
+      "passed": true
+    },
+    {
+      "name": "ADDR-004:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-004:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-002:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-002:http-code",
+      "passed": true
+    },
+    {
+      "name": "switching default advances the demoted row version",
+      "passed": true
+    },
+    {
+      "name": "ADDR-004:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-004:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-004:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-004:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-003:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "concurrent creates respect the ten-address limit",
+      "passed": true
+    },
+    {
+      "name": "limit race strict contract",
+      "passed": true
+    },
+    {
+      "name": "limit loser is explicit",
+      "passed": true
+    },
+    {
+      "name": "limit race strict contract",
+      "passed": true
+    },
+    {
+      "name": "limit loser is explicit",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-001:http-code",
+      "passed": true
+    },
+    {
+      "name": "address book has ten entries and exactly one default",
+      "passed": true
+    },
+    {
+      "name": "ADDR-005:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-005:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-005:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-005:http-code",
+      "passed": true
+    },
+    {
+      "name": "ADDR-002:strict-schema",
+      "passed": true
+    },
+    {
+      "name": "ADDR-002:http-code",
+      "passed": true
+    },
+    {
+      "name": "real address browser operations passed",
+      "passed": true
+    },
+    {
+      "name": "AUTH-002:http-code",
+      "passed": true
+    },
+    {
+      "name": "AUTH-002:http-code",
+      "passed": true
+    },
+    {
+      "name": "fixture owns its consumer and has no business orders",
+      "passed": true
+    },
+    {
+      "name": "no user/auth undo rows are outstanding",
+      "passed": true
+    },
+    {
+      "name": "only the synthetic address book and account were cleaned",
+      "passed": true
+    }
+  ],
+  "requests": [
+    {
+      "operationId": "AUTH-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "AUTH-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-006",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-006",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-006",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-002",
+      "httpStatus": 404,
+      "code": "NOT_FOUND",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-004",
+      "httpStatus": 404,
+      "code": "NOT_FOUND",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-005",
+      "httpStatus": 404,
+      "code": "NOT_FOUND",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-005",
+      "httpStatus": 409,
+      "code": "DEFAULT_ADDRESS_REQUIRED",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 422,
+      "code": "VALIDATION_FAILED",
+      "fields": [
+        "provinceId"
+      ]
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 422,
+      "code": "VALIDATION_FAILED",
+      "fields": [
+        "isDefault"
+      ]
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 422,
+      "code": "VALIDATION_FAILED",
+      "fields": [
+        "mobile"
+      ]
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 422,
+      "code": "VALIDATION_FAILED",
+      "fields": [
+        "userId"
+      ]
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 422,
+      "code": "VALIDATION_FAILED",
+      "fields": [
+        "addr"
+      ]
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 422,
+      "code": "VALIDATION_FAILED",
+      "fields": [
+        "postCode"
+      ]
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 422,
+      "code": "REGION_INVALID",
+      "fields": [
+        "areaId"
+      ]
+    },
+    {
+      "operationId": "ADDR-004",
+      "httpStatus": 422,
+      "code": "VALIDATION_FAILED",
+      "fields": [
+        "version"
+      ]
+    },
+    {
+      "operationId": "ADDR-004",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-002",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-004",
+      "httpStatus": 409,
+      "code": "VERSION_CONFLICT",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-004",
+      "httpStatus": 409,
+      "code": "DEFAULT_ADDRESS_REQUIRED",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-003",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-001",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-005",
+      "httpStatus": 409,
+      "code": "VERSION_CONFLICT",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-005",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "ADDR-002",
+      "httpStatus": 404,
+      "code": "NOT_FOUND",
+      "fields": []
+    },
+    {
+      "operationId": "AUTH-002",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    },
+    {
+      "operationId": "AUTH-002",
+      "httpStatus": 200,
+      "code": "00000",
+      "fields": []
+    }
+  ],
+  "sqlIdentityFixtureOnly": true,
+  "browserUi": {
+    "result": "PASS",
+    "checks": [
+      {
+        "name": "fixture has one free address slot",
+        "passed": true
+      },
+      {
+        "name": "real create appears in refreshed list",
+        "passed": true
+      },
+      {
+        "name": "real edit persisted",
+        "passed": true
+      },
+      {
+        "name": "default switch and restoration use refreshed versions",
+        "passed": true
+      },
+      {
+        "name": "real delete restored fixture address count",
+        "passed": true
+      },
+      {
+        "name": "exactly one default remains",
+        "passed": true
+      }
+    ],
+    "fixtureOnly": true,
+    "realGateway": true
+  },
+  "version": "0.14.0",
+  "date": "2026-12-03",
+  "cleanupVerified": true,
+  "assertions": 105,
+  "browserChecksIncludedAsOneParentAssertion": true
+}

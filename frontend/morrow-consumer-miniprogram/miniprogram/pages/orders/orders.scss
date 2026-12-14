@@ -1,0 +1,96 @@
+.order-tabs {
+  display: flex;
+  background: #fff;
+  border-bottom: 1px solid #edf0f3;
+}
+.order-tab {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 4px;
+  background: #fff;
+  font-size: 14px;
+  color: #606b76;
+  border-radius: 0;
+}
+.order-tab.selected {
+  color: #bd3d26;
+  font-weight: 600;
+  box-shadow: inset 0 -2px #bd3d26;
+}
+
+.order-tabs {
+  background: #fff;
+  padding: 10px 12px;
+  gap: 8px;
+}
+.order-tab {
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 9px 13px;
+  font-size: 13px;
+}
+.order-tab.selected {
+  background: #161d26;
+  color: #fff;
+}
+.order-line {
+  border-color: var(--line);
+  padding: 16px 0;
+}
+
+/* Consumer layout and task hierarchy. */
+.order-tabs {
+  padding: 10px 12px;
+  gap: 6px;
+  background: var(--page);
+  border: 0;
+  flex-wrap: wrap;
+}
+.order-tab {
+  padding: 10px 14px;
+  border-radius: 999px !important;
+  background: #fff;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  min-height: 40px;
+}
+.order-tab.selected {
+  background: var(--night) !important;
+  color: #fff !important;
+}
+.order-entry {
+  display: block;
+}
+.order-entry > .row:first-child {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.order-entry .h2 {
+  font-size: 14px;
+}
+.order-line {
+  padding: 16px 0;
+}
+.order-line image {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  flex: none;
+}
+.order-line > view {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.order-entry > .row:last-child {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.order-entry .price {
+  font-size: 20px;
+}

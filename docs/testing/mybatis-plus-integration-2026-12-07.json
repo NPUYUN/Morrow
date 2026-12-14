@@ -1,0 +1,157 @@
+{
+  "result": "PASS",
+  "recordedAtUtc": "2026-12-07T02:19:50.032598+00:00",
+  "baseline": "4ef6e9f497ec697997b67377b033fc168f924834",
+  "frontendReference": "4be552c5eafd61fa97144c616932c6abc1dce0f2",
+  "mybatisPlusVersion": "3.5.12",
+  "mpStarterModules": [
+    "mall4cloud-common-database",
+    "mall4cloud-auth",
+    "mall4cloud-rbac",
+    "mall4cloud-multishop",
+    "mall4cloud-platform",
+    "mall4cloud-biz",
+    "mall4cloud-product",
+    "mall4cloud-user",
+    "mall4cloud-order",
+    "mall4cloud-payment"
+  ],
+  "legacyLeafStarterIsolated": true,
+  "maven": {
+    "modules": {
+      "mall4cloud-auth": {
+        "suites": 16,
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-biz": {
+        "suites": 3,
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-common/mall4cloud-common-core": {
+        "suites": 7,
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-common/mall4cloud-common-security": {
+        "suites": 2,
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-gateway": {
+        "suites": 1,
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-multishop": {
+        "suites": 4,
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-order": {
+        "suites": 37,
+        "tests": 181,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-payment": {
+        "suites": 16,
+        "tests": 60,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-platform": {
+        "suites": 4,
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-product": {
+        "suites": 25,
+        "tests": 143,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-rbac": {
+        "suites": 9,
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mall4cloud-user": {
+        "suites": 5,
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "totals": {
+      "suites": 129,
+      "tests": 569,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "malformedReports": []
+  },
+  "focusedAddressAndBootTests": 11,
+  "contractToolTests": 7,
+  "productionRoute": "GET /mall4cloud_user/user_addr/list",
+  "productionReadMapper": "ConsumerAddressReadMapper.selectList",
+  "preservedMechanisms": [
+    "PageHelper",
+    "legacy XML",
+    "Leaf GeneratedKeyInterceptor",
+    "JDBC address mutations",
+    "version CAS",
+    "parent user lock",
+    "afterCommit cache invalidation"
+  ],
+  "sqlIntegrationDatabase": "H2 MySQL mode",
+  "realMySQLSeataHttpVerification": "NOT_RUN",
+  "dockerStarted": false,
+  "sharedDatabaseChanged": false,
+  "gitCommittedAtInitialVerification": false,
+  "closingVerification": {
+    "backendTests": 569,
+    "contractToolTests": 7,
+    "frontendUnitTests": 147,
+    "frontendTypecheckPackages": 4,
+    "frontendManagementBrowserTests": 15,
+    "frontendManagementRoleSkips": 15,
+    "startupProtectionChecks": 26,
+    "authToolingPythonTests": 5,
+    "powershellSyntax": "PASS",
+    "format": "PASS",
+    "realMySQLSeataHttpVerification": "NOT_RUN"
+  },
+  "artifactPolicy": {
+    "createTemporaryRollbackJarBackups": true,
+    "restoreOldJarsAfterFailure": true,
+    "deleteHistoricalBackupsAfterVerifiedStartup": true,
+    "verificationGate": "all service port/PID checks, seed completion and unchanged source fingerprint",
+    "cleanupFailureRollsBackHealthyServices": false,
+    "artifactBackupLifecycleTests": 7,
+    "removeBootJarOriginalAfterBuild": true,
+    "existingArtifactBackupDeletion": "NOT_RUN_PENDING_VERIFIED_STARTUP"
+  }
+}

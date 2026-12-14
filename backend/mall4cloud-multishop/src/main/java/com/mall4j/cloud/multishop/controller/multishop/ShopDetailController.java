@@ -10,6 +10,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.mall4j.cloud.multishop.service.ShopSettingsService;
+import java.util.Map;
 
 /**
  * @Author lth
@@ -19,15 +24,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController("multishopShopDetailController")
 @Tag(name = "multishop-店铺详情信息")
 public class ShopDetailController {
+    @Autowired private ShopSettingsService settings;
 
     @Autowired
     private ShopDetailService shopDetailService;
 
     @GetMapping("/info")
     @Operation(summary = "获取店铺详情信息" , description = "获取店铺详情信息")
-    public ServerResponseEntity<ShopDetailVO> info() {
-        Long shopId = AuthUserContext.get().getTenantId();
-        ShopDetailVO shopDetailVO = shopDetailService.getByShopId(shopId);
-        return ServerResponseEntity.success(shopDetailVO);
+    public ServerResponseEntity<Map<String,Object>> info() {
+        return ServerResponseEntity.success(settings.mine());
     }
+    @PutMapping("/info") public ServerResponseEntity<Map<String,Object>> save(@RequestBody JsonNode body){return ServerResponseEntity.success(settings.save(body,false));}
 }

@@ -33,6 +33,8 @@ public interface PayInfoMapper {
 	 */
 	void update(@Param("payInfo") PayInfo payInfo);
 
+	int markPaySuccessIfUnpaid(@Param("payInfo") PayInfo payInfo);
+
 	/**
 	 * 根据订单支付记录id删除订单支付记录
 	 *

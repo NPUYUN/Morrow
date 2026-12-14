@@ -1,6 +1,5 @@
 package com.mall4j.cloud.api.rbac.dto;
 
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
@@ -20,8 +19,10 @@ public class UserRoleDTO {
     /**
      * 角色id列表
      */
-    @NotEmpty(message = "userId not null")
     private List<Long> roleIds;
+    @NotNull
+    private Integer sysType;
+    private Long tenantId;
 
     public Long getUserId() {
         return userId;
@@ -39,11 +40,18 @@ public class UserRoleDTO {
         this.roleIds = roleIds;
     }
 
+    public Integer getSysType() { return sysType; }
+    public void setSysType(Integer sysType) { this.sysType = sysType; }
+    public Long getTenantId() { return tenantId; }
+    public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
+
     @Override
     public String toString() {
         return "UserRoleDTO{" +
                 "userId=" + userId +
                 ", roleIds=" + roleIds +
+                ", sysType=" + sysType +
+                ", tenantId=" + tenantId +
                 '}';
     }
 }

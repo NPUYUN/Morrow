@@ -38,6 +38,7 @@ public class ProductSearchController {
 
     @Autowired
     private ShopDetailFeignClient shopDetailFeignClient;
+    @Autowired private com.mall4j.cloud.api.product.feign.ProductFeignClient consumerProducts;
 
     @GetMapping("/page")
     @Operation(summary = "商品信息列表-包含spu、品牌、分类、属性和店铺信息" , description = "spu列表-包含spu、品牌、分类、属性和店铺信息")
@@ -65,6 +66,13 @@ public class ProductSearchController {
         if (CollUtil.isEmpty(list)) {
             return;
         }
+        var ids=list.stream().filter(value->value.getSpus()!=null).flatMap(value->value.getSpus().stream()).map(com.mall4j.cloud.api.vo.search.SpuSearchVO::getSpuId).distinct().toList();
+        var cards=new java.util.HashMap<String,com.mall4j.cloud.api.product.vo.ConsumerProductCardVO>();
+        for(int from=0;from<ids.size();from+=100){var response=consumerProducts.consumerCards(new com.mall4j.cloud.api.product.dto.ConsumerCardQuery("SPU",ids.subList(from,Math.min(from+100,ids.size())),null,com.mall4j.cloud.common.security.BusinessAccess.optionalConsumer()));
+            if(response==null || !response.isSuccess() || response.getData()==null)throw com.mall4j.cloud.common.exception.ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            for(var card:response.getData())cards.put(card.spuId(),card);
+        }
+        for(var group:list)if(group.getSpus()!=null){group.setSpus(group.getSpus().stream().filter(spu->cards.containsKey(spu.getSpuId().toString())).peek(spu->{var card=cards.get(spu.getSpuId().toString());spu.setPriceFee(card.priceFee());spu.setHasStock(card.hasStock());}).toList());}
         for (ProductSearchVO productSearchVO : list) {
             if (Objects.isNull(productSearchVO.getShopInfo()) || Objects.isNull(productSearchVO.getShopInfo().getShopId())) {
                 continue;

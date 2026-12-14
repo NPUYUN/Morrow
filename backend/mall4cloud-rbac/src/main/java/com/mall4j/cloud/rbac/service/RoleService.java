@@ -38,7 +38,7 @@ public interface RoleService {
 	 * @param roleId 角色id
 	 * @return 角色
 	 */
-	RoleVO getByRoleId(Long roleId);
+	RoleVO getByRoleId(Long roleId, Integer sysType, Long tenantId);
 
 	/**
 	 * 保存角色
@@ -54,14 +54,14 @@ public interface RoleService {
 	 * @param menuIds 菜单id列表
 	 * @param menuPermissionIds 权限id列表
 	 */
-	void update(Role role, List<Long> menuIds, List<Long> menuPermissionIds);
+	void update(Role role, List<Long> menuIds, List<Long> menuPermissionIds, Integer sysType, Long tenantId);
 
 	/**
 	 * 根据角色id删除角色
      * @param roleId
      * @param sysType
      */
-	void deleteById(Long roleId, Integer sysType);
+	void deleteById(Long roleId, Integer sysType, Long tenantId);
 
 	/**
 	 * 根据角色id获取该角色所在系统

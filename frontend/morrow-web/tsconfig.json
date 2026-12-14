@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "node"],
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@prototype/adapter": ["./src/prototype/adapter.ts"],
+      "@site/routes": ["./src/sites/routes/unified.ts"],
+      "@site/resources": ["./src/sites/resources/unified.ts"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.vue",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "tests/**/*.ts",
+    "playwright.prototype.config.ts",
+    "build/**/*.ts",
+    "playwright.sites.config.ts",
+    "playwright.management.config.ts"
+  ]
+}

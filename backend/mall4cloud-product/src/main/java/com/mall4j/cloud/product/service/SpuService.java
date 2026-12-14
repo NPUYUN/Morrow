@@ -79,6 +79,8 @@ public interface SpuService {
 	 */
 	void changeSpuStatus(Long spuId, Integer status);
 
+	void batchChangeSpuStatus(List<Long> spuIds, Integer status);
+
 	/**
 	 * 更新商品的信息
 	 * @param spuDTO

@@ -55,7 +55,6 @@ public class HotSearchServiceImpl implements HotSearchService {
     }
 
     @Override
-    @Cacheable(cacheNames = CacheNames.HOT_SEARCH_LIST_KEY, key = "#shopId")
     public List<HotSearchVO> listByShopId(Long shopId) {
         return hotSearchMapper.listByShopId(shopId);
     }

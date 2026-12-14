@@ -1,0 +1,363 @@
+import { expect, test } from '@playwright/test'
+import { setup, success, failure, aftersale, address } from './fixtures'
+
+test('aftersale list filters by URL and review confirms amount before one stable-key write', async ({
+  page,
+}) => {
+  const state = await setup(page, 'merchant')
+  await page.goto('/aftersales')
+  await page.getByLabel('搜索售后单或订单').fill('71')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(page).toHaveURL(/keyword=71/)
+  await page.getByRole('link', { name: '查看详情', exact: true }).click()
+  await expect(page.getByText('<b>合成售后说明</b>', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '提交审核', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('¥10.00')
+  expect(state.calls.filter((call) => call.path.endsWith('/review'))).toHaveLength(0)
+  await page.getByRole('dialog').getByRole('button', { name: '返回核对', exact: true }).click()
+  await page.getByRole('button', { name: '提交审核', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '退款处理中', exact: true })).toBeVisible()
+  const writes = state.calls.filter((call) => call.path.endsWith('/review'))
+  expect(writes).toHaveLength(1)
+  expect(writes[0]!.key).toMatch(/^[A-Za-z0-9_-]{16,128}$/)
+  expect(writes[0]!.body).toEqual({ decision: 'APPROVE', reason: '', version: 1 })
+  await page.getByRole('link', { name: '返回售后列表', exact: true }).click()
+  await expect(page.getByLabel('搜索售后单或订单')).toHaveValue('71')
+})
+
+test('read-only and revoked permissions cannot submit review requests', async ({ page }) => {
+  const state = await setup(page, 'merchant')
+  state.session.permissions = ['aftersale:read']
+  await page.goto('/aftersales/81')
+  await expect(page.getByText('<b>合成售后说明</b>', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
+  state.session.permissions.push('aftersale:review')
+  await page.getByRole('button', { name: '刷新', exact: true }).click()
+  await expect(page.getByRole('button', { name: '提交审核', exact: true })).toBeVisible()
+  state.session.permissions = ['aftersale:read']
+  await page.getByRole('button', { name: '提交审核', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(state.calls.filter((call) => call.method === 'POST')).toHaveLength(0)
+})
+
+test('foreign shop records never reach the page', async ({ page }) => {
+  const state = await setup(page, 'merchant')
+  state.aftersale.shopId = '88'
+  await page.goto('/aftersales/81')
+  await expect(
+    page.getByRole('heading', { name: '售后记录暂时无法查看', exact: true }),
+  ).toBeVisible()
+  await expect(page.getByText('<b>合成售后说明</b>', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
+})
+
+test('unknown approval survives reload and recovery keeps original body and key', async ({
+  page,
+}) => {
+  const state = await setup(page, 'merchant'),
+    writes: { key?: string; body: unknown }[] = []
+  await page.route('**/api/mall4cloud_order/m/aftersales/81/review', (route) => {
+    writes.push({
+      key: route.request().headers()['idempotency-key'],
+      body: route.request().postDataJSON(),
+    })
+    if (writes.length === 1) {
+      state.aftersale = { ...state.aftersale, status: 'REFUNDING', version: 2 }
+      return route.fulfill({
+        status: 503,
+        json: failure('SERVICE_UNAVAILABLE', '结果未知', 'UNKNOWN'),
+      })
+    }
+    return route.fulfill({ json: success(state.aftersale) })
+  })
+  await page.goto('/aftersales/81')
+  await page.getByRole('button', { name: '提交审核', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
+  await expect(page.getByRole('button', { name: '恢复原请求', exact: true })).toBeEnabled()
+  await page.reload()
+  await page.getByRole('button', { name: '恢复原请求', exact: true }).click()
+  await expect(page.getByText('处理结果已更新。', { exact: true })).toBeVisible()
+  expect(writes).toHaveLength(2)
+  expect(writes[1]).toEqual(writes[0])
+})
+
+test('inspection requires receipt confirmation and bounds every resellable quantity', async ({
+  page,
+}) => {
+  const state = await setup(page, 'merchant')
+  state.aftersale.status = 'RETURNING'
+  state.aftersale.type = 'RETURN_REFUND'
+  await page.goto('/aftersales/81')
+  const submit = page.getByRole('button', { name: '确认验货并提交退款处理', exact: true })
+  await expect(submit).toBeDisabled()
+  await page.getByLabel('确认本次售后所列商品均已收到').check()
+  await page.getByLabel('明细31可再售数量').fill('3')
+  await submit.click()
+  await expect(page.getByRole('alert')).toContainText('可再售数量')
+  expect(state.calls.filter((call) => call.path.endsWith('/inspect'))).toHaveLength(0)
+  await page.getByLabel('明细31可再售数量').fill('1')
+  await submit.click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '退款处理中', exact: true })).toBeVisible()
+  expect(state.calls.find((call) => call.path.endsWith('/inspect'))!.body).toEqual({
+    version: 1,
+    received: true,
+    resellable: false,
+    receivedQuantities: [{ orderItemId: '31', quantity: 2, resellableQuantity: 1 }],
+    evidenceFileIds: [],
+    remark: '',
+  })
+})
+
+test('version conflict reloads current data without automatically repeating approval', async ({
+  page,
+}) => {
+  const state = await setup(page, 'merchant')
+  let writes = 0
+  await page.route('**/api/mall4cloud_order/m/aftersales/81/review', (route) => {
+    writes++
+    state.aftersale = { ...state.aftersale, status: 'PLATFORM_PENDING', version: 2 }
+    return route.fulfill({ status: 409, json: failure('VERSION_CONFLICT', '记录已更新') })
+  })
+  await page.goto('/aftersales/81')
+  await page.getByRole('button', { name: '提交审核', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '平台处理中', exact: true })).toBeVisible()
+  expect(writes).toBe(1)
+  await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
+})
+
+test('leaving a confirmation cancels it and late responses cannot replace another record', async ({
+  page,
+}) => {
+  await setup(page, 'merchant')
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let writes = 0
+  await page.route('**/api/mall4cloud_order/m/aftersales/81/review', async (route) => {
+    writes++
+    await pending
+    await route
+      .fulfill({ json: success({ ...aftersale, status: 'REFUNDING', version: 2 }) })
+      .catch(() => {})
+  })
+  await page.route('**/api/mall4cloud_order/m/aftersales/82', (route) =>
+    route.fulfill({
+      json: success({ ...aftersale, aftersaleId: '82', description: '当前售后记录' }),
+    }),
+  )
+  await page.goto('/aftersales/81')
+  await page.getByRole('button', { name: '提交审核', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
+  await expect.poll(() => writes).toBe(1)
+  await page.goto('/aftersales/82')
+  await expect(page.getByText('当前售后记录', { exact: true })).toBeVisible()
+  release()
+  await expect(page.getByText('处理结果已更新。', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('<b>合成售后说明</b>', { exact: true })).toHaveCount(0)
+})
+
+test('return-address creation selects real region fields and sends version zero', async ({
+  page,
+}) => {
+  const state = await setup(page, 'merchant')
+  state.address = null
+  await page.goto('/return-address')
+  await page.getByRole('button', { name: '设置退货地址', exact: true }).click()
+  await page.getByLabel('收件人', { exact: true }).fill('新退货员')
+  await page.getByLabel('联系电话', { exact: true }).fill('19900000002')
+  await page.getByRole('combobox', { name: '省份', exact: true }).selectOption('61')
+  await page.getByRole('combobox', { name: '城市', exact: true }).selectOption('6101')
+  await page.getByRole('combobox', { name: '区县', exact: true }).selectOption('610116')
+  await page.getByLabel('详细地址', { exact: true }).fill('新的合成退货接收处')
+  await page.getByRole('button', { name: '保存退货地址', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '新退货员', exact: true })).toBeVisible()
+  expect(state.calls.find((call) => call.method === 'PUT')!.body).toMatchObject({
+    version: 0,
+    isDefault: 0,
+    provinceId: '61',
+    cityId: '6101',
+    areaId: '610116',
+    postCode: '',
+  })
+})
+
+test('lost address success is confirmed by reading and never replays PUT', async ({ page }) => {
+  const state = await setup(page, 'merchant')
+  let writes = 0
+  await page.route('**/api/mall4cloud_multishop/m/return-address', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: success(state.address) })
+    writes++
+    state.address = { ...address, ...route.request().postDataJSON(), version: 2 }
+    return route.fulfill({
+      status: 503,
+      json: failure('SERVICE_UNAVAILABLE', '结果未知', 'UNKNOWN'),
+    })
+  })
+  await page.goto('/return-address')
+  await page.getByRole('button', { name: '编辑退货地址', exact: true }).click()
+  await expect(page.getByRole('combobox', { name: '区县', exact: true })).toHaveValue('610116')
+  await page.getByLabel('详细地址', { exact: true }).fill('更新后的合成退货接收处')
+  await page.getByRole('button', { name: '保存退货地址', exact: true }).click()
+  await expect(page.getByText('当前退货地址已包含本次保存内容。', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '刷新', exact: true }).click()
+  expect(writes).toBe(1)
+})
+
+test('reply unknown state only reads; it never blindly repeats the reply POST', async ({
+  page,
+}) => {
+  await setup(page, 'merchant')
+  let writes = 0
+  await page.route('**/api/mall4cloud_product/m/reviews/91/reply', (route) => {
+    writes++
+    return route.fulfill({
+      status: 503,
+      json: failure('SERVICE_UNAVAILABLE', '结果未知', 'UNKNOWN'),
+    })
+  })
+  await page.goto('/reviews/91')
+  await page.getByLabel('回复内容', { exact: true }).fill('合成回复内容')
+  await page.getByRole('button', { name: '发布回复', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
+  await expect(page.getByRole('button', { name: '重新读取评价', exact: true })).toBeEnabled()
+  await page.reload()
+  await page.getByRole('button', { name: '重新读取评价', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '操作结果待核对', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '发布回复', exact: true })).toHaveCount(0)
+  expect(writes).toBe(1)
+})
+
+test('a committed reply with lost response is recognized by latest text and version', async ({
+  page,
+}) => {
+  const state = await setup(page, 'merchant')
+  let writes = 0
+  await page.route('**/api/mall4cloud_product/m/reviews/91/reply', (route) => {
+    writes++
+    state.review.merchantReply = route.request().postDataJSON().reply
+    state.review.version++
+    return route.fulfill({
+      status: 503,
+      json: failure('SERVICE_UNAVAILABLE', '结果未知', 'UNKNOWN'),
+    })
+  })
+  await page.goto('/reviews/91')
+  await page.getByLabel('回复内容', { exact: true }).fill('已保存的合成回复')
+  await page.getByRole('button', { name: '发布回复', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
+  await expect(page.getByText('当前评价已包含本次回复。', { exact: true })).toBeVisible()
+  await expect(page.getByText('已保存的合成回复', { exact: true })).toBeVisible()
+  expect(writes).toBe(1)
+})
+
+test('wrong role and corrupt operation records fail closed', async ({ page }) => {
+  const state = await setup(page, 'merchant')
+  state.session.sysType = 2
+  await page.goto('/aftersales/81')
+  await expect(
+    page.getByRole('heading', { name: '售后记录暂时无法查看', exact: true }),
+  ).toBeVisible()
+  expect(state.calls.filter((call) => call.path.includes('/aftersales'))).toHaveLength(0)
+  state.session.sysType = 1
+  await page.evaluate(() =>
+    sessionStorage.setItem('morrow.merchant.merchantWrite.aftersale-review.81', '{bad'),
+  )
+  await page.reload()
+  await expect(
+    page.getByText('操作记录无法读取，请联系管理员核对此售后记录。', { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
+})
+
+test('validation rejection preserves the decision and reason without a recovery write', async ({
+  page,
+}) => {
+  await setup(page, 'merchant')
+  let writes = 0
+  await page.route('**/api/mall4cloud_order/m/aftersales/81/review', async (route) => {
+    writes++
+    const body = failure('VALIDATION_FAILED', '理由未通过服务端校验')
+    await route.fulfill({ status: 422, json: body })
+  })
+  await page.goto('/aftersales/81')
+  await page.getByRole('combobox', { name: '审核结果', exact: true }).selectOption('REJECT')
+  await page.getByLabel('驳回理由', { exact: true }).fill('需要保留的审核理由')
+  await page.getByRole('button', { name: '提交审核', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
+  await expect(page.getByText('理由未通过服务端校验', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('驳回理由', { exact: true })).toHaveValue('需要保留的审核理由')
+  await expect(page.getByRole('combobox', { name: '审核结果', exact: true })).toHaveValue('REJECT')
+  await expect(page.getByRole('button', { name: '提交审核', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '恢复原请求', exact: true })).toHaveCount(0)
+  expect(writes).toBe(1)
+})
+
+test('logout clears unresolved writes and an old response cannot affect the next login', async ({
+  page,
+}) => {
+  const state = await setup(page, 'merchant')
+  let release!: () => void
+  const wait = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let writes = 0
+  await page.route('**/api/mall4cloud_order/m/aftersales/81/review', async (route) => {
+    writes++
+    await wait
+    await route.fulfill({ json: success({ ...state.aftersale, version: 2, status: 'REFUNDING' }) })
+  })
+  await page.goto('/aftersales/81')
+  await page.getByRole('button', { name: '提交审核', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
+  await expect.poll(() => writes).toBe(1)
+  await page.getByRole('button', { name: '退出登录', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '商家登录', exact: true })).toBeVisible()
+  expect(
+    await page.evaluate(() =>
+      Object.keys(sessionStorage).filter((key) => key.includes('merchantWrite.')),
+    ),
+  ).toEqual([])
+  state.aftersale.description = '下一账号的当前记录'
+  await page.getByLabel('登录账号', { exact: true }).fill('next-fixture')
+  await page.getByLabel('密码', { exact: true }).fill('fixture-password')
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await page.getByRole('link', { name: '售后管理', exact: true }).first().click()
+  await page.getByRole('link', { name: '查看详情', exact: true }).click()
+  await expect(page.getByText('下一账号的当前记录', { exact: true })).toBeVisible()
+  release()
+  await expect(page.getByText('处理结果已更新。', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '恢复原请求', exact: true })).toHaveCount(0)
+})
+
+for (const width of [360, 1440])
+  test(`new merchant pages fit ${width}px and preserve form touch targets`, async ({
+    page,
+  }, info) => {
+    await setup(page, 'merchant')
+    await page.setViewportSize({ width, height: 1000 })
+    for (const path of ['/aftersales/81', '/reviews/91', '/return-address']) {
+      await page.goto(path)
+      await expect(page.locator('.managed-panel').first()).toBeVisible()
+      if (path === '/return-address') {
+        await page.getByRole('button', { name: '编辑退货地址', exact: true }).click()
+        await expect(page.getByRole('combobox', { name: '区县', exact: true })).toHaveValue(
+          '610116',
+        )
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      )
+      for (const button of await page.locator('.managed-page .button').all()) {
+        if (await button.isVisible())
+          expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(43.999)
+      }
+      await page.screenshot({
+        path: info.outputPath(`${path.split('/')[1]}-${width}.png`),
+        fullPage: true,
+      })
+    }
+  })

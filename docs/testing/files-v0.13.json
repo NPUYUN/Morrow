@@ -1,0 +1,688 @@
+{
+  "version": "0.13.0",
+  "initialBusiness": {
+    "result": "passed",
+    "checks": [
+      {
+        "name": "retained-synthetic-fixtures",
+        "passed": true
+      },
+      {
+        "name": "payment-remains-disabled",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "consumer-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:envelope",
+        "passed": true
+      },
+      {
+        "name": "consumer-role",
+        "passed": true
+      },
+      {
+        "name": "retained-test-payment:http",
+        "passed": true
+      },
+      {
+        "name": "retained-test-payment:envelope",
+        "passed": true
+      },
+      {
+        "name": "only-test-payment-used",
+        "passed": true
+      },
+      {
+        "name": "owned-ready-image:http",
+        "passed": true
+      },
+      {
+        "name": "owned-ready-image:envelope",
+        "passed": true
+      },
+      {
+        "name": "real-ready-private-image",
+        "passed": true
+      },
+      {
+        "name": "foreign-file-hidden:http",
+        "passed": true
+      },
+      {
+        "name": "retained-order:http",
+        "passed": true
+      },
+      {
+        "name": "retained-order:envelope",
+        "passed": true
+      },
+      {
+        "name": "retained-paid-order",
+        "passed": true
+      },
+      {
+        "name": "one-refundable-test-unit",
+        "passed": true
+      },
+      {
+        "name": "apply-image-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "apply-image-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "apply-image-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "apply-image-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "application-replay-same-record",
+        "passed": true
+      },
+      {
+        "name": "owned-application:http",
+        "passed": true
+      },
+      {
+        "name": "owned-application:envelope",
+        "passed": true
+      },
+      {
+        "name": "image-is-business-evidence",
+        "passed": true
+      },
+      {
+        "name": "foreign-application-hidden:http",
+        "passed": true
+      },
+      {
+        "name": "active-evidence-protected:http",
+        "passed": true
+      },
+      {
+        "name": "file-reference-is-enforced",
+        "passed": true
+      },
+      {
+        "name": "retained-order:http",
+        "passed": true
+      },
+      {
+        "name": "retained-order:envelope",
+        "passed": true
+      },
+      {
+        "name": "application-reserves-quantity",
+        "passed": true
+      },
+      {
+        "name": "cancel-image-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "cancel-image-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "owned-application:http",
+        "passed": true
+      },
+      {
+        "name": "owned-application:envelope",
+        "passed": true
+      },
+      {
+        "name": "closed-without-refund",
+        "passed": true
+      },
+      {
+        "name": "closed-audit-keeps-image",
+        "passed": true
+      },
+      {
+        "name": "retained-order:http",
+        "passed": true
+      },
+      {
+        "name": "retained-order:envelope",
+        "passed": true
+      },
+      {
+        "name": "refund-allocation-restored",
+        "passed": true
+      },
+      {
+        "name": "closed-audit-image-protected:http",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:envelope",
+        "passed": true
+      }
+    ],
+    "requests": [
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_017f7789f7e9426d9168511d8c860204"
+      },
+      {
+        "name": "login-MORROW_DEMO",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_30ece34f1a394735bfe174c742423604"
+      },
+      {
+        "name": "retained-test-payment",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/attempts/aa1a9eb4-68fa-4ca5-823b-7834917506a0",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_216b8e76431d4718a8184f55dfa2ee50"
+      },
+      {
+        "name": "owned-ready-image",
+        "method": "GET",
+        "path": "/mall4cloud_biz/a/files/1",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_94268dea9afa4ede8a77145785635d29"
+      },
+      {
+        "name": "foreign-file-hidden",
+        "method": "GET",
+        "path": "/mall4cloud_biz/a/files/1",
+        "status": 404,
+        "code": "NOT_FOUND",
+        "requestId": "REQ_dc7efd669906407fba94f9f6f3c48152"
+      },
+      {
+        "name": "retained-order",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_cea44345de574a028e4c6c49691bf2d0"
+      },
+      {
+        "name": "apply-image-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_c459eb5c70294e6190cc2f6e569f741f"
+      },
+      {
+        "name": "apply-image-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_12122435fcac403bb0177eee8a68d707"
+      },
+      {
+        "name": "owned-application",
+        "method": "GET",
+        "path": "/mall4cloud_order/a/aftersales/101",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_9f2bb4bc303b4b70b731ee4b14690642"
+      },
+      {
+        "name": "foreign-application-hidden",
+        "method": "GET",
+        "path": "/mall4cloud_order/a/aftersales/101",
+        "status": 404,
+        "code": "NOT_FOUND",
+        "requestId": "REQ_584552e56d654f2c8aa3f21622d5895b"
+      },
+      {
+        "name": "active-evidence-protected",
+        "method": "DELETE",
+        "path": "/mall4cloud_biz/a/files/1",
+        "status": 409,
+        "code": "RESOURCE_IN_USE",
+        "requestId": "REQ_aee0ba41d00d444899582225491d72d5"
+      },
+      {
+        "name": "retained-order",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_b1a00ef2a7754b459877d3215b79bd03"
+      },
+      {
+        "name": "cancel-image-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales/101/cancel",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_c74d5e90e32d40449d40a6007e0df04f"
+      },
+      {
+        "name": "owned-application",
+        "method": "GET",
+        "path": "/mall4cloud_order/a/aftersales/101",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_167266dfada84cc6834dfbdb04a25ad4"
+      },
+      {
+        "name": "retained-order",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_bb94f13071f144ae863ff4dff85170b5"
+      },
+      {
+        "name": "closed-audit-image-protected",
+        "method": "DELETE",
+        "path": "/mall4cloud_biz/a/files/1",
+        "status": 409,
+        "code": "RESOURCE_IN_USE",
+        "requestId": "REQ_d3de78dfa65c48e9a0bb3180f1249125"
+      },
+      {
+        "name": "logout-created-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_22e9dbdc78de43e5b104e74794d95297"
+      },
+      {
+        "name": "logout-created-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_8c57a830a819408dac7f868cbca84f2a"
+      }
+    ],
+    "cleanup": {
+      "aftersaleClosed": true,
+      "refundAllocationRestored": true,
+      "auditImageRetained": true
+    },
+    "fileId": "1",
+    "orderId": "1568693184",
+    "aftersaleId": "101"
+  },
+  "sameIntentReplay": {
+    "result": "passed",
+    "checks": [
+      {
+        "name": "retained-synthetic-fixtures",
+        "passed": true
+      },
+      {
+        "name": "payment-remains-disabled",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_TEST:envelope",
+        "passed": true
+      },
+      {
+        "name": "consumer-role",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:http",
+        "passed": true
+      },
+      {
+        "name": "login-MORROW_DEMO:envelope",
+        "passed": true
+      },
+      {
+        "name": "consumer-role",
+        "passed": true
+      },
+      {
+        "name": "retained-test-payment:http",
+        "passed": true
+      },
+      {
+        "name": "retained-test-payment:envelope",
+        "passed": true
+      },
+      {
+        "name": "only-test-payment-used",
+        "passed": true
+      },
+      {
+        "name": "owned-ready-image:http",
+        "passed": true
+      },
+      {
+        "name": "owned-ready-image:envelope",
+        "passed": true
+      },
+      {
+        "name": "real-ready-private-image",
+        "passed": true
+      },
+      {
+        "name": "foreign-file-hidden:http",
+        "passed": true
+      },
+      {
+        "name": "retained-order:http",
+        "passed": true
+      },
+      {
+        "name": "retained-order:envelope",
+        "passed": true
+      },
+      {
+        "name": "retained-paid-order",
+        "passed": true
+      },
+      {
+        "name": "apply-image-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "apply-image-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "apply-image-aftersale:http",
+        "passed": true
+      },
+      {
+        "name": "apply-image-aftersale:envelope",
+        "passed": true
+      },
+      {
+        "name": "application-replay-same-record",
+        "passed": true
+      },
+      {
+        "name": "owned-application:http",
+        "passed": true
+      },
+      {
+        "name": "owned-application:envelope",
+        "passed": true
+      },
+      {
+        "name": "image-is-business-evidence",
+        "passed": true
+      },
+      {
+        "name": "foreign-application-hidden:http",
+        "passed": true
+      },
+      {
+        "name": "active-evidence-protected:http",
+        "passed": true
+      },
+      {
+        "name": "file-reference-is-enforced",
+        "passed": true
+      },
+      {
+        "name": "owned-application:http",
+        "passed": true
+      },
+      {
+        "name": "owned-application:envelope",
+        "passed": true
+      },
+      {
+        "name": "closed-without-refund",
+        "passed": true
+      },
+      {
+        "name": "closed-audit-keeps-image",
+        "passed": true
+      },
+      {
+        "name": "retained-order:http",
+        "passed": true
+      },
+      {
+        "name": "retained-order:envelope",
+        "passed": true
+      },
+      {
+        "name": "refund-allocation-restored",
+        "passed": true
+      },
+      {
+        "name": "closed-audit-image-protected:http",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:envelope",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:http",
+        "passed": true
+      },
+      {
+        "name": "logout-created-session:envelope",
+        "passed": true
+      }
+    ],
+    "requests": [
+      {
+        "name": "login-MORROW_TEST",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_85097ed2e1124e80a250b1577d70662a"
+      },
+      {
+        "name": "login-MORROW_DEMO",
+        "method": "POST",
+        "path": "/mall4cloud_auth/ua/login",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_30b7ce8fe4fc4d8983583116634a27f8"
+      },
+      {
+        "name": "retained-test-payment",
+        "method": "GET",
+        "path": "/mall4cloud_payment/a/payment/attempts/aa1a9eb4-68fa-4ca5-823b-7834917506a0",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_3dcb890efec049b784793b1ff100fc34"
+      },
+      {
+        "name": "owned-ready-image",
+        "method": "GET",
+        "path": "/mall4cloud_biz/a/files/1",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_2980fafd3d9e4ce89de8c2abad4b02dd"
+      },
+      {
+        "name": "foreign-file-hidden",
+        "method": "GET",
+        "path": "/mall4cloud_biz/a/files/1",
+        "status": 404,
+        "code": "NOT_FOUND",
+        "requestId": "REQ_26179d138303468a9c139a7918dfe004"
+      },
+      {
+        "name": "retained-order",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_64f3b9d6728149edab45a68052828309"
+      },
+      {
+        "name": "apply-image-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_5b9e45bcfa8f4ef09bacf0324ec8f18c"
+      },
+      {
+        "name": "apply-image-aftersale",
+        "method": "POST",
+        "path": "/mall4cloud_order/a/aftersales",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_ead431411e6e4e14b64c9724f72029a9"
+      },
+      {
+        "name": "owned-application",
+        "method": "GET",
+        "path": "/mall4cloud_order/a/aftersales/101",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_65cfa0b7b43f4decbb74374e64523352"
+      },
+      {
+        "name": "foreign-application-hidden",
+        "method": "GET",
+        "path": "/mall4cloud_order/a/aftersales/101",
+        "status": 404,
+        "code": "NOT_FOUND",
+        "requestId": "REQ_24edaa597cee4bc2ba7fb18df70508a9"
+      },
+      {
+        "name": "active-evidence-protected",
+        "method": "DELETE",
+        "path": "/mall4cloud_biz/a/files/1",
+        "status": 409,
+        "code": "RESOURCE_IN_USE",
+        "requestId": "REQ_b282edbcfe4f4cf2a1fdf539398a55a6"
+      },
+      {
+        "name": "owned-application",
+        "method": "GET",
+        "path": "/mall4cloud_order/a/aftersales/101",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_44a1464c26db4379a3e73c94964fa639"
+      },
+      {
+        "name": "retained-order",
+        "method": "GET",
+        "path": "/mall4cloud_order/p/myOrder/order_detail?orderId=1568693184",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_39445cf8fcfd406ab692118e82565a89"
+      },
+      {
+        "name": "closed-audit-image-protected",
+        "method": "DELETE",
+        "path": "/mall4cloud_biz/a/files/1",
+        "status": 409,
+        "code": "RESOURCE_IN_USE",
+        "requestId": "REQ_03bfb711ccd141c9ba22b2b9770bdad5"
+      },
+      {
+        "name": "logout-created-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_9fd3a8dccb8648cdb1b3ba27a9ad0f5b"
+      },
+      {
+        "name": "logout-created-session",
+        "method": "POST",
+        "path": "/mall4cloud_auth/login_out",
+        "status": 200,
+        "code": "00000",
+        "requestId": "REQ_3ddc30f3be7f4810bec4e4d3fd1935ef"
+      }
+    ],
+    "cleanup": {
+      "aftersaleClosed": true,
+      "refundAllocationRestored": true,
+      "auditImageRetained": true
+    },
+    "fileId": "1",
+    "orderId": "1568693184",
+    "aftersaleId": "101"
+  },
+  "independentCasesCombined": false,
+  "scanFixtures": [
+    {
+      "fileId": "2",
+      "status": "READY",
+      "deleted": true
+    },
+    {
+      "fileId": "3",
+      "status": "REJECTED",
+      "deleted": true
+    }
+  ],
+  "privateAnonymousReadStatus": 403,
+  "infectionTest": "Standard harmless EICAR ZIP appended to a valid PNG; real FILE processing rejected with no URL.",
+  "processingRecovery": {
+    "fileId": "4",
+    "processingObserved": true,
+    "originalIdAndKeyRecovered": true,
+    "readySha256Verified": true,
+    "deleted": true,
+    "deletionConfirmed404": true,
+    "undoLogsClear": true
+  },
+  "auditImageRetained": {
+    "fileId": "1",
+    "aftersaleId": "101",
+    "reason": "Closed aftersale evidence is still referenced; DELETE remains 409."
+  },
+  "sourceOrderUsesTestPayment": true,
+  "refundDispatched": false
+}

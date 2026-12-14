@@ -1,0 +1,8 @@
+<view class="screen page-profile"><navigation-bar title="个人资料" back="{{true}}" color="#20272e" background="#fff"/><scroll-view class="main-scroll" scroll-y><view class="content cx-mini-content cx-mini-profile"><text wx:if="{{error}}" class="error">{{error}}</text><text wx:if="{{notice}}">{{notice}}</text><view class="panel profile-form">
+<label class="profile-field">昵称<input value="{{nickname}}" data-field="nickname" bindinput="input" maxlength="50" disabled="{{busy || uncertain}}"/></label>
+<label class="profile-field">邮箱<input value="{{email}}" data-field="email" bindinput="input" maxlength="254" disabled="{{busy || uncertain}}"/></label>
+<picker class="profile-field" range="{{genders}}" value="{{genderIndex}}" bindchange="gender" disabled="{{busy || uncertain}}"><view>性别 {{genders[genderIndex]}}</view></picker>
+<picker class="profile-field" mode="date" value="{{birthday}}" bindchange="birthday" disabled="{{busy || uncertain}}"><view>生日 {{birthday || '未设置'}}</view></picker>
+<view class="profile-avatar-row"><image wx:if="{{avatar.url}}" class="profile-avatar" src="{{avatar.url}}" mode="aspectFill"/><button class="button" bindtap="upload" disabled="{{busy || uncertain}}">上传头像</button></view><view wx:if="{{avatar}}">{{avatar.status==='READY'?'头像已就绪':'头像校验中'}}<button class="text-link" bindtap="refreshAvatar">查询状态</button></view>
+<button class="button primary" bindtap="save" disabled="{{busy || uncertain || !version}}">保存</button><button class="text-link" bindtap="load" disabled="{{busy}}">{{uncertain?'读取资料核对结果':'重新读取'}}</button>
+</view></view></scroll-view></view>

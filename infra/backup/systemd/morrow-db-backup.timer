@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Morrow database backup daily
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+Unit=morrow-db-backup.service
+
+[Install]
+WantedBy=timers.target

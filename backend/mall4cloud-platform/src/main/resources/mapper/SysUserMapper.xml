@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.mall4j.cloud.platform.mapper.SysUserMapper">
+    <select id="lockByUserId" resultType="com.mall4j.cloud.platform.vo.SysUserVO">
+        SELECT * FROM sys_user WHERE sys_user_id=#{userId} FOR UPDATE
+    </select>
   <resultMap id="BaseResultMap" type="com.mall4j.cloud.platform.model.SysUser">
     <!--@mbg.generated-->
     <!--@Table sys_user-->
@@ -12,10 +15,11 @@
     <result column="code" property="code" />
     <result column="phone_num" property="phoneNum" />
     <result column="has_account" property="hasAccount"/>
+    <result column="status" property="status"/>
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    sys_user_id, create_time, update_time, nick_name, avatar,`code`,phone_num,has_account
+    sys_user_id, create_time, update_time, nick_name, avatar,`code`,phone_num,has_account,status,version
   </sql>
 
   <select id="getSimpleByUserId" resultType="com.mall4j.cloud.platform.vo.SysUserSimpleVO">
@@ -23,28 +27,30 @@
   </select>
 
   <select id="getByUserId" resultType="com.mall4j.cloud.platform.vo.SysUserVO">
-    select sys_user_id,nick_name, avatar,`code`,phone_num,has_account  from sys_user where sys_user_id = #{userId}
+    select sys_user_id,nick_name, avatar,`code`,phone_num,has_account,status,version from sys_user where sys_user_id = #{userId}
   </select>
   <select id="listByShopId" resultType="com.mall4j.cloud.platform.vo.SysUserVO">
-    select sys_user_id,nick_name, avatar,`code`,phone_num,has_account from sys_user order by sys_user_id desc
+    select sys_user_id,nick_name, avatar,`code`,phone_num,has_account,status,version from sys_user
     <where>
       <if test="nickName != null and nickName != ''">
         nick_name like concat('%', #{nickName}, '%')
       </if>
     </where>
+    order by sys_user_id desc
   </select>
   <insert id="save">
-    insert into `sys_user` ( `sys_user_id`,  `nick_name`, `avatar`, `code`, `phone_num`,has_account)
-    values (#{sysUser.sysUserId},#{sysUser.nickName},#{sysUser.avatar},#{sysUser.code},#{sysUser.phoneNum}, #{sysUser.hasAccount});
+    insert into `sys_user` ( `sys_user_id`,  `nick_name`, `avatar`, `code`, `phone_num`,has_account,status)
+    values (#{sysUser.sysUserId},#{sysUser.nickName},COALESCE(#{sysUser.avatar},''),#{sysUser.code},#{sysUser.phoneNum}, #{sysUser.hasAccount},COALESCE(#{sysUser.status},1));
   </insert>
   <update id="update">
     update sys_user
     <set>
+      version = version + 1,
       <if test="sysUser.nickName != null">
         nick_name = #{sysUser.nickName},
       </if>
       <if test="sysUser.avatar != null">
-        avatar = #{sysUser.avatar},
+        avatar = COALESCE(#{sysUser.avatar},''),
       </if>
       <if test="sysUser.code != null">
         code = #{sysUser.code},
@@ -54,6 +60,9 @@
       </if>
       <if test="sysUser.hasAccount != null">
         has_account = #{sysUser.hasAccount},
+      </if>
+      <if test="sysUser.status != null">
+        status = #{sysUser.status},
       </if>
     </set>
     where sys_user_id = #{sysUser.sysUserId}

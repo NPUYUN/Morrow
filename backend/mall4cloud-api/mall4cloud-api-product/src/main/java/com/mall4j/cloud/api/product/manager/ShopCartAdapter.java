@@ -13,6 +13,7 @@ import com.mall4j.cloud.api.product.vo.SpuVO;
 import com.mall4j.cloud.common.order.vo.ShopCartVO;
 import com.mall4j.cloud.common.response.ResponseEnum;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
+import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.common.util.BooleanUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -50,7 +51,10 @@ public class ShopCartAdapter {
         }
         // 从购物车提交订单
         else {
-            shopCartItemResponse = shopCartFeignClient.getCheckedShopCartItems();
+            if (AuthUserContext.get() == null || AuthUserContext.get().getUserId() == null) {
+                return ServerResponseEntity.showFailMsg("请先登录");
+            }
+            shopCartItemResponse = shopCartFeignClient.getCheckedShopCartItems(AuthUserContext.get().getUserId());
         }
         if (!shopCartItemResponse.isSuccess()) {
             return ServerResponseEntity.transform(shopCartItemResponse);
@@ -110,11 +114,10 @@ public class ShopCartAdapter {
             shopCart.setShopId(shopId);
             shopCart.setshopCartItem(shopCartMap.get(shopId));
             // 店铺信息
-            ServerResponseEntity<String> shopNameResponse = shopDetailFeignClient.getShopNameByShopId(shopId);
-            if (!shopNameResponse.isSuccess()) {
-                throw new Mall4cloudException(shopNameResponse.getMsg());
-            }
-            shopCart.setShopName(shopNameResponse.getData());
+            ServerResponseEntity<String> shopNameResponse = shopId == null ? null
+                    : shopDetailFeignClient.getShopNameByShopId(shopId);
+            shopCart.setShopName(shopNameResponse != null && shopNameResponse.isSuccess()
+                    && shopNameResponse.getData() != null ? shopNameResponse.getData() : "店铺已停业");
             shopCarts.add(shopCart);
         }
         return shopCarts;
@@ -127,8 +130,10 @@ public class ShopCartAdapter {
         long total = 0L;
         int totalCount = 0;
         for (ShopCartItemVO shopCartItem : shopCartItems) {
-            total += shopCartItem.getTotalAmount();
-            totalCount += shopCartItem.getCount();
+            if (!Boolean.FALSE.equals(shopCartItem.getAvailable())) {
+                total = Math.addExact(total, shopCartItem.getTotalAmount() == null ? 0L : shopCartItem.getTotalAmount());
+            }
+            totalCount = Math.addExact(totalCount, shopCartItem.getCount());
         }
         shopCart.setTotal(total);
         shopCart.setTotalCount(totalCount);

@@ -1,0 +1,224 @@
+{
+  "result": "PASS",
+  "date": "2026-12-03",
+  "branch": "feat/backend-integration",
+  "backendBase": "a62023e2cdbc16bd33bd03b33c939a7e0751aee1",
+  "originalFrontendReference": "bae73bb25f4718c7a16d07c7105e5fd9caca67dc",
+  "latestFrontendReference": "8e4c8a8f28cf9cb16c3891a40ec09c7648de6ddc",
+  "packageVersion": "0.14.0",
+  "maven": {
+    "tests": 536,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 127,
+    "java": "17"
+  },
+  "frontend": {
+    "unitPassed": 145,
+    "unitFiles": 23,
+    "normalBrowserPassed": 92,
+    "threeSiteBrowserPassed": 114,
+    "threeSiteRoleSkips": 38,
+    "legacyPrototypePassed": 94,
+    "targetedManagementPassed": 13,
+    "targetedCasesNotAddedToFullSuiteTotals": true
+  },
+  "contract": {
+    "operationCount": 275,
+    "schemaCount": 264,
+    "validatedExamples": 2860,
+    "boundaryProbes": 29,
+    "sourceMatched": 169,
+    "newRoutes": 106,
+    "result": "PASS",
+    "runtimeBackendTested": false
+  },
+  "tooling": {
+    "contractUnitTests": 6,
+    "runtimeProtectionChecks": 26,
+    "authRecoveryOfflineTests": 5,
+    "pythonSyntax": "PASS",
+    "typecheck": "PASS",
+    "format": "PASS",
+    "threeRoleAndPrototypeIsolation": "PASS"
+  },
+  "runtime": {
+    "sourceFingerprint": "1E804CA4005F7D7FC32E292A0482CB88363FBDA8D0FB51FC196C15252F3A04BB",
+    "verifiedServiceCount": 12,
+    "java": "17",
+    "profile": "local",
+    "paymentChannelsEnabled": false,
+    "testSmsEnabled": false,
+    "clamavHealthy": true
+  },
+  "addressHttp": {
+    "result": "PASS",
+    "assertions": 104,
+    "isolatedFixtureCleaned": true
+  },
+  "realConsumerBrowser": {
+    "result": "PASS",
+    "realBackend": true,
+    "realFunds": false,
+    "checks": [
+      {
+        "name": "original seeded addresses available",
+        "passed": true
+      },
+      {
+        "name": "mobile editor has no horizontal overflow",
+        "passed": true
+      },
+      {
+        "name": "UI creates exactly one owned nondefault versioned address",
+        "passed": true
+      },
+      {
+        "name": "UI update preserves ID and advances actual version",
+        "passed": true
+      },
+      {
+        "name": "original addresses unchanged after UI cleanup",
+        "passed": true
+      },
+      {
+        "name": "real historical order passes current frontend parser",
+        "passed": true
+      }
+    ],
+    "originalAddressesRestored": true
+  },
+  "realOrderRead": {
+    "parsed": true,
+    "code": "00000",
+    "consumerRefundPanelVerified": true
+  },
+  "realAuth": {
+    "result": "passed",
+    "assertions": 92,
+    "restorationResult": "passed",
+    "cleanup": {
+      "publicConfigRestored": true,
+      "smsDisabledRestored": true
+    },
+    "carrierSmsSent": false,
+    "captchaProofUsedControlledLocalRecords": true,
+    "syntheticConsentAuditRetained": true
+  },
+  "realManagement": {
+    "result": "PASS",
+    "realBackend": true,
+    "readOnlyBusiness": true,
+    "checks": [
+      {
+        "name": "isolated 1 login",
+        "passed": true
+      },
+      {
+        "name": "isolated 1 login",
+        "passed": true
+      },
+      {
+        "name": "isolated 2 login",
+        "passed": true
+      },
+      {
+        "name": "isolated 0 login",
+        "passed": true
+      },
+      {
+        "name": "isolated 1 login",
+        "passed": true
+      },
+      {
+        "name": "owned merchant reads original successful refund",
+        "passed": true
+      },
+      {
+        "name": "public refund contains exactly existing fourteen fields",
+        "passed": true
+      },
+      {
+        "name": "foreign merchant denied",
+        "passed": true
+      },
+      {
+        "name": "consumer role denied",
+        "passed": true
+      },
+      {
+        "name": "platform role denied",
+        "passed": true
+      },
+      {
+        "name": "merchant without grant denied",
+        "passed": true
+      },
+      {
+        "name": "missing refund matches foreign 404",
+        "passed": true
+      },
+      {
+        "name": "actual merchant UI displays original refund success",
+        "passed": true
+      },
+      {
+        "name": "read-only role cannot retry refund",
+        "passed": true
+      },
+      {
+        "name": "merchant mobile has no overflow",
+        "passed": true
+      },
+      {
+        "name": "actual merchant review response parses",
+        "passed": true
+      },
+      {
+        "name": "actual platform review and pending append parse",
+        "passed": true
+      },
+      {
+        "name": "isolated verification session revoked",
+        "passed": true
+      },
+      {
+        "name": "isolated verification session revoked",
+        "passed": true
+      },
+      {
+        "name": "isolated verification session revoked",
+        "passed": true
+      },
+      {
+        "name": "isolated verification session revoked",
+        "passed": true
+      },
+      {
+        "name": "isolated verification session revoked",
+        "passed": true
+      }
+    ]
+  },
+  "managementIdentitiesCleaned": true,
+  "protectedDigestsUnchanged": {
+    "addresses": true,
+    "sku": true,
+    "spu": true,
+    "paid": true
+  },
+  "additiveOperation": {
+    "operationId": "M-AFTER-06",
+    "method": "GET",
+    "path": "/mall4cloud_payment/m/refunds/{refundId}",
+    "permission": "aftersale:read",
+    "publicModel": "Refund",
+    "dispatchesRefund": false
+  },
+  "scopeLimits": [
+    "Management write actions have current browser-fixture evidence and separate Dec2 real-service evidence, not newly repeated real UI writes.",
+    "Partial receipt/batched return inspection and a dedicated merchant evidence-upload flow remain outside this delivery.",
+    "Production SMS/legal configuration, payment/refund adapters, coupon/points/rewards, full arbitration/dashboard and mobile remain separate tasks."
+  ]
+}

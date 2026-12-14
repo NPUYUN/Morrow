@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T06:16:21.748Z",
+  "title": "Design System: 鑫动商城",
+  "extensions": {
+    "colorMeta": {
+      "brand": {
+        "role": "primary",
+        "displayName": "brand",
+        "canonical": "#ed573e",
+        "tonalRamp": [
+          "oklch(15% 0.1000 31.9)",
+          "oklch(27% 0.1000 31.9)",
+          "oklch(39% 0.1000 31.9)",
+          "oklch(51% 0.1000 31.9)",
+          "oklch(63% 0.1000 31.9)",
+          "oklch(75% 0.1000 31.9)",
+          "oklch(87% 0.1000 31.9)",
+          "oklch(95% 0.1000 31.9)"
+        ]
+      },
+      "action": {
+        "role": "primary",
+        "displayName": "action",
+        "canonical": "#bd3d26",
+        "tonalRamp": [
+          "oklch(15% 0.1000 32.5)",
+          "oklch(27% 0.1000 32.5)",
+          "oklch(39% 0.1000 32.5)",
+          "oklch(51% 0.1000 32.5)",
+          "oklch(63% 0.1000 32.5)",
+          "oklch(75% 0.1000 32.5)",
+          "oklch(87% 0.1000 32.5)",
+          "oklch(95% 0.1000 32.5)"
+        ]
+      },
+      "action-hover": {
+        "role": "primary",
+        "displayName": "action-hover",
+        "canonical": "#9f301c",
+        "tonalRamp": [
+          "oklch(15% 0.1000 32.5)",
+          "oklch(27% 0.1000 32.5)",
+          "oklch(39% 0.1000 32.5)",
+          "oklch(51% 0.1000 32.5)",
+          "oklch(63% 0.1000 32.5)",
+          "oklch(75% 0.1000 32.5)",
+          "oklch(87% 0.1000 32.5)",
+          "oklch(95% 0.1000 32.5)"
+        ]
+      },
+      "brand-soft": {
+        "role": "primary",
+        "displayName": "brand-soft",
+        "canonical": "#fff1eb",
+        "tonalRamp": [
+          "oklch(15% 0.0172 44.8)",
+          "oklch(27% 0.0172 44.8)",
+          "oklch(39% 0.0172 44.8)",
+          "oklch(51% 0.0172 44.8)",
+          "oklch(63% 0.0172 44.8)",
+          "oklch(75% 0.0172 44.8)",
+          "oklch(87% 0.0172 44.8)",
+          "oklch(95% 0.0172 44.8)"
+        ]
+      },
+      "brand-line": {
+        "role": "primary",
+        "displayName": "brand-line",
+        "canonical": "#edc1b5",
+        "tonalRamp": [
+          "oklch(15% 0.0534 35.7)",
+          "oklch(27% 0.0534 35.7)",
+          "oklch(39% 0.0534 35.7)",
+          "oklch(51% 0.0534 35.7)",
+          "oklch(63% 0.0534 35.7)",
+          "oklch(75% 0.0534 35.7)",
+          "oklch(87% 0.0534 35.7)",
+          "oklch(95% 0.0534 35.7)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "ink",
+        "canonical": "#20272e",
+        "tonalRamp": [
+          "oklch(15% 0.0165 248.4)",
+          "oklch(27% 0.0165 248.4)",
+          "oklch(39% 0.0165 248.4)",
+          "oklch(51% 0.0165 248.4)",
+          "oklch(63% 0.0165 248.4)",
+          "oklch(75% 0.0165 248.4)",
+          "oklch(87% 0.0165 248.4)",
+          "oklch(95% 0.0165 248.4)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "muted",
+        "canonical": "#606b76",
+        "tonalRamp": [
+          "oklch(15% 0.0220 248.2)",
+          "oklch(27% 0.0220 248.2)",
+          "oklch(39% 0.0220 248.2)",
+          "oklch(51% 0.0220 248.2)",
+          "oklch(63% 0.0220 248.2)",
+          "oklch(75% 0.0220 248.2)",
+          "oklch(87% 0.0220 248.2)",
+          "oklch(95% 0.0220 248.2)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "line",
+        "canonical": "#e1e6eb",
+        "tonalRamp": [
+          "oklch(15% 0.0087 247.9)",
+          "oklch(27% 0.0087 247.9)",
+          "oklch(39% 0.0087 247.9)",
+          "oklch(51% 0.0087 247.9)",
+          "oklch(63% 0.0087 247.9)",
+          "oklch(75% 0.0087 247.9)",
+          "oklch(87% 0.0087 247.9)",
+          "oklch(95% 0.0087 247.9)"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "page",
+        "canonical": "#f4f6f8",
+        "tonalRamp": [
+          "oklch(15% 0.0034 247.9)",
+          "oklch(27% 0.0034 247.9)",
+          "oklch(39% 0.0034 247.9)",
+          "oklch(51% 0.0034 247.9)",
+          "oklch(63% 0.0034 247.9)",
+          "oklch(75% 0.0034 247.9)",
+          "oklch(87% 0.0034 247.9)",
+          "oklch(95% 0.0034 247.9)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "surface",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.9)",
+          "oklch(27% 0.0000 89.9)",
+          "oklch(39% 0.0000 89.9)",
+          "oklch(51% 0.0000 89.9)",
+          "oklch(63% 0.0000 89.9)",
+          "oklch(75% 0.0000 89.9)",
+          "oklch(87% 0.0000 89.9)",
+          "oklch(95% 0.0000 89.9)"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "soft",
+        "canonical": "#f7f8fa",
+        "tonalRamp": [
+          "oklch(15% 0.0029 264.5)",
+          "oklch(27% 0.0029 264.5)",
+          "oklch(39% 0.0029 264.5)",
+          "oklch(51% 0.0029 264.5)",
+          "oklch(63% 0.0029 264.5)",
+          "oklch(75% 0.0029 264.5)",
+          "oklch(87% 0.0029 264.5)",
+          "oklch(95% 0.0029 264.5)"
+        ]
+      },
+      "field-border": {
+        "role": "neutral",
+        "displayName": "field-border",
+        "canonical": "#bdc6cf",
+        "tonalRamp": [
+          "oklch(15% 0.0161 248.0)",
+          "oklch(27% 0.0161 248.0)",
+          "oklch(39% 0.0161 248.0)",
+          "oklch(51% 0.0161 248.0)",
+          "oklch(63% 0.0161 248.0)",
+          "oklch(75% 0.0161 248.0)",
+          "oklch(87% 0.0161 248.0)",
+          "oklch(95% 0.0161 248.0)"
+        ]
+      },
+      "error": {
+        "role": "neutral",
+        "displayName": "error",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "oklch(15% 0.1000 29.5)",
+          "oklch(27% 0.1000 29.5)",
+          "oklch(39% 0.1000 29.5)",
+          "oklch(51% 0.1000 29.5)",
+          "oklch(63% 0.1000 29.5)",
+          "oklch(75% 0.1000 29.5)",
+          "oklch(87% 0.1000 29.5)",
+          "oklch(95% 0.1000 29.5)"
+        ]
+      },
+      "success": {
+        "role": "neutral",
+        "displayName": "success",
+        "canonical": "#176b42",
+        "tonalRamp": [
+          "oklch(15% 0.1000 156.6)",
+          "oklch(27% 0.1000 156.6)",
+          "oklch(39% 0.1000 156.6)",
+          "oklch(51% 0.1000 156.6)",
+          "oklch(63% 0.1000 156.6)",
+          "oklch(75% 0.1000 156.6)",
+          "oklch(87% 0.1000 156.6)",
+          "oklch(95% 0.1000 156.6)"
+        ]
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-xs",
+        "value": "0 1px 3px #172b3a08",
+        "purpose": "中性轻层次"
+      },
+      {
+        "name": "shadow-sm",
+        "value": "0 3px 12px #172b3a08, 0 1px 3px #172b3a05",
+        "purpose": "中性轻层次"
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 10px 28px #172b3a12, 0 2px 6px #172b3a08",
+        "purpose": "弹层与粘性汇总"
+      }
+    ],
+    "motion": [
+      {
+        "name": "interaction",
+        "value": "140ms / 220ms cubic-bezier(.22,1,.36,1)",
+        "purpose": "操作反馈；减少动态效果时关闭"
+      },
+      {
+        "name": "route-entry",
+        "value": "opacity/transform 180ms",
+        "purpose": "仅进入，不延迟旧交易页面退出"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-desktop",
+        "value": "1100px"
+      },
+      {
+        "name": "mobile",
+        "value": "760px"
+      }
+    ],
+    "focus": {
+      "selector": ":focus-visible",
+      "outline": "2px solid #bd3d26",
+      "outlineOffset": "3px"
+    },
+    "numericTypography": {
+      "fontVariantNumeric": "tabular-nums",
+      "selectors": [
+        ".price",
+        ".detail-price strong",
+        ".work-queues strong"
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "主按钮",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "主要提交与加入购物车。",
+      "html": "<button class=\"ds-primary\">加入购物车</button>",
+      "css": ".ds-primary{font:inherit;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease;min-height:40px;padding:8px 20px;border:1px solid var(--action,#bd3d26);background:var(--action,#bd3d26);color:#fff;border-radius:12px}.ds-primary:hover{background:var(--action-hover,#9f301c)}.ds-primary:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}.ds-primary:disabled{background:#edf0f3;color:#64707b;border-color:#dce1e6;cursor:not-allowed}"
+    },
+    {
+      "name": "次按钮",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "次要操作。",
+      "html": "<button class=\"ds-secondary\">更新报价</button>",
+      "css": ".ds-secondary{font:inherit;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease;min-height:40px;padding:8px 20px;border:1px solid #bdc6cf;background:#fff;color:#20272e;border-radius:12px}.ds-secondary:hover{color:#bd3d26;border-color:#bd3d26}.ds-secondary:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}"
+    },
+    {
+      "name": "输入框",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "表单填写与明确的焦点。",
+      "html": "<label class=\"ds-label\">收货人<input class=\"ds-input\" placeholder=\"姓名\"></label>",
+      "css": ".ds-label{display:grid;gap:8px;color:#20272e}.ds-input{font:inherit;min-height:44px;padding:10px 12px;border:1px solid #bdc6cf;border-radius:10px;background:#fff;color:#20272e;caret-color:#bd3d26}.ds-input::placeholder{color:#737373}.ds-input:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}"
+    },
+    {
+      "name": "购物导航",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "白底导航，活动页有明确下划线。",
+      "html": "<nav class=\"ds-nav\"><a href=\"#home\" class=\"ds-selected\">首页</a><a href=\"#categories\">全部分类</a><a href=\"#coupons\">领券中心</a></nav>",
+      "css": ".ds-nav{display:flex;gap:24px;background:#fff;color:#20272e}.ds-nav a{padding:10px 0;text-decoration:none;color:inherit;border-bottom:2px solid transparent}.ds-nav a:hover{color:#bd3d26}.ds-nav .ds-selected{color:#bd3d26;border-bottom-color:#bd3d26;font-weight:600}.ds-nav a:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}"
+    },
+    {
+      "name": "业务状态",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "保留文字，颜色辅助区分。",
+      "html": "<div class=\"ds-statuses\"><span class=\"ds-pill ds-warning\">待审核</span><span class=\"ds-pill ds-success\">已完成</span><span class=\"ds-pill ds-error\">已驳回</span></div>",
+      "css": ".ds-statuses{display:flex;gap:8px}.ds-pill{display:inline-flex;padding:3px 8px;border-radius:999px;font-size:12px;white-space:nowrap}.ds-warning{color:#84501a;background:#fff3dc}.ds-success{color:#16673c;background:#edf7f0}.ds-error{color:#b42318;background:#fff0ee}"
+    },
+    {
+      "name": "工作区面板",
+      "kind": "card",
+      "refersTo": "admin-surface",
+      "description": "操作内容有边界，表格在内部滚动。",
+      "html": "<section class=\"ds-surface\"><h2>最近订单</h2><div class=\"ds-row\"><span>202611280001</span><span>待发货</span></div></section>",
+      "css": ".ds-surface{padding:24px;background:#fff;border:1px solid #e1e6eb;border-radius:16px;box-shadow:0 1px 3px #172b3a08;color:#20272e}.ds-surface h2{margin:0 0 20px;font-size:20px;font-weight:600}.ds-row{display:flex;justify-content:space-between;gap:24px;padding:16px;border:1px solid #e1e6eb;border-radius:12px;font-size:13px;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "搜索框",
+      "kind": "custom",
+      "refersTo": "input",
+      "description": "外14px与内9px配合4px内边距。",
+      "html": "<form class=\"ds-search\"><input aria-label=\"搜索商品\" placeholder=\"搜索商品\"><button type=\"button\" aria-label=\"搜索\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 5 5\"/></svg></button></form>",
+      "css": ".ds-search{display:flex;gap:0;background:#f7f8fa;border:1px solid #bdc6cf;border-radius:14px;padding:4px}.ds-search input{font:inherit;min-width:0;flex:1;padding:9px 12px;border:0;border-radius:10px;background:transparent;color:#20272e}.ds-search button{width:64px;border:0;border-radius:9px;background:#bd3d26;color:#fff;cursor:pointer}.ds-search svg{width:22px;height:22px}.ds-search button:hover{background:#9f301c}.ds-search input:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}.ds-search button:focus-visible{outline:2px solid var(--action,#bd3d26);outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "商品与操作优先的白色商城",
+    "overview": "商品与操作优先，白色界面承载橙红品牌。保留Shopee参考的信息组织、1200px商品容器和图片主导的网格；用户于2026-11-29明确将橙红大顶栏调整为白色顶栏，橙红集中用于品牌、价格和主操作。\n\n消费者购物、会员和两套管理工作区共用字体、控件、状态和形状规则。设计模式为Operate，清晰的价格、规格、允许动作和任务状态优先于装饰。当前v0.4更新基于用户的页面设计评审，采纳与调整记录见[验证文档](testing/前端设计优化-v0.4.md)。",
+    "keyCharacteristics": [
+      "搜索与商品优先",
+      "形状分层与可辨状态",
+      "克制的操作反馈"
+    ],
+    "rules": [],
+    "dos": [
+      "让商品、金额、规格和用户任务形成层级。",
+      "新页面复用共享令牌、状态与控件，核对桌面/手机和键盘路径。",
+      "保留支付未知、丢响应恢复、权限和归属所需反馈。"
+    ],
+    "donts": [
+      "不增加为布局辩解的标签、副标题、营销承诺和虚构统计。",
+      "不把每个区块包装成同一种卡片，不把所有元素变成胶囊。",
+      "不以字体文件名、CSS声明或原型截图代替实际字体/服务验证。",
+      "不把模拟付款和虚构收件信息包装成真实可执行交易。"
+    ]
+  }
+}

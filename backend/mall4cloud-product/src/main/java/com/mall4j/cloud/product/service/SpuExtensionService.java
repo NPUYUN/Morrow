@@ -35,19 +35,6 @@ public interface SpuExtensionService {
 	void save(SpuExtension spuExtension);
 
 	/**
-	 * 更新库存
-	 * @param spuId 商品id
-	 * @param count 商品数量
-	 */
-	void updateStock(Long spuId, Integer count);
-
-	/**
-	 * 根据id删除
-	 * @param spuId
-	 */
-	void deleteById(Long spuId);
-
-	/**
 	 * 获取spu扩展信息
 	 * @param spuId
 	 * @return

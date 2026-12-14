@@ -50,7 +50,7 @@
     delete from hot_search where hot_search_id = #{hotSearchId} and shop_id = #{shopId}
   </delete>
   <select id="listByShopId" resultType="com.mall4j.cloud.multishop.vo.HotSearchVO">
-    select hot_search_id,content from hot_search where shop_id = #{shopId}
+    select hot_search_id,content from hot_search where shop_id = #{shopId} AND status=1 ORDER BY seq DESC,hot_search_id DESC LIMIT 20
   </select>
 
 </mapper>

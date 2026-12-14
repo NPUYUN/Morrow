@@ -1,12 +1,10 @@
 package com.mall4j.cloud.platform.controller;
 
 import com.mall4j.cloud.common.response.ServerResponseEntity;
-import com.mall4j.cloud.platform.model.SysConfig;
-import com.mall4j.cloud.platform.service.SysConfigService;
+import com.mall4j.cloud.platform.service.SiteSettingsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.validation.Valid;
 
 /**
  * @author chenlin
@@ -19,23 +17,23 @@ public class SysConfigController {
 
 
     @Autowired
-    private SysConfigService sysConfigService;
+    private SiteSettingsService settings;
 
     /**
      * 获取保存支付宝支付配置信息
      */
     @GetMapping("/info/{key}")
     public ServerResponseEntity<String> info(@PathVariable("key")String key){
-        return ServerResponseEntity.success(sysConfigService.getValue(key));
+        return ServerResponseEntity.success(settings.get(key).value());
     }
 
     /**
      * 保存配置
      */
     @PostMapping("/save")
-    public ServerResponseEntity<Void> save(@RequestBody @Valid SysConfig sysConfig){
-        sysConfigService.saveOrUpdateSysConfig(sysConfig);
-        return ServerResponseEntity.success();
+    public ServerResponseEntity<SiteSettingsService.View> save(@RequestBody SiteSettingsService.Input sysConfig){
+        settings.save(sysConfig);
+        return ServerResponseEntity.success(settings.get(sysConfig.key()));
     }
 
 

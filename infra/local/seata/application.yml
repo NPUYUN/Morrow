@@ -1,0 +1,36 @@
+server:
+  port: 7091
+
+http:
+  port: 7091
+
+spring:
+  application:
+    name: seata-server
+
+logging:
+  config: classpath:logback-spring.xml
+  file:
+    path: ${user.home}/logs/seata
+
+console:
+  user:
+    username: ${SEATA_CONSOLE_USERNAME:morrow_seata}
+    password: ${SEATA_CONSOLE_PASSWORD}
+
+seata:
+  server:
+    service-port: 8091
+  application-id: seata-server
+  tx-service-group: morrow_tx_group
+  registry:
+    type: file
+  config:
+    type: file
+  store:
+    mode: file
+    file:
+      dir: ${user.home}/logs/seata/sessionStore
+  security:
+    secretKey: ${SEATA_SECRET_KEY}
+    tokenValidityInMilliseconds: 1800000

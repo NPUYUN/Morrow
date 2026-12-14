@@ -1,0 +1,90 @@
+{
+  "version": "0.10.0",
+  "date": "2026-12-01",
+  "round": 14,
+  "frontendBase": "3e4caaf9549d1f7e34c2c5cb49903a7ef509c9fc",
+  "backendSource": "60b3cbcdd9c1b948d62f7a0da1d4d93875f49e91",
+  "backendSourceUnchanged": true,
+  "checks": {
+    "unit": 87,
+    "normalBrowser": 48,
+    "legacyPrototypeBrowser": 94,
+    "independentSitesBrowser": 101,
+    "uniqueUnitAndBrowserTotal": 330,
+    "notApplicableSiteCasesSkipped": 25,
+    "finalProductionOnlyRecheck": {
+      "passed": 53,
+      "skipped": 7,
+      "countedAgain": false
+    },
+    "finalCheckoutAndMobileRecheck": {
+      "passed": 22,
+      "countedAgain": false
+    },
+    "migrationQueryShellGuards": 19,
+    "typecheck": "PASS",
+    "format": "PASS",
+    "frozenInstall": "PASS",
+    "threeSitesProductionPrototypeBuilds": "PASS",
+    "sharedProductionPrototypeBuilds": "PASS",
+    "productionIsolation": "PASS",
+    "contractOperations": 274,
+    "contractSchemas": 262,
+    "contractExamples": 2832,
+    "contractBoundaryProbes": 23,
+    "sourceMappings": 206,
+    "sourceLocatedOperations": 149,
+    "sourceUnlocatedOperations": 125,
+    "semanticContractChanges": false,
+    "consumerServicesRecheck": {
+      "passed": 4,
+      "countedAgain": false,
+      "reviewImage": "served by deterministic in-test image response; decoded width asserted"
+    }
+  },
+  "realBackend": {
+    "evidence": "live-core-v0.10.json",
+    "javaServices": 12,
+    "assertions": 77,
+    "businessAssertions": 21,
+    "result": "passed",
+    "createdOrderId": "1568693088",
+    "cleanup": {
+      "orderClosed": true,
+      "stockRestored": true,
+      "cartRestored": true
+    },
+    "paymentAdapter": "disabled",
+    "paymentInitiated": false,
+    "refundInitiated": false,
+    "shipmentInitiated": false
+  },
+  "backendTests": {
+    "previousIndependentReactor": 373,
+    "evidence": "backend-validation-2026-12-01.json",
+    "currentSourceMatchesEvidence": true,
+    "newCIWorkflow": ".github/workflows/backend.yml",
+    "remoteResults": "https://github.com/NPUYUN/Morrow/pull/2/checks"
+  },
+  "captures": [
+    {
+      "file": "screenshots/v0.10/checkout-1366.png",
+      "source": "HTTP fixture",
+      "sha256": "16d8e46aeab946aec0dbd51e489978a351d74e4a1c9501b2ed22df52ade7b992"
+    },
+    {
+      "file": "screenshots/v0.10/payment-390.png",
+      "source": "HTTP fixture",
+      "sha256": "677098c7cc68451cc0edd8ef647dae59e473ed4f897b785707ddeaa3e46265a5"
+    }
+  ],
+  "pending": [
+    "full-authentication",
+    "address-management",
+    "production-payment-refund",
+    "file-scanner-READY",
+    "missing-dashboard-domains",
+    "member-marketing",
+    "mini-program-and-app"
+  ]
+}

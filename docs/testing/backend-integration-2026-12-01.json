@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-01",
+  "branch": "feat/backend-integration",
+  "backendBase": "60b3cbcdd9c1b948d62f7a0da1d4d93875f49e91",
+  "frontendReference": "fef66b4b967252eb7f3ab02283e44ca820e6c640",
+  "maven": {
+    "suites": 106,
+    "tests": 417,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frontend": {
+    "unit": 100,
+    "normalBrowser": 60,
+    "threeSiteBrowser": 101,
+    "roleSkipped": 25,
+    "legacyPrototype": 94,
+    "browserFixtureEvidence": true
+  },
+  "contractGeneration": {
+    "operations": 274,
+    "models": 262,
+    "examples": 2851,
+    "runtimeBackendTested": false,
+    "toolTests": 4
+  },
+  "realHttp": {
+    "authPassedChecks": 60,
+    "authCleanupRecovered": true,
+    "smsMode": "TEST_SINK_NO_DELIVERY",
+    "publicReadAssertions": 55,
+    "readyImageExplicitBusinessChecks": 42,
+    "unpaidTradeChecks": 94,
+    "sqlPaidOrderFixtureChecks": 56,
+    "actualPaymentTested": false,
+    "scannerReadyAndInfectedRejection": true,
+    "sameFileProcessingRecovery": true,
+    "privateAnonymousHttpStatus": 403,
+    "originalSkuSpuAndPaidOrderSnapshotPreserved": true,
+    "strictContract": {
+      "order-detail": "FAILED",
+      "logistics": "PASS",
+      "aftersale-eligibility": "FAILED",
+      "no-shipment-logistics": "PASS",
+      "unknown-order-error": "PASS",
+      "file-result": "PASS",
+      "registration-validation-error": "PASS",
+      "receipt-write": "NOT_RUN"
+    }
+  },
+  "runtime": {
+    "java": "17.0.12",
+    "managedProcessesVerified": 12,
+    "sourceJarProcessMatch": true,
+    "buildSourceFingerprint": "6ABFBB2C813DE548B808C325A78519B8E405A9D87A62025980368B9C8158DDAF"
+  },
+  "remaining": [
+    "production SMS/legal documents/HTTPS configuration",
+    "versioned address writes",
+    "legacy order detail schema and eligibility 409 contract",
+    "payment/refund/marketing/dashboard/mobile capabilities"
+  ]
+}

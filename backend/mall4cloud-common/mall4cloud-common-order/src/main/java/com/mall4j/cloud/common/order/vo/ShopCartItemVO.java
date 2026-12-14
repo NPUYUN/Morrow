@@ -69,6 +69,15 @@ public class ShopCartItemVO implements Serializable {
     @Schema(description = "spu名称" )
     private String spuName;
 
+    @Schema(description = "当前商品规格是否可购买")
+    private Boolean available;
+
+    @Schema(description = "当前SKU可售库存")
+    private Integer availableStock;
+
+    @Schema(description = "商品不可购买原因")
+    private String unavailableReason;
+
     public Long getCartItemId() {
         return cartItemId;
     }
@@ -157,6 +166,13 @@ public class ShopCartItemVO implements Serializable {
         this.spuName = spuName;
     }
 
+    public Boolean getAvailable() { return available; }
+    public void setAvailable(Boolean available) { this.available = available; }
+    public Integer getAvailableStock() { return availableStock; }
+    public void setAvailableStock(Integer availableStock) { this.availableStock = availableStock; }
+    public String getUnavailableReason() { return unavailableReason; }
+    public void setUnavailableReason(String unavailableReason) { this.unavailableReason = unavailableReason; }
+
     public Long getTotalAmount() {
         return totalAmount;
     }
@@ -218,6 +234,9 @@ public class ShopCartItemVO implements Serializable {
                 ", totalAmount=" + totalAmount +
                 ", skuName='" + skuName + '\'' +
                 ", spuName='" + spuName + '\'' +
+                ", available=" + available +
+                ", availableStock=" + availableStock +
+                ", unavailableReason='" + unavailableReason + '\'' +
                 '}';
     }
 

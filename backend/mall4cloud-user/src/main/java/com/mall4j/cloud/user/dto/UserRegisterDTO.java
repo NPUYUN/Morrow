@@ -1,93 +1,39 @@
 package com.mall4j.cloud.user.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import jakarta.validation.constraints.NotBlank;
+/** Frozen AUTH-008 body. Client IDs, sysType, temporary IDs and image URLs are intentionally absent. */
+@Schema(description = "消费者注册")
+public class UserRegisterDTO extends StrictUserRequest {
+    @JsonDeserialize(using = StrictUserJsonStringDeserializer.class)
+    private String userName;
+    @JsonDeserialize(using = StrictUserJsonStringDeserializer.class)
+    private String password;
+    @JsonDeserialize(using = StrictUserJsonStringDeserializer.class)
+    private String smsRequestId;
+    @JsonDeserialize(using = StrictUserJsonStringDeserializer.class)
+    private String smsCode;
+    @JsonDeserialize(using = StrictUserJsonStringDeserializer.class)
+    private String agreementVersion;
+    @JsonDeserialize(using = StrictUserJsonStringDeserializer.class)
+    private String nickName;
 
-/**
- * @author lhd
- * @date 2020/12/30
- */
-@Schema(description = "用户注册信息")
-public class UserRegisterDTO {
+    public String getUserName() { return userName; }
+    public void setUserName(String userName) { this.userName = userName; }
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+    public String getSmsRequestId() { return smsRequestId; }
+    public void setSmsRequestId(String smsRequestId) { this.smsRequestId = smsRequestId; }
+    public String getSmsCode() { return smsCode; }
+    public void setSmsCode(String smsCode) { this.smsCode = smsCode; }
+    public String getAgreementVersion() { return agreementVersion; }
+    public void setAgreementVersion(String agreementVersion) { this.agreementVersion = agreementVersion; }
+    public String getNickName() { return nickName; }
+    public void setNickName(String nickName) { this.nickName = nickName; }
 
-	@NotBlank
-	@Schema(description = "密码" )
-	private String password;
-
-	@Schema(description = "头像" )
-	private String img;
-
-	@Schema(description = "昵称" )
-	private String nickName;
-
-	@NotBlank
-	@Schema(description = "用户名" )
-	private String userName;
-
-	@Schema(description = "当账户未绑定时，临时的uid" )
-	private String tempUid;
-
-	@Schema(description = "用户id" )
-	private Long userId;
-
-	public String getPassword() {
-		return password;
-	}
-
-	public void setPassword(String password) {
-		this.password = password;
-	}
-
-	public String getImg() {
-		return img;
-	}
-
-	public void setImg(String img) {
-		this.img = img;
-	}
-
-	public String getNickName() {
-		return nickName;
-	}
-
-	public void setNickName(String nickName) {
-		this.nickName = nickName;
-	}
-
-	public String getUserName() {
-		return userName;
-	}
-
-	public void setUserName(String userName) {
-		this.userName = userName;
-	}
-
-	public String getTempUid() {
-		return tempUid;
-	}
-
-	public void setTempUid(String tempUid) {
-		this.tempUid = tempUid;
-	}
-
-	public Long getUserId() {
-		return userId;
-	}
-
-	public void setUserId(Long userId) {
-		this.userId = userId;
-	}
-
-	@Override
-	public String toString() {
-		return "UserRegisterDTO{" +
-				"password='" + password + '\'' +
-				", img='" + img + '\'' +
-				", nickName='" + nickName + '\'' +
-				", userName='" + userName + '\'' +
-				", tempUid='" + tempUid + '\'' +
-				", userId=" + userId +
-				'}';
-	}
+    @Override public String toString() {
+        return "UserRegisterDTO{userName='[REDACTED]', password='[REDACTED]', smsRequestId='[REDACTED]', " +
+                "smsCode='[REDACTED]', agreementVersion='" + agreementVersion + "', nickName='[REDACTED]'}";
+    }
 }

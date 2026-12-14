@@ -90,22 +90,26 @@
     update_time = NOW()
     where attr_id = #{attr.attrId}
   </update>
-  <delete id="deleteById">
-    delete from attr where attr_id = #{attrId};
-    delete from attr_value where attr_id = #{attrId};
-    delete from attr_category where attr_id = #{attrId};
-  </delete>
+    <delete id="deleteAttrCategoryLinksByAttrId">
+      delete from attr_category where attr_id = #{attrId}
+    </delete>
+    <delete id="deleteAttrValuesByAttrId">
+      delete from attr_value where attr_id = #{attrId}
+    </delete>
+    <delete id="deleteAttrById">
+      delete from attr where attr_id = #{attrId}
+    </delete>
 
   <select id="getAttrsByCategoryIdAndAttrType" resultMap="attrListMap">
     SELECT a.*,av.attr_value_id,av.value FROM attr AS a
     JOIN `attr_category` ac ON ac.attr_id = a.attr_id AND ac.category_id = #{categoryId}
     LEFT JOIN attr_value av ON a.attr_id = av.attr_id
-    where a.attr_type = 1
+    where a.attr_type = 1 AND a.status = 1
   </select>
 
    <select id="getShopAttrs" resultMap="attrListMap">
     SELECT a.*,av.attr_value_id,av.value FROM attr AS a
     LEFT JOIN attr_value av ON a.attr_id = av.attr_id
-    WHERE a.shop_id = #{shopId} AND a.attr_type = 0
+    WHERE a.shop_id = #{shopId} AND a.attr_type = 0 AND a.status = 1
   </select>
 </mapper>

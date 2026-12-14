@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mall4j.cloud.auth.mapper.AdminScopeGuardMapper">
+  <insert id="touch">
+    <bind name="tenantScope" value="tenantId == null ? 0L : tenantId"/>
+    INSERT INTO auth_admin_scope_guard(sys_type,tenant_scope,lock_version)
+    VALUES(#{sysType},#{tenantScope},1)
+    ON DUPLICATE KEY UPDATE lock_version=lock_version+1
+  </insert>
+</mapper>

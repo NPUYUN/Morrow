@@ -1,0 +1,88 @@
+{
+  "generatedAtUtc": "2026-12-01T17:33:37Z",
+  "runtimeHttpEvidence": true,
+  "result": "PARTIAL",
+  "configured": {
+    "baseUrl": true,
+    "consumerToken": true
+  },
+  "cases": [
+    {
+      "id": "order-detail",
+      "operationId": "ORD-002",
+      "method": "GET",
+      "path": "/mall4cloud_order/p/myOrder/order_detail",
+      "httpStatus": 200,
+      "status": "PASS"
+    },
+    {
+      "id": "logistics",
+      "operationId": "ORD-009",
+      "method": "GET",
+      "path": "/mall4cloud_order/a/orders/{orderId}/logistics",
+      "httpStatus": 200,
+      "status": "PASS"
+    },
+    {
+      "id": "aftersale-eligibility",
+      "operationId": "ORD-011",
+      "method": "GET",
+      "path": "/mall4cloud_order/a/orders/{orderId}/aftersale-eligibility",
+      "httpStatus": 200,
+      "status": "PASS"
+    },
+    {
+      "id": "no-shipment-logistics",
+      "operationId": "ORD-009",
+      "method": "GET",
+      "path": "/mall4cloud_order/a/orders/{orderId}/logistics",
+      "httpStatus": 200,
+      "status": "PASS"
+    },
+    {
+      "id": "unknown-order-error",
+      "operationId": "ORD-002",
+      "method": "GET",
+      "path": "/mall4cloud_order/p/myOrder/order_detail",
+      "httpStatus": 404,
+      "status": "PASS"
+    },
+    {
+      "id": "file-result",
+      "operationId": "FILE-003",
+      "method": "GET",
+      "path": "/mall4cloud_biz/a/files/{fileId}",
+      "httpStatus": 200,
+      "status": "PASS"
+    },
+    {
+      "id": "registration-validation-error",
+      "operationId": "AUTH-008",
+      "method": "POST",
+      "path": "/mall4cloud_user/ua/user/register",
+      "httpStatus": 422,
+      "status": "PASS"
+    },
+    {
+      "id": "receipt-write",
+      "operationId": "ORD-005",
+      "method": "PUT",
+      "path": "/mall4cloud_order/p/myOrder/receipt/{orderId}",
+      "status": "NOT_RUN",
+      "reason": "receipt is a write probe and remains disabled without a dedicated disposable fixture; missing configuration: MORROW_CONTRACT_RECEIPT_ORDER_ID, MORROW_CONTRACT_RECEIPT_VERSION, MORROW_CONTRACT_RECEIPT_IDEMPOTENCY_KEY"
+    }
+  ],
+  "note": "未配置时标记NOT_RUN；本探针不输出网关地址、Token、响应体或测试ID。生成器自检不算真实HTTP验收。",
+  "supplementalReceiptEvidence": {
+    "operationId": "ORD-005",
+    "source": "isolated SQL-PAID fixture; not actual payment or carrier fulfilment",
+    "status": "PASS",
+    "httpStatus": 200,
+    "validatedResponses": 4,
+    "originalKeyReplayVerified": true,
+    "legacyReceiptCompatibilityVerified": true,
+    "fixtureCleanupVerified": true
+  },
+  "combinedRepresentativeResult": "PASS",
+  "combinedEvidenceNote": "Generic probe retains receipt NOT_RUN. Seven read/error cases plus four separate disposable-fixture receipt responses cover the eight representative scenarios, not 274 operations."
+}

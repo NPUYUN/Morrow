@@ -57,8 +57,10 @@ public interface EsConstant {
     String CATEGORY_ID = "categoryId";
     String CATEGORY_NAME = "categoryName";
     String SHOP_CATEGORIES = "shopCategories";
-    String SHOP_CATEGORY_ID = "secondaryCategoryId";
-    String SHOP_CATEGORY_NAME = "secondaryCategoryName";
+    String SECONDARY_CATEGORY_ID = "secondaryCategoryId";
+    String SECONDARY_CATEGORY_NAME = "secondaryCategoryName";
+    String SHOP_CATEGORY_ID = "shopSecondaryCategoryId";
+    String SHOP_CATEGORY_NAME = "shopSecondaryCategoryName";
     String PRIMARY_CATEGORY_ID = "primaryCategoryId";
     String SHOP_SECONDARY_CATEGORY_ID = "shopSecondaryCategoryId";
     String SHOP_PRIMARY_CATEGORY_ID = "shopPrimaryCategoryId";
