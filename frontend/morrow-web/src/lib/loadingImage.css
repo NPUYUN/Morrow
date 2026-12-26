@@ -1,0 +1,18 @@
+img.thumbnail-loading {
+  color: transparent;
+  background: linear-gradient(110deg, #eee 30%, #fafafa 48%, #eee 66%) 100% 0/230% 100%;
+  animation: thumbnail-shimmer 1.2s linear infinite;
+}
+img.thumbnail-failed {
+  visibility: hidden;
+}
+@keyframes thumbnail-shimmer {
+  to {
+    background-position: -80% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  img.thumbnail-loading {
+    animation: none;
+  }
+}

@@ -18,7 +18,7 @@ public class ReviewInteractionService {
     @Transactional(rollbackFor=Exception.class,isolation=Isolation.READ_COMMITTED)
     public ReviewPublicVO like(long id,JsonNode input){
         long user=BusinessAccess.consumer();fields(input,Set.of("liked"),"liked");if(!input.path("liked").isBoolean())throw field("liked","点赞状态必须为布尔值");
-        var review=reviews.getByIdForUpdate(id);if(review==null || !"APPROVED".equals(review.getStatus()))throw ApiV1Exception.rejected("NOT_FOUND");
+        var review=reviews.getByIdForUpdate(id);if(review==null || review.getDeletedAt()!=null || !"APPROVED".equals(review.getStatus()))throw ApiV1Exception.rejected("NOT_FOUND");
         boolean exists=jdbc.queryForObject("SELECT COUNT(*) FROM consumer_review_like WHERE review_id=? AND user_id=?",Long.class,id,user)>0;
         if(input.path("liked").booleanValue() && !exists)jdbc.update("INSERT INTO consumer_review_like(review_id,user_id) VALUES(?,?)",id,user);
         else if(!input.path("liked").booleanValue() && exists)jdbc.update("DELETE FROM consumer_review_like WHERE review_id=? AND user_id=?",id,user);
@@ -32,7 +32,7 @@ public class ReviewInteractionService {
         String digest=hash(id+"\n"+reason+"\n"+description);
         var old=jdbc.queryForList("SELECT report_id,request_digest FROM consumer_review_report WHERE reporter_user_id=? AND idempotency_key=? FOR UPDATE",user,key);
         if(!old.isEmpty()){if(!digest.equals(old.get(0).get("request_digest")))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");return Map.of("id",old.get(0).get("report_id").toString(),"version",1);}
-        var review=reviews.getByIdForUpdate(id);if(review==null || !"APPROVED".equals(review.getStatus()))throw ApiV1Exception.rejected("NOT_FOUND");
+        var review=reviews.getByIdForUpdate(id);if(review==null || review.getDeletedAt()!=null || !"APPROVED".equals(review.getStatus()))throw ApiV1Exception.rejected("NOT_FOUND");
         if(jdbc.queryForObject("SELECT COUNT(*) FROM consumer_review_report WHERE review_id=? AND reporter_user_id=?",Long.class,id,user)>0)throw ApiV1Exception.rejected("RESOURCE_CONFLICT");
         var next=leaf.getSegmentId("mall4cloud-consumer-review");if(next==null || !next.isSuccess() || next.getData()==null || next.getData()<1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         try {jdbc.update("INSERT INTO consumer_review_report(report_id,review_id,reporter_user_id,reason,description,idempotency_key,request_digest) VALUES(?,?,?,?,?,?,?)",next.getData(),id,user,reason,description,key,digest);}

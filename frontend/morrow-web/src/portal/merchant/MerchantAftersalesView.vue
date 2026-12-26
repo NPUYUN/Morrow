@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../../lib/loadingImage'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../../api/client'
@@ -516,6 +517,11 @@ async function load() {
   }
 }
 
+function quickFilter(value: 'PENDING_REVIEW' | 'RETURNING' | 'WAIT_INSPECTION') {
+  status.value = value
+  keyword.value = ''
+  applyFilters()
+}
 function applyFilters() {
   pageNum.value = 1
   void load()
@@ -1042,6 +1048,23 @@ onBeforeUnmount(() => {
       当前会话未取得 aftersale:read，售后数据已隐藏。
     </p>
 
+    <nav
+      class="desk-state-filter"
+      v-if="!selectedId && context.can('aftersale:read')"
+      aria-label="售后待办"
+    >
+      <button
+        type="button"
+        v-for="choice in ['PENDING_REVIEW', 'RETURNING', 'WAIT_INSPECTION'] as const"
+        :key="choice"
+        :aria-pressed="status === choice"
+        @click="quickFilter(choice)"
+      >
+        {{
+          { PENDING_REVIEW: '待审核', RETURNING: '买家已寄回', WAIT_INSPECTION: '待验货' }[choice]
+        }}
+      </button>
+    </nav>
     <form v-if="!selectedId" class="admin-filter merchant-filter" @submit.prevent="applyFilters">
       <label
         >关键词<input v-model="keyword" maxlength="100" placeholder="售后单号或订单号"
@@ -1182,6 +1205,7 @@ onBeforeUnmount(() => {
             <li v-for="file in selected.evidence" :key="file.fileId">
               <template v-if="file.status === 'READY' && file.url">
                 <img
+                  v-loading-image
                   v-if="file.contentType.startsWith('image/')"
                   :src="file.thumbnailUrl || file.url"
                   alt="售后凭证"
@@ -1203,6 +1227,7 @@ onBeforeUnmount(() => {
             <li v-for="file in selected.inspectionEvidence" :key="file.fileId">
               <template v-if="file.status === 'READY' && file.url">
                 <img
+                  v-loading-image
                   v-if="file.contentType.startsWith('image/')"
                   :src="file.thumbnailUrl || file.url"
                   alt="本店验货凭证"

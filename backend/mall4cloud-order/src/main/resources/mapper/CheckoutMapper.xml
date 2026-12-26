@@ -178,20 +178,20 @@
     </insert>
     <insert id="insertOrderItemSettlementSnapshots">
         INSERT INTO order_item_settlement_snapshot
-          (order_item_id,order_id,user_id,shop_id,quantity,gross_goods_fee,paid_goods_fee,quote_id,source)
+          (order_item_id,order_id,user_id,shop_id,quantity,gross_goods_fee,paid_goods_fee,quote_id,source,return_policy_snapshot_json)
         VALUES
         <foreach collection="items" item="item" separator=",">
           (#{item.orderItemId},#{item.orderId},#{item.userId},#{item.shopId},#{item.quantity},
-           #{item.grossGoodsFee},#{item.paidGoodsFee},#{item.quoteId},#{item.source})
+           #{item.grossGoodsFee},#{item.paidGoodsFee},#{item.quoteId},#{item.source},#{item.returnPolicySnapshotJson})
         </foreach>
     </insert>
     <insert id="insertReplacementItemSettlementSnapshots">
         INSERT INTO order_replacement_item_snapshot
-          (order_item_id,order_id,user_id,shop_id,quantity,gross_goods_fee,paid_goods_fee,quote_id,source)
+          (order_item_id,order_id,user_id,shop_id,quantity,gross_goods_fee,paid_goods_fee,quote_id,source,return_policy_snapshot_json)
         VALUES
         <foreach collection="items" item="item" separator=",">
           (#{item.orderItemId},#{item.orderId},#{item.userId},#{item.shopId},#{item.quantity},
-           #{item.grossGoodsFee},#{item.paidGoodsFee},#{item.quoteId},#{item.source})
+           #{item.grossGoodsFee},#{item.paidGoodsFee},#{item.quoteId},#{item.source},#{item.returnPolicySnapshotJson})
         </foreach>
     </insert>
     <insert id="insertReplacementSettlementSnapshot">
@@ -218,13 +218,15 @@
     </select>
     <select id="getOrderItemSettlementSnapshots" resultType="com.mall4j.cloud.order.model.OrderItemSettlementSnapshot">
         SELECT order_item_id AS orderItemId,order_id AS orderId,user_id AS userId,shop_id AS shopId,
-               quantity,gross_goods_fee AS grossGoodsFee,paid_goods_fee AS paidGoodsFee,quote_id AS quoteId,source
+               quantity,gross_goods_fee AS grossGoodsFee,paid_goods_fee AS paidGoodsFee,quote_id AS quoteId,source,
+               return_policy_snapshot_json AS returnPolicySnapshotJson
         FROM effective_order_item_settlement_snapshot WHERE order_id=#{orderId} AND user_id=#{userId}
         ORDER BY order_item_id
     </select>
     <select id="getOrderItemSettlementSnapshotsByOrderIds" resultType="com.mall4j.cloud.order.model.OrderItemSettlementSnapshot">
         SELECT order_item_id AS orderItemId,order_id AS orderId,user_id AS userId,shop_id AS shopId,
-               quantity,gross_goods_fee AS grossGoodsFee,paid_goods_fee AS paidGoodsFee,quote_id AS quoteId,source
+               quantity,gross_goods_fee AS grossGoodsFee,paid_goods_fee AS paidGoodsFee,quote_id AS quoteId,source,
+               return_policy_snapshot_json AS returnPolicySnapshotJson
         FROM effective_order_item_settlement_snapshot WHERE user_id=#{userId} AND order_id IN
         <foreach collection="orderIds" item="orderId" open="(" close=")" separator=",">#{orderId}</foreach>
         ORDER BY order_id,order_item_id

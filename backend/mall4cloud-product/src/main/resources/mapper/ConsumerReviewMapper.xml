@@ -25,6 +25,7 @@
         <result column="reward_granted" property="rewardGranted"/>
         <result column="reward_status" property="rewardStatus"/>
         <result column="created_at" property="createdAt"/>
+        <result column="deleted_at" property="deletedAt"/>
         <result column="append_deadline" property="appendDeadline"/>
         <result column="append_content" property="appendContent"/>
         <result column="append_created_at" property="appendCreatedAt"/>
@@ -50,6 +51,11 @@
             #{review.rating},#{review.logisticsRating},#{review.serviceRating},#{review.content},#{review.anonymous},
             #{review.nickname},#{review.avatarUrl},'PENDING',#{review.createdAt},#{review.appendDeadline},1)
     </insert>
+    <update id="softDelete">
+        update consumer_review set deleted_at=#{deletedAt},version=version+1
+        where review_id=#{reviewId} and user_id=#{userId} and version=#{expectedVersion}
+          and version&lt;2147483647 and deleted_at is null
+    </update>
     <select id="getByIdForUpdate" resultMap="reviewMap">
         select * from consumer_review where review_id=#{reviewId} for update
     </select>
@@ -60,16 +66,16 @@
         select * from consumer_review where order_item_id=#{orderItemId} and user_id=#{userId}
     </select>
     <select id="listMine" resultMap="reviewMap">
-        select * from consumer_review where user_id=#{userId}
+        select * from consumer_review where user_id=#{userId} and deleted_at is null
         <if test="status != null">and status=#{status}</if>
         order by created_at desc,review_id desc limit #{limit} offset #{offset}
     </select>
     <select id="countMine" resultType="long">
-        select count(*) from consumer_review where user_id=#{userId}
+        select count(*) from consumer_review where user_id=#{userId} and deleted_at is null
         <if test="status != null">and status=#{status}</if>
     </select>
     <sql id="publicReviewFilter">
-        from consumer_review r where r.spu_id=#{spuId} and r.status='APPROVED'
+        from consumer_review r where r.spu_id=#{spuId} and r.status='APPROVED' and r.deleted_at is null
         <if test="hasImages != null and hasImages">
             and exists(select 1 from consumer_review_image i where i.review_id=r.review_id)
         </if>
@@ -91,7 +97,7 @@
     </select>
     <select id="aggregateApproved" resultType="map">
         select count(*) as review_count,coalesce(round(avg(rating),1),0.0) as average_rating
-        from consumer_review where spu_id=#{spuId} and status='APPROVED'
+        from consumer_review where spu_id=#{spuId} and status='APPROVED' and deleted_at is null
     </select>
     <sql id="adminKeywordFilter">
         <if test="keyword != null and keyword != ''">
@@ -101,7 +107,7 @@
         </if>
     </sql>
     <sql id="merchantReviewFilter">
-        from consumer_review r where r.shop_id=#{shopId} and r.status='APPROVED'
+        from consumer_review r where r.shop_id=#{shopId} and r.status='APPROVED' and r.deleted_at is null
         <include refid="adminKeywordFilter"/>
         <if test="replied != null and replied">
             and r.merchant_reply is not null and r.merchant_reply&lt;&gt;''
@@ -118,15 +124,16 @@
         select count(*) <include refid="merchantReviewFilter"/>
     </select>
     <select id="getMerchant" resultMap="reviewMap">
-        select * from consumer_review where review_id=#{reviewId} and shop_id=#{shopId} and status='APPROVED'
+        select * from consumer_review where review_id=#{reviewId} and shop_id=#{shopId} and status='APPROVED' and deleted_at is null
     </select>
     <select id="getMerchantForUpdate" resultMap="reviewMap">
-        select * from consumer_review where review_id=#{reviewId} and shop_id=#{shopId} and status='APPROVED' for update
+        select * from consumer_review where review_id=#{reviewId} and shop_id=#{shopId} and status='APPROVED' and deleted_at is null for update
     </select>
     <sql id="platformReviewFilter">
         from consumer_review r
         <where>
-            <if test="status != null">r.status=#{status}</if>
+            r.deleted_at is null
+            <if test="status != null">and r.status=#{status}</if>
             <include refid="adminKeywordFilter"/>
         </where>
     </sql>
@@ -142,13 +149,13 @@
             reviewed_at=#{reviewedAt},reward_eligible=#{rewardEligible},reward_granted=#{rewardGranted},
             reward_status=#{rewardStatus},version=version+1
         where review_id=#{reviewId} and status='PENDING' and version=#{expectedVersion}
-          and version&lt;2147483647
+          and version&lt;2147483647 and deleted_at is null
     </update>
     <update id="reply">
         update consumer_review set merchant_reply=#{reply},merchant_replied_by=#{repliedBy},
             merchant_replied_at=#{repliedAt},version=version+1
         where review_id=#{reviewId} and shop_id=#{shopId} and status='APPROVED'
-          and version=#{expectedVersion} and version&lt;2147483647
+          and version=#{expectedVersion} and version&lt;2147483647 and deleted_at is null
     </update>
     <insert id="insertModerationHistory">
         insert into consumer_review_moderation_history(review_id,actor_id,actor_sys_type,action,from_status,to_status,
@@ -215,7 +222,7 @@
         update consumer_review set append_content=#{content},append_created_at=#{appendCreatedAt},
             status='PENDING',rejection_reason=null,reviewed_by=null,reviewed_at=null,version=version+1
         where review_id=#{reviewId} and user_id=#{userId} and version=#{expectedVersion} and version&lt;2147483647
-          and append_content is null
+          and append_content is null and deleted_at is null
     </update>
     <select id="getByOrderItems" resultMap="reviewMap">
         select * from consumer_review where user_id=#{userId} and order_item_id in

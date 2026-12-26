@@ -1,0 +1,610 @@
+.consumer-storefront.xd-market {
+  .cx-account-page .account-layout {
+    gap: 18px;
+    grid-template-columns: 186px minmax(0, 1fr);
+  }
+  .cx-account-page .account-sidebar {
+    padding: 12px;
+    border: 0;
+    max-height: calc(100dvh - 46px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .cx-account-page .account-sidebar nav a {
+    padding: 10px 15px;
+    color: #343638;
+    font-size: 14px;
+    border-radius: 8px;
+  }
+  .cx-account-page .account-sidebar nav a.active,
+  .cx-account-page .account-sidebar nav a:hover {
+    color: #e44200;
+    background: #fff0e6;
+  }
+  .cx-account-page .account-sidebar a:nth-child(4),
+  .cx-account-page .account-sidebar a:nth-child(9) {
+    border-top: 1px solid #eee;
+    margin-top: 6px;
+  }
+  .account-content > h1 {
+    margin: 0 0 16px;
+  }
+  .cx-account-page .account-content {
+    border-radius: 16px;
+    background: white;
+    overflow-wrap: anywhere;
+  }
+  .cx-account-page .cx-account-profile .member-welcome {
+    background: linear-gradient(105deg, #ffe5ce, #fff6ea);
+    padding: 22px;
+    color: #451e0c;
+    gap: 14px;
+    border-radius: 13px;
+  }
+  .cx-account-profile .member-welcome h2 {
+    font-size: 23px;
+    margin: 0 0 3px;
+  }
+  .member-initial {
+    display: grid;
+    place-items: center;
+    font-size: 30px;
+    color: white;
+    background: linear-gradient(130deg, #ffad42, #ff4d09);
+    font-weight: bold;
+    border: 3px solid white;
+    border-radius: 50%;
+    width: 66px;
+    aspect-ratio: 1;
+  }
+  .cx-account-profile .member-welcome .button {
+    background: white;
+    border: 0;
+    color: #bf4003;
+    border-radius: 22px;
+  }
+  .cx-account-stats > p {
+    padding: 12px 0 0;
+    margin: 0;
+    color: #535353;
+  }
+  .cx-account-stats > p a {
+    color: #d44200;
+  }
+  .cx-account-page .member-stats,
+  .order-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: 8px 0;
+    margin-block: 10px;
+  }
+  .cx-account-page .member-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 5px;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .cx-account-page .member-stat + .member-stat {
+    border-left: 1px solid #eee;
+  }
+  .cx-account-page .member-stat strong {
+    color: #f50;
+    font-size: 25px;
+  }
+  .member-orders-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 0 8px;
+    border-top: 1px solid #eee;
+  }
+  .member-orders-heading h2 {
+    margin: 0;
+    font-size: 19px;
+  }
+  .member-orders-heading a {
+    font-size: 13px;
+    color: #656565;
+  }
+  .order-shortcuts {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .order-shortcuts a {
+    display: flex;
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+  }
+  .order-shortcuts svg {
+    color: #ff5900;
+    width: 28px;
+  }
+  .order-shortcuts b {
+    position: absolute;
+    left: 53%;
+    top: 0;
+    border-radius: 14px;
+    padding: 0 6px;
+    font-size: 12px;
+    color: white;
+    background: #f33d1f;
+    border: 1px solid #fff;
+    white-space: nowrap;
+  }
+  .order-shortcuts a:hover,
+  .member-stat:hover,
+  .consumer-account-actions a:hover {
+    color: #e34300;
+  }
+  .cx-account-page .consumer-account-actions {
+    grid-template-columns: repeat(4, 1fr);
+    background: #f8f8f8;
+    border: none;
+    border-radius: 10px;
+  }
+  .cx-account-page .consumer-account-actions a.trade-section {
+    background: none;
+    padding: 16px 4px;
+    text-align: center;
+    font-weight: 500;
+  }
+  .cx-account-page .member-form {
+    padding: 18px;
+    box-shadow: none;
+  }
+  .member-form input:not([type='checkbox'], [type='radio']),
+  .member-form textarea,
+  .member-form select,
+  .address-fields input {
+    border: 1px solid #e1e3e7;
+    background: #fafbfc;
+    border-radius: 8px;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 14px;
+  }
+  .member-form label {
+    font-weight: 500;
+  }
+  .cx-account-page .cx-account-points > .trade-section:first-child,
+  .cx-account-page .cx-account-balance > .trade-section:first-child {
+    background: linear-gradient(115deg, #fff0df, #fffbf7);
+    border: 1px solid #ffdfc5;
+  }
+  .cx-account-page .cx-account-balance .price,
+  .cx-account-page .cx-account-points .price {
+    color: #ea4700;
+  }
+  .cx-account-messages .trade-section {
+    border-bottom: 1px solid #eee;
+    border-radius: 0;
+  }
+  .cx-account-messages .public-content {
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+  .cx-account-page .public-address {
+    position: relative;
+    border: 1px solid #eaeaea;
+    overflow-wrap: anywhere;
+  }
+  .cx-account-page .public-address:has(.order-state) {
+    border-color: #ff954f;
+    background: #fff9f4;
+  }
+  .cx-account-page .product-card .product-image {
+    width: 100%;
+    aspect-ratio: 1;
+    background: #f8f8f8;
+  }
+  .cx-account-page .product-card .product-image img {
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+  .cx-account-page .product-card-body {
+    padding: 12px;
+  }
+  .cx-account-page .product-card-body h2 {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .cx-account-page .product-card .price {
+    font-size: 20px;
+    color: #f40;
+  }
+  .cx-account-page .favorite-remove {
+    margin: 0 12px 12px;
+  }
+  .activity-heading,
+  .coupon-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 30px clamp(17px, 3vw, 42px);
+    min-height: 128px;
+    background:
+      url('./parcel.svg') 73% center / 184px auto no-repeat,
+      linear-gradient(114deg, #fff0dc, #ffd9c6);
+    border-radius: 18px;
+    margin-bottom: 18px;
+  }
+  .activity-heading h1,
+  .coupon-heading h1 {
+    font-size: 30px;
+    margin: 0;
+    color: #702000;
+  }
+  .activity-heading .button,
+  .coupon-heading .button {
+    border-radius: 22px;
+    background: white;
+    color: #da4800;
+    border: 0;
+  }
+  .cx-account-page .consumer-coupons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+    gap: 15px;
+  }
+  .cx-account-page .coupon-ticket {
+    position: relative;
+    border: 1px solid #ffd9c7;
+    grid-template-columns: 118px minmax(0, 1fr);
+    background: white;
+    border-radius: 13px;
+  }
+  .cx-account-page .coupon-ticket-amount {
+    background: linear-gradient(130deg, #fff3eb, #ffe4d4);
+    color: #de3700;
+    border-right: 1px dashed #ffaf85;
+  }
+  .cx-account-page .coupon-ticket[data-scope='SHOP'] .coupon-ticket-amount {
+    background: #fff2d7;
+  }
+  .cx-account-page .coupon-ticket-body {
+    padding: 15px;
+  }
+  .coupon-ticket-body h2 {
+    font-size: 16px;
+    margin: 0 0 5px;
+    overflow-wrap: anywhere;
+  }
+  .coupon-ticket-body .muted {
+    font-size: 12px;
+  }
+  .coupon-ticket-body .button.primary {
+    min-height: 32px;
+    font-size: 14px;
+    padding: 4px 20px;
+  }
+  .coupon-ticket-amount .price {
+    font-size: 25px;
+    overflow-wrap: anywhere;
+  }
+  .activity-grid > a.trade-section {
+    padding: 12px 12px 20px;
+    display: block;
+  }
+  .activity-grid .activity-banner,
+  .cx-account-page .trade-section .activity-banner {
+    background: #f8f8f8;
+    border-radius: 12px;
+    width: 100%;
+    height: 230px;
+    aspect-ratio: auto;
+  }
+  .cx-account-page .activity-banner img {
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+  .activity-grid h2 {
+    margin: 12px 4px 5px;
+  }
+  .activity-grid p {
+    margin: 0 4px 14px;
+    color: #676767;
+    font-size: 13px;
+  }
+  .activity-link {
+    margin: 0 4px;
+    color: #ec4800;
+  }
+  .activity-grid > a:hover {
+    border-color: #ff9874;
+  }
+  .cx-shop-page .public-shop-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: linear-gradient(110deg, #fff1e5, #fffbf5);
+    border: 0;
+    margin-bottom: 15px;
+  }
+  .public-shop-header > .product-image {
+    width: 76px;
+    aspect-ratio: 1;
+    border-radius: 14px;
+    flex: none;
+  }
+  .public-shop-header > .product-image img {
+    object-fit: contain;
+  }
+  .public-shop-header > div:not(.product-image) {
+    flex: 1;
+    min-width: min(200px, 100%);
+  }
+  .public-shop-header h1 {
+    margin: 0 0 5px;
+  }
+  .public-shop-header p {
+    margin: 0;
+    color: #6c5549;
+  }
+  .public-shop-search {
+    margin: 0;
+    display: flex;
+    flex: 0 1 330px;
+    gap: 0;
+    align-items: center;
+  }
+  .public-shop-search label {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .public-shop-search input {
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+    border-radius: 22px 0 0 22px;
+    border: 1px solid #ff660f;
+    padding: 0 15px;
+    height: 42px;
+  }
+  .public-shop-search .button.primary {
+    border-radius: 0 22px 22px 0;
+    flex: none;
+    padding: 0 18px;
+  }
+  .cx-shop-page .storefront-banner {
+    margin: 0 0 16px;
+    background: linear-gradient(115deg, #fff1e2, #fff9f3);
+  }
+  .cx-shop-page .storefront-banner > a {
+    min-height: 175px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7%;
+  }
+  .cx-shop-page .storefront-banner .product-image {
+    order: 2;
+    width: clamp(135px, 18vw, 220px);
+    background: white;
+    mix-blend-mode: multiply;
+  }
+  .cx-shop-page .storefront-banner img {
+    object-fit: contain;
+  }
+  .cx-shop-page .storefront-banner span {
+    font-size: clamp(18px, 2.2vw, 30px);
+    font-weight: 700;
+    color: #6e2600;
+  }
+  .shop-results .shop-result {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .cx-error-page .page-state,
+  .cx-application-page .trade-section,
+  .cx-service-page .service-form {
+    max-width: 960px;
+    margin: 24px auto;
+  }
+  .page-state {
+    background: #fff;
+    border-radius: 14px;
+    padding: 44px 12px;
+  }
+  .state-icon {
+    color: #ff7833;
+  }
+  .cx-error-page .state-icon {
+    display: none;
+  }
+  .cx-error-page .page-state:before {
+    display: block;
+    content: '';
+    width: 165px;
+    height: 136px;
+    background: url('./parcel.svg') center/contain no-repeat;
+    margin: 0 auto 14px;
+  }
+  @media (max-width: 960px) {
+    .cx-account-page .account-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .cx-account-page .account-sidebar {
+      position: static;
+      padding: 6px;
+    }
+    .cx-account-page .account-sidebar nav {
+      display: flex;
+      gap: 3px;
+      overflow: auto;
+    }
+    .cx-account-page .account-sidebar nav a {
+      white-space: nowrap;
+      flex: none;
+      padding: 8px 10px;
+    }
+    .cx-account-page .account-sidebar a:nth-child(4),
+    .cx-account-page .account-sidebar a:nth-child(9) {
+      border: 0;
+      margin: 0;
+    }
+  }
+  @media (max-width: 760px) {
+    .cx-account-page .account-content {
+      padding: 12px;
+    }
+    .cx-account-page .cx-account-profile .member-welcome {
+      padding: 15px 12px;
+      gap: 8px;
+    }
+    .member-initial,
+    .cx-account-section .member-welcome .member-avatar {
+      width: 48px;
+      height: 48px;
+      font-size: 22px;
+    }
+    .cx-account-profile .member-welcome h2 {
+      font-size: 18px;
+    }
+    .cx-account-profile .member-welcome .button {
+      font-size: 13px;
+      padding-inline: 10px;
+    }
+    .order-shortcuts,
+    .member-stats,
+    .consumer-account-actions {
+      font-size: 12px;
+    }
+    .order-shortcuts svg {
+      width: 24px;
+    }
+    .order-shortcuts b {
+      font-size: 10px;
+      left: 48%;
+      padding-inline: 4px;
+    }
+    .cx-account-page .member-stat strong {
+      font-size: 19px;
+    }
+    .cx-account-page .coupon-ticket {
+      grid-template-columns: 96px minmax(0, 1fr);
+    }
+    .cx-account-page .coupon-ticket-amount .price {
+      font-size: 21px;
+    }
+    .cx-account-page .coupon-ticket-body {
+      padding: 12px;
+    }
+    .cx-account-page .coupon-ticket-amount {
+      padding: 10px 6px;
+    }
+    .coupon-heading,
+    .activity-heading {
+      min-height: 85px;
+      padding: 16px 12px;
+      background-position:
+        54% center,
+        center;
+      background-size:
+        84px auto,
+        cover;
+    }
+    .coupon-heading h1,
+    .activity-heading h1 {
+      font-size: 19px;
+    }
+    .coupon-heading .button,
+    .activity-heading .button {
+      font-size: 13px;
+      padding-inline: 10px;
+    }
+    .cx-shop-page .public-shop-header {
+      gap: 9px;
+    }
+    .public-shop-header > .product-image {
+      width: 54px;
+    }
+    .public-shop-search {
+      flex: 1 0 100%;
+    }
+    .cx-shop-page .storefront-banner > a {
+      min-height: 128px;
+      gap: 0;
+    }
+    .cx-shop-page .storefront-banner .product-image {
+      max-width: 42%;
+    }
+    .public-shop-header > div:not(.product-image) {
+      min-width: min(155px, 100%);
+    }
+    .shop-results .shop-result {
+      flex-wrap: wrap;
+    }
+  }
+}
+
+.consumer-storefront.xd-market {
+  .activity-grid .product-image.activity-banner,
+  .cx-account-page .product-image.activity-banner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+  }
+  .activity-grid .product-image.activity-banner img,
+  .cx-account-page .product-image.activity-banner img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    max-width: 100%;
+  }
+  .route-surface .breadcrumb {
+    align-items: center;
+    padding: 0;
+    min-height: 26px;
+    margin-bottom: 12px;
+  }
+  .route-surface .breadcrumb a {
+    min-height: 28px;
+  }
+  .product-detail .cx-promises {
+    display: flex;
+    gap: 10px 18px;
+    flex-wrap: wrap;
+  }
+  .purchase-panel .cx-coupons {
+    max-height: 96px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  @media (max-width: 760px) {
+    .route-surface .breadcrumb {
+      font-size: 12px;
+      gap: 6px;
+    }
+    .cx-shop-page .public-shop-search {
+      background: transparent;
+      padding: 0;
+    }
+    .product-detail .cx-coupons {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding-block: 6px;
+    }
+    .cx-coupons > * {
+      flex: none;
+    }
+    .cx-account-page .account-sidebar {
+      scroll-padding-inline: 12px;
+    }
+  }
+}

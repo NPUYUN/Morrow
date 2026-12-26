@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { Warning, Search } from '@element-plus/icons-vue'
+import { Warning as StoreWarning, Magnify } from '../consumer/icons'
+import { Warning as DefaultWarning, Search as DefaultSearch } from '@element-plus/icons-vue'
+const Warning = __MORROW_SITE__ === 'consumer' ? StoreWarning : DefaultWarning
+const Search = __MORROW_SITE__ === 'consumer' ? Magnify : DefaultSearch
 withDefaults(
   defineProps<{ title: string; message?: string; error?: boolean; retryable?: boolean }>(),
   { retryable: true },

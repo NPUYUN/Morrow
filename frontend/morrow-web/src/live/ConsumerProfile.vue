@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { User } from '../consumer/icons'
 import { computed, reactive, ref, watch } from 'vue'
 import { consumerCenter } from '../api/consumer-center'
 import { errorMessage } from '../api/client'
@@ -117,6 +118,7 @@ async function save() {
     <template v-else-if="value">
       <header v-if="overview" class="member-welcome">
         <ProductImage v-if="value.avatarUrl" class="member-avatar" :src="value.avatarUrl" alt="" />
+        <span class="member-initial" v-else><User /></span>
         <div>
           <h2>{{ value.nickname }}</h2>
           <p v-if="value.memberLevel && value.memberLevel !== '未设置'">{{ value.memberLevel }}</p>

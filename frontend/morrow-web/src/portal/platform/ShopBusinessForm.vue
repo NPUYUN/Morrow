@@ -22,10 +22,16 @@ watch(
   () => [props.shopId, props.version, props.token],
   () => {
     generation++
+    busy.value = false
+    reason.value = ''
     status.value = props.status
     notice.value = ''
     try {
       pending.value = JSON.parse(sessionStorage.getItem(storage()) || 'null') || undefined
+      if (pending.value) {
+        status.value = pending.value.body.status
+        reason.value = pending.value.body.reason
+      }
     } catch {
       pending.value = undefined
     }
@@ -39,8 +45,9 @@ async function save() {
   busy.value = true
   notice.value = ''
   try {
-    if (!(await props.authorize())) return
+    if (!(await props.authorize()) || current !== generation) return
     if (!pending.value) {
+      if (status.value === props.status) return
       if (!reason.value.trim()) throw new Error('请填写经营状态变更原因。')
       pending.value = {
         key: crypto.randomUUID(),
@@ -85,8 +92,11 @@ async function save() {
     <label class="managed-field"
       >原因<input v-model="reason" maxlength="500" :disabled="busy || !!pending"
     /></label>
-    <button class="button primary" :disabled="busy">
-      {{ pending ? '恢复原状态变更' : '更新经营状态' }}
+    <p v-if="status === 'CLOSED' && props.status !== 'CLOSED'">
+      暂停营业后无法接收新订单，已有订单仍需履约和处理售后。
+    </p>
+    <button class="button primary" :disabled="busy || (!pending && status === props.status)">
+      {{ pending ? '重试上次变更' : '更新经营状态' }}
     </button>
     <p v-if="notice" role="status">{{ notice }}</p>
   </form>

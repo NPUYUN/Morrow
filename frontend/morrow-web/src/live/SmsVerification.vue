@@ -59,10 +59,15 @@ async function verified(proof: string) {
 }
 </script>
 <template>
+  <details class="access-tip" v-if="local && scene === 'LOGIN'">
+    <summary>如何获取测试验证码？</summary>
+    本机演示请使用已注册的 199000000XX 号码，验证码在本机收件箱查看。
+  </details>
   <label
     >{{ phoneLabel || (scene === 'LOGIN' ? '手机号' : '本人绑定手机号')
     }}<input
       v-model="phone"
+      placeholder="请输入手机号"
       type="tel"
       autocomplete="tel"
       maxlength="11"
@@ -70,14 +75,6 @@ async function verified(proof: string) {
       required
       :disabled="disabled || busy"
   /></label>
-  <button
-    class="button"
-    type="button"
-    :disabled="disabled || busy || cooldown > 0 || !/^1[3-9][0-9]{9}$/.test(phone)"
-    @click="captcha = true"
-  >
-    {{ cooldown ? `${cooldown}s后重试` : '获取验证码' }}
-  </button>
   <CaptchaSlider v-if="captcha" cancellable @verified="verified" @cancel="captcha = false" />
   <a
     v-if="local && requestId && mode === 'TEST_SINK_NO_DELIVERY'"
@@ -86,15 +83,26 @@ async function verified(proof: string) {
     rel="noreferrer"
     >读取本机测试验证码</a
   >
-  <label
-    >短信验证码<input
-      v-model="code"
-      inputmode="numeric"
-      autocomplete="one-time-code"
-      pattern="[0-9]{6}"
-      maxlength="6"
-      required
-      :disabled="disabled || busy"
-  /></label>
+  <div class="access-sms">
+    <label
+      >短信验证码<input
+        v-model="code"
+        placeholder="请输入 6 位验证码"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxlength="6"
+        required
+        :disabled="disabled || busy"
+    /></label>
+    <button
+      class="button"
+      type="button"
+      :disabled="disabled || busy || cooldown > 0 || !/^1[3-9][0-9]{9}$/.test(phone)"
+      @click="captcha = true"
+    >
+      {{ cooldown ? `${cooldown}s后重试` : '获取验证码' }}
+    </button>
+  </div>
   <p v-if="notice" role="status">{{ notice }}</p>
 </template>

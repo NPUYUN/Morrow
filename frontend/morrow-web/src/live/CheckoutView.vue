@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Check as PageIcon } from '../consumer/icons'
 import { sendConsumerIntent } from './useConsumerProjection'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -760,7 +761,7 @@ onUnmounted(() => {
   <nav class="breadcrumb">
     <RouterLink to="/cart">购物车</RouterLink><span>/</span><span>确认订单</span>
   </nav>
-  <h1>确认订单</h1>
+  <h1><PageIcon />确认订单</h1>
   <div v-if="loading" class="detail-loading" role="status">正在加载收货地址和商品…</div>
   <PageState
     v-else-if="error && !cart.shopCarts.length && !replacementGroup && !directMode"
@@ -811,8 +812,8 @@ onUnmounted(() => {
               :disabled="busy || submissionPending"
             />
             <span
-              >{{ address.consignee }}　{{ address.mobile }}　{{ address.province }}
-              {{ address.city }} {{ address.area }} {{ address.addr
+              ><strong>{{ address.consignee }}　{{ address.mobile }}</strong
+              ><br />{{ address.province }} {{ address.city }} {{ address.area }} {{ address.addr
               }}{{ Number(address.isDefault) === 1 ? '（默认）' : '' }}</span
             >
           </label>

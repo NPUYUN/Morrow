@@ -20,9 +20,25 @@ public class BusinessAccess {
     }
     public static long consumer() { return identity(0).getUserId(); }
     public static Long optionalConsumer() { var auth=AuthUserContext.get();return auth!=null && Objects.equals(auth.getSysType(),0)?consumer():null; }
+    /** Optional details may be omitted on denial. Dependency errors must remain visible. */
+    public boolean canRead(int type, String resource) {
+        try {
+            // The permission table also contains legacy service-local paths.
+            requireResource(type, resource, 1);
+            return true;
+        } catch (ApiV1Exception exception) {
+            if ("FORBIDDEN".equals(exception.getCode())) return false;
+            throw exception;
+        }
+    }
+
     public UserInfoInTokenBO require(int type,String uri,int method) {
-        var auth=identity(type);
         String resource=uri.startsWith("/mall4cloud_")?uri:"/"+applicationName.replace('-','_')+uri;
+        return requireResource(type, resource, method);
+    }
+
+    private UserInfoInTokenBO requireResource(int type, String resource, int method) {
+        var auth=identity(type);
         try {
             var result=permissions.checkPermission(auth.getUserId(),type,resource,auth.getIsAdmin(),auth.getTenantId(),method);
             if(result==null || !result.isSuccess() && !"FORBIDDEN".equals(result.getCode()))

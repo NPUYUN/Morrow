@@ -104,7 +104,11 @@ async function submit() {
     <p>更换成功后需重新登录，安全消息会保留在站内。</p>
     <p v-if="notice" role="status">{{ notice }}</p>
     <button class="button primary" :disabled="busy">
-      {{ unknown ? '查询原修改结果' : '确认更换' }}</button
-    ><RouterLink v-if="unknown" to="/login" class="button">重新登录</RouterLink>
+      {{ unknown ? '查询原修改结果' : '确认更换' }}</button><RouterLink
+      v-if="unknown"
+      to="/login"
+      class="button"
+      >重新登录</RouterLink
+    >
   </form>
 </template>

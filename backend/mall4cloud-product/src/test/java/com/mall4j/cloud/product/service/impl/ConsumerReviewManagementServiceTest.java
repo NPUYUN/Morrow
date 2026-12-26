@@ -118,6 +118,78 @@ class ConsumerReviewManagementServiceTest {
     }
 
     @Test
+    void approvalGrantsFixedRewardThroughUserBridgeAndMarksTheFactGranted() {
+        service = new ConsumerReviewServiceImpl();
+        mapper = mock(ConsumerReviewMapper.class);
+        permissions = mock(PermissionFeignClient.class);
+        ReflectionTestUtils.setField(service, "mapper", mapper);
+        ReflectionTestUtils.setField(service, "permissionFeignClient", permissions);
+        ReflectionTestUtils.setField(service, "objectMapper", new ObjectMapper());
+        ReflectionTestUtils.setField(service, "clock", java.time.Clock.fixed(
+                java.time.Instant.parse("2026-12-02T03:00:00Z"), java.time.ZoneOffset.UTC));
+        ReflectionTestUtils.setField(service, "marketingTransactionsEnabled", true);
+        var points = mock(com.mall4j.cloud.api.user.feign.PointsFeignClient.class);
+        ReflectionTestUtils.setField(service, "pointsFeignClient", points);
+        when(permissions.checkPermission(anyLong(), anyInt(), anyString(), nullable(Integer.class),
+                nullable(Long.class), anyInt())).thenReturn(ServerResponseEntity.success(Boolean.TRUE));
+        usePlatform();
+        ConsumerReview row = review("PENDING", 4);
+        ConsumerReviewOperation operation = new ConsumerReviewOperation();
+        operation.setStatus("PROCESSING");
+        when(mapper.insertModerationOperation(eq(2), eq(PLATFORM_USER), eq("PLATFORM_AUDIT"),
+                eq("platform-review-key-0011"), anyString())).thenAnswer(call -> {
+            operation.setRequestHash(call.getArgument(4)); return 1;
+        });
+        when(mapper.getModerationOperationForUpdate(2, PLATFORM_USER, "PLATFORM_AUDIT", "platform-review-key-0011"))
+                .thenReturn(operation);
+        when(mapper.getByIdForUpdate(9001L)).thenReturn(row);
+        when(mapper.listImages(List.of(9001L), "MAIN")).thenReturn(List.of(image("9401")));
+        when(mapper.listImages(List.of(9001L), "APPEND")).thenReturn(List.of());
+        when(mapper.audit(9001L, 4, "APPROVED", null, PLATFORM_USER, LocalDateTime.of(2026, 12, 2, 3, 0),
+                true, false, "ELIGIBLE_PENDING")).thenAnswer(call -> {
+            row.setStatus(call.getArgument(2)); row.setVersion(5); row.setRewardEligible(call.getArgument(6));
+            row.setRewardGranted(call.getArgument(7)); row.setRewardStatus(call.getArgument(8)); return 1;
+        });
+        when(mapper.insertModerationHistory(eq(9001L), eq(PLATFORM_USER), eq(2), eq("PLATFORM_APPROVED"),
+                eq("PENDING"), eq("APPROVED"), anyString(), isNull(), isNull(), eq(5), eq(true), eq(false), any()))
+                .thenReturn(1);
+        when(mapper.completeModerationOperation(eq(2), eq(PLATFORM_USER), eq("PLATFORM_AUDIT"),
+                eq("platform-review-key-0011"), anyString(), eq("9001"))).thenAnswer(call -> {
+            operation.setStatus("COMPLETED"); operation.setResultJson("9001"); return 1;
+        });
+        when(points.grantReviewReward(any())).thenReturn(ServerResponseEntity.success(
+                java.util.Map.of("delta", 5, "type", "REVIEW_REWARD")));
+        when(mapper.markRewardGranted(9001L)).thenAnswer(call -> { row.setRewardGranted(true); row.setRewardStatus("GRANTED"); return 1; });
+        when(mapper.getById(9001L)).thenReturn(row);
+
+        ReviewMineVO approved = service.audit("9001", "platform-review-key-0011", decision("APPROVE", 4, ""));
+
+        assertTrue(approved.getRewardGranted(), "approved qualifying review is rewarded exactly once by order line");
+        verify(points).grantReviewReward(argThat(req -> req.userId().equals(901L)
+                && req.orderItemId().equals("9101") && req.reviewId().equals("9001")
+                && req.businessKey().equals("review-reward-9101")));
+        verify(mapper).markRewardGranted(9001L);
+    }
+
+    @Test
+    void retryScanGrantsPendingEligibleRewardAndIgnoresOtherStates() {
+        ReflectionTestUtils.setField(service, "marketingTransactionsEnabled", true);
+        var points = mock(com.mall4j.cloud.api.user.feign.PointsFeignClient.class);
+        ReflectionTestUtils.setField(service, "pointsFeignClient", points);
+        ConsumerReview pending = review("APPROVED", 5);
+        pending.setRewardEligible(true); pending.setRewardStatus("ELIGIBLE_PENDING");
+        when(mapper.listPendingRewards()).thenReturn(List.of(pending));
+        when(points.grantReviewReward(any())).thenReturn(ServerResponseEntity.success(java.util.Map.of("delta", 5)));
+        when(mapper.markRewardGranted(9001L)).thenReturn(1);
+
+        service.retryPendingReviewRewards();
+
+        verify(points).grantReviewReward(argThat(req -> req.orderItemId().equals("9101")
+                && req.businessKey().equals("review-reward-9101")));
+        verify(mapper).markRewardGranted(9001L);
+    }
+
+    @Test
     void pendingQueueCanReadItsReadyImagesWhilePublicQueryRemainsApprovalFiltered() {
         ConsumerReview row = review("PENDING", 2);
         when(mapper.listPlatform("PENDING", null, 20, 0L)).thenReturn(List.of(row));

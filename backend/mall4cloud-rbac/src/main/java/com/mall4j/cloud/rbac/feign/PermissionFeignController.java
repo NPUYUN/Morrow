@@ -144,6 +144,16 @@ public class PermissionFeignController implements PermissionFeignClient {
 			return aftersaleGrant.permission() != null && userPermissions.contains(aftersaleGrant.permission())
 					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
 		}
+		// The inbox is merchant-only; the order and aftersale portions are each
+		// gated by their own read grant before order-service applies the same scope.
+		if (isMerchantMessageRoute(uri)) {
+			boolean supported = Integer.valueOf(1).equals(method)
+					&& (localPath(uri).equals("/m/messages/page") || localPath(uri).equals("/m/messages/unread-count"))
+					|| Integer.valueOf(3).equals(method) && localPath(uri).equals("/m/messages/read");
+			boolean readable = userPermissions.contains("order:read") || userPermissions.contains("aftersale:read");
+			return Integer.valueOf(1).equals(sysType) && supported && readable
+					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
+		}
 
 		RoleRouteGrant marketingGrant = marketingRouteGrant(uri, method, sysType, tenantId);
 		if (marketingGrant.matched()) {
@@ -193,6 +203,10 @@ public class PermissionFeignController implements PermissionFeignClient {
 	private boolean isManagementNamespaceUri(String uri) {
 		String path = localPath(uri);
 		return path.matches("^/(m|admin|platform|p)(?:/.*)?$");
+	}
+
+	private boolean isMerchantMessageRoute(String uri) {
+		return localPath(uri).matches("^/m/messages(?:/(?:page|unread-count|read))?$");
 	}
 
 	private boolean isPlatformManagementUri(String uri) {

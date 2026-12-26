@@ -51,6 +51,7 @@ export default defineConfig({
       command: `pnpm --dir ../morrow-${role} preview`,
       url: `http://127.0.0.1:${5280 + index}`,
       reuseExistingServer: false,
+      env: { MORROW_API_TARGET: 'http://127.0.0.1:1' },
     },
     {
       command: `pnpm --dir ../morrow-${role} preview:prototype`,

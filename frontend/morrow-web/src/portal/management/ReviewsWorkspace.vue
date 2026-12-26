@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../../lib/loadingImage'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageState from '../../components/PageState.vue'
@@ -193,9 +194,7 @@ async function recover() {
       <div class="managed-actions">
         <RouterLink v-if="id" :to="{ path: '/reviews', query: route.query }" class="button"
           >返回评价列表</RouterLink
-        ><button class="button" :disabled="busy || page.loading.value" @click="page.load">
-          刷新
-        </button>
+        ><button class="button" :disabled="page.loading.value" @click="page.load">刷新</button>
       </div>
     </div>
     <p v-if="notice" class="managed-notice" role="status">{{ notice }}</p>
@@ -262,6 +261,10 @@ async function recover() {
             <dt>订单明细</dt>
             <dd>{{ detail.orderItemId }}</dd>
           </div>
+          <div v-if="!merchant">
+            <dt>评价积分</dt>
+            <dd>{{ detail.rewardGranted ? '已发放' : '未确认发放' }}</dd>
+          </div>
           <div v-if="detail.rejectionReason">
             <dt>驳回理由</dt>
             <dd>{{ detail.rejectionReason }}</dd>
@@ -276,7 +279,7 @@ async function recover() {
             :href="url"
             target="_blank"
             rel="noopener noreferrer"
-            ><img :src="url" :alt="`评价图片${index + 1}`" loading="lazy"
+            ><img v-loading-image :src="url" :alt="`评价图片${index + 1}`" loading="lazy"
           /></a>
         </div>
         <template v-if="detail.appendContent || detail.appendImages.length"
@@ -290,7 +293,7 @@ async function recover() {
               :href="url"
               target="_blank"
               rel="noopener noreferrer"
-              ><img :src="url" :alt="`追评图片${index + 1}`" loading="lazy"
+              ><img v-loading-image :src="url" :alt="`追评图片${index + 1}`" loading="lazy"
             /></a></div></template
         ><template v-if="detail.merchantReply"
           ><h3>商家回复</h3>

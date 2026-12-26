@@ -45,13 +45,22 @@ test('cart submission creates one order per shop and consumes only checked rows'
   page,
 }) => {
   await page.goto('/cart')
-  await page.locator('.cart-row').last().locator('input[type=checkbox]').uncheck()
-  await expect(page.locator('.cart-row').last().locator('input[type=checkbox]')).not.toBeChecked()
+  const unchecked = page
+    .locator('.cart-shop')
+    .filter({ hasText: '鑫动数码生活馆' })
+    .locator('.cart-row')
+    .first()
+    .getByRole('checkbox')
+  await unchecked.uncheck()
+  await expect(unchecked).not.toBeChecked()
   await page.goto('/checkout')
   await expect(page.locator('.checkout-total .fee-total')).toBeVisible()
   const before = await page.evaluate(() =>
     JSON.parse(sessionStorage.getItem('morrow.prototype.state')!),
   )
+  expect(
+    new Set(before.cart.filter((row: any) => row.isChecked).map((row: any) => row.shopId)).size,
+  ).toBe(2)
   await page.getByRole('button', { name: '提交订单', exact: true }).click()
   await expect(page).toHaveURL(/payment\//)
   const after = await page.evaluate(() =>
@@ -133,11 +142,12 @@ for (const width of [320, 390, 1440]) {
       ).toBe(true)
     }
     if (width < 760) {
-      await page.locator('.mobile-account summary').click()
-      await expect(page.locator('.mobile-account nav')).toBeVisible()
-      await page.keyboard.press('Escape')
-      await expect(page.locator('.mobile-account nav')).toBeHidden()
-      await expect(page.locator('.mobile-account summary')).toBeFocused()
+      const account = page
+        .getByRole('navigation', { name: '手机导航' })
+        .getByRole('link', { name: '我的' })
+      await expect(account).toBeInViewport()
+      await account.press('Enter')
+      await expect(page).toHaveURL(/\/account$/)
     }
   })
 }

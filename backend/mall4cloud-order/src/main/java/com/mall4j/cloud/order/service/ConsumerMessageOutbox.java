@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mall4j.cloud.api.user.dto.ConsumerMessageEvent;
 import com.mall4j.cloud.api.user.feign.ConsumerMessageFeignClient;
 import io.seata.core.context.RootContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,14 +15,18 @@ import java.util.Objects;
 /** Business facts and their delivery intent commit together. Unknown delivery retries the same event. */
 @Service
 public class ConsumerMessageOutbox {
+    private static final Logger logger = LoggerFactory.getLogger(ConsumerMessageOutbox.class);
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final ConsumerMessageFeignClient user;
     private final GlobalTransactionStatusResolver global;
     private final MessageCommitWitness witness;
+    private final MerchantMessageOutbox merchantMessages;
     public ConsumerMessageOutbox(JdbcTemplate jdbc,ObjectMapper json,ConsumerMessageFeignClient user,
-                                 GlobalTransactionStatusResolver global,MessageCommitWitness witness) {
+                                 GlobalTransactionStatusResolver global,MessageCommitWitness witness,
+                                 MerchantMessageOutbox merchantMessages) {
         this.jdbc=jdbc; this.json=json; this.user=user; this.global=global; this.witness=witness;
+        this.merchantMessages=merchantMessages;
     }
     @Transactional
     public void aftersale(long eventId) {
@@ -28,6 +34,7 @@ public class ConsumerMessageOutbox {
                 (rs,n)->new ConsumerMessageEvent("aftersale-event-"+rs.getLong(1),rs.getLong(2),"AFTERSALE",rs.getString(3),
                         rs.getString(4)==null || rs.getString(4).isBlank()?rs.getString(3):rs.getString(4),"AFTERSALE",Long.toString(rs.getLong(5)),rs.getObject(6,java.time.LocalDateTime.class).toInstant(java.time.ZoneOffset.UTC).toString()),eventId);
         enqueue(Objects.requireNonNull(event));
+        merchantMessages.aftersale(eventId);
     }
     @Transactional
     public void order(long orderId,String kind) {
@@ -37,6 +44,7 @@ public class ConsumerMessageOutbox {
         var events=jdbc.query("SELECT user_id,"+column+",EXISTS(SELECT 1 FROM order_shipment s WHERE s.order_id=o.order_id AND s.mode='TEST') AS test_shipment FROM `order` o WHERE order_id=? AND "+column+" IS NOT NULL",
                 (rs,n)->new ConsumerMessageEvent("order-"+orderId+"-"+kind,rs.getLong(1),"ORDER",("SHIPPED".equals(kind) && rs.getBoolean(3)?"TEST ":"")+title,"订单 "+orderId+"："+("SHIPPED".equals(kind) && rs.getBoolean(3)?"TEST ":"")+title,"ORDER",Long.toString(orderId),rs.getObject(2,java.time.LocalDateTime.class).toInstant(java.time.ZoneOffset.UTC).toString()),orderId);
         events.forEach(this::enqueue);
+        if ("CANCELLED".equals(kind)) merchantMessages.order(orderId, kind);
     }
     private void enqueue(ConsumerMessageEvent event) {
         try {
@@ -47,6 +55,13 @@ public class ConsumerMessageOutbox {
     }
     @Scheduled(fixedDelayString="${morrow.messages.dispatch-ms:5000}")
     public void dispatch() {
+        // Resolve merchant visibility first; the existing consumer outbox is the
+        // transaction witness while Seata has finished but its branch is not yet observed.
+        try {
+            merchantMessages.resolveGlobalEvents();
+        } catch (RuntimeException failure) {
+            logger.warn("Merchant message visibility recovery failed; consumer message dispatch will continue", failure);
+        }
         for(var row:jdbc.queryForList("SELECT event_key,global_xid FROM order_consumer_message_outbox WHERE status='PENDING_GLOBAL' AND next_attempt_at<=UTC_TIMESTAMP(3) ORDER BY next_attempt_at LIMIT 30")) {
             String key=row.get("event_key").toString(),xid=row.get("global_xid").toString();
             String next="PENDING_GLOBAL";

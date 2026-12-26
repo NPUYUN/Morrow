@@ -643,7 +643,11 @@ onBeforeUnmount(() => {
             </thead>
             <tbody>
               <tr v-for="row in result.list" :key="row.orderId">
-                <td data-label="订单号">{{ row.orderId }}</td>
+                <td data-label="订单号">
+                  <RouterLink class="desk-order-link" :to="'/orders/' + row.orderId">{{
+                    row.orderId
+                  }}</RouterLink>
+                </td>
                 <td data-label="商品摘要">
                   <span v-for="(item, index) in row.orderItems" :key="item.orderItemId"
                     >{{ index ? '、' : '' }}{{ item.spuName }} / {{ item.skuName }}</span

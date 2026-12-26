@@ -350,6 +350,38 @@ class CheckoutPricingServiceTest {
     }
 
     @Test
+    void pointsShortageFromUserServicePreservesBusinessRejection() {
+        CheckoutQuoteRequest request = request(List.of("11"));
+        request.setPoints(1L);
+        ShopCartItemVO item = cartItem(11L, 101L, 1001L, 1L, 1);
+        when(shopCartFeignClient.getShopCartItemsByCartItemIds(77L, List.of(11L))).thenReturn(ServerResponseEntity.success(List.of(item)));
+        when(productFeignClient.getAvailability(101L, 1001L, 1)).thenReturn(ServerResponseEntity.success(product(1L, 125L, 5, true)));
+        when(shopCartAdapter.conversionShopCart(anyList())).thenReturn(List.of(shop(1L, "Shop A", 125L, item)));
+        org.mockito.Mockito.doThrow(com.mall4j.cloud.common.exception.ApiV1Exception.rejected("POINTS_INSUFFICIENT")).when(pointsFeignClient).preview(any());
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.price(77L, request, "quote", "token"));
+
+        assertEquals("POINTS_INSUFFICIENT", error.getReason());
+    }
+
+    @Test
+    void pointsShortageFailedEnvelopeIsNotReportedAsServiceUnavailable() {
+        CheckoutQuoteRequest request = request(List.of("11"));
+        request.setPoints(1L);
+        ShopCartItemVO item = cartItem(11L, 101L, 1001L, 1L, 1);
+        when(shopCartFeignClient.getShopCartItemsByCartItemIds(77L, List.of(11L))).thenReturn(ServerResponseEntity.success(List.of(item)));
+        when(productFeignClient.getAvailability(101L, 1001L, 1)).thenReturn(ServerResponseEntity.success(product(1L, 125L, 5, true)));
+        when(shopCartAdapter.conversionShopCart(anyList())).thenReturn(List.of(shop(1L, "Shop A", 125L, item)));
+        when(pointsFeignClient.preview(any())).thenReturn(ServerResponseEntity.fail("POINTS_INSUFFICIENT", "可用积分不足"));
+
+        CheckoutException error = assertThrows(CheckoutException.class,
+                () -> service.price(77L, request, "quote", "token"));
+
+        assertEquals("POINTS_INSUFFICIENT", error.getReason());
+    }
+
+    @Test
     void appliesSelectedShopCouponToQuoteAndKeepsPerLineSourceAmounts() {
         CheckoutQuoteRequest request=request(List.of("11"));
         request.setShopCouponIds(Map.of("1","33"));

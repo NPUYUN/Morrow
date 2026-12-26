@@ -258,7 +258,10 @@ function optionLabel(row: Row) {
 }
 
 function cellValue(row: Row, property: string) {
-  const value = stringValue(row[property])
+  const raw = row[property]
+  if (typeof raw === 'boolean')
+    return property === 'hasAccount' ? (raw ? '已配置' : '未配置') : raw ? '是' : '否'
+  const value = stringValue(raw)
   switch (property) {
     case 'status':
       return value === '1' ? '启用' : value === '0' ? '停用' : '—'

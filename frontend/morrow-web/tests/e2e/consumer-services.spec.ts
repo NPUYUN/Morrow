@@ -436,8 +436,102 @@ test('unknown historical refund amounts stay unavailable and cannot submit', asy
       }),
     }),
   )
+  await page.route('**/api/mall4cloud_order/a/orders/7001/aftersale-eligibility', (route) =>
+    route.fulfill({
+      json: success({
+        orderId: '7001',
+        version: 4,
+        serverTime: '2026-11-29T08:00:00Z',
+        deadline: null,
+        refundableFreightFee: 0,
+        items: [
+          {
+            orderItemId: '8101',
+            spuId: '101',
+            name: '商品 A',
+            imgUrl: '',
+            refundableFee: null,
+            refundableQuantity: null,
+            allowedTypes: [],
+            sevenDayEligible: false,
+            reasonOptions: [],
+            unavailableReason: '金额与数量未知，暂不能申请售后',
+          },
+        ],
+      }),
+    }),
+  )
   await page.goto('/aftersales/apply/7001')
   await expect(page.getByRole('heading', { name: '当前没有可申请售后的明细' })).toBeVisible()
   await expect(page.getByRole('button', { name: '提交售后申请' })).toBeDisabled()
   expect(api.calls.some((call) => call === 'POST /api/mall4cloud_order/a/aftersales')).toBe(false)
+})
+
+test('returns use the selected line eligibility and submit the eligibility version', async ({
+  page,
+}) => {
+  await installConsumerApi(page)
+  const reasonOptions = [
+    { code: 'CHANGE_MIND', label: '不想要了', requiresEvidence: false, allowRefundFreight: false },
+  ]
+  await page.route('**/api/mall4cloud_order/a/orders/7001/aftersale-eligibility', (route) =>
+    route.fulfill({
+      json: success({
+        orderId: '7001',
+        version: 7,
+        serverTime: '2026-11-29T08:00:00Z',
+        deadline: '2026-12-06T08:00:00Z',
+        refundableFreightFee: 0,
+        items: [
+          {
+            orderItemId: '8101',
+            spuId: '101',
+            name: '商品 A',
+            imgUrl: '',
+            refundableFee: 1200,
+            refundableQuantity: 1,
+            allowedTypes: ['REFUND_ONLY', 'RETURN_REFUND'],
+            sevenDayEligible: true,
+            reasonOptions,
+            unavailableReason: null,
+          },
+          {
+            orderItemId: '8102',
+            spuId: '102',
+            name: '商品 B',
+            imgUrl: '',
+            refundableFee: 2000,
+            refundableQuantity: 1,
+            allowedTypes: ['REFUND_ONLY'],
+            sevenDayEligible: false,
+            reasonOptions,
+            unavailableReason: null,
+          },
+        ],
+      }),
+    }),
+  )
+  await page.route('**/api/mall4cloud_order/a/aftersales', (route) =>
+    route.fulfill({ json: success({ aftersaleId: '9301' }) }),
+  )
+
+  await page.goto('/aftersales/apply/7001?item=8102')
+  const type = page.getByRole('combobox', { name: /售后类型/ })
+  await expect(type).toBeVisible()
+  await expect(type.getByRole('option', { name: '退货退款' })).toHaveCount(0)
+  await page.getByRole('combobox', { name: /申请明细/ }).selectOption('8101')
+  await type.selectOption('RETURN_REFUND')
+  await expect(page.getByRole('combobox', { name: /原因/ }).locator('option:checked')).toHaveText(
+    '七天无理由退货',
+  )
+  const submit = page.waitForRequest(
+    (request) => request.method() === 'POST' && request.url().endsWith('/a/aftersales'),
+  )
+  await page.getByRole('button', { name: '提交售后申请' }).click()
+  expect((await submit).postDataJSON()).toMatchObject({
+    type: 'RETURN_REFUND',
+    reasonCode: 'CHANGE_MIND',
+    version: 7,
+    items: [{ orderItemId: '8101', quantity: 1, refundGoodsFee: 1200 }],
+  })
 })

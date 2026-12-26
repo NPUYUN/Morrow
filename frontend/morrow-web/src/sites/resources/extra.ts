@@ -7,7 +7,17 @@ const audit = (api: string): Resource => ({
   columns: [],
   fields: [],
 })
-export const merchantExtras: Resource[] = [audit('/mall4cloud_multishop/m/audit-logs/page')]
+export const merchantExtras: Resource[] = [
+  {
+    key: 'messages',
+    title: '消息通知',
+    group: '交易',
+    api: '/mall4cloud_order/m/messages/page',
+    columns: [],
+    fields: [],
+  },
+  audit('/mall4cloud_multishop/m/audit-logs/page'),
+]
 export const platformExtras: Resource[] = [
   {
     key: 'review-reports',

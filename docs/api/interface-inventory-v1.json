@@ -3482,7 +3482,7 @@
           "method": "POST",
           "path": "/mall4cloud_product/a/reviews",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-          "line": 26,
+          "line": 29,
           "handler": "create",
           "signature": "public ServerResponseEntity<ReviewMineVO> create(@RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody ReviewCreateRequest request) {"
         }
@@ -3518,7 +3518,7 @@
           "method": "GET",
           "path": "/mall4cloud_product/a/reviews/page",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-          "line": 32,
+          "line": 35,
           "handler": "page",
           "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String status) {"
         }
@@ -3552,7 +3552,7 @@
           "method": "POST",
           "path": "/mall4cloud_product/a/reviews/{reviewId}/append",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-          "line": 40,
+          "line": 43,
           "handler": "append",
           "signature": "public ServerResponseEntity<ReviewMineVO> append(@PathVariable String reviewId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody ReviewAppendRequest request) {"
         }
@@ -3670,6 +3670,42 @@
       },
       "responseSchema": {
         "$ref": "#/components/schemas/ReviewMine"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "REV-007",
+      "method": "DELETE",
+      "path": "/mall4cloud_product/a/reviews/{reviewId}",
+      "title": "本人删除评价",
+      "tag": "评价",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R13"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "DELETE",
+          "path": "/mall4cloud_product/a/reviews/{reviewId}",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
+          "line": 50,
+          "handler": "delete",
+          "signature": "public ServerResponseEntity<ReviewDeleteResultVO> delete(@PathVariable String reviewId, @Valid @RequestBody ReviewDeleteRequest request) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/ReviewDelete"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/ReviewDeleted"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_LOCAL_VERIFICATION",
@@ -5282,6 +5318,110 @@
       },
       "responseSchema": {
         "$ref": "#/components/schemas/InvoiceRecord"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "M-MSG-01",
+      "method": "GET",
+      "path": "/mall4cloud_order/m/messages/page",
+      "title": "本店订单及售后消息",
+      "tag": "商家消息",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "order:read 或 aftersale:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/m/messages/page",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantMessageController.java",
+          "line": 23,
+          "handler": "page",
+          "signature": "public ServerResponseEntity<MerchantMessagePageVO> page( @RequestParam(value = \"scope\", required = false) String scope, @RequestParam(value = \"pageNum\", required = false) Integer pageNum, @RequestParam(value = \"pageSize\", required = false) Integer pageSize, @RequestParam(value = \"unreadOnly\", required = false) Boolean unreadOnly) {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/MerchantMessagePage"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "M-MSG-02",
+      "method": "GET",
+      "path": "/mall4cloud_order/m/messages/unread-count",
+      "title": "当前员工未读消息数",
+      "tag": "商家消息",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "order:read 或 aftersale:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/m/messages/unread-count",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantMessageController.java",
+          "line": 32,
+          "handler": "unreadCount",
+          "signature": "public ServerResponseEntity<MerchantMessageUnreadVO> unreadCount() {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/MerchantMessageUnread"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "M-MSG-03",
+      "method": "PUT",
+      "path": "/mall4cloud_order/m/messages/read",
+      "title": "标记当前员工消息已读",
+      "tag": "商家消息",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "order:read 或 aftersale:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_order/m/messages/read",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantMessageController.java",
+          "line": 37,
+          "handler": "read",
+          "signature": "public ServerResponseEntity<Integer> read(@RequestBody MerchantMessageReadInput input) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/MerchantMessageRead"
+      },
+      "responseSchema": {
+        "type": "integer",
+        "description": "非负整数数量",
+        "minimum": 0,
+        "maximum": 2147483647,
+        "examples": [
+          10
+        ]
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_LOCAL_VERIFICATION",

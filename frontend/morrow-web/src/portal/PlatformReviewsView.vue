@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../lib/loadingImage'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { errorMessage, operationState } from '../api/client'
@@ -380,6 +381,7 @@ onBeforeUnmount(() => {
         </p>
         <div v-if="selected.images.length" class="review-images">
           <img
+            v-loading-image
             v-for="(image, index) in selected.images"
             :key="`main:${index}`"
             :src="image"
@@ -394,6 +396,7 @@ onBeforeUnmount(() => {
           }}</time>
           <div v-if="selected.appendImages.length" class="review-images">
             <img
+              v-loading-image
               v-for="(image, index) in selected.appendImages"
               :key="`append:${index}`"
               :src="image"

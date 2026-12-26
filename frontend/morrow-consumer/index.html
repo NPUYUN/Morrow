@@ -7,6 +7,78 @@
     <title>鑫动商城</title>
   </head>
   <body>
+    <style>
+      #store-boot {
+        position: fixed;
+        inset: 0;
+        background: #fffaf7;
+        display: grid;
+        place-content: center;
+        gap: 24px;
+        z-index: 3000;
+        pointer-events: none;
+        font:
+          800 28px/1 system-ui,
+          sans-serif;
+        color: #ff5000;
+        animation: xd-enter 0.14s 0.12s both;
+      }
+      #store-boot div {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      #store-boot i {
+        height: 4px;
+        overflow: hidden;
+        background: #ffe3d3;
+        border-radius: 4px;
+      }
+      #store-boot i:before {
+        content: '';
+        display: block;
+        width: 44%;
+        height: 100%;
+        background: #ff5000;
+        border-radius: inherit;
+        animation: xd-run 0.85s ease-in-out infinite alternate;
+      }
+      #store-boot a {
+        font-size: 14px;
+        text-align: center;
+        pointer-events: auto;
+        animation: xd-enter 0.3s 7s both;
+        color: #963000;
+      }
+      @keyframes xd-enter {
+        from {
+          opacity: 0;
+          visibility: hidden;
+        }
+        to {
+          opacity: 1;
+          visibility: visible;
+        }
+      }
+      @keyframes xd-run {
+        from {
+          transform: translateX(0);
+        }
+        to {
+          transform: translateX(128%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #store-boot,
+        #store-boot i:before {
+          animation: none;
+        }
+      }
+    </style>
+    <div id="store-boot" role="status" aria-label="正在进入鑫动商城">
+      <div>鑫动商城</div>
+      <i></i><a href="/">重新进入商城</a>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

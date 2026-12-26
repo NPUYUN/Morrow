@@ -1,21 +1,45 @@
 <script setup lang="ts">
 import { computed, ref, watch, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ShoppingCart, Goods } from '@element-plus/icons-vue'
+import { ShoppingCart } from './consumer/icons'
 import { useSession } from './stores/session'
 import { errorMessage } from './api/client'
 import { focusPage } from './lib/focus'
 import ProductSearch from './components/ProductSearch.vue'
 import { useCart } from './stores/cart'
+import MemberNav from './components/MemberNav.vue'
 import ConsumerNav from './components/ConsumerNav.vue'
 import { prototypeMode } from './lib/mode'
 import './consumer.scss'
 import './consumer/consumer.scss'
 import './consumer/flows.scss'
+import './consumer/market.scss'
+import './consumer/mobile.scss'
+import './consumer/access.scss'
+import './consumer/discover.scss'
+import './consumer/shopper.scss'
+import './consumer/member.scss'
+import './consumer/store.scss'
+import parcelArt from './consumer/parcel.svg'
+import { User, House, Grid, Star, ArrowUpBold, ChatDotRound, Close } from './consumer/icons'
 const route = useRoute(),
   router = useRouter(),
   session = useSession(),
   cart = useCart()
+void router.isReady().then(() => nextTick(() => document.getElementById('store-boot')?.remove()))
+const promo = ref(true)
+try {
+  promo.value = sessionStorage.getItem('xd-strip') !== 'off'
+} catch {}
+function dismissStrip() {
+  promo.value = false
+  try {
+    sessionStorage.setItem('xd-strip', 'off')
+  } catch {}
+}
+function backTop() {
+  window.scrollTo({ top: 0, behavior: 'auto' })
+}
 const notice = ref(''),
   busy = ref(false),
   accountMenu = ref<HTMLDetailsElement>()
@@ -36,6 +60,15 @@ const surfaceClass = computed(() => {
   if (path.startsWith('/errors/')) return 'cx-error-page'
   return ''
 })
+const purchaseStep = computed(() =>
+  route.path === '/cart'
+    ? 1
+    : route.path === '/checkout'
+      ? 2
+      : route.path.startsWith('/payment/')
+        ? 3
+        : 0,
+)
 const authPage = computed(() => /\/(login|register|forgot-password)$/.test(route.path))
 watch(
   () => session.sessionId,
@@ -88,19 +121,36 @@ window.addEventListener('morrow:session-expired', expired)
 onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
 </script>
 <template>
-  <div class="consumer-storefront" :class="{ 'consumer-auth-page': authPage }">
+  <div
+    class="consumer-storefront xd-market"
+    :class="{
+      'xd-home': route.name === 'home' && !Object.keys(route.query).length,
+      'consumer-auth-page': authPage,
+    }"
+  >
     <a class="skip-link" href="#main">跳到主要内容</a>
     <header class="site-header">
       <div v-if="!authPage" class="utility container">
         <div class="desktop-utility">
+          <span class="xd-hello"
+            ><template v-if="!session.loggedIn"
+              ><RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }"
+                >亲，请登录</RouterLink
+              >
+              <RouterLink :to="{ name: 'register', query: { redirect: route.fullPath } }"
+                >免费注册</RouterLink
+              ></template
+            >
+            <RouterLink v-else to="/account">欢迎回来，鑫动会员</RouterLink>
+            <RouterLink to="/account/messages">消息中心</RouterLink></span
+          >
+          <RouterLink to="/account/favorites">我的收藏</RouterLink>
           <RouterLink to="/open-shop">申请开店</RouterLink>
           <RouterLink to="/account">会员中心</RouterLink>
           <RouterLink v-if="!prototypeMode" to="/account/addresses">收货地址</RouterLink>
           <RouterLink to="/orders">我的订单</RouterLink
           ><template v-if="session.loggedIn"
             ><span>已登录</span><button :disabled="busy" @click="logout">退出登录</button></template
-          ><RouterLink v-else :to="{ name: 'login', query: { redirect: route.fullPath } }"
-            >登录</RouterLink
           >
         </div>
         <RouterLink to="/open-shop" class="mobile-open-shop">申请开店</RouterLink>
@@ -117,12 +167,34 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
           </nav>
         </details>
       </div>
+      <div class="xd-strip" v-if="promo && route.path === '/' && !Object.keys(route.query).length">
+        <RouterLink to="/coupons"
+          ><b>冬日好物节</b><span>跨店好券 · 领券再买</span><strong>去领券 ›</strong></RouterLink
+        >
+        <button type="button" aria-label="关闭活动横幅" @click="dismissStrip">
+          <Close aria-hidden="true" />
+        </button>
+      </div>
       <div class="header-main container">
         <RouterLink to="/" class="brand" aria-label="鑫动商城首页"
-          ><Goods aria-hidden="true" /><span>鑫动商城</span></RouterLink
+          ><svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="currentColor" d="M7 12h34l4 28c0 3-2 5-5 5H8c-3 0-5-2-5-5z" />
+            <path fill="none" stroke="currentColor" stroke-width="4" d="M15 13a9 9 0 0 1 18 0" />
+            <path
+              d="M11 29h7l4-8 5 15 4-8h6"
+              fill="none"
+              stroke="white"
+              stroke-width="3.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+          ><span>鑫动商城</span></RouterLink
         >
-        <ProductSearch />
+        <ProductSearch v-if="!authPage" /><RouterLink v-else to="/" class="xd-back"
+          >返回商城首页 ›</RouterLink
+        >
         <RouterLink
+          v-if="!authPage"
           to="/cart"
           class="cart-link"
           :aria-label="cart.count ? `购物车，${cart.count}件商品` : '购物车'"
@@ -133,7 +205,34 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
         >
       </div>
     </header>
-    <ConsumerNav />
+    <ol v-if="purchaseStep" class="shopping-track container" aria-label="购物流程">
+      <li
+        v-for="(step, index) in ['购物车', '确认订单', '收银台']"
+        :key="step"
+        :class="{ passed: index + 1 <= purchaseStep }"
+        :aria-current="index + 1 === purchaseStep ? 'step' : undefined"
+      >
+        <span>{{ index + 1 }}</span>{{ step }}
+      </li>
+    </ol>
+    <ConsumerNav v-else-if="!authPage" />
+    <nav
+      v-if="(route.path === '/' && !Object.keys(route.query).length) || route.path === '/account'"
+      class="xd-access container"
+      aria-label="账户快捷入口"
+    >
+      <template v-if="session.loggedIn">
+        <RouterLink to="/account">我的鑫动</RouterLink
+        ><RouterLink to="/account/messages">消息</RouterLink>
+        <RouterLink to="/open-shop">申请开店</RouterLink>
+        <button type="button" :disabled="busy" @click="logout">退出登录</button>
+      </template>
+      <template v-else>
+        <RouterLink to="/login">亲，请登录</RouterLink
+        ><RouterLink to="/register">免费注册</RouterLink>
+        <RouterLink to="/open-shop">申请开店</RouterLink>
+      </template>
+    </nav>
     <p v-if="notice" class="global-notice container" role="alert">
       {{ notice }}<button @click="notice = ''" aria-label="关闭提示">关闭</button>
     </p>
@@ -145,11 +244,51 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
             class="route-surface"
             :class="surfaceClass"
           >
-            <component :is="Component" /></div
+            <div v-if="authPage && !prototypeMode" class="access-panel">
+              <div class="access-art" aria-hidden="true">
+                <strong>好物在手，怦然鑫动</strong><img :src="parcelArt" alt="" />
+              </div>
+              <div class="access-body"><component :is="Component" /></div>
+            </div>
+            <div
+              v-else-if="
+                !prototypeMode &&
+                (/^\/(orders|aftersales)(\/|$)/.test(route.path) ||
+                  ['addresses', 'my-reviews'].includes(String(route.name)))
+              "
+              class="cx-account-page purchase-account"
+            >
+              <div class="account-layout">
+                <MemberNav />
+                <section class="account-content"><component :is="Component" /></section>
+              </div>
+            </div>
+            <component v-else :is="Component" /></div
         ></Transition>
       </RouterView>
     </main>
-    <footer class="site-footer">
+    <aside class="xd-rail" v-if="!authPage">
+      <RouterLink to="/cart" aria-label="购物车"><ShoppingCart /></RouterLink>
+      <RouterLink to="/account/favorites" aria-label="收藏"><Star /></RouterLink>
+      <RouterLink to="/account/messages" aria-label="消息"><ChatDotRound /></RouterLink>
+      <button type="button" aria-label="回到顶部" @click="backTop"><ArrowUpBold /></button>
+    </aside>
+    <nav
+      class="xd-mobile"
+      v-if="
+        !authPage &&
+        !/^\/(products|checkout|payment|aftersales|orders\/|open-shop)/.test(route.path)
+      "
+      aria-label="手机导航"
+    >
+      <RouterLink to="/"><House />首页</RouterLink>
+      <RouterLink to="/categories"><Grid />分类</RouterLink>
+      <RouterLink to="/cart"
+        ><ShoppingCart />购物车{{ cart.count ? '(' + cart.count + ')' : '' }}</RouterLink
+      >
+      <RouterLink to="/account"><User />我的</RouterLink>
+    </nav>
+    <footer class="site-footer" v-if="!authPage">
       <div class="container">
         <RouterLink to="/" class="footer-brand">鑫动商城</RouterLink>
         <nav aria-label="商品与发现">

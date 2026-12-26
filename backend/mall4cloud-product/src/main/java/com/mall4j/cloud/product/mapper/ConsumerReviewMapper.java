@@ -13,11 +13,14 @@ public interface ConsumerReviewMapper {
     List<Map<String,Object>> likeFacts(@Param("ids") List<Long> ids,@Param("userId") Long userId);
     @org.apache.ibatis.annotations.Select("SELECT COUNT(*)>0 FROM consumer_review_moderation_history WHERE review_id=#{id} AND to_status='APPROVED'")
     boolean hasEverApproved(@Param("id") Long id);
-    @org.apache.ibatis.annotations.Update("UPDATE consumer_review SET content=#{content},status='PENDING',rejection_reason=NULL,reviewed_by=NULL,reviewed_at=NULL,version=version+1 WHERE review_id=#{id} AND user_id=#{user} AND version=#{version} AND version<2147483647 AND status IN ('PENDING','REJECTED')")
+    @org.apache.ibatis.annotations.Update("UPDATE consumer_review SET content=#{content},status='PENDING',rejection_reason=NULL,reviewed_by=NULL,reviewed_at=NULL,version=version+1 WHERE review_id=#{id} AND user_id=#{user} AND version=#{version} AND version<2147483647 AND deleted_at IS NULL AND status IN ('PENDING','REJECTED')")
     int editMain(@Param("id") Long id,@Param("user") Long user,@Param("version") int version,@Param("content") String content);
     @org.apache.ibatis.annotations.Delete("DELETE FROM consumer_review_image WHERE review_id=#{id} AND stage='MAIN'")
     int deleteMainImages(@Param("id") Long id);
     int insertMain(@Param("review") ConsumerReview review);
+    int softDelete(@Param("reviewId") Long reviewId, @Param("userId") Long userId,
+                   @Param("expectedVersion") Integer expectedVersion,
+                   @Param("deletedAt") java.time.LocalDateTime deletedAt);
     ConsumerReview getByIdForUpdate(@Param("reviewId") Long reviewId);
     ConsumerReview getById(@Param("reviewId") Long reviewId);
     ConsumerReview getByOrderItem(@Param("orderItemId") Long orderItemId, @Param("userId") Long userId);
@@ -44,6 +47,10 @@ public interface ConsumerReviewMapper {
               @Param("reviewedBy") Long reviewedBy, @Param("reviewedAt") java.time.LocalDateTime reviewedAt,
               @Param("rewardEligible") boolean rewardEligible, @Param("rewardGranted") boolean rewardGranted,
               @Param("rewardStatus") String rewardStatus);
+    @org.apache.ibatis.annotations.Update("UPDATE consumer_review SET reward_granted=1,reward_status='GRANTED' WHERE review_id=#{reviewId} AND reward_granted=0")
+    int markRewardGranted(@Param("reviewId") Long reviewId);
+    @org.apache.ibatis.annotations.Select("SELECT review_id AS reviewId,user_id AS userId,order_item_id AS orderItemId FROM consumer_review WHERE status='APPROVED' AND reward_eligible=1 AND reward_granted=0 AND reward_status='ELIGIBLE_PENDING' ORDER BY review_id LIMIT 100")
+    List<ConsumerReview> listPendingRewards();
     int reply(@Param("reviewId") Long reviewId, @Param("shopId") Long shopId,
               @Param("expectedVersion") Integer expectedVersion, @Param("reply") String reply,
               @Param("repliedBy") Long repliedBy, @Param("repliedAt") java.time.LocalDateTime repliedAt);

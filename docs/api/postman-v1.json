@@ -4108,6 +4108,50 @@
       "response": []
     },
     {
+      "name": "REV-007 本人删除评价",
+      "request": {
+        "method": "DELETE",
+        "description": "只按Token用户及version删除；同一删除重放成功但不再增加版本/历史。公开列表和评分统计排除逻辑删除记录，订单行唯一事实与积分账本保留。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_product/a/reviews/1001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_product",
+            "a",
+            "reviews",
+            "1001"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
       "name": "SHOP-001 读取本人申请或空",
       "request": {
         "method": "GET",
@@ -6123,6 +6167,137 @@
         "body": {
           "mode": "raw",
           "raw": "{\n  \"decision\": \"COMPLETE\",\n  \"documentFileId\": \"1001\",\n  \"reason\": \"商品资料完整。\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "M-MSG-01 本店订单及售后消息",
+      "request": {
+        "method": "GET",
+        "description": "按身份中的店铺隔离。传scope时须具有对应权限，省略时返回可读范围。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/m/messages/page",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "m",
+            "messages",
+            "page"
+          ],
+          "query": [
+            {
+              "key": "pageNum",
+              "value": "1",
+              "disabled": true,
+              "description": "页码，从1开始"
+            },
+            {
+              "key": "pageSize",
+              "value": "20",
+              "disabled": true,
+              "description": "每页数量，默认20，最大100"
+            },
+            {
+              "key": "scope",
+              "value": "ORDER",
+              "disabled": true,
+              "description": "消息归属范围"
+            },
+            {
+              "key": "unreadOnly",
+              "value": "False",
+              "disabled": true,
+              "description": "仅查看未读"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "M-MSG-02 当前员工未读消息数",
+      "request": {
+        "method": "GET",
+        "description": "统计当前员工有权限读取的本店消息。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/m/messages/unread-count",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "m",
+            "messages",
+            "unread-count"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "M-MSG-03 标记当前员工消息已读",
+      "request": {
+        "method": "PUT",
+        "description": "scope须有对应权限。仅处理已可见的本店消息，返回本次新增已读数，同一消息可重复请求。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/m/messages/read",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "m",
+            "messages",
+            "read"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scope\": \"ORDER\"\n}",
           "options": {
             "raw": {
               "language": "json"

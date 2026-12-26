@@ -104,6 +104,9 @@ async function savePreferences() {
     <PhoneChangeForm v-if="security.value.value" :version="security.value.value.version" />
     <form class="trade-section member-form" @submit.prevent="changePassword">
       <h2>修改登录密码</h2>
+      <p v-if="security.value.value && Number.isInteger(security.value.value.sessions)">
+        当前登录会话数 {{ security.value.value.sessions }}
+      </p>
       <label
         >当前密码<input
           v-model="form.oldPassword"

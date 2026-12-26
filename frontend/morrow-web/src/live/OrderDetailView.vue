@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OrderProgress from '../components/OrderProgress.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/message-box/style/css'
@@ -21,6 +22,7 @@ import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
 import { useSession } from '../stores/session'
 import { orderAllocation, orderFees } from '../lib/order-snapshots'
+import { needsPostPaymentProjectionRefresh } from '../lib/order-refresh'
 
 const route = useRoute(),
   session = useSession(),
@@ -29,6 +31,7 @@ const route = useRoute(),
   busy = ref(false),
   error = ref(''),
   message = ref('')
+const postPaymentSyncing = ref(false)
 const receiptKey = () => siteStorageKey(`receipt.unknown.${String(route.params.id)}`)
 const receiptUnknown = ref(sessionStorage.getItem(receiptKey()) === '1')
 const fees = computed(() => orderFees(order.value))
@@ -42,6 +45,7 @@ async function load() {
   controller?.abort()
   const current = new AbortController()
   controller = current
+  postPaymentSyncing.value = false
   const owner = context(),
     requestedId = String(route.params.id)
   loading.value = true
@@ -57,15 +61,61 @@ async function load() {
     if (!value || value.orderId !== requestedId)
       throw new ApiError('返回的订单与当前页面不一致，请重新加载。', 'INVALID_RESPONSE', 502)
     order.value = value
+    loading.value = false
     if (!hasOrderAction(order.value, 'CONFIRM_RECEIPT')) {
       sessionStorage.removeItem(receiptKey())
       receiptUnknown.value = false
     } else receiptUnknown.value = sessionStorage.getItem(receiptKey()) === '1'
+    const paidGroupId = typeof route.query.paidGroup === 'string' ? route.query.paidGroup : ''
+    if (paidGroupId && needsPostPaymentProjectionRefresh(value, paidGroupId)) {
+      postPaymentSyncing.value = true
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const continued = await waitForRefresh(500 + attempt * 250, current.signal)
+        if (!continued || !isCurrent(owner)) break
+        try {
+          const refreshed = await tradeApi.order(requestedId, current.signal)
+          if (current.signal.aborted || !isCurrent(owner)) break
+          if (!refreshed || refreshed.orderId !== requestedId)
+            throw new ApiError('返回的订单与当前页面不一致，请重新加载。', 'INVALID_RESPONSE', 502)
+          order.value = refreshed
+          if (!needsPostPaymentProjectionRefresh(refreshed, paidGroupId)) break
+        } catch (reason) {
+          if (!current.signal.aborted && isCurrent(owner))
+            message.value = `订单状态同步暂时中断：${errorMessage(reason)} 可手动查询订单状态。`
+          break
+        }
+      }
+    }
   } catch (reason) {
     if (!current.signal.aborted && isCurrent(owner)) error.value = errorMessage(reason)
   } finally {
-    if (!current.signal.aborted && isCurrent(owner)) loading.value = false
+    if (!current.signal.aborted && isCurrent(owner)) {
+      loading.value = false
+      postPaymentSyncing.value = false
+    }
   }
+}
+
+function waitForRefresh(delay: number, signal: AbortSignal) {
+  return new Promise<boolean>((resolve) => {
+    if (signal.aborted) return resolve(false)
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', abort)
+      resolve(true)
+    }, delay)
+    const abort = () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', abort)
+      resolve(false)
+    }
+    signal.addEventListener('abort', abort, { once: true })
+  })
+}
+
+function stopPostPaymentRefresh() {
+  postPaymentSyncing.value = false
+  controller?.abort()
+  loading.value = false
 }
 async function mutate(action: 'cancel' | 'receipt') {
   const current = order.value
@@ -224,6 +274,7 @@ onUnmounted(() => {
   <PageState v-else-if="error" title="订单暂时无法查看" :message="error" error @retry="load" />
   <template v-else-if="order">
     <section class="trade-section">
+      <OrderProgress :status="order.status" />
       <div class="payment-heading">
         <h2 class="cx-order-status">{{ orderStatus(order.status) }}</h2>
         <div class="order-amounts">
@@ -234,6 +285,10 @@ onUnmounted(() => {
           ><span v-else class="muted">实付金额暂不可用</span>
         </div>
       </div>
+      <p v-if="postPaymentSyncing" class="payment-note" role="status">
+        支付组已确认成功，订单状态仍在同步。页面正在短时重新读取服务端状态。
+        <button class="text-button" @click="stopPostPaymentRefresh">停止自动刷新</button>
+      </p>
       <p class="order-number">订单号 {{ order.orderId }} · 店铺 {{ order.shopName }}</p>
       <nav class="product-extra-actions">
         <button class="button" :disabled="busy || loading" @click="load">查询订单状态</button>

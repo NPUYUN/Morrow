@@ -447,6 +447,14 @@ public class CheckoutPricingService {
         return new CouponQuote(List.copyOf(updated),discount,List.copyOf(availableCoupons),Map.copyOf(shopDiscount),Map.copyOf(shopCouponFee),Map.copyOf(platformCouponFee));
     }
 
+    private boolean pointsShortage(RuntimeException ex) {
+        if (ex instanceof com.mall4j.cloud.common.exception.ApiV1Exception api && "POINTS_INSUFFICIENT".equals(api.getCode())) return true;
+        try {
+            String text = ex instanceof feign.FeignException feign ? feign.contentUTF8() : String.valueOf(ex.getMessage());
+            return text != null && text.contains("POINTS_INSUFFICIENT");
+        } catch (RuntimeException ignored) { return false; }
+    }
+
     private PointsQuote applyPoints(Long userId,Long requested,CouponQuote coupon,List<ShopCartOrderVO> orders) {
         List<CheckoutQuoteSnapshot.Shop> shops=coupon.shops(); long goodsFee=shops.stream().mapToLong(CheckoutQuoteSnapshot.Shop::goodsFee).reduce(0L,Math::addExact);
         long points=requested==null?0:requested;
@@ -458,7 +466,11 @@ public class CheckoutPricingService {
         }
         ServerResponseEntity<Map<String,Object>> result;
         try { result=replacementSource.get()==null?pointsFeignClient.preview(new PointsPreviewRequest(userId,points,postCouponGoods)):pointsFeignClient.replacementPreview(new com.mall4j.cloud.api.user.dto.PointsReplacementPreviewRequest(userId,replacementSource.get(),points,postCouponGoods)); }
-        catch(RuntimeException ex) { throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验积分，请保留原报价请求稍后重试"); }
+        catch(RuntimeException ex) {
+            if(pointsShortage(ex)) throw new CheckoutException("POINTS_INSUFFICIENT","可用积分不足，请减少积分抵扣数量");
+            throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验积分，请保留原报价请求稍后重试");
+        }
+        if(result!=null && !result.isSuccess() && "POINTS_INSUFFICIENT".equals(result.getCode())) throw new CheckoutException("POINTS_INSUFFICIENT","可用积分不足，请减少积分抵扣数量");
         if(result==null||!result.isSuccess()||result.getData()==null) throw new CheckoutException("SERVICE_UNAVAILABLE","暂时无法核验积分，请稍后重试");
         Map<String,Object> data=result.getData();
         long fee=number(data.get("pointsFee")); long available=number(data.get("availablePoints"));

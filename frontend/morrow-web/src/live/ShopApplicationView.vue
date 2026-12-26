@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Shop as PageIcon } from '../consumer/icons'
 import { computed, ref, watch } from 'vue'
 import { consumerCenter, type ApplicationDraft } from '../api/consumer-center'
 import { readServiceIntent, serviceIntentScope, updateServiceIntent } from '../lib/service-intents'
@@ -152,7 +153,7 @@ async function save(submit: boolean) {
 }
 </script>
 <template>
-  <h1>申请开店</h1>
+  <h1><PageIcon />申请开店</h1>
   <p v-if="loading" role="status">正在加载开店申请…</p>
   <PageState v-else-if="error" title="开店申请加载失败" :message="error" error @retry="load" />
   <template v-else>

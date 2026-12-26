@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { Eye, EyeSlash } from '../consumer/icons'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { ArrowLeft } from '@element-plus/icons-vue'
+
+import { safeRedirect } from '../router'
 import { useRoute, useRouter } from 'vue-router'
 import { allowsLocalSmsTestLink, authApi, type LegalDocument } from '../api/auth'
 import { errorMessage, operationState } from '../api/client'
@@ -10,7 +12,9 @@ import CaptchaSlider from './CaptchaSlider.vue'
 const route = useRoute()
 const router = useRouter()
 const isRegister = computed(() => route.name === 'register')
-const title = computed(() => (isRegister.value ? '创建消费者账号' : '重设密码'))
+const visible = ref(false)
+const privacy = ref<LegalDocument>()
+const title = computed(() => (isRegister.value ? '免费注册' : '重设密码'))
 const form = reactive({ phone: '', password: '', confirmPassword: '', nickName: '', smsCode: '' })
 const agreement = ref<LegalDocument>()
 const agreementAccepted = ref(false)
@@ -40,6 +44,8 @@ const localTestHost = allowsLocalSmsTestLink(window.location.hostname)
 const passwordError = computed(() => {
   if (!form.password) return ''
   if (form.password.length < 6 || form.password.length > 20) return '密码须为6–20位。'
+  if ([/[A-Z]/, /[a-z]/, /[0-9]/, /[^A-Za-z0-9\s]/].filter((t) => t.test(form.password)).length < 2)
+    return '请至少组合两类字符，如字母和数字。'
   if (form.password === form.phone) return '密码不能与手机号相同。'
   return ''
 })
@@ -74,7 +80,8 @@ async function loadAgreement() {
   if (!isRegister.value) return
   agreementLoading.value = true
   try {
-    const result = await authApi.registrationAgreement()
+    const [result, policy] = await Promise.all([authApi.registrationAgreement(), authApi.privacy()])
+    if (mounted && revision === agreementRevision) privacy.value = policy
     if (mounted && revision === agreementRevision) agreement.value = result
   } catch (error) {
     if (mounted && revision === agreementRevision) agreementError.value = errorMessage(error)
@@ -191,7 +198,10 @@ async function submit() {
         ...(form.nickName.trim() ? { nickName: form.nickName.trim() } : {}),
       })
       if (!mounted || revision !== formRevision.value) return
-      await router.replace({ name: 'login', query: { registered: '1' } })
+      await router.replace({
+        name: 'login',
+        query: { registered: '1', redirect: safeRedirect(route.query.redirect) },
+      })
     } else {
       await authApi.resetPassword({
         phone: form.phone,
@@ -200,7 +210,10 @@ async function submit() {
         newPassword: form.password,
       })
       if (!mounted || revision !== formRevision.value) return
-      await router.replace({ name: 'login', query: { passwordReset: '1' } })
+      await router.replace({
+        name: 'login',
+        query: { passwordReset: '1', redirect: safeRedirect(route.query.redirect) },
+      })
     }
   } catch (error) {
     if (!mounted || revision !== formRevision.value) return
@@ -228,10 +241,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="consumer-auth-page">
-    <RouterLink class="auth-back" to="/"><ArrowLeft aria-hidden="true" />返回商城</RouterLink>
-    <section class="consumer-auth-card">
-      <div class="auth-mark">鑫动商城</div>
+  <div class="access-register">
+    <section class="access-action">
       <h1>{{ title }}</h1>
 
       <p v-if="isRegister && agreementLoading" role="status">正在加载用户协议…</p>
@@ -241,16 +252,17 @@ onBeforeUnmount(() => {
           重新加载协议
         </button>
       </div>
-      <article v-if="isRegister && agreement" class="agreement-panel">
-        <h2>{{ agreement.title }}</h2>
-        <small>版本 {{ agreement.version }} · 生效日期 {{ agreementDate }}</small>
-        <div class="agreement-copy">{{ agreement.content }}</div>
-      </article>
-
+      <details v-if="localTestHost" class="access-tip">
+        <summary>如何获取测试验证码？</summary>
+        本机演示使用 199000000XX 测试号码。{{
+          isRegister ? '请选未注册的号码，如尾号 85–99。' : ''
+        }}发码后点击收件箱查看验证码。
+      </details>
       <form @submit.prevent="submit">
         <label for="consumer-phone">手机号</label>
         <input
           id="consumer-phone"
+          placeholder="请输入 11 位手机号"
           v-model.trim="form.phone"
           type="tel"
           autocomplete="tel"
@@ -259,10 +271,14 @@ onBeforeUnmount(() => {
           required
         />
 
+        <small class="field-error" v-if="form.phone.length === 11 && !phoneValid"
+          >手机号格式不正确</small
+        >
         <label for="consumer-sms-code">短信验证码</label>
         <div class="sms-row">
           <input
             id="consumer-sms-code"
+            placeholder="请输入 6 位验证码"
             v-model.trim="form.smsCode"
             inputmode="numeric"
             autocomplete="one-time-code"
@@ -297,6 +313,7 @@ onBeforeUnmount(() => {
           <label for="consumer-nickname">昵称（可选）</label>
           <input
             id="consumer-nickname"
+            placeholder="昵称（可选）"
             v-model.trim="form.nickName"
             maxlength="20"
             autocomplete="nickname"
@@ -304,18 +321,26 @@ onBeforeUnmount(() => {
         </template>
 
         <label for="consumer-password">{{ isRegister ? '设置密码' : '新密码' }}</label>
-        <input
-          id="consumer-password"
-          v-model="form.password"
-          type="password"
-          autocomplete="new-password"
-          minlength="6"
-          maxlength="20"
-          :aria-invalid="passwordTouched && !!passwordError"
-          aria-describedby="consumer-password-hint consumer-password-error"
-          @blur="passwordTouched = true"
-          required
-        />
+        <div class="access-password">
+          <input
+            id="consumer-password"
+            placeholder="请设置 6–20 位密码"
+            v-model="form.password"
+            :type="visible ? 'text' : 'password'"
+            autocomplete="new-password"
+            minlength="6"
+            maxlength="20"
+            :aria-invalid="passwordTouched && !!passwordError"
+            aria-describedby="consumer-password-hint consumer-password-error"
+            @blur="passwordTouched = true"
+            required
+          />
+          <button type="button" class="xd-show" @click="visible = !visible">
+            <component :is="visible ? EyeSlash : Eye" /><span class="sr-only">{{
+              visible ? '隐藏密码' : '显示密码'
+            }}</span>
+          </button>
+        </div>
         <div class="password-feedback">
           <small
             id="consumer-password-hint"
@@ -330,8 +355,9 @@ onBeforeUnmount(() => {
         <label for="consumer-confirm">确认密码</label>
         <input
           id="consumer-confirm"
+          placeholder="请再次输入密码"
           v-model="form.confirmPassword"
-          type="password"
+          :type="visible ? 'text' : 'password'"
           autocomplete="new-password"
           minlength="6"
           maxlength="20"
@@ -344,9 +370,30 @@ onBeforeUnmount(() => {
           confirmTouched ? confirmError : ''
         }}</small>
 
+        <div v-if="isRegister && agreement && privacy" class="xd-terms">
+          <details name="policy">
+            <summary>《用户注册协议》</summary>
+            <p>{{ agreement.content }}</p>
+            <small>{{ agreement.version }} · {{ agreementDate }}</small>
+          </details>
+          <details name="policy">
+            <summary>《隐私政策》</summary>
+            <p>{{ privacy.content }}</p>
+            <small>{{ privacy.version }}</small>
+          </details>
+          <details name="policy">
+            <summary>《会员服务条款》</summary>
+            <p>
+              成功注册后成为普通会员，积分初始为零。可通过签到、购物和评价获取积分。积分有效期为 365
+              天，100 积分抵 1 元，最高可抵扣券后商品金额的
+              50%，运费不参与。兑换订单不叠加优惠券。请妥善保管账号，安全中心可更新密码及绑定手机。
+            </p>
+            <small>随用户协议 {{ agreement.version }} 生效</small>
+          </details>
+        </div>
         <label v-if="isRegister && agreement" class="agreement-check">
           <input v-model="agreementAccepted" type="checkbox" />
-          <span>我已阅读并同意《{{ agreement.title }}》</span>
+          <span>我已阅读并同意上述注册协议、隐私政策和会员服务条款</span>
         </label>
         <p v-if="notice" class="auth-notice" role="status">{{ notice }}</p>
         <button
@@ -357,202 +404,11 @@ onBeforeUnmount(() => {
           {{ busy ? '正在处理…' : isRegister ? '注册并前往登录' : '确认重设密码' }}
         </button>
       </form>
-      <RouterLink class="auth-login-link" :to="{ name: 'login' }">已有账号？前往登录</RouterLink>
+      <RouterLink
+        class="auth-login-link"
+        :to="{ name: 'login', query: { redirect: safeRedirect(route.query.redirect) } }"
+        >{{ isRegister ? '已有账号？立即登录' : '返回登录' }}</RouterLink
+      >
     </section>
-  </main>
+  </div>
 </template>
-
-<style scoped>
-.consumer-auth-page {
-  min-height: 100vh;
-  padding: 28px 18px 64px;
-  background: linear-gradient(145deg, #fbf7f3, #f3f5f6 65%);
-}
-.auth-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 max(calc((100vw - 520px) / 2), 0px) 20px;
-  color: #5c6771;
-  font-size: 14px;
-}
-.auth-back svg {
-  width: 16px;
-  height: 16px;
-}
-.consumer-auth-card {
-  width: min(100%, 520px);
-  margin: 0 auto;
-  padding: clamp(24px, 5vw, 40px);
-  border: 1px solid #e2e4e6;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 18px 52px #26374610;
-}
-.auth-mark {
-  color: #8d3e28;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-h1 {
-  margin: 20px 0 24px;
-  font-size: clamp(26px, 5vw, 34px);
-}
-form {
-  display: grid;
-  gap: 10px;
-}
-form > label {
-  margin-top: 8px;
-  color: #38434d;
-  font-size: 14px;
-  font-weight: 600;
-}
-input:not([type='checkbox']) {
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 12px;
-  border: 1px solid #cfd5da;
-  border-radius: 8px;
-  background: #fff;
-  font: inherit;
-  font-size: 16px;
-}
-.field-error {
-  margin: 0;
-  color: var(--error, #b42318);
-  font-size: 13px;
-  min-height: 1.5em;
-}
-.password-feedback {
-  display: grid;
-}
-.password-feedback > small {
-  grid-area: 1 / 1;
-}
-.password-hint.obscured {
-  visibility: hidden;
-}
-.field-error:empty {
-  visibility: hidden;
-}
-input[aria-invalid='true'] {
-  border-color: var(--error, #b42318);
-}
-input:focus {
-  outline: 2px solid #f2d4c8;
-  border-color: #8d3e28;
-}
-.sms-row {
-  display: flex;
-  gap: 8px;
-}
-.sms-row > input {
-  min-width: 0;
-  flex: 1;
-}
-.auth-secondary {
-  flex: 0 0 auto;
-  min-height: 46px;
-  padding: 0 14px;
-  border: 1px solid #d7b4a7;
-  border-radius: 8px;
-  color: #8d3e28;
-  background: #fff;
-}
-.auth-secondary:disabled,
-.auth-submit:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-.password-hint {
-  color: #66717b;
-  line-height: 1.5;
-}
-.agreement-panel {
-  margin: 16px 0;
-  padding: 14px;
-  border: 1px solid #e2e4e6;
-  border-radius: 9px;
-  background: #fafbfc;
-}
-.agreement-panel h2 {
-  margin: 0 0 6px;
-  font-size: 16px;
-}
-.agreement-panel small {
-  color: #66717b;
-  overflow-wrap: anywhere;
-}
-.agreement-copy {
-  max-height: 150px;
-  margin-top: 10px;
-  overflow: auto;
-  white-space: pre-wrap;
-  color: #47525d;
-  font-size: 13px;
-  line-height: 1.6;
-}
-.agreement-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 8px;
-  font-weight: 400;
-}
-.agreement-check input {
-  margin-top: 3px;
-}
-.auth-submit {
-  min-height: 48px;
-  margin-top: 8px;
-  border-radius: 8px;
-  color: #fff;
-  background: #8d3e28;
-  font: inherit;
-  font-weight: 700;
-}
-.auth-submit:hover:not(:disabled) {
-  background: #74321f;
-}
-.auth-state,
-.auth-notice,
-.test-sink-note {
-  padding: 12px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.auth-state {
-  margin: 18px 0;
-  border: 1px solid #e2c9a6;
-  color: #674b27;
-  background: #fff8eb;
-}
-.auth-notice {
-  margin: 4px 0;
-  border: 1px solid #e2c9a6;
-  color: #674b27;
-  background: #fff8eb;
-}
-.test-sink-note {
-  display: grid;
-  gap: 4px;
-  border: 1px solid #e2c9a6;
-  color: #674b27;
-  background: #fff8eb;
-}
-.test-sink-note a,
-.auth-login-link {
-  color: #8d3e28;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.auth-login-link {
-  display: block;
-  margin-top: 22px;
-  text-align: center;
-  font-size: 14px;
-}
-</style>

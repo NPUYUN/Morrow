@@ -18,6 +18,7 @@ import { useSession } from '../stores/session'
 import ProductImage from '../components/ProductImage.vue'
 import ConsumerShopSummary from '../components/ConsumerShopSummary.vue'
 import PageState from '../components/PageState.vue'
+import { Expand, ShoppingCart, Close, ArrowLeft, ArrowRight } from '../consumer/icons'
 import ShopIcon from '../components/ShopIcon.vue'
 import PublicReviews from '../components/PublicReviews.vue'
 import { useCouponRecovery } from '../consumer/useCouponRecovery'
@@ -397,17 +398,84 @@ watch(product, () => {
     sessionStorage.removeItem(pendingCartKey)
   }
 })
+const specDialog = ref<HTMLDialogElement>()
+const finger = ref(0)
+const viewer = ref<HTMLDialogElement>()
+const backToList = computed(() => {
+  const from = router.options.history.state.back
+  return typeof from === 'string' && /^\/(search|categories|shops\/\d+|promotions)(\?|$)/.test(from)
+    ? from
+    : undefined
+})
+function switchImage(step: number) {
+  const n = images.value.length
+  if (n > 1) picture.value = images.value[(images.value.indexOf(picture.value) + n + step) % n]!
+}
+function slidePicture(event: TouchEvent) {
+  const dx = event.changedTouches[0].clientX - finger.value
+  if (Math.abs(dx) < 45 || images.value.length < 2) return
+  const pos = images.value.indexOf(picture.value)
+  picture.value =
+    images.value[(pos + (dx < 0 ? 1 : -1) + images.value.length) % images.value.length]!
+}
 </script>
 <template>
   <nav class="breadcrumb" aria-label="当前位置">
-    <RouterLink to="/search">全部商品</RouterLink><span>/</span><span>商品详情</span>
+    <button v-if="backToList" type="button" class="text-button" @click="router.back()">
+      <ArrowLeft aria-hidden="true" /> 返回列表
+    </button>
+    <RouterLink v-else to="/search">全部商品</RouterLink>
+    <template v-if="product?.shopId && product.shopName"
+      ><span>/</span
+      ><RouterLink :to="'/shops/' + product.shopId">{{ product.shopName }}</RouterLink></template
+    ><span>/</span><span>商品详情</span>
   </nav>
-  <div v-if="loading" class="detail-loading" role="status">正在加载商品…</div>
+  <div v-if="loading" class="product-skeleton" role="status" aria-label="正在加载商品">
+    <i />
+    <div><i /><i /><i /><i /></div>
+  </div>
   <PageState v-else-if="error" title="商品暂时无法查看" :message="error" error @retry="load" />
-  <template v-else-if="product"
-    ><section class="product-detail">
-      <div class="gallery">
-        <ProductImage :src="picture" :alt="product.name" eager />
+  <template v-else-if="product">
+    <ConsumerShopSummary
+      v-if="product.shopId && !prototypeMode"
+      :shop-id="product.shopId"
+      :name="product.shopName || ''" />
+    <section class="product-detail">
+      <div
+        class="gallery"
+        @touchstart.passive="finger = $event.touches[0].clientX"
+        @touchend.passive="slidePicture"
+      >
+        <button
+          type="button"
+          class="view-large"
+          aria-label="查看商品大图"
+          @click="viewer?.showModal()"
+        >
+          <ProductImage :src="picture" :alt="product.name" eager />
+          <span><Expand /> 查看大图</span>
+        </button>
+        <dialog
+          ref="viewer"
+          class="photo-dialog"
+          aria-label="商品大图"
+          @click.self="viewer?.close()"
+          @keydown.left.prevent="switchImage(-1)"
+          @keydown.right.prevent="switchImage(1)"
+        >
+          <button type="button" aria-label="关闭大图" @click="viewer?.close()">
+            <Close aria-hidden="true" />
+          </button>
+          <ProductImage :src="picture" :alt="product.name" eager />
+          <nav v-if="images.length > 1">
+            <button type="button" @click="switchImage(-1)">
+              <ArrowLeft aria-hidden="true" /> 上一张</button
+            ><span>{{ Math.max(1, images.indexOf(picture) + 1) }} / {{ images.length }}</span
+            ><button type="button" @click="switchImage(1)">
+              下一张 <ArrowRight aria-hidden="true" />
+            </button>
+          </nav>
+        </dialog>
         <div v-if="images.length > 1" class="thumbnails">
           <button
             v-for="img in images"
@@ -418,6 +486,34 @@ watch(product, () => {
           >
             <ProductImage :src="img" :alt="product.name" />
           </button>
+        </div>
+        <div class="gallery-extras">
+          <nav class="product-extra-actions" aria-label="商品相关操作">
+            <div class="product-social-actions">
+              <button class="button icon-action" aria-label="分享商品" @click="share">
+                <ShopIcon name="share" />分享</button
+              ><span v-if="shareNotice" role="status">{{ shareNotice }}</span>
+              <button
+                class="button icon-action favorite-action"
+                :aria-label="
+                  favoriteBusy ? '正在保存…' : favoriteSelected ? '取消收藏' : '收藏商品'
+                "
+                :aria-pressed="favoriteKnown ? favoriteSelected : undefined"
+                :disabled="
+                  favoriteBusy ||
+                  (!prototypeMode &&
+                    favoriteKnown &&
+                    !favoriteSelected &&
+                    product.saleStatus !== 'ON_SALE')
+                "
+                @click="favorite"
+              >
+                <ShopIcon name="heart" />{{ favoriteSelected ? '已收藏' : '收藏' }}
+              </button>
+            </div>
+          </nav>
+          <p v-if="favoriteNotice" class="success-message" role="status">{{ favoriteNotice }}</p>
+          <p v-if="favoriteError" class="field-error" role="alert">{{ favoriteError }}</p>
         </div>
       </div>
       <div class="purchase-panel">
@@ -490,6 +586,45 @@ watch(product, () => {
           <button class="text-button" @click="loadProductPromotions">重试</button>
         </p>
         <p v-if="couponMessage" role="status">{{ couponMessage }}</p>
+        <button class="xd-spec-trigger" @click="specDialog?.showModal()">
+          <b>已选</b>{{ sku?.skuName || '请选择规格' }} × {{ quantity }}　›
+        </button>
+        <dialog class="xd-dialog" aria-label="选择规格" ref="specDialog">
+          <button aria-label="关闭规格" @click="specDialog?.close()">
+            <Close aria-hidden="true" />
+          </button>
+          <strong class="price">{{ money(sku?.priceFee ?? product.priceFee) }}</strong>
+          <fieldset class="sku-picker">
+            <legend>规格</legend>
+            <div>
+              <button
+                v-for="item in product.skus"
+                :key="item.skuId"
+                :disabled="item.stock <= 0"
+                :aria-pressed="sku?.skuId === item.skuId"
+                :class="{ selected: sku?.skuId === item.skuId }"
+                @click="choose(item)"
+              >
+                {{ item.skuName || item.properties || '默认规格'
+                }}<span v-if="item.stock <= 0">（缺货）</span>
+              </button>
+            </div>
+          </fieldset>
+          <div class="quantity-row">
+            <label for="sheet-quantity">数量</label
+            ><ElInputNumber
+              id="sheet-quantity"
+              v-model="quantity"
+              :min="1"
+              :max="sku?.stock || 1"
+              :precision="0"
+              :disabled="!sku || sku.stock <= 0 || saving"
+            /><span v-if="sku" :class="{ 'stock-low': sku.stock > 0 && sku.stock <= 5 }"
+              >{{ sku.stock > 0 && sku.stock <= 5 ? '仅剩' : '库存' }} {{ sku.stock }} 件</span
+            >
+          </div>
+          <button class="button primary" @click="specDialog?.close()">确定</button>
+        </dialog>
         <fieldset class="sku-picker">
           <legend>规格</legend>
           <div>
@@ -543,7 +678,8 @@ watch(product, () => {
             "
             @click="add"
           >
-            {{ saving ? '正在加入…' : '加入购物车' }}</button><button
+            <ShoppingCart />{{ saving ? '正在加入…' : '加入购物车' }}</button
+          ><button
             class="button primary"
             :disabled="
               (!prototypeMode && product.saleStatus !== 'ON_SALE') ||
@@ -555,19 +691,9 @@ watch(product, () => {
             立即购买
           </button>
         </div>
-        <div v-if="product.shopName" class="cx-shop-card">
-          <span class="logo"><ShopIcon name="shop" /></span>
-          <div>
-            <b>{{ product.shopName }}</b>
-            <p>商品由店铺发货并提供售后</p>
-          </div>
-          <RouterLink v-if="product.shopId" :to="`/shops/${product.shopId}`" class="button"
-            >进店逛逛</RouterLink
-          >
-        </div>
       </div>
     </section>
-    <ConsumerShopSummary v-if="product.shopId && !prototypeMode" :shop-id="product.shopId" />
+
     <p v-if="!prototypeMode && product.saleStatus !== 'ON_SALE'" class="field-error">
       {{ product.unavailableReason || '该商品暂不可购买。' }}
     </p>
@@ -575,35 +701,6 @@ watch(product, () => {
       上次加购结果尚未确认，请先查看购物车。
     </p>
     <RouterLink v-if="cartUncertain" to="/cart" class="button">查看购物车确认数量</RouterLink>
-    <nav class="product-extra-actions" aria-label="商品相关操作">
-      <div class="product-social-actions">
-        <button class="button icon-action" aria-label="分享商品" @click="share">
-          <ShopIcon name="share" /></button
-        ><span v-if="shareNotice" role="status">{{ shareNotice }}</span>
-        <button
-          class="button icon-action favorite-action"
-          :aria-label="favoriteBusy ? '正在保存…' : favoriteSelected ? '取消收藏' : '收藏商品'"
-          :aria-pressed="favoriteKnown ? favoriteSelected : undefined"
-          :disabled="
-            favoriteBusy ||
-            (!prototypeMode &&
-              favoriteKnown &&
-              !favoriteSelected &&
-              product.saleStatus !== 'ON_SALE')
-          "
-          @click="favorite"
-        >
-          <ShopIcon name="heart" />
-        </button>
-      </div>
-      <div class="product-related-links">
-        <RouterLink v-if="product.shopId" :to="`/shops/${product.shopId}`" class="text-button"
-          >进入店铺</RouterLink
-        ><RouterLink to="/account/reviews" class="text-button">我的评价</RouterLink>
-      </div>
-    </nav>
-    <p v-if="favoriteNotice" class="success-message" role="status">{{ favoriteNotice }}</p>
-    <p v-if="favoriteError" class="field-error" role="alert">{{ favoriteError }}</p>
     <section class="product-description">
       <nav class="order-tabs">
         <button
@@ -641,8 +738,26 @@ watch(product, () => {
       <template v-else
         ><h2>商品信息</h2>
         <p v-if="!product.detail">暂无详细说明</p>
-        <p v-else class="plain-detail">{{ product.detail.replace(/<[^>]*>/g, '') }}</p></template
-      >
+        <div v-else class="plain-detail">
+          <p
+            v-for="(line, i) in product.detail
+              .replace(/<\/p>|<br\s*\/?>/gi, '\n')
+              .replace(/<[^>]*>/g, '')
+              .split('\n')
+              .filter((v) => v.trim())"
+            :key="i"
+          >
+            {{ line }}
+          </p>
+        </div>
+        <div class="detail-album" v-if="images.length > 1">
+          <ProductImage
+            v-for="image in images"
+            :key="image"
+            :src="image"
+            :alt="product.name"
+          /></div
+      ></template>
     </section>
     <section v-if="related.length" class="cx-related" aria-label="看了又看">
       <header class="cx-floor__head">

@@ -149,11 +149,16 @@ test('short mobile layouts expose controls and keyboard navigation reaches new c
   await page.setViewportSize({ width: 320, height: 568 })
   if (role === 'consumer') {
     await page.goto('/cart')
-    expect(await page.locator('.cart-summary').evaluate((e) => getComputedStyle(e).position)).toBe(
-      'static',
-    )
-    await page.locator('.mobile-account summary').click()
-    await page.locator('.mobile-account').getByRole('link', { name: '我的订单' }).click()
+    const cartAction = page.locator('.cart-summary').getByRole('link', { name: '去结算' })
+    await cartAction.scrollIntoViewIfNeeded()
+    await expect(cartAction).toBeInViewport()
+    const mobileNav = page.getByRole('navigation', { name: '手机导航' })
+    const actionBox = (await cartAction.boundingBox())!
+    const navBox = (await mobileNav.boundingBox())!
+    expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(navBox.y + 1)
+    await mobileNav.getByRole('link', { name: '我的' }).press('Enter')
+    await expect(page).toHaveURL(/\/account$/)
+    await page.getByRole('link', { name: '跳到主要内容' }).press('Enter')
     await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN')
     await page.goto('/account/addresses')
     await page.getByRole('button', { name: '新增地址', exact: true }).click()

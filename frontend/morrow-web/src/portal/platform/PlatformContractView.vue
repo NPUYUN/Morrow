@@ -86,12 +86,15 @@ function go(pageNum = 1) {
 }
 
 function show(value: unknown, format?: ColumnStyle) {
+  if (typeof value === 'boolean') return value ? '是' : '否'
+  if (Array.isArray(value) && value.every((v) => typeof v === 'string' || typeof v === 'number'))
+    return value.join('、') || '—'
   if (format === 'money')
     return typeof value === 'number' && Number.isSafeInteger(value) ? money(value) : '—'
   if (format === 'date') {
     const date = typeof value === 'string' ? new Date(value) : null
     return date && Number.isFinite(date.getTime())
-      ? date.toLocaleString('zh-CN', { hour12: false })
+      ? date.toLocaleString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' })
       : '—'
   }
   const text = stringValue(value)

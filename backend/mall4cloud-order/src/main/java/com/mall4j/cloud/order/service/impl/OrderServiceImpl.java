@@ -363,7 +363,13 @@ public class OrderServiceImpl implements OrderService {
         orderItemService.saveBatch(orderItems);
         if (cartCleanupPolicy == CartCleanupPolicy.DELETE_PURCHASED_ITEMS && !shopCartItemIds.isEmpty()) {
             // Delete only the cart rows that backed this transaction's selected order lines.
-            shopCartFeignClient.deleteItem(shopCartItemIds);
+            // A Feign call can return HTTP 200 with a rejected business result.
+            // Propagate it to the enclosing transaction instead of confirming a partial checkout.
+            var cleanup = shopCartFeignClient.deleteItem(shopCartItemIds);
+            if (cleanup == null || !cleanup.isSuccess()) {
+                throw com.mall4j.cloud.common.exception.ApiV1Exception.fieldError(
+                        "SERVICE_UNAVAILABLE", "cart", "购物车清理结果未确认，请先查询原提交结果");
+            }
         }
         return orders;
     }

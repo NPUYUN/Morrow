@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Wallet, Box, Van, ChatDotSquare, RefreshLeft } from '../consumer/icons'
 import { consumerCenter } from '../api/consumer-center'
 import { useConsumerProjection } from './useConsumerProjection'
 import { money } from '../lib/money'
@@ -54,11 +55,32 @@ const { value, loading, error, load } = useConsumerProjection(async (signal) => 
         ><span>未读消息</span></RouterLink
       >
     </nav>
-    <nav v-if="value" class="member-stats" aria-label="订单状态">
-      <RouterLink to="/orders?status=1">待付款 {{ value.orderCounts.pendingPayment }}</RouterLink
-      ><RouterLink to="/orders?status=2">待发货 {{ value.orderCounts.pendingShipment }}</RouterLink
-      ><RouterLink to="/orders?status=3">待收货 {{ value.orderCounts.pendingReceipt }}</RouterLink
-      ><RouterLink to="/orders?status=5">待评价 {{ value.orderCounts.pendingReview }}</RouterLink>
+    <header class="member-orders-heading">
+      <h2>我的订单</h2>
+      <RouterLink to="/orders">全部订单 ›</RouterLink>
+    </header>
+    <nav v-if="value" class="order-shortcuts" aria-label="订单状态">
+      <RouterLink to="/orders?status=1"
+        ><Wallet />待付款<b v-if="value.orderCounts.pendingPayment">{{
+          value.orderCounts.pendingPayment
+        }}</b></RouterLink
+      >
+      <RouterLink to="/orders?status=2"
+        ><Box />待发货<b v-if="value.orderCounts.pendingShipment">{{
+          value.orderCounts.pendingShipment
+        }}</b></RouterLink
+      >
+      <RouterLink to="/orders?status=3"
+        ><Van />待收货<b v-if="value.orderCounts.pendingReceipt">{{
+          value.orderCounts.pendingReceipt
+        }}</b></RouterLink
+      >
+      <RouterLink to="/orders?status=5"
+        ><ChatDotSquare />已完成<b v-if="value.orderCounts.pendingReview"
+          >{{ value.orderCounts.pendingReview }} 待评</b
+        ></RouterLink
+      >
+      <RouterLink to="/aftersales"><RefreshLeft />退货售后</RouterLink>
     </nav>
   </div>
 </template>

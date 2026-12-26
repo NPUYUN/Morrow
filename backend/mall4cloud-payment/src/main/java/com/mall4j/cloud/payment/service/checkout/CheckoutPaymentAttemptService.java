@@ -106,7 +106,12 @@ public class CheckoutPaymentAttemptService {
         if (existing != null) {
             String legacyDigest=sha256("POST\n"+operationPath+"\n{\"channel\":\""+channel+"\",\"paymentPasswordDigest\":\""+(paymentPassword==null?"":sha256(paymentPassword))+"\"}");
             if (!digest.equals(existing.getRequestDigest()) && !legacyDigest.equals(existing.getRequestDigest())) throw new CheckoutPaymentException("IDEMPOTENCY_CONFLICT", "该 Idempotency-Key 已用于不同的支付请求");
-            if ("CREATING".equals(existing.getStatus())) { if("BALANCE".equals(channel)) authorizeBalance(existing,paymentPassword); existing = intentService.dispatch(existing.getAttemptId(), userId); }
+            if ("CREATING".equals(existing.getStatus())) {
+                try {
+                    if ("BALANCE".equals(channel)) balances.reserve(existing, paymentPassword);
+                    existing = intentService.dispatch(existing.getAttemptId(), userId);
+                } catch (RuntimeException error) { failRejectedAttempt(existing, error); throw error; }
+            }
             return toView(existing);
         }
         CheckoutPaymentGroupVO group = loadGroup(groupId);
@@ -148,16 +153,21 @@ public class CheckoutPaymentAttemptService {
         attempt.setStatus("CREATING");
         attempt.setExpiresAtEpochMs(group.getExpiresAtEpochMs());
         CheckoutPaymentAttempt reserved = intentService.reserve(attempt, group);
-        if ("CREATING".equals(reserved.getStatus())) { if("BALANCE".equals(channel)) authorizeBalance(reserved,paymentPassword); reserved = intentService.dispatch(reserved.getAttemptId(), userId); }
+        try {
+            if ("CREATING".equals(reserved.getStatus())) {
+                if ("BALANCE".equals(channel)) balances.reserve(reserved, paymentPassword);
+                reserved = intentService.dispatch(reserved.getAttemptId(), userId);
+            }
+        } catch (RuntimeException error) { failRejectedAttempt(reserved, error); throw error; }
         return toView(reserved);
     }
 
-    private void authorizeBalance(CheckoutPaymentAttempt attempt,String password) {
-        try { balances.reserve(attempt,password); }
-        catch(com.mall4j.cloud.common.exception.ApiV1Exception error) {
-            if(java.util.Set.of("BALANCE_INSUFFICIENT","PAYMENT_PASSWORD_INVALID","ACCOUNT_LOCKED","PAYMENT_GROUP_CLOSED").contains(error.getCode())) intentService.rejectAuthorization(attempt,error.getCode());
-            throw error;
-        }
+    /** A definite authorization rejection must not leave the durable create intent in CREATING, which blocks retries. */
+    private void failRejectedAttempt(CheckoutPaymentAttempt attempt, RuntimeException error) {
+        String reason = error instanceof com.mall4j.cloud.common.exception.ApiV1Exception api
+                ? api.getCode() : "PAYMENT_FAILED";
+        try { intentService.failCreating(attempt.getAttemptId(), reason); }
+        catch (RuntimeException cleanupError) { log.error("Failed to release rejected attempt {} reason={}", attempt.getAttemptId(), reason, cleanupError); }
     }
 
     public CheckoutPaymentAttemptVO getAttempt(Long userId, String attemptId) {
@@ -176,6 +186,15 @@ public class CheckoutPaymentAttemptService {
                 throw ex;
             }
             attempt = attemptMapper.getById(attemptId, userId);
+        }
+        if (attempt != null && Set.of("FAILED", "CLOSED").contains(attempt.getStatus())) {
+            // Releasing the reconciliation fence once the original attempt is confirmed failed/closed keeps
+            // the still-open payment group retryable (R04) instead of leaving it permanently frozen.
+            CheckoutPaymentGroupVO currentGroup = loadGroup(attempt.getPaymentGroupId());
+            List<CheckoutPaymentAttempt> remaining = attemptMapper.listOpenByGroup(attempt.getPaymentGroupId());
+            if ("OPEN".equals(currentGroup.getStatus()) && (remaining == null || remaining.isEmpty())) {
+                intentService.resumeFence(userId, currentGroup);
+            }
         }
         if (attempt != null && "SUCCEEDED".equals(attempt.getStatus())) {
             CheckoutPaymentGroupVO group = loadGroup(attempt.getPaymentGroupId());

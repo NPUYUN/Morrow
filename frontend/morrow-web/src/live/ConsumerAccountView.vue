@@ -12,6 +12,8 @@ import ConsumerSecurity from './ConsumerSecurity.vue'
 import ConsumerBalance from './ConsumerBalance.vue'
 import ConsumerExchanges from './ConsumerExchanges.vue'
 import PageState from '../components/PageState.vue'
+import MemberNav from '../components/MemberNav.vue'
+import { memberIcons } from '../consumer/member-icons'
 const route = useRoute()
 const section = computed(() => String(route.params.section || 'overview'))
 const title = computed(
@@ -23,23 +25,7 @@ const title = computed(
 </script>
 <template>
   <div class="account-layout">
-    <aside class="account-sidebar">
-      <nav aria-label="会员中心">
-        <RouterLink
-          v-for="[key, label, path] in memberLinks"
-          :key="key"
-          :to="path"
-          :class="{ active: section === key }"
-          >{{ label }}</RouterLink
-        >
-        <RouterLink to="/account/balance" :class="{ active: section === 'balance' }"
-          >账户余额</RouterLink
-        >
-        <RouterLink to="/account/exchanges" :class="{ active: section === 'exchanges' }"
-          >积分兑换</RouterLink
-        >
-      </nav>
-    </aside>
+    <MemberNav />
     <section class="account-content">
       <h1>{{ title }}</h1>
       <template v-if="section === 'overview'">
@@ -48,14 +34,12 @@ const title = computed(
         <nav class="consumer-account-actions">
           <RouterLink
             v-for="[key, label, path] in memberLinks.filter(([key]) =>
-              ['orders', 'aftersales', 'addresses', 'favorites', 'points', 'coupons'].includes(
-                key!,
-              ),
+              ['addresses', 'reviews', 'security', 'profile'].includes(key!),
             )"
             :key="key"
             :to="path"
             class="trade-section"
-            >{{ label }}</RouterLink
+            ><component :is="memberIcons[key!]" />{{ label }}</RouterLink
           >
         </nav>
       </template>

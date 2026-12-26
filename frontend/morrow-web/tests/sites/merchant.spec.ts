@@ -245,7 +245,9 @@ test('merchant production route allowlist opens ready commerce and management pa
   await expect(page.getByRole('heading', { name: '买家评价', exact: true })).toBeVisible()
   await expect(page.getByText('暂无已公开评价。')).toBeVisible()
   await page.goto('/products/new')
-  await expect(page.getByText('此功能暂未开放。', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '新增商品', exact: true })).toBeVisible()
+  await expect(page.getByText('当前账号没有编辑商品的权限。')).toBeVisible()
+  await expect(page.getByRole('button', { name: '保存草稿' })).toBeDisabled()
 })
 
 test('product list sends accepted SpuPageSearchDTO filters and does not guess sellable stock', async ({
@@ -879,12 +881,11 @@ test('permission revocation before status submission prevents the write', async 
   await asMerchant(page)
   let permissionReads = 0
   let statusWrites = 0
+  let canPublish = true
   await page.route('**/api/mall4cloud_rbac/session', (route) => {
     permissionReads++
     return route.fulfill({
-      json: permissions(
-        permissionReads === 1 ? ['product:read', 'product:publish'] : ['product:read'],
-      ),
+      json: permissions(canPublish ? ['product:read', 'product:publish'] : ['product:read']),
     })
   })
   await page.route('**/api/mall4cloud_product/admin/spu?*', (route) =>
@@ -896,11 +897,13 @@ test('permission revocation before status submission prevents the write', async 
   })
 
   await page.goto('/products/1001')
-  await expect(page.getByRole('button', { name: '上架商品' })).toBeEnabled()
   await page.getByLabel('操作原因').fill('提交前撤权')
+  await expect(page.getByRole('button', { name: '上架商品' })).toBeEnabled()
+  const readsBeforeWrite = permissionReads
+  canPublish = false
   await page.getByRole('button', { name: '上架商品' }).click()
   await expect(page.getByRole('alert')).toContainText('没有商品上下架权限')
-  expect(permissionReads).toBeGreaterThanOrEqual(2)
+  expect(permissionReads).toBeGreaterThan(readsBeforeWrite)
   expect(statusWrites).toBe(0)
   await expect(page.getByRole('button', { name: '上架商品' })).toBeDisabled()
 })

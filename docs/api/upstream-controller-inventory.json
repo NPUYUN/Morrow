@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "1ae008b58863a4b228a879bb4ed7911136db53043e206393e0271576af844d3d",
+  "backendFingerprint": "3322d9a85c2e91b331af0ea95fdab147ecff544968b06d0a37852ed7db6daed7",
   "operations": [
     {
       "method": "POST",
@@ -1260,6 +1260,30 @@
     },
     {
       "method": "GET",
+      "path": "/mall4cloud_order/m/messages/page",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantMessageController.java",
+      "line": 23,
+      "handler": "page",
+      "signature": "public ServerResponseEntity<MerchantMessagePageVO> page( @RequestParam(value = \"scope\", required = false) String scope, @RequestParam(value = \"pageNum\", required = false) Integer pageNum, @RequestParam(value = \"pageSize\", required = false) Integer pageSize, @RequestParam(value = \"unreadOnly\", required = false) Boolean unreadOnly) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/m/messages/unread-count",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantMessageController.java",
+      "line": 32,
+      "handler": "unreadCount",
+      "signature": "public ServerResponseEntity<MerchantMessageUnreadVO> unreadCount() {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_order/m/messages/read",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantMessageController.java",
+      "line": 37,
+      "handler": "read",
+      "signature": "public ServerResponseEntity<Integer> read(@RequestBody MerchantMessageReadInput input) {"
+    },
+    {
+      "method": "GET",
       "path": "/mall4cloud_order/m/order/page",
       "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/OrderController.java",
       "line": 44,
@@ -2142,7 +2166,7 @@
       "method": "POST",
       "path": "/mall4cloud_product/a/reviews",
       "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-      "line": 26,
+      "line": 29,
       "handler": "create",
       "signature": "public ServerResponseEntity<ReviewMineVO> create(@RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody ReviewCreateRequest request) {"
     },
@@ -2150,7 +2174,7 @@
       "method": "GET",
       "path": "/mall4cloud_product/a/reviews/page",
       "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-      "line": 32,
+      "line": 35,
       "handler": "page",
       "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String status) {"
     },
@@ -2158,9 +2182,17 @@
       "method": "POST",
       "path": "/mall4cloud_product/a/reviews/{reviewId}/append",
       "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-      "line": 40,
+      "line": 43,
       "handler": "append",
       "signature": "public ServerResponseEntity<ReviewMineVO> append(@PathVariable String reviewId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody ReviewAppendRequest request) {"
+    },
+    {
+      "method": "DELETE",
+      "path": "/mall4cloud_product/a/reviews/{reviewId}",
+      "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
+      "line": 50,
+      "handler": "delete",
+      "signature": "public ServerResponseEntity<ReviewDeleteResultVO> delete(@PathVariable String reviewId, @Valid @RequestBody ReviewDeleteRequest request) {"
     },
     {
       "method": "GET",

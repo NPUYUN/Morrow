@@ -145,6 +145,23 @@ export const authApi = {
           : 'UNKNOWN',
     }
   },
+  async privacy() {
+    const [site, doc] = await Promise.all([
+      request<SiteConfig & { privacyVersion: string }>(
+        'GET',
+        '/mall4cloud_platform/ua/site-config',
+      ),
+      request<LegalDocument>('GET', '/mall4cloud_platform/ua/documents/PRIVACY'),
+    ])
+    if (
+      doc.type !== 'PRIVACY' ||
+      !doc.version ||
+      doc.version !== site.privacyVersion ||
+      !doc.content?.trim()
+    )
+      throw new Error('隐私政策暂不可用，请重试。')
+    return doc
+  },
   async registrationAgreement() {
     const [site, terms] = await Promise.all([
       request<SiteConfig>('GET', '/mall4cloud_platform/ua/site-config'),

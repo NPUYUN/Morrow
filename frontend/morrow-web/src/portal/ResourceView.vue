@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../lib/loadingImage'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Sort, SortUp, SortDown, Close } from '@element-plus/icons-vue'
@@ -411,9 +412,9 @@ watch(
         aria-label="已应用筛选"
       >
         <button v-if="applied.keyword" @click="clearFilter('keyword')">
-          关键词：{{ applied.keyword }} ×</button
+          关键词：{{ applied.keyword }} <Close aria-hidden="true" /></button
         ><button v-if="applied.status" @click="clearFilter('status')">
-          状态：{{ applied.status }} ×
+          状态：{{ applied.status }} <Close aria-hidden="true" />
         </button>
       </div>
       <div v-if="isMerchant" class="list-tools">
@@ -723,7 +724,12 @@ watch(
               >
             </div>
             <div v-else-if="field.type === 'image'" class="upload-field">
-              <img v-if="form[field.key]" :src="form[field.key]" alt="图片预览" /><input
+              <img
+                v-loading-image
+                v-if="form[field.key]"
+                :src="form[field.key]"
+                alt="图片预览"
+              /><input
                 v-if="mode !== 'detail'"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"

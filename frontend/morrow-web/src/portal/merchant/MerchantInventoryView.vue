@@ -414,7 +414,11 @@ onBeforeUnmount(() => {
               <td data-label="SKU">{{ row.skuId }}</td>
               <td data-label="实物">{{ row.actualStock }}</td>
               <td data-label="预占">{{ row.reservedStock }}</td>
-              <td data-label="可售">{{ row.availableStock }}</td>
+              <td data-label="可售">
+                <strong :class="{ 'stock-empty': row.availableStock === 0 }">{{
+                  row.availableStock ?? '—'
+                }}</strong>
+              </td>
               <td data-label="版本">{{ row.version }}</td>
               <td data-label="操作" class="row-actions">
                 <button

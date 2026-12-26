@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { vLoadingImage } from '../../lib/loadingImage'
+import { displayTime } from '../../lib/trade'
+import { mediaUrl } from '../../lib/media'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { request, errorMessage, operationState } from '../../api/client'
 import { uploadFile, fileApi, type FileInfo } from '../../api/files'
@@ -370,7 +373,11 @@ const configs: Record<string, Config> = {
 }
 const config = configs[resource]!
 const selectedId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
-const search = ref(''),
+const keyword = computed(() =>
+  typeof route.query.keyword === 'string' ? route.query.keyword.trim().slice(0, 100) : '',
+)
+const editor = ref<HTMLElement>()
+const search = ref(keyword.value),
   form = ref<Record<string, string | string[]>>(),
   selected = ref<Row>(),
   images = ref<Record<string, FileInfo>>({})
@@ -385,6 +392,33 @@ const unknown = ref(false),
   readBack = ref(false)
 const text = (v: unknown) =>
   typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : ''
+watch(keyword, (q) => {
+  search.value = q
+})
+const shopStates: Record<string, string> = { OPEN: '营业', CLOSED: '暂停营业', NOT_OPEN: '待激活' }
+function rowLabel(row: Row) {
+  return text(row[config.label]) || text(row.name) || text(row[config.id])
+}
+function extra(row: Row) {
+  if (resource === 'notices')
+    return displayTime(text(row.startsAt)) + ' 至 ' + displayTime(text(row.endsAt))
+  if (resource === 'exchanges')
+    return [
+      text(row.skuName),
+      (text(row.pointsRequired) || '—') + ' 积分',
+      '可兑 ' + (text(row.availableStock) || '—'),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  if (resource === 'categories') return categoryPaths.value.get(text(row.categoryId)) || '一级分类'
+  if (resource === 'employees') return row.code ? '工号 ' + text(row.code) : ''
+  if (resource === 'shops') return text(row.description)
+  return row.seq != null ? '排序 ' + text(row.seq) : ''
+}
+function stateLabel(row: Row) {
+  if (resource === 'shops') return shopStates[text(row.businessStatus)] || '—'
+  return text(row.status) === '1' ? '启用' : text(row.status) === '0' ? '停用' : '—'
+}
 function rows(value: unknown): Row[] {
   if (!Array.isArray(value) || value.some((v) => !v || typeof v !== 'object' || Array.isArray(v)))
     throw new Error('列表数据不完整。')
@@ -403,7 +437,8 @@ const page = useManagementPage(
   config.read,
   async (session, ctx) => {
     // Aliases are checked against the exact permission projection; requests keep server authorization.
-    const pageNum = Math.max(1, Number(route.query.pageNum) || 1)
+    const p = Number(route.query.pageNum)
+    const pageNum = config.flat || !Number.isSafeInteger(p) || p < 1 ? 1 : p
     const result = await request<unknown>('GET', config.path + (config.list ?? '/page'), {
       expectedSession: ctx.token,
       signal: ctx.signal,
@@ -416,7 +451,7 @@ const page = useManagementPage(
           : resource === 'categories'
             ? { scope }
             : {}),
-        ...(route.query.keyword ? { [config.label]: String(route.query.keyword) } : {}),
+        ...(!config.flat && keyword.value ? { [config.label]: keyword.value } : {}),
       },
     })
     const list = rows(Array.isArray(result) ? result : (result as Row)?.list)
@@ -436,7 +471,14 @@ const page = useManagementPage(
       resource === 'settings' ? list.filter((r) => allowedSettings.includes(text(r.key))) : list
     const pages = Array.isArray(result) ? 1 : Number((result as Row).pages)
     if (!Number.isSafeInteger(pages) || pages < 0) throw new Error('分页数据不完整。')
-    return { list: visible, pages, pageNum }
+    const total = Array.isArray(result) ? visible.length : Number((result as Row).total)
+    return {
+      list: visible,
+      pages,
+      pageNum,
+      total:
+        Number.isSafeInteger(total) && total >= 0 && resource !== 'settings' ? total : undefined,
+    }
   },
   () => {
     form.value = undefined
@@ -453,6 +495,37 @@ const page = useManagementPage(
   },
 )
 const { data, loading, error } = page
+const categoryPaths = computed(() => {
+  const paths = new Map<string, string>()
+  if (resource !== 'categories') return paths
+  const all = new Map((data.value?.list || []).map((r) => [text(r.categoryId), r]))
+  for (const [id, row] of all) {
+    const seen = new Set([id]),
+      names: string[] = []
+    let parent = text(row.parentId)
+    while (parent && parent !== '0' && !seen.has(parent)) {
+      seen.add(parent)
+      const record = all.get(parent)
+      if (!record) {
+        names.unshift('上级编号 ' + parent)
+        break
+      }
+      names.unshift(rowLabel(record))
+      parent = text(record.parentId)
+    }
+    paths.set(id, names.join(' / '))
+  }
+  return paths
+})
+const visibleRows = computed(() => {
+  const list = data.value?.list || []
+  const q = search.value.trim().toLowerCase()
+  return config.flat && q
+    ? list.filter((r) =>
+        [rowLabel(r), text(r[config.id]), extra(r)].join(' ').toLowerCase().includes(q),
+      )
+    : list
+})
 const writePermissions = (editing: boolean) =>
   config.write.filter((key) => (editing ? !key.endsWith(':save') : !key.endsWith(':update')))
 const canCreate = computed(() => writePermissions(false).some(page.can)),
@@ -616,6 +689,9 @@ async function edit(row?: Row, hydrated = false) {
       draft[field.key] = value === undefined || value === null ? field.initial || '' : text(value)
   }
   form.value = draft
+  await nextTick()
+  editor.value?.focus()
+  editor.value?.scrollIntoView?.({ block: 'start' })
   try {
     await loadOptions(ctx)
   } catch (e) {
@@ -906,12 +982,17 @@ function acknowledge() {
   form.value = undefined
   notice.value = ''
 }
-function go(pageNum = 1) {
+function clearFilter() {
+  search.value = ''
+  if (!config.flat) go(1, '')
+}
+function go(pageNum = 1, query = keyword.value) {
+  if (config.flat) return
   void router.push({
     path: '/' + resource,
     query: {
       pageNum: pageNum === 1 ? undefined : pageNum,
-      keyword: search.value.trim() || undefined,
+      keyword: query || undefined,
     },
   })
 }
@@ -948,18 +1029,32 @@ function cancelShopReset() {
     </div>
     <section class="managed-panel">
       <form
-        v-if="!config.flat && resource !== 'settings'"
+        v-if="resource !== 'settings'"
         class="managed-filters"
-        @submit.prevent="go()"
+        @submit.prevent="go(1, search.trim())"
       >
         <label class="managed-field"
-          >搜索<input v-model="search" type="search" maxlength="100" /></label
-        ><button class="button" type="submit">查询</button>
+          >{{ config.flat ? '筛选' : '搜索'
+          }}<input
+            :placeholder="resource === 'categories' ? '分类名称、上级或编号' : undefined"
+            v-model="search"
+            type="search"
+            maxlength="100" /></label
+        ><button v-if="!config.flat" class="button" type="submit">查询</button>
+        <button v-if="search || keyword" class="text-button" type="button" @click="clearFilter">
+          重置
+        </button>
+        <span v-if="data && !loading && data.total !== undefined" role="status"
+          >共 {{ config.flat ? visibleRows.length : data.total }} 条</span
+        >
       </form>
       <p v-if="loading" role="status">正在读取…</p>
       <p v-else-if="error" class="managed-error" role="alert">{{ error }}</p>
       <template v-else-if="data"
-        ><p v-if="!data.list.length">暂无记录。</p>
+        ><p v-if="!visibleRows.length">
+          {{ (config.flat ? search.trim() : keyword) ? '没有符合条件的记录。' : '暂无记录。'
+          }}<button v-if="data.pageNum > 1" class="text-button" @click="go(1)">返回首页</button>
+        </p>
         <div v-else class="managed-table">
           <table>
             <thead>
@@ -970,22 +1065,35 @@ function cancelShopReset() {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in data.list" :key="text(row[config.id])">
+              <tr v-for="row in visibleRows" :key="text(row[config.id])">
                 <td>
-                  {{
-                    text(row[config.label]) || text(row.name || row.imgUrl) || text(row[config.id])
-                  }}
+                  <div class="record-name">
+                    <img
+                      v-if="mediaUrl(text(row.logoUrl || row.imgUrl))"
+                      v-loading-image
+                      :src="mediaUrl(text(row.logoUrl || row.imgUrl))"
+                      alt=""
+                      width="42"
+                      height="42"
+                      loading="lazy"
+                    />
+                    <div>
+                      {{ rowLabel(row) }}<small v-if="extra(row)">{{ extra(row) }}</small>
+                      <small v-if="rowLabel(row) !== text(row[config.id])" class="record-id">{{
+                        text(row[config.id])
+                      }}</small>
+                    </div>
+                  </div>
                 </td>
                 <td>
-                  {{
-                    resource === 'resources'
-                      ? `${text(row.method)} ${text(row.path)}`
-                      : row.status === 1
-                        ? '启用'
-                        : row.status === 0
-                          ? '停用'
-                          : '—'
-                  }}
+                  <template v-if="resource === 'resources'"
+                    >{{ text(row.method) }} {{ text(row.path) }}</template
+                  >
+                  <span
+                    v-else
+                    :class="{ 'state-active': ['启用', '营业'].includes(stateLabel(row)) }"
+                    >{{ stateLabel(row) }}</span
+                  >
                 </td>
                 <td>
                   <button class="text-button" :disabled="busy || unknown" @click="edit(row)">
@@ -1010,7 +1118,7 @@ function cancelShopReset() {
         </nav></template
       >
     </section>
-    <dl v-if="selected && !canEdit" class="managed-panel managed-meta">
+    <dl ref="editor" tabindex="-1" v-if="selected && !canEdit" class="managed-panel managed-meta">
       <div v-for="field in config.fields" :key="field.key">
         <dt>{{ field.label }}</dt>
         <dd>{{ text(selected[field.key]) || '—' }}</dd>
@@ -1018,6 +1126,8 @@ function cancelShopReset() {
     </dl>
     <form
       v-if="form && (selected ? canEdit : canCreate)"
+      ref="editor"
+      tabindex="-1"
       class="managed-panel resource-form"
       @submit.prevent="save()"
     >
@@ -1058,6 +1168,7 @@ function cancelShopReset() {
             :disabled="busy"
             @change="upload($event, field.key)"
           /><img
+            v-loading-image
             v-if="images[field.key]?.url"
             :src="images[field.key]!.url!"
             alt="图片预览"
@@ -1142,6 +1253,22 @@ function cancelShopReset() {
         ><button class="text-button" type="button" @click="cancelShopReset">取消</button>
       </div>
     </form>
+    <ShopBusinessForm
+      v-if="
+        resource === 'shops' &&
+        selected &&
+        typeof selected.version === 'number' &&
+        shopStates[text(selected.businessStatus)] &&
+        page.can('shop:status')
+      "
+      :key="text(selected.shopId)"
+      :shop-id="text(selected.shopId)"
+      :version="selected.version"
+      :status="text(selected.businessStatus)"
+      :token="page.capture().token"
+      :authorize="() => authorize(['shop:status'], page.capture())"
+      @refresh="page.load"
+    />
     <EmployeeAccountForm
       v-if="resource === 'employees' && selected && page.can('employee:account')"
       :key="text(selected[config.id])"
@@ -1155,6 +1282,36 @@ function cancelShopReset() {
   </section>
 </template>
 <style scoped>
+.record-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.record-name img {
+  object-fit: contain;
+  flex: none;
+  border-radius: 6px;
+}
+.record-name small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #5c697e;
+  max-width: 48ch;
+}
+.record-id {
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+.state-active {
+  color: #087450;
+}
+.resource-form,
+.managed-meta {
+  scroll-margin-top: 90px;
+}
+
 .resource-form {
   display: grid;
   gap: 20px;

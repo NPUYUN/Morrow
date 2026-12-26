@@ -54,6 +54,7 @@ class OrderServiceImplStockReservationTest {
     void multiShopSubmitReservesEachSkuOnlyForItsOwningChildOrder() {
         when(segmentFeignClient.getSegmentId(Order.DISTRIBUTED_ID_KEY))
                 .thenReturn(ServerResponseEntity.success(101L), ServerResponseEntity.success(202L));
+        when(shopCartFeignClient.deleteItem(List.of(1001L, 2002L))).thenReturn(ServerResponseEntity.success());
         when(skuStockLockFeignClient.lock(anyList())).thenReturn(ServerResponseEntity.success());
         SendResult sent = new SendResult();
         sent.setSendStatus(SendStatus.SEND_OK);

@@ -14,7 +14,7 @@ export interface DashboardOrderItem {
   price: number
   refundableFee: number | null
   refundableQuantity: number | null
-  aftersaleEligible: boolean
+  aftersaleEligible?: boolean
 }
 export interface OrderSummary {
   orderId: string
@@ -51,8 +51,9 @@ export interface ShopApplication {
 }
 export type ShopApplicationSummary = Pick<
   ShopApplication,
-  'applicationId' | 'shopName' | 'contactName' | 'status' | 'submittedAt' | 'decisionAt' | 'version'
->
+  'applicationId' | 'shopName' | 'status' | 'submittedAt' | 'version'
+> &
+  Partial<Pick<ShopApplication, 'contactName' | 'decisionAt'>>
 export interface Dashboard {
   pendingOrders: number
   pendingAftersales: number
@@ -90,7 +91,7 @@ function isNonnegativeInteger(value: unknown): value is number {
 function isUtcTimestamp(value: unknown): value is string {
   return (
     typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(value) &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|\+00:00)$/.test(value) &&
     !Number.isNaN(Date.parse(value))
   )
 }
@@ -107,7 +108,7 @@ function isDashboardOrderItem(value: unknown): value is DashboardOrderItem {
     isNonnegativeInteger(value.price) &&
     (value.refundableFee === null || isNonnegativeInteger(value.refundableFee)) &&
     (value.refundableQuantity === null || isCount(value.refundableQuantity)) &&
-    typeof value.aftersaleEligible === 'boolean'
+    (value.aftersaleEligible === undefined || typeof value.aftersaleEligible === 'boolean')
   )
 }
 function isOrderSummary(value: unknown): value is OrderSummary {
@@ -138,11 +139,13 @@ function isShopApplication(value: unknown): value is ShopApplicationSummary {
     isRecord(value) &&
     isId(value.applicationId) &&
     typeof value.shopName === 'string' &&
-    typeof value.contactName === 'string' &&
+    (value.contactName === undefined || typeof value.contactName === 'string') &&
     ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED'].includes(String(value.status)) &&
     isNonnegativeInteger(value.version) &&
     (value.submittedAt === null || isUtcTimestamp(value.submittedAt)) &&
-    (value.decisionAt === null || isUtcTimestamp(value.decisionAt))
+    (value.decisionAt === undefined ||
+      value.decisionAt === null ||
+      isUtcTimestamp(value.decisionAt))
   )
 }
 

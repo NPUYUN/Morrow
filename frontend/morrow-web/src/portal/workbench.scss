@@ -1,0 +1,632 @@
+.admin-shell,
+.admin-auth.desk-auth {
+  --brand: #316bee;
+  --action: #275ddd;
+  --action-hover: #1649c5;
+  --brand-line: #cfdfff;
+  --brand-soft: #ebf2ff;
+  --ink: #182235;
+  --muted: #637187;
+  --page: #f5f7fb;
+  --line: #e7ecf4;
+  font-family: Arial, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-synthesis: weight;
+  background:
+    radial-gradient(ellipse 80% 340px at 67% -4%, #c1deff, transparent),
+    linear-gradient(#e7f2ff, #f5f7fb 500px);
+  color: var(--ink);
+}
+.admin-auth.desk-auth {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: 28px 16px;
+  .admin-auth-brand {
+    margin: 0 0 20px;
+    font-size: 25px;
+    color: #264372;
+  }
+  .admin-auth-brand svg {
+    color: #ff6000;
+  }
+  .login-form {
+    padding: 35px;
+    box-shadow: 0 18px 58px #354c9314;
+    border: 0;
+    border-radius: 18px;
+    gap: 12px;
+    width: min(410px, 100%);
+    min-width: 0;
+  }
+  h1 {
+    font-size: 23px;
+    margin: 0 0 5px;
+  }
+  .login-form input {
+    width: 100%;
+    font-size: 15px;
+    border: 1px solid #dfe6ee;
+  }
+  .desk-password {
+    position: relative;
+  }
+  .desk-password input {
+    padding-right: 65px;
+  }
+  .desk-password button {
+    position: absolute;
+    right: 12px;
+    inset-block: 0;
+    color: #396bd4;
+    font-size: 13px;
+  }
+  .button.primary {
+    margin-top: 10px;
+    background: #316bee;
+  }
+  .login-form > a {
+    color: #51657a;
+    text-align: center;
+  }
+}
+.admin-shell {
+  .admin-brand {
+    color: #2457b3;
+    font-size: 20px;
+    padding-bottom: 17px;
+  }
+  .admin-brand svg {
+    color: #ff5b00;
+  }
+  .admin-sidebar {
+    border: 0;
+    box-shadow: 1px 0 0 #bed2f555;
+    scrollbar-width: thin;
+  }
+  .admin-sidebar nav .admin-home {
+    display: flex;
+    justify-content: flex-start;
+    gap: 9px;
+    font-size: 15px;
+  }
+  .admin-sidebar nav .admin-home svg {
+    visibility: visible;
+    width: 17px;
+    height: 17px;
+  }
+  .admin-sidebar nav a {
+    font-size: 14px;
+    min-height: 37px;
+    line-height: 1.45;
+    padding: 8px 12px;
+    border-radius: 8px;
+  }
+  .admin-sidebar nav :is(a.active, a.router-link-exact-active) {
+    background: #eaf2ff;
+    color: #215bdb;
+    font-weight: 600;
+  }
+  .admin-sidebar nav h2,
+  .admin-sidebar nav summary {
+    color: #687891;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .admin-sidebar details,
+  .admin-sidebar nav section {
+    margin: 12px 0;
+  }
+  .desk-menu-search {
+    position: relative;
+    display: block;
+    margin: 0 0 12px;
+  }
+  .desk-menu-search svg {
+    position: absolute;
+    width: 16px;
+    top: 10px;
+    left: 10px;
+    color: #778599;
+  }
+  .desk-menu-search input {
+    width: 100%;
+    min-height: 0;
+    height: 36px;
+    background: #f4f6fa;
+    border: 0;
+    border-radius: 9px;
+    padding: 0 9px 0 32px;
+    font-size: 13px;
+  }
+  .admin-topbar {
+    background: #ffffffa8;
+    min-height: 56px;
+    padding: 10px 24px;
+    border-color: #dee8f4;
+  }
+  .admin-session-actions {
+    margin-left: auto;
+    font-size: 13px;
+  }
+  .desk-fold {
+    color: #4a6381;
+    padding: 5px;
+  }
+  .desk-fold svg,
+  .desk-refresh svg {
+    width: 19px;
+    vertical-align: middle;
+  }
+  .admin-main {
+    padding: 22px clamp(16px, 2vw, 38px) 36px;
+    min-width: 0;
+  }
+  .admin-main :is(.admin-page-heading, .managed-heading) h1 {
+    font-size: 23px;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+  .admin-surface,
+  .managed-page .managed-panel {
+    border: 1px solid #e6ebf3;
+    border-radius: 14px;
+    box-shadow: 0 3px 14px #25457204;
+    padding: 20px;
+  }
+  .admin-main :is(input, select, textarea) {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .admin-main :is(input, select, textarea):focus-visible {
+    outline: 3px solid #4783ed33;
+    border-color: #4b83ed;
+  }
+  .admin-main .button.primary {
+    background: #316bee;
+    border-color: #316bee;
+    color: white;
+  }
+  .admin-main :is(.merchant-table-wrap, .managed-table, .table-scroll) {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+  }
+  .admin-main :is(.data-table, .managed-page table) {
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.55;
+  }
+  .admin-main :is(.data-table, .managed-page table) th {
+    color: #485776;
+    font-size: 13px;
+    white-space: nowrap;
+    background: #f3f6fb;
+    padding: 12px;
+    font-weight: 600;
+  }
+  .admin-main :is(.data-table, .managed-page table) td {
+    padding: 13px 12px;
+    font-size: 14px;
+    vertical-align: middle;
+    border-color: #ebeff6;
+    overflow-wrap: anywhere;
+  }
+  .admin-main tbody tr:hover td {
+    background: #f4f8ff;
+  }
+  .admin-main
+    td:is([data-label*='价格'], [data-label*='金额'], [data-label*='库存'], [data-label*='状态']) {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .admin-main .merchant-product-link img {
+    object-fit: contain;
+    background: white;
+    border-radius: 6px;
+  }
+  .admin-main .merchant-product-link span {
+    min-width: 120px;
+  }
+  .admin-main .merchant-product-link small {
+    display: block;
+    color: #6b778d;
+  }
+  .admin-main .merchant-table td.row-actions {
+    min-width: 108px;
+  }
+  .admin-main :is(.managed-actions, .table-pagination, .merchant-pagination, .admin-filter) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .admin-main
+    :is(.merchant-detail, .managed-panel, .admin-surface, .managed-page, .merchant-panel) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .admin-main :is(dd, .merchant-detail-summary, .managed-panel p) {
+    overflow-wrap: anywhere;
+  }
+  .desk-search {
+    padding: 8px 0 22px;
+  }
+  .desk-search form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 28px;
+    background: white;
+    width: min(590px, 100%);
+    margin: auto;
+    border: 1px solid #85aef5;
+    padding: 4px 4px 4px 16px;
+    box-shadow: 0 8px 22px #5282dc0d;
+  }
+  .desk-search form svg {
+    width: 19px;
+    color: #527cd4;
+  }
+  .desk-search form input {
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    height: 36px;
+    min-height: 0;
+    font-size: 15px;
+  }
+  .desk-search form:focus-within {
+    outline: 3px solid #5083ff28;
+  }
+  .desk-search form input:focus {
+    outline: 0;
+  }
+  .desk-search form button {
+    padding: 0 26px;
+    height: 38px;
+    border-radius: 26px;
+    background: linear-gradient(110deg, #8777f9, #3578ff);
+    font-weight: bold;
+    color: white;
+  }
+  .desk-search nav {
+    display: flex;
+    justify-content: center;
+    gap: 8px 20px;
+    flex-wrap: wrap;
+    margin: 10px auto 0;
+    font-size: 13px;
+    color: #315fa9;
+  }
+  .desk-hits {
+    padding: 12px 16px;
+    background: #ffffffde;
+    width: min(740px, 100%);
+    border-radius: 12px;
+  }
+  .desk-search nav a:hover {
+    text-decoration: underline;
+  }
+  .desk-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: start;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .desk-title time {
+    margin-left: auto;
+    font-size: 12px;
+  }
+  .desk-refresh {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: #2956be;
+  }
+  .desk-refresh svg {
+    width: 15px;
+  }
+  .work-queues {
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .work-queues > a,
+  .work-queues > a.has-pending {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    background: #fff;
+    border: 1px solid transparent;
+    box-shadow: none;
+    padding: 19px;
+    position: relative;
+    border-radius: 15px;
+    align-items: center;
+    gap: 7px;
+  }
+  .work-queues > a:hover {
+    border-color: #aacbff;
+  }
+  .work-queues h2 {
+    font-size: 14px;
+    color: #4e5c75;
+    margin: 0;
+  }
+  .work-queues strong,
+  .work-queues a.has-pending strong {
+    margin: 0;
+    font: 700 30px/1.2 Arial;
+    color: #243650;
+  }
+  .work-queues .has-pending strong {
+    color: #205fee;
+  }
+  .work-queues .queue-arrow {
+    display: none;
+  }
+  .desk-symbol {
+    grid-row: 1/3;
+    grid-column: 2;
+    width: 46px;
+    height: 46px;
+    border-radius: 15px;
+    background: #eaf1ff;
+    padding: 11px;
+    color: #3371ff;
+  }
+  .work-queues a:nth-child(2) .desk-symbol {
+    background: #fff2e5;
+    color: #ff7817;
+  }
+  .work-queues a:nth-child(3) .desk-symbol {
+    background: #e2f8f6;
+    color: #04a78c;
+  }
+  .work-queues a:nth-child(4) .desk-symbol {
+    background: #f3efff;
+    color: #8261ef;
+  }
+  .desk-content {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) 288px;
+    align-items: start;
+  }
+  .desk-content h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+  .desk-content .admin-surface {
+    margin: 0;
+    overflow: hidden;
+  }
+  .desk-recent .data-table {
+    width: 100%;
+    min-width: 630px;
+  }
+  .desk-recent .data-table :is(th, td) {
+    padding: 12px 8px;
+    font-size: 13px;
+  }
+  .desk-recent td:first-child,
+  .desk-recent td:last-child {
+    color: #215ddf;
+    white-space: nowrap;
+  }
+  .desk-recent td:nth-child(2) {
+    min-width: 116px;
+    max-width: 220px;
+  }
+  .desk-tools nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 21px 4px;
+    margin-top: 24px;
+  }
+  .desk-tools a {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .desk-tools a:hover {
+    color: var(--action);
+  }
+  .desk-tools svg {
+    padding: 8px;
+    color: white;
+    background: linear-gradient(145deg, #60a8ff, #245cef);
+    width: 38px;
+    border-radius: 12px;
+  }
+  .desk-tools a:nth-child(3n + 2) svg {
+    background: linear-gradient(145deg, #ffb23b, #ff6102);
+  }
+  .desk-tools a:nth-child(3n) svg {
+    background: linear-gradient(145deg, #61d8d5, #00a8ae);
+  }
+  .desk-state-filter {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .desk-state-filter button {
+    font-size: 14px;
+    padding: 7px 14px;
+    border-radius: 18px;
+    background: white;
+  }
+  .desk-state-filter [aria-pressed='true'] {
+    background: #2b64ef;
+    color: white;
+  }
+  @media (min-width: 761px) {
+    &.compact .admin-sidebar {
+      display: none;
+    }
+    .admin-main .merchant-table td.row-actions {
+      display: table-cell;
+    }
+    .admin-main .merchant-table td.row-actions > * {
+      margin: 3px 6px 3px 0;
+      display: inline-block;
+    }
+    .admin-main .merchant-table .row-actions,
+    .admin-main .merchant-table th:last-child {
+      position: sticky;
+      right: 0;
+      background: white;
+      box-shadow: -5px 0 8px #21355906;
+    }
+    .admin-main .merchant-table th:last-child {
+      background: #f3f6fb;
+    }
+  }
+  @media (max-width: 1280px) {
+    .desk-content {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .desk-tools nav {
+      grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
+    }
+  }
+  @media (max-width: 1020px) {
+    .work-queues {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 760px) {
+    .admin-sidebar nav a {
+      min-height: 44px;
+    }
+    .admin-main,
+    .admin-topbar {
+      padding: 12px;
+    }
+    .admin-topbar {
+      gap: 6px;
+    }
+    .desk-fold {
+      display: none;
+    }
+    .admin-topbar .admin-session-actions {
+      gap: 7px;
+      white-space: nowrap;
+    }
+    .admin-main .managed-page .managed-panel,
+    .admin-surface {
+      padding: 12px;
+    }
+    .desk-symbol {
+      width: 33px;
+      height: 33px;
+      padding: 7px;
+    }
+    .work-queues {
+      gap: 9px;
+    }
+    .work-queues > a,
+    .work-queues > a.has-pending {
+      padding: 11px;
+      gap: 4px;
+    }
+    .work-queues h2 {
+      font-size: 13px;
+    }
+    .work-queues strong,
+    .work-queues a.has-pending strong {
+      font-size: 24px;
+    }
+    .desk-search nav {
+      gap: 8px 12px;
+    }
+    .desk-search form button {
+      padding-inline: 15px;
+    }
+    .desk-title time {
+      font-size: 11px;
+    }
+    .desk-recent .data-table {
+      min-width: 0;
+    }
+    .desk-recent td:nth-child(2) {
+      max-width: none;
+    }
+    .admin-main .desk-recent .data-table td {
+      padding: 7px 3px;
+    }
+    .desk-tools nav {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
+.admin-shell {
+  .desk-product {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 194px;
+    max-width: 385px;
+  }
+  .desk-product .product-image {
+    flex: none;
+    width: 58px;
+    height: 58px;
+    background: #f7f8fa;
+    border-radius: 8px;
+  }
+  .desk-product img {
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+  .desk-product small,
+  .merchant-table td[data-label='商品 / 规格'] small {
+    display: block;
+    color: #657188;
+  }
+  .stock-empty {
+    color: #d52b18;
+  }
+  .desk-order-link {
+    color: #225bd5;
+    white-space: nowrap;
+  }
+  .managed-table .desk-product:hover {
+    text-decoration: underline;
+  }
+  .merchant-table td[data-label='SKU'] {
+    white-space: nowrap;
+    color: #566988;
+  }
+  .merchant-table td[data-label='商品摘要'] {
+    min-width: 170px;
+  }
+  .managed-page .managed-panel table td {
+    min-width: 80px;
+  }
+  .admin-main table a:focus-visible {
+    outline: 2px solid #346fee;
+  }
+}
+
+.admin-shell {
+  --loading-accent: #215ddf;
+  .desk-content.desk-only-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-only-tools .desk-tools nav {
+    grid-template-columns: repeat(auto-fill, minmax(min(116px, 100%), 1fr));
+  }
+  .desk-only-tools .desk-tools a {
+    padding: 16px 4px;
+    border-radius: 12px;
+    background: #f6f8ff;
+  }
+}

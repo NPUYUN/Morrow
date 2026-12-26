@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Ticket as PageIcon } from '../consumer/icons'
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { consumerCenter, type Coupon } from '../api/consumer-center'
@@ -90,7 +91,7 @@ async function claim(coupon: Coupon) {
 <template>
   <div class="cx-account-section cx-account-coupons">
     <header v-if="!owned" class="coupon-heading">
-      <h1>领券中心</h1>
+      <h1><PageIcon />领券中心</h1>
       <RouterLink class="button" to="/account/coupons">我的优惠券</RouterLink>
     </header>
     <nav v-else class="order-tabs" aria-label="券状态">
@@ -125,6 +126,7 @@ async function claim(coupon: Coupon) {
         v-for="coupon in value.list"
         :key="coupon.couponInstanceId || coupon.couponId"
         class="coupon-ticket"
+        :data-scope="coupon.scope"
         :class="{
           inactive: owned
             ? coupon.instanceStatus !== 'AVAILABLE'

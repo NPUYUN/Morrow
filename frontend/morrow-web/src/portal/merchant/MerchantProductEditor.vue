@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../../lib/loadingImage'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState, request } from '../../api/client'
@@ -845,6 +846,7 @@ async function recoverWrite() {
             <ul v-if="form.images.length" class="editor-pictures">
               <li v-for="picture in form.images" :key="picture.fileId">
                 <img
+                  v-loading-image
                   v-if="picture.url && picture.status === 'READY'"
                   :src="picture.url"
                   :alt="picture.name"

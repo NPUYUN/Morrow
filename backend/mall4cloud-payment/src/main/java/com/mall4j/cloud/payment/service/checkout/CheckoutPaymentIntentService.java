@@ -95,6 +95,12 @@ public class CheckoutPaymentIntentService {
         mapper.updateStatus(attempt.getAttemptId(),"CREATING","FAILED",null,null,null,reason);
     }
 
+    /** Releases a create intent whose provider authorization was definitively rejected. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
+    public boolean failCreating(String attemptId, String reason) {
+        return mapper.updateStatus(attemptId, "CREATING", "FAILED", null, null, null, reason) == 1;
+    }
+
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public String freezeFence(Long userId, CheckoutPaymentGroupVO group) {
         ensureFence(group);

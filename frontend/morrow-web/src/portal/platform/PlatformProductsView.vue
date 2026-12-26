@@ -473,9 +473,15 @@ const description = computed(() => {
             <tbody>
               <tr v-for="row in data.list" :key="row.spuId">
                 <td>
-                  <RouterLink :to="{ path: base + '/' + row.spuId, query: route.query }">{{
-                    row.name
-                  }}</RouterLink>
+                  <RouterLink
+                    class="desk-product"
+                    :to="{ path: base + '/' + row.spuId, query: route.query }"
+                  >
+                    <ProductImage v-if="row.mainImgUrl" :src="row.mainImgUrl" alt="" />
+                    <span
+                      >{{ row.name }}<small>SPU {{ row.spuId }}</small></span
+                    >
+                  </RouterLink>
                 </td>
                 <td>{{ row.shopName || row.shopId }}</td>
                 <td>{{ row.priceFee == null ? '—' : money(row.priceFee) }}</td>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../../lib/loadingImage'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../../api/client'
@@ -436,6 +437,7 @@ onBeforeUnmount(() => {
           <p v-else class="muted">尚未回复</p>
           <div v-if="row.images.length" class="review-images">
             <img
+              v-loading-image
               v-for="(image, index) in row.images"
               :key="`${row.reviewId}:main:${index}`"
               :src="image"
@@ -445,6 +447,7 @@ onBeforeUnmount(() => {
           <p v-if="row.appendContent" class="review-append">追评：{{ row.appendContent }}</p>
           <div v-if="row.appendContent && row.appendImages.length" class="review-images">
             <img
+              v-loading-image
               v-for="(image, index) in row.appendImages"
               :key="`${row.reviewId}:append:${index}`"
               :src="image"
@@ -487,6 +490,7 @@ onBeforeUnmount(() => {
         </p>
         <div v-if="selected.images.length" class="review-images">
           <img
+            v-loading-image
             v-for="(image, index) in selected.images"
             :key="`main:${index}`"
             :src="image"
@@ -499,6 +503,7 @@ onBeforeUnmount(() => {
           <time>{{ formatChinaTime(selected.appendCreatedAt) }}</time>
           <div v-if="selected.appendImages.length" class="review-images">
             <img
+              v-loading-image
               v-for="(image, index) in selected.appendImages"
               :key="`append:${index}`"
               :src="image"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../lib/loadingImage'
 import { computed, ref, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { StarFilled } from '@element-plus/icons-vue'
@@ -410,7 +411,7 @@ watch(
         /><span class="muted">支持 JPG、PNG、MP4，单个文件不超过 10MB</span></label
       >
       <div class="upload-previews">
-        <img v-for="src in previews" :key="src" :src="src" alt="凭证预览" />
+        <img v-loading-image v-for="src in previews" :key="src" :src="src" alt="凭证预览" />
       </div>
       <p v-if="uploading" role="status">正在上传附件…</p>
       <button
@@ -562,7 +563,7 @@ watch(
         >上传图片<input type="file" accept="image/jpeg,image/png" multiple @change="files"
       /></label>
       <div class="upload-previews">
-        <img v-for="src in previews" :key="src" :src="src" alt="评价图片预览" />
+        <img v-loading-image v-for="src in previews" :key="src" :src="src" alt="评价图片预览" />
       </div>
       <label v-if="!route.query.append" class="check-label"
         ><input v-model="form.anonymous" type="checkbox" />匿名评价</label

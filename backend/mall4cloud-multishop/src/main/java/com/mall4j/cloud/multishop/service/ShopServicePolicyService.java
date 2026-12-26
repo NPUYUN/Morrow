@@ -27,10 +27,16 @@ public class ShopServicePolicyService {
     }
     public Map<String,Object> read() { return projection(authorize(1).getTenantId()); }
     public Map<String,Object> projection(long shopId) {
-        var list=jdbc.queryForList("SELECT seven_day_enabled,invoice_request_enabled,customer_service_hours,version FROM morrow_shop_service_policy WHERE shop_id=?",shopId);
-        if(list.isEmpty()) return Map.of("configured",false,"sevenDayEnabled",false,"invoiceRequestEnabled",false,"customerServiceHours","","version",0);
-        var row=list.get(0);
-        return Map.of("configured",true,"sevenDayEnabled",((Number)row.get("seven_day_enabled")).intValue()==1,"invoiceRequestEnabled",((Number)row.get("invoice_request_enabled")).intValue()==1,"customerServiceHours",row.get("customer_service_hours"),"version",row.get("version"));
+        var rows = jdbc.query("SELECT seven_day_enabled,invoice_request_enabled,customer_service_hours,version " +
+                        "FROM morrow_shop_service_policy WHERE shop_id=?",
+                (rs, row) -> Map.<String, Object>of("configured", true,
+                        "sevenDayEnabled", rs.getBoolean("seven_day_enabled"),
+                        "invoiceRequestEnabled", rs.getBoolean("invoice_request_enabled"),
+                        "customerServiceHours", rs.getString("customer_service_hours"),
+                        "version", rs.getInt("version")), shopId);
+        if (rows.isEmpty()) return Map.of("configured", false, "sevenDayEnabled", false,
+                "invoiceRequestEnabled", false, "customerServiceHours", "", "version", 0);
+        return rows.get(0);
     }
     @Transactional(rollbackFor=Exception.class)
     public Map<String,Object> save(JsonNode body) {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import '../portal/workbench.scss'
 import AdminLayout from '../portal/AdminLayout.vue'
 import { useSession } from '../stores/session'
 const route = useRoute(),

@@ -10,6 +10,7 @@ const route = useRoute()
 const router = useRouter()
 const principal = ref('')
 const password = ref('')
+const showPassword = ref(false)
 const {
   busy,
   error,
@@ -26,7 +27,7 @@ async function login() {
 }
 </script>
 <template>
-  <main id="main" class="admin-auth">
+  <main id="main" class="admin-auth desk-auth">
     <div class="admin-auth-brand"><Goods aria-hidden="true" />鑫动商城</div>
     <form class="login-form" @submit.prevent="login">
       <p v-if="route.query.logout === 'local'" class="inline-notice" role="status">
@@ -36,6 +37,7 @@ async function login() {
       <label for="admin-principal">登录账号</label>
       <input
         id="admin-principal"
+        placeholder="请输入登录账号"
         v-model="principal"
         required
         maxlength="32"
@@ -43,16 +45,22 @@ async function login() {
         :disabled="busy"
       />
       <label for="admin-password">密码</label>
-      <input
-        id="admin-password"
-        v-model="password"
-        required
-        minlength="4"
-        maxlength="20"
-        type="password"
-        autocomplete="current-password"
-        :disabled="busy"
-      />
+      <div class="desk-password">
+        <input
+          id="admin-password"
+          placeholder="请输入密码"
+          v-model="password"
+          required
+          minlength="4"
+          maxlength="20"
+          :type="showPassword ? 'text' : 'password'"
+          autocomplete="current-password"
+          :disabled="busy"
+        />
+        <button type="button" @click="showPassword = !showPassword">
+          {{ showPassword ? '隐藏' : '显示' }}
+        </button>
+      </div>
       <p v-if="error" class="field-error" role="alert">{{ error }}</p>
       <CaptchaSlider
         v-if="challengeRequired && !verified && !busy"

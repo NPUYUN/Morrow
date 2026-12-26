@@ -3,7 +3,7 @@ import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/message-box/style/css'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus } from '../consumer/icons'
 import { useSession } from '../stores/session'
 import {
   addressApi,

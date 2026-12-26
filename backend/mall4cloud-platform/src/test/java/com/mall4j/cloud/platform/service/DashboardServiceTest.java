@@ -61,6 +61,7 @@ class DashboardServiceTest {
         when(workbenchApplications.facts()).thenReturn(ServerResponseEntity.success(Map.of(
                 "pendingApplications", 5L, "recentApplications", List.of(application))));
 
+        when(dashboardAccess.canRead(2, "/mall4cloud_multishop/p/shop_applications/page")).thenReturn(true);
         Map<?,?> data = (Map<?,?>)service.dashboard();
 
         assertEquals(4, data.get("pendingOrders"));
@@ -71,6 +72,10 @@ class DashboardServiceTest {
         assertEquals(List.of(application), data.get("recentApplications"));
         java.time.Instant.parse((String)data.get("generatedAt"));
         verify(dashboardAccess).require(2, "/p/dashboard", 1);
+        when(dashboardAccess.canRead(2, "/mall4cloud_multishop/p/shop_applications/page")).thenReturn(false);
+        var restricted = (Map<?,?>)service.dashboard();
+        assertEquals(List.of(), restricted.get("recentApplications"));
+        assertEquals(5, restricted.get("pendingApplications"));
     }
 
     @Test

@@ -95,6 +95,7 @@ onUnmounted(() => {
     <label
       >内容<textarea v-model="content" maxlength="500" :disabled="busy || unknown" required />
     </label>
+    <p class="muted">保存时服务端会检查敏感词；若提示命中，请修改后重试，已填写内容会保留。</p>
     <div v-for="file in original" :key="file.id">
       <ProductImage :src="file.url || undefined" alt="原评价图片" /><button
         type="button"

@@ -5,6 +5,7 @@ import com.mall4j.cloud.api.order.bo.ProductOrderItemReviewStatusBO;
 import com.mall4j.cloud.api.order.dto.ProductReviewStatusQueryDTO;
 import com.mall4j.cloud.api.order.feign.ProductReviewStatusFeignClient;
 import com.mall4j.cloud.api.vo.search.EsOrderVO;
+import com.mall4j.cloud.order.mapper.AftersaleMapper;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
 import com.mall4j.cloud.order.mapper.OrderMapper;
 import com.mall4j.cloud.order.mapper.OrderItemRefundTotal;
@@ -33,6 +34,7 @@ import static org.mockito.Mockito.*;
 class OrderTransactionProjectionServiceTest {
     @Mock private CheckoutMapper checkoutMapper;
     @Mock private PaymentRefundGuard refundGuard;
+    @Mock private AftersaleMapper aftersaleMapper;
     @Mock private OrderMapper orderMapper;
     @Mock private ProductReviewStatusFeignClient reviewStatusClient;
     @InjectMocks private OrderTransactionProjectionService service;
@@ -144,6 +146,18 @@ class OrderTransactionProjectionServiceTest {
         summary = new MerchantOrderSummaryVO();
         when(checkoutMapper.getPaymentGroupByOrder(608L, 7L)).thenReturn(group("UNKNOWN", 1200L));
         service.enrichMerchant(summary, order(608L, 2, 1, 1200L), 7L, false);
+        assertTrue(summary.getAvailableActions().isEmpty());
+    }
+
+    @Test
+    void merchantStopsOfferingShipmentAsSoonAsCancellationIsAccepted() {
+        Order order = order(609L, 2, 1, 1200L);
+        when(checkoutMapper.getPaymentGroupByOrder(609L, 7L)).thenReturn(group("PAID", 1100L));
+        when(aftersaleMapper.hasBlockingAftersaleSnapshot(609L)).thenReturn(true);
+
+        MerchantOrderSummaryVO summary = new MerchantOrderSummaryVO();
+        service.enrichMerchant(summary, order, 7L, false);
+
         assertTrue(summary.getAvailableActions().isEmpty());
     }
 

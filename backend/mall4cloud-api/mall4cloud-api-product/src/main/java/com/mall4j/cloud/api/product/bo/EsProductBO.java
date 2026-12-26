@@ -96,7 +96,7 @@ public class EsProductBO {
     /**
      * 品牌id
      */
-    private Integer brandId;
+    private Long brandId;
 
     /**
      * 商品序号
@@ -267,11 +267,11 @@ public class EsProductBO {
         this.brandName = brandName;
     }
 
-    public Integer getBrandId() {
+    public Long getBrandId() {
         return brandId;
     }
 
-    public void setBrandId(Integer brandId) {
+    public void setBrandId(Long brandId) {
         this.brandId = brandId;
     }
 

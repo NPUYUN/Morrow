@@ -619,16 +619,17 @@ test('platform review audit includes pending append images and restores the same
   })
 
   await page.goto('/reviews')
-  await page.getByRole('link', { name: '审核详情' }).click()
+  await page.getByRole('link', { name: '查看详情' }).click()
   await expect(page.getByText('补充图片尚待审核。')).toBeVisible()
-  await expect(page.getByRole('img', { name: '追评图片' })).toHaveAttribute(
+  await expect(page.getByRole('img', { name: '追评图片1' })).toHaveAttribute(
     'src',
     'https://files.fixture.test/pending-append.jpg',
   )
-  await page.getByRole('button', { name: '提交审核' }).click()
-  await expect(page.getByRole('button', { name: '恢复原审核操作' })).toBeVisible()
-  await page.getByRole('button', { name: '恢复原审核操作' }).click()
-  await expect(page.getByText('已批准并公开')).toBeVisible()
+  await page.getByRole('button', { name: '提交评价审核' }).click()
+  await page.getByRole('button', { name: '确认提交' }).click()
+  await expect(page.getByRole('button', { name: '恢复原审核请求' })).toBeVisible()
+  await page.getByRole('button', { name: '恢复原审核请求' }).click()
+  await expect(page.getByRole('heading', { name: '已通过', exact: true })).toBeVisible()
   expect(writes).toHaveLength(2)
   expect(writes[0].body).toEqual({ version: 3, decision: 'APPROVE', reason: '' })
   expect(writes[1].body).toEqual(writes[0].body)
@@ -680,10 +681,10 @@ const managementContexts = [
     permissions: ['review:audit'],
     firstId: '9401',
     secondId: '9402',
-    detailLink: '审核详情',
-    backLink: '返回审核列表',
-    submit: '提交审核',
-    busy: '正在审核…',
+    detailLink: '查看详情',
+    backLink: '返回评价列表',
+    submit: '提交评价审核',
+    busy: '正在提交…',
     action: 'review',
   },
 ] as const
@@ -754,12 +755,14 @@ for (const context of managementContexts) {
       await expect(page.getByRole('button', { name: context.submit, exact: true })).toBeVisible()
       if (context.kind === 'reply') await page.getByLabel('回复内容').fill('原记录的商家回复。')
       await page.getByRole('button', { name: context.submit, exact: true }).click()
+      if (context.kind === 'audit') await page.getByRole('button', { name: '确认提交' }).click()
       await expect.poll(() => writes).toEqual([context.firstId])
       await page.getByRole('link', { name: context.backLink, exact: true }).click()
       await page.getByRole('link', { name: context.detailLink, exact: true }).nth(1).click()
       if (context.kind === 'reply') await page.getByLabel('回复内容').fill('原记录的商家回复。')
       await expect(page.getByRole('button', { name: context.submit, exact: true })).toBeEnabled()
       await page.getByRole('button', { name: context.submit, exact: true }).click()
+      if (context.kind === 'audit') await page.getByRole('button', { name: '确认提交' }).click()
       await expect.poll(() => writes).toEqual([context.firstId, context.secondId])
       const oldResponse = page.waitForResponse(
         (response) =>
@@ -775,7 +778,12 @@ for (const context of managementContexts) {
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
           ),
       )
-      await expect(page.getByRole('button', { name: context.busy, exact: true })).toBeDisabled()
+      const busyControl =
+        context.kind === 'audit'
+          ? page.getByRole('button', { name: /^(正在提交…|恢复原审核请求)$/ }).first()
+          : page.getByRole('button', { name: context.busy, exact: true })
+      await expect(busyControl).toBeDisabled()
+      if (context.kind === 'audit') await expect(page.getByText('处理结果已更新。')).toHaveCount(0)
       nextWrite.release()
       await expect(page.getByRole('button', { name: context.busy, exact: true })).toHaveCount(0)
       expect(writes).toEqual([context.firstId, context.secondId])
@@ -798,7 +806,7 @@ for (const context of managementContexts) {
     let lateDetailDelivered = false
     let writes = 0
     await page.route('**/api/mall4cloud_rbac/session', async (route) => {
-      if (rejectPermission) {
+      if (rejectPermission && (context.kind !== 'audit' || pendingPermissions === 0)) {
         pendingPermissions++
         await permissionRead.ready
         await route.fulfill({
@@ -817,8 +825,11 @@ for (const context of managementContexts) {
       }
       detailReads++
       if (detailReads > 1) await detailRead.ready
-      await route.fulfill({ json: envelope(contextRow(context, context.firstId)) })
-      if (detailReads > 1) lateDetailDelivered = true
+      try {
+        await route.fulfill({ json: envelope(contextRow(context, context.firstId)) })
+      } finally {
+        if (detailReads > 1) lateDetailDelivered = true
+      }
     })
     try {
       await page.goto(`/${context.resource}/${context.firstId}`)
@@ -830,7 +841,7 @@ for (const context of managementContexts) {
       await page.getByRole('button', { name: '刷新', exact: true }).click()
       await expect.poll(() => detailReads).toBe(2)
       permissionRead.release()
-      await expect(page.getByText('授权读取失败')).toBeVisible()
+      await expect(page.getByText('授权读取失败').first()).toBeVisible()
       detailRead.release()
       await expect.poll(() => lateDetailDelivered).toBe(true)
       await page.evaluate(
@@ -841,6 +852,9 @@ for (const context of managementContexts) {
       )
       await expect(page.getByRole('button', { name: context.submit, exact: true })).toHaveCount(0)
       await expect(page.locator('article.review-detail, article.management-detail')).toHaveCount(0)
+      if (context.kind === 'audit') {
+        await expect(page.getByRole('heading', { name: '评价内容', exact: true })).toHaveCount(0)
+      }
       expect(writes).toBe(0)
     } finally {
       permissionRead.release()

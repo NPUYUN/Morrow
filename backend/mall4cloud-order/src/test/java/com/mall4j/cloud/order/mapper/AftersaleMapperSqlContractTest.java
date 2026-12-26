@@ -44,8 +44,15 @@ class AftersaleMapperSqlContractTest {
     @Test void shipmentGuardUsesCurrentLockingReadForBlockingAftersaleState() throws Exception {
         String xml=mapperXml();
         assertTrue(statement(xml,"select","lockFulfillmentGuard").contains("FOR UPDATE"));
-        String blocking=statement(xml,"select","hasBlockingAftersale");
-        assertTrue(blocking.contains("FOR UPDATE"));
+        Configuration configuration = mapperConfiguration();
+        String namespace = AftersaleMapper.class.getName() + ".";
+        var parameters = Map.of("orderId", 609L);
+        String blocking = configuration.getMappedStatement(namespace + "hasBlockingAftersale")
+                .getBoundSql(parameters).getSql().replaceAll("\\s+", " ");
+        String snapshot = configuration.getMappedStatement(namespace + "hasBlockingAftersaleSnapshot")
+                .getBoundSql(parameters).getSql().replaceAll("\\s+", " ");
+        assertTrue(blocking.contains(" FOR UPDATE"));
+        assertEquals(blocking.replace(" FOR UPDATE", "").replace(" )", ")"), snapshot.replace(" )", ")"));
         for(String status:new String[]{"PENDING_REVIEW","WAIT_RETURN","RETURNING","WAIT_INSPECTION","REFUNDING","PLATFORM_PENDING"})
             assertTrue(blocking.contains("'"+status+"'"));
     }
@@ -58,11 +65,16 @@ class AftersaleMapperSqlContractTest {
         assertTrue(approved.contains("oi.sku_id=r.sku_id")&&approved.contains("r.business_id=#{businessId}"));
     }
 
-    @Test void deadlineSelectionAndCasBindApplicationDatesThroughTheSameJdbcHandlerAsApplicationWrites() throws Exception {
-        Configuration configuration=new Configuration();
-        try(var input=new ClassPathResource("mapper/AftersaleMapper.xml").getInputStream()){
-            new XMLMapperBuilder(input,configuration,"mapper/AftersaleMapper.xml",configuration.getSqlFragments()).parse();
+    private Configuration mapperConfiguration() throws Exception {
+        Configuration configuration = new Configuration();
+        try (var input = new ClassPathResource("mapper/AftersaleMapper.xml").getInputStream()) {
+            new XMLMapperBuilder(input, configuration, "mapper/AftersaleMapper.xml", configuration.getSqlFragments()).parse();
         }
+        return configuration;
+    }
+
+    @Test void deadlineSelectionAndCasBindApplicationDatesThroughTheSameJdbcHandlerAsApplicationWrites() throws Exception {
+        Configuration configuration = mapperConfiguration();
         Date cutoff=Date.from(Instant.parse("2026-12-10T05:00:00.123Z"));
         Map<String,Object> parameters=Map.of("limit",100,"aftersaleId",900L,"now",cutoff);
         for(String id:new String[]{"overdueMerchantReviews","moveOverdueToPlatform"}){

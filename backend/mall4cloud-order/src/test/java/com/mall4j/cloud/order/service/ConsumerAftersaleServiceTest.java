@@ -7,6 +7,8 @@ import com.mall4j.cloud.api.biz.dto.FileReferenceRequest;
 import com.mall4j.cloud.api.biz.feign.FileReferenceFeignClient;
 import com.mall4j.cloud.api.biz.vo.FileReferenceVO;
 import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
+import com.mall4j.cloud.api.multishop.feign.ShopDetailFeignClient;
+import com.mall4j.cloud.api.multishop.vo.ShopReturnAddressVO;
 import com.mall4j.cloud.api.order.vo.CheckoutPaymentGroupVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
@@ -16,6 +18,7 @@ import com.mall4j.cloud.order.mapper.AftersaleMapper;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
 import com.mall4j.cloud.order.mapper.ConsumerOrderQueryMapper;
 import com.mall4j.cloud.order.mapper.OrderItemRefundTotal;
+import com.mall4j.cloud.order.mapper.OrderShippingMapper;
 import com.mall4j.cloud.order.model.AftersaleEntity;
 import com.mall4j.cloud.order.model.AftersaleEventEntity;
 import com.mall4j.cloud.order.model.AftersaleFileEntity;
@@ -25,6 +28,7 @@ import com.mall4j.cloud.order.model.CheckoutOrderOperation;
 import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.model.OrderItem;
 import com.mall4j.cloud.order.model.OrderItemSettlementSnapshot;
+import com.mall4j.cloud.order.model.OrderShipment;
 import com.mall4j.cloud.order.model.OrderSettlementSnapshot;
 import com.mall4j.cloud.order.vo.app.AftersaleEligibilityVO;
 import com.mall4j.cloud.order.vo.app.AftersaleVO;
@@ -39,6 +43,7 @@ import io.seata.core.context.RootContext;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -57,6 +62,8 @@ class ConsumerAftersaleServiceTest {
     @Mock private CheckoutMapper checkoutMapper;
     @Mock private SegmentFeignClient segmentFeignClient;
     @Mock private FileReferenceFeignClient fileReferenceFeignClient;
+    @Mock private OrderShippingMapper orderShippingMapper;
+    @Mock private ShopDetailFeignClient shopDetailFeignClient;
 
     private ConsumerAftersaleService service;
     private UserInfoInTokenBO identity;
@@ -66,7 +73,8 @@ class ConsumerAftersaleServiceTest {
     @BeforeEach
     void setUp() {
         service = new ConsumerAftersaleService(consumerOrderQueryService, orderQueryMapper, aftersaleMapper,
-                checkoutMapper, segmentFeignClient, fileReferenceFeignClient, new ObjectMapper());
+                checkoutMapper, segmentFeignClient, fileReferenceFeignClient, orderShippingMapper,
+                shopDetailFeignClient, new ObjectMapper());
         org.springframework.test.util.ReflectionTestUtils.setField(service,"consumerMessages",mock(ConsumerMessageOutbox.class));
         identity = new UserInfoInTokenBO(); identity.setUserId(USER_ID); identity.setSysType(0);
         lenient().when(consumerOrderQueryService.requireConsumerUserId(identity)).thenReturn(USER_ID);
@@ -107,6 +115,117 @@ class ConsumerAftersaleServiceTest {
         assertEquals(1, result.getItems().get(1).refundableQuantity());
         assertEquals(List.of("REFUND_ONLY"), result.getItems().get(0).allowedTypes());
         assertFalse(result.getItems().get(0).sevenDayEligible());
+    }
+
+    @Test
+    void sevenDayEligibilityUsesOnlyCompletePurchaseSnapshotAndTheReceiptWindow() {
+        order.setStatus(5);
+        order.setFinallyTime(Date.from(Instant.now().minusSeconds(167L * 60 * 60)));
+        stubFinancial(orderItems, List.of(), Map.of(701L, eligiblePolicySnapshot()));
+        when(orderShippingMapper.getShipment(ORDER_ID, 200L)).thenReturn(new OrderShipment());
+        when(shopDetailFeignClient.getReturnAddressByShopId(200L)).thenReturn(ServerResponseEntity.success(returnAddress()));
+        when(orderQueryMapper.selectOwnedOrder(ORDER_ID, USER_ID)).thenReturn(order);
+        when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID), USER_ID)).thenReturn(orderItems);
+
+        AftersaleEligibilityVO withinWindow = service.eligibility(identity, "900");
+
+        assertTrue(withinWindow.getItems().get(0).sevenDayEligible());
+        assertFalse(withinWindow.getItems().get(1).sevenDayEligible(), "missing purchase evidence cannot be inferred from current settings");
+
+        order.setFinallyTime(Date.from(Instant.now().minusSeconds(169L * 60 * 60)));
+        AftersaleEligibilityVO expired = service.eligibility(identity, "900");
+        assertTrue(expired.getItems().stream().noneMatch(AftersaleEligibilityVO.Item::sevenDayEligible));
+    }
+
+    @Test
+    void sevenDayReturnIsAutoApprovedOnlyAfterPurchasePolicyAndRealReturnAddressAreVerified() {
+        order.setStatus(5);
+        order.setFinallyTime(Date.from(Instant.now().minusSeconds(3600)));
+        stubApplyOrderAndFinancial(List.of(), Map.of(701L, eligiblePolicySnapshot()));
+        AftersaleApplyRequest request = request("701", 1, 6_950L);
+        request.setType("RETURN_REFUND");
+        request.setReasonCode("CHANGE_MIND");
+        stubProcessingOperation(KEY, request);
+        when(orderShippingMapper.getShipment(ORDER_ID, 200L)).thenReturn(new OrderShipment());
+        ShopReturnAddressVO address = returnAddress();
+        when(shopDetailFeignClient.getReturnAddressByShopId(200L)).thenReturn(ServerResponseEntity.success(address));
+        when(segmentFeignClient.getSegmentId("mall4cloud-order-aftersale"))
+                .thenReturn(ServerResponseEntity.success(9207L));
+        when(aftersaleMapper.insertApplication(any())).thenReturn(1);
+        when(aftersaleMapper.insertItems(anyList())).thenReturn(1);
+        when(aftersaleMapper.insertReservations(anyList())).thenReturn(1);
+        when(aftersaleMapper.insertReturnSnapshot(eq(9207L), anyString())).thenReturn(1);
+        when(aftersaleMapper.insertEvent(any())).thenAnswer(call -> {
+            AftersaleEventEntity event = call.getArgument(0); event.setEventId(100L); return 1;
+        });
+        AftersaleEntity saved = application(9207L, 6_950L); saved.setStatus("WAIT_RETURN"); saved.setType("RETURN_REFUND");
+        when(aftersaleMapper.getOwned(9207L, USER_ID)).thenReturn(saved);
+        when(aftersaleMapper.listItems(List.of(9207L), USER_ID)).thenReturn(List.of(afterSaleLine(9207L, 701L, 1, 6_950L)));
+        when(aftersaleMapper.listFiles(List.of(9207L), USER_ID)).thenReturn(List.of());
+        when(aftersaleMapper.listEvents(List.of(9207L))).thenReturn(List.of(event(9207L)));
+        when(aftersaleMapper.getReturnInfo(9207L)).thenReturn(null);
+        when(aftersaleMapper.hasUnresolvedRefund(9207L)).thenReturn(false);
+        when(checkoutMapper.completeOrderOperation(eq(USER_ID), eq(APPLY_PATH), eq(KEY), anyString())).thenReturn(1);
+
+        AftersaleVO result = service.apply(identity, request, KEY);
+
+        assertEquals("WAIT_RETURN", result.getStatus());
+        ArgumentCaptor<AftersaleEntity> savedApplication = ArgumentCaptor.forClass(AftersaleEntity.class);
+        verify(aftersaleMapper).insertApplication(savedApplication.capture());
+        assertEquals("WAIT_RETURN", savedApplication.getValue().getStatus());
+        ArgumentCaptor<String> addressSnapshot = ArgumentCaptor.forClass(String.class);
+        verify(aftersaleMapper).insertReturnSnapshot(eq(9207L), addressSnapshot.capture());
+        assertTrue(addressSnapshot.getValue().contains("真实退货地址"));
+        ArgumentCaptor<AftersaleEventEntity> eventCaptor = ArgumentCaptor.forClass(AftersaleEventEntity.class);
+        verify(aftersaleMapper).insertEvent(eventCaptor.capture());
+        assertEquals("SEVEN_DAY_RETURN_AUTO_APPROVED", eventCaptor.getValue().getCode());
+        verify(aftersaleMapper, never()).insertRefundAuthorization(any());
+        verify(aftersaleMapper, never()).insertRefundOutbox(any());
+    }
+
+    @Test
+    void mixedEligibleAndLegacyLinesStayOnTheManualReviewPath() {
+        order.setStatus(5);
+        order.setFinallyTime(Date.from(Instant.now().minusSeconds(3600)));
+        stubApplyOrderAndFinancial(List.of(), Map.of(701L, eligiblePolicySnapshot()));
+        AftersaleApplyRequest request = request("701", 1, 6_950L);
+        AftersaleApplyRequest.Line second = new AftersaleApplyRequest.Line();
+        second.setOrderItemId("702"); second.setQuantity(1); second.setRefundGoodsFee(7_200L);
+        request.setItems(List.of(request.getItems().get(0), second));
+        request.setType("RETURN_REFUND"); request.setReasonCode("CHANGE_MIND");
+        stubProcessingOperation(KEY, request);
+        when(orderShippingMapper.getShipment(ORDER_ID, 200L)).thenReturn(new OrderShipment());
+        ShopReturnAddressVO address = new ShopReturnAddressVO(); address.setShopId(200L); address.setAddrId(8100L);
+        when(shopDetailFeignClient.getReturnAddressByShopId(200L)).thenReturn(ServerResponseEntity.success(address));
+        when(segmentFeignClient.getSegmentId("mall4cloud-order-aftersale"))
+                .thenReturn(ServerResponseEntity.success(9210L));
+        when(aftersaleMapper.insertApplication(any())).thenReturn(1);
+        when(aftersaleMapper.insertItems(anyList())).thenReturn(2);
+        when(aftersaleMapper.insertReservations(anyList())).thenReturn(2);
+        when(aftersaleMapper.insertEvent(any())).thenAnswer(call -> {
+            AftersaleEventEntity event = call.getArgument(0); event.setEventId(100L); return 1;
+        });
+        AftersaleEntity saved = application(9210L, 14_150L); saved.setType("RETURN_REFUND");
+        when(aftersaleMapper.getOwned(9210L, USER_ID)).thenReturn(saved);
+        when(aftersaleMapper.listItems(List.of(9210L), USER_ID)).thenReturn(List.of(
+                afterSaleLine(9210L, 701L, 1, 6_950L), afterSaleLine(9210L, 702L, 1, 7_200L)));
+        when(aftersaleMapper.listFiles(List.of(9210L), USER_ID)).thenReturn(List.of());
+        when(aftersaleMapper.listEvents(List.of(9210L))).thenReturn(List.of(event(9210L)));
+        when(checkoutMapper.completeOrderOperation(eq(USER_ID), eq(APPLY_PATH), eq(KEY), anyString())).thenReturn(1);
+
+        AftersaleVO result = service.apply(identity, request, KEY);
+
+        assertEquals("PENDING_REVIEW", result.getStatus());
+        verify(aftersaleMapper, never()).insertReturnSnapshot(anyLong(), anyString());
+        verify(aftersaleMapper).insertApplication(argThat(application -> "PENDING_REVIEW".equals(application.getStatus())));
+    }
+
+    @Test
+    void sevenDayBoundaryIncludesExactly168HoursButNotOneMillisecondLater() {
+        Instant receivedAt = Instant.parse("2026-12-01T00:00:00Z");
+        assertTrue(ConsumerAftersaleService.withinSevenDayWindow(Date.from(receivedAt), receivedAt.plusSeconds(168L * 60 * 60)));
+        assertFalse(ConsumerAftersaleService.withinSevenDayWindow(Date.from(receivedAt), receivedAt.plusSeconds(168L * 60 * 60).plusMillis(1)));
+        assertFalse(ConsumerAftersaleService.withinSevenDayWindow(Date.from(receivedAt), receivedAt.minusMillis(1)));
     }
 
     @Test
@@ -268,7 +387,7 @@ class ConsumerAftersaleServiceTest {
         when(segmentFeignClient.getSegmentId("mall4cloud-order-aftersale"))
                 .thenReturn(ServerResponseEntity.success(9202L));
         FileReferenceVO file = new FileReferenceVO(); file.setFileId(9401L); file.setScene("AFTERSALE");
-        file.setStatus("READY"); file.setContentType("image/jpeg"); file.setSize(32_000L);
+        file.setStatus("READY"); file.setContentType("image/jpeg"); file.setSize(10L * 1024L * 1024L);
         when(fileReferenceFeignClient.claim(any())).thenReturn(ServerResponseEntity.success(List.of(file)));
         when(fileReferenceFeignClient.signedRead(any())).thenReturn(ServerResponseEntity.success("https://files.example/signed"));
         when(aftersaleMapper.insertApplication(any())).thenReturn(1);
@@ -281,7 +400,7 @@ class ConsumerAftersaleServiceTest {
         when(aftersaleMapper.listItems(List.of(9202L), USER_ID)).thenReturn(List.of(afterSaleLine(9202L, 701L, 1, 6_950L)));
         AftersaleFileEntity evidence = new AftersaleFileEntity(); evidence.setAftersaleId(9202L); evidence.setFileId(9401L);
         evidence.setUserId(USER_ID); evidence.setReferenceId("af_evidence_ref");
-        evidence.setContentType("image/jpeg"); evidence.setSize(32_000L);
+        evidence.setContentType("image/jpeg"); evidence.setSize(10L * 1024L * 1024L);
         when(aftersaleMapper.listFiles(List.of(9202L), USER_ID)).thenReturn(List.of(evidence));
         when(aftersaleMapper.listEvents(List.of(9202L))).thenReturn(List.of(event(9202L)));
         when(checkoutMapper.completeOrderOperation(eq(USER_ID), eq(APPLY_PATH), eq(KEY), anyString())).thenReturn(1);
@@ -290,6 +409,7 @@ class ConsumerAftersaleServiceTest {
 
         assertEquals("9401", result.getEvidence().get(0).fileId());
         assertEquals("https://files.example/signed", result.getEvidence().get(0).url());
+        assertEquals(10L * 1024L * 1024L, result.getEvidence().get(0).size());
         ArgumentCaptor<FileReferenceRequest> claimCaptor = ArgumentCaptor.forClass(FileReferenceRequest.class);
         verify(fileReferenceFeignClient).claim(claimCaptor.capture());
         assertEquals(List.of(9401L), claimCaptor.getValue().getFileIds());
@@ -298,6 +418,40 @@ class ConsumerAftersaleServiceTest {
         assertEquals(0, claimCaptor.getValue().getOwnerSysType());
         assertEquals(USER_ID, claimCaptor.getValue().getOwnerUserId());
         assertNull(claimCaptor.getValue().getTenantId());
+    }
+
+    @Test
+    void consumerAftersaleEvidenceRejectsWebpAndNeverPersistsAnUnapprovedReference() {
+        AftersaleApplyRequest request = request("701", 1, 6_950L); request.setEvidenceFileIds(List.of("9404"));
+        stubApplyOrderAndFinancial(List.of()); stubProcessingOperation(KEY, request);
+        when(segmentFeignClient.getSegmentId("mall4cloud-order-aftersale"))
+                .thenReturn(ServerResponseEntity.success(9208L));
+        FileReferenceVO file = new FileReferenceVO(); file.setFileId(9404L); file.setScene("AFTERSALE");
+        file.setStatus("READY"); file.setContentType("image/webp"); file.setSize(20_000L);
+        when(fileReferenceFeignClient.claim(any())).thenReturn(ServerResponseEntity.success(List.of(file)));
+
+        ApiV1Exception error = assertThrows(ApiV1Exception.class, () -> service.apply(identity, request, KEY));
+
+        assertEquals("FILE_NOT_READY", error.getCode());
+        verify(aftersaleMapper, never()).insertApplication(any());
+        verify(fileReferenceFeignClient).release(any());
+    }
+
+    @Test
+    void consumerAftersaleEvidenceRejectsFilesLargerThanTenMib() {
+        AftersaleApplyRequest request = request("701", 1, 6_950L); request.setEvidenceFileIds(List.of("9405"));
+        stubApplyOrderAndFinancial(List.of()); stubProcessingOperation(KEY, request);
+        when(segmentFeignClient.getSegmentId("mall4cloud-order-aftersale"))
+                .thenReturn(ServerResponseEntity.success(9209L));
+        FileReferenceVO file = new FileReferenceVO(); file.setFileId(9405L); file.setScene("AFTERSALE");
+        file.setStatus("READY"); file.setContentType("image/jpeg"); file.setSize(10L * 1024L * 1024L + 1L);
+        when(fileReferenceFeignClient.claim(any())).thenReturn(ServerResponseEntity.success(List.of(file)));
+
+        ApiV1Exception error = assertThrows(ApiV1Exception.class, () -> service.apply(identity, request, KEY));
+
+        assertEquals("FILE_NOT_READY", error.getCode());
+        verify(aftersaleMapper, never()).insertApplication(any());
+        verify(fileReferenceFeignClient).release(any());
     }
 
     @Test
@@ -454,12 +608,20 @@ class ConsumerAftersaleServiceTest {
     }
 
     private void stubApplyOrderAndFinancial(List<OrderItemRefundTotal> totals) {
+        stubApplyOrderAndFinancial(totals, Map.of());
+    }
+
+    private void stubApplyOrderAndFinancial(List<OrderItemRefundTotal> totals, Map<Long, String> policySnapshots) {
         when(orderQueryMapper.selectOwnedOrderForUpdate(ORDER_ID, USER_ID)).thenReturn(order);
         when(orderQueryMapper.selectOwnedOrderItems(List.of(ORDER_ID), USER_ID)).thenReturn(orderItems);
-        stubFinancial(orderItems, totals);
+        stubFinancial(orderItems, totals, policySnapshots);
     }
 
     private void stubFinancial(List<OrderItem> items, List<OrderItemRefundTotal> totals) {
+        stubFinancial(items, totals, Map.of());
+    }
+
+    private void stubFinancial(List<OrderItem> items, List<OrderItemRefundTotal> totals, Map<Long, String> policySnapshots) {
         long goodsFee = items.stream().mapToLong(OrderItem::getSpuTotalAmount).sum();
         CheckoutPaymentGroupVO group = new CheckoutPaymentGroupVO(); group.setStatus("PAID");
         group.setSettlementAttemptId("pay-attempt-1"); group.setOrderPayableFee(goodsFee + 800L);
@@ -475,10 +637,25 @@ class ConsumerAftersaleServiceTest {
             allocation.setOrderId(ORDER_ID); allocation.setOrderItemId(item.getOrderItemId()); allocation.setUserId(USER_ID);
             allocation.setShopId(200L); allocation.setQuantity(item.getCount()); allocation.setGrossGoodsFee(item.getSpuTotalAmount());
             allocation.setPaidGoodsFee(item.getSpuTotalAmount()); allocation.setQuoteId("quote-1");
+            allocation.setReturnPolicySnapshotJson(policySnapshots.get(item.getOrderItemId()));
             allocation.setSource("SERVER_CHECKOUT_SNAPSHOT"); return allocation;
         }).toList();
         when(checkoutMapper.getOrderItemSettlementSnapshots(ORDER_ID, USER_ID)).thenReturn(allocations);
         when(checkoutMapper.getOrderItemRefundTotals(anyList(), eq(USER_ID))).thenReturn(totals);
+    }
+
+    private String eligiblePolicySnapshot() {
+        return "{\"version\":1,\"source\":\"SERVER_PURCHASE_POLICY\",\"evidenceComplete\":true,"
+                + "\"productSupportsSevenDay\":true,\"shopSevenDayPromise\":true,\"effective\":true,"
+                + "\"exclusions\":[],\"capturedAt\":\"2026-12-01T00:00:00Z\"}";
+    }
+
+    private ShopReturnAddressVO returnAddress() {
+        ShopReturnAddressVO address = new ShopReturnAddressVO();
+        address.setShopId(200L); address.setAddrId(8100L); address.setVersion(3); address.setConsignee("退货联系人");
+        address.setMobile("13800000000"); address.setProvinceId("1"); address.setCityId("2"); address.setAreaId("3");
+        address.setProvince("陕西省"); address.setCity("西安市"); address.setArea("长安区"); address.setAddr("真实退货地址");
+        return address;
     }
 
     private void stubProcessingOperation(String key, AftersaleApplyRequest request) {

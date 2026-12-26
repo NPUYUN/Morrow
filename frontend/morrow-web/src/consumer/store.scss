@@ -1,0 +1,1191 @@
+.consumer-storefront.xd-market {
+  .market-title,
+  .member-rail nav a,
+  .consumer-account-actions a,
+  .basket-recap h2,
+  .item-seller,
+  .return-type {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .market-title svg,
+  .consumer-account-actions svg,
+  .basket-recap svg {
+    width: 1.25em;
+    color: #f50;
+    flex: none;
+  }
+  .small-store,
+  .basket-delete,
+  .view-large span svg,
+  .purchase-actions svg {
+    width: 1.25em;
+    vertical-align: -0.23em;
+    margin-right: 5px;
+  }
+  .basket-delete {
+    display: none;
+  }
+  .small-store {
+    color: #f50;
+  }
+  .xd-sign i svg {
+    width: 38px;
+    display: block;
+  }
+  .product-image.media-pending,
+  .pending-grid i,
+  .hero-pending,
+  .product-skeleton i,
+  .detail-loading:before {
+    display: block;
+    background: linear-gradient(105deg, #f3f3f3 30%, #fafafa 46%, #f3f3f3 62%);
+    background-size: 250% 100%;
+    animation: xd-loading 1.45s linear infinite;
+  }
+  .hero-pending {
+    height: 100%;
+    background-image: linear-gradient(105deg, #ffe3cf 30%, #fff4e7 46%, #ffe3cf 62%);
+  }
+  .product-image.media-pending img {
+    opacity: 0;
+  }
+  .pending-grid i,
+  .product-skeleton i {
+    aspect-ratio: 1;
+    border-radius: 14px;
+  }
+  .product-skeleton {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    padding: 24px;
+    background: white;
+    border-radius: 18px;
+  }
+  .product-skeleton div i {
+    aspect-ratio: auto;
+    height: 9%;
+    margin: 15px 0;
+  }
+  .product-skeleton div i:nth-child(2) {
+    width: 60%;
+  }
+  .product-skeleton div i:nth-child(3) {
+    height: 24%;
+  }
+  .detail-loading:before {
+    content: '';
+    width: min(300px, 60%);
+    height: 5px;
+    border-radius: 9px;
+    margin: 0 auto 12px;
+  }
+  .page-state .state-icon {
+    width: 68px;
+    height: 68px;
+    color: #fa651f;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .product-image.media-pending,
+    .hero-pending,
+    .pending-grid i,
+    .detail-loading:before,
+    .product-skeleton i {
+      animation: none;
+    }
+  }
+  .product-grid .consumer-product-card {
+    transition:
+      box-shadow 0.16s,
+      border-color 0.16s;
+  }
+  .product-grid .consumer-product-card:hover {
+    border-color: #ff702d;
+    box-shadow: 0 5px 16px #9e552011;
+  }
+  .consumer-product-card .consumer-product-price {
+    align-items: baseline;
+  }
+  .consumer-product-card .consumer-product-price strong {
+    letter-spacing: -0.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .xd-directory .category-directory-group nav a:hover,
+  .catalog-dimensions button:hover {
+    color: #f50;
+  }
+  .cx-shop-page .public-shop-header {
+    margin: 0;
+    background: white;
+    padding: 24px 28px;
+    border-radius: 18px 18px 0 0;
+  }
+  .public-shop-header .public-content {
+    color: #666;
+  }
+  .seller-logo {
+    width: 52px;
+    color: #ff5700;
+    flex: none;
+  }
+  .shelf-links {
+    display: flex;
+    gap: 30px;
+    align-items: center;
+    overflow: auto;
+    padding: 0 28px;
+    margin-bottom: 18px;
+    background: #282421;
+    color: white;
+    border-radius: 0 0 14px 14px;
+    scrollbar-width: thin;
+  }
+  .shelf-links a {
+    flex: none;
+    line-height: 46px;
+    color: inherit;
+    font-weight: 600;
+    position: relative;
+  }
+  .shelf-links a.current,
+  .shelf-links a:hover {
+    color: #ffb17d;
+  }
+  .shelf-links a.current:after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: #ff7028;
+  }
+  .cx-shop-page [id] {
+    scroll-margin-top: 88px;
+  }
+  .cx-shop-page .surface-heading {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin: 28px 0 18px;
+  }
+  .cx-shop-page .surface-heading span {
+    margin-left: auto;
+  }
+  .cx-shop-page .surface-heading h2 {
+    margin: 0;
+  }
+  .item-seller {
+    background: #fff;
+    padding: 16px 24px;
+    border-radius: 18px 18px 0 0;
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid #eee;
+    min-width: 0;
+  }
+  .item-seller h2 {
+    font-size: 17px;
+    margin: 0;
+  }
+  .item-seller p {
+    font-size: 13px;
+    color: #777;
+    margin: 3px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-seller > div:not(.product-image) {
+    min-width: 0;
+  }
+  .item-seller > .product-image,
+  .item-seller > .seller-logo {
+    width: 46px;
+    height: 46px;
+    flex: none;
+    border-radius: 10px;
+  }
+  .item-seller .button {
+    margin-left: auto;
+    flex: none;
+    border-radius: 25px;
+    min-height: 34px;
+    color: #d43e00;
+    border-color: #ffc5a5;
+  }
+  .item-seller + .product-detail {
+    border-radius: 0 0 18px 18px;
+    border: 0;
+  }
+  .purchase-panel .product-extra-actions {
+    margin: 12px 0;
+    display: flex;
+  }
+  .purchase-panel .product-social-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .product-social-actions .icon-action {
+    border: 0;
+    border-radius: 20px;
+    background: #f7f7f7;
+    min-height: 36px;
+    gap: 6px;
+    padding: 0 14px;
+    width: auto;
+    font-size: 14px;
+  }
+  .product-social-actions svg {
+    width: 19px;
+    height: 19px;
+  }
+  .product-social-actions .icon-action[aria-pressed='true'] {
+    color: #e74400;
+    background: #fff0e6;
+  }
+  .product-detail .purchase-panel .detail-price {
+    background: linear-gradient(100deg, #fff0e6, #fff7f3);
+    border-radius: 12px;
+  }
+  .product-detail .detail-price strong {
+    color: #f40;
+    font-size: 36px;
+    letter-spacing: -0.7px;
+  }
+  .product-detail .detail-price .sales {
+    color: #955338;
+  }
+  .purchase-panel .purchase-actions {
+    max-width: 510px;
+  }
+  .product-description .order-tabs {
+    background: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-top: 12px;
+  }
+  @media (min-width: 1100px) {
+    .product-detail {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 36px;
+    }
+    .product-detail .gallery:has(.thumbnails) {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .gallery .view-large {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .gallery .thumbnails {
+      grid-column: 1;
+      grid-row: 1;
+      display: flex;
+      flex-direction: column;
+      max-height: min(38vw, 520px);
+      margin: 0;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    .gallery .thumbnails button {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 10px;
+    }
+    .gallery .thumbnails button:hover {
+      border-color: #f50;
+    }
+  }
+  .purchase-account .account-layout {
+    align-items: start;
+  }
+  .cx-account-page .account-content {
+    min-width: 0;
+  }
+  .member-rail nav a svg {
+    width: 19px;
+    flex: none;
+  }
+  .purchase-account .account-content > .breadcrumb {
+    margin: 0 0 14px;
+  }
+  .purchase-account .account-content > .trade-section {
+    box-shadow: none;
+    border: 1px solid #eee;
+  }
+  .purchase-account .account-content > .trade-section:has(.payment-heading) {
+    background: linear-gradient(#fff4ea, white 150px);
+    border-color: #ffe2d2;
+  }
+  .purchase-account .cx-progress-timeline li.current {
+    color: #e84200;
+    font-weight: 600;
+  }
+  .purchase-account .rating-picker svg {
+    width: 26px;
+  }
+  .purchase-account .rating-picker .active {
+    color: #ff8b00;
+  }
+  .cx-orders-page .order-search {
+    border: 1px solid #ddd;
+    overflow: hidden;
+    border-radius: 30px;
+    gap: 0;
+  }
+  .cx-orders-page .order-search:focus-within {
+    border-color: #ff5000;
+  }
+  .cx-orders-page .order-search input {
+    border: none;
+    min-width: 0;
+    flex: 1;
+    background: white;
+    box-shadow: none;
+  }
+  .cx-orders-page .order-search .button {
+    border: 0;
+    border-radius: 0;
+    background: #f5f5f5;
+    flex: none;
+  }
+  .purchase-labels,
+  .purchase-price .order-amounts,
+  .return-body {
+    display: flex;
+    align-items: center;
+  }
+  .purchase-labels {
+    display: none;
+  }
+  .purchase-body .trade-item:last-child {
+    border: 0;
+  }
+  .purchase-body .trade-item .product-extra-actions {
+    margin: 0;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .purchase-body .trade-item .product-extra-actions:empty {
+    display: none;
+  }
+  .cx-order-card .order-state.settled {
+    color: #626262;
+  }
+  .purchase-price .order-amounts {
+    gap: 6px;
+    font-size: 13px;
+    color: #707070;
+  }
+  .purchase-price .price {
+    font-size: 18px;
+  }
+  .purchase-price p {
+    font-size: 12px;
+  }
+  .purchase-price,
+  .cx-order-card .order-actions {
+    padding: 14px 18px;
+  }
+  .purchase-goods {
+    min-width: 0;
+    padding: 0 18px;
+  }
+  .purchase-body .trade-item {
+    padding: 18px 0;
+  }
+  .cx-order-card .order-actions .button {
+    padding: 7px 13px;
+    white-space: normal;
+  }
+  .purchase-goods .trade-item .product-image {
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .cx-service-page .return-case > header {
+    align-items: center;
+    font-size: 13px;
+    padding: 15px 20px;
+  }
+  .return-case time,
+  .return-type p {
+    color: #777;
+  }
+  .return-type p {
+    margin: 3px 0 0;
+    font-size: 13px;
+  }
+  .return-case header a {
+    margin-left: auto;
+  }
+  .return-case header a:hover {
+    color: #ff5000;
+  }
+  .return-body {
+    padding: 24px;
+    gap: 24px;
+    justify-content: space-between;
+  }
+  .return-type svg {
+    width: 52px;
+    color: #f50;
+    background: #fff2e9;
+    padding: 9px;
+    border-radius: 14px;
+  }
+  .return-body .price {
+    display: block;
+    font-size: 19px;
+  }
+  .return-body .button {
+    border-radius: 30px;
+    border-color: #ffb589;
+    color: #d54100;
+  }
+  .return-body .order-state {
+    color: #e44b00;
+    font-weight: 600;
+  }
+  .basket-items {
+    min-width: 0;
+  }
+  .basket-recap {
+    display: none;
+  }
+  .cx-cart-page .basket-items .cart-shop {
+    border: 0;
+    border-radius: 16px;
+  }
+  .cx-cart-page .basket-items .cart-shop h2 {
+    background: white;
+  }
+  .cx-cart-page .basket-items .cart-row.picked {
+    background: #fff8f3;
+  }
+  .cart-row .text-button {
+    white-space: nowrap;
+  }
+  .cx-payment-page .channel-brand svg {
+    width: 24px;
+    height: 24px;
+  }
+  .cx-application-page .trade-section,
+  .cx-checkout-main .trade-section,
+  .cx-payment-page .trade-section {
+    border: 0;
+    border-radius: 18px;
+    box-shadow: none;
+  }
+  .cx-application-page .member-form,
+  .cx-service-page .member-form,
+  .cx-account-page .member-form {
+    max-width: 100%;
+  }
+  .cx-application-page .member-form > label,
+  .cx-account-page .member-form > label {
+    line-height: 1.6;
+  }
+  .coupon-heading svg,
+  .activity-heading svg,
+  .cx-application-page h1 svg,
+  .cx-checkout-page h1 svg {
+    width: 1.15em;
+    margin-right: 8px;
+    vertical-align: -0.18em;
+  }
+  @media (min-width: 1100px) {
+    .basket-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 345px);
+      gap: 20px;
+      align-items: start;
+    }
+    .cx-cart-page .basket-layout .cart-summary {
+      position: sticky;
+      top: 24px;
+      bottom: auto;
+      margin: 0;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px 10px;
+      box-shadow: none;
+      border: 0;
+      padding: 24px;
+      border-radius: 18px;
+    }
+    .basket-recap {
+      grid-column: 1/-1;
+      display: block;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 20px;
+    }
+    .basket-recap h2 {
+      font-size: 20px;
+      margin: 0 0 18px;
+    }
+    .basket-recap p {
+      font-size: 14px;
+      color: #777;
+    }
+    .basket-photos {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+    .basket-photos .product-image {
+      border-radius: 9px;
+      aspect-ratio: 1;
+      min-width: 0;
+      width: 22%;
+      background: #fafafa;
+    }
+    .basket-photos span {
+      font-size: 13px;
+      color: #666;
+    }
+    .basket-layout .cart-summary .cart-total {
+      margin: 0;
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+    }
+    .basket-layout .cart-summary .cart-total strong {
+      font-size: 30px;
+      margin: 0;
+    }
+    .basket-layout .cart-summary > .button {
+      grid-column: 1/-1;
+      width: 100%;
+      height: 50px;
+    }
+    .cx-cart-page .basket-items .cart-row,
+    .cx-cart-page .basket-items .cart-columns {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) 82px 110px 88px 38px;
+      padding: 18px 16px;
+      gap: 10px;
+      align-items: center;
+    }
+    .cx-cart-page .basket-items .cart-row .el-input-number {
+      width: 110px;
+      --el-input-height: 34px;
+      height: 34px;
+    }
+    .basket-items .el-input-number .el-input__wrapper {
+      min-height: 34px;
+    }
+    .basket-items .cart-product {
+      gap: 10px;
+    }
+    .basket-items .cart-product > div:not(.product-image) {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .cx-cart-page .basket-items .cart-product .product-image {
+      width: clamp(70px, 7vw, 96px);
+    }
+    .purchase-labels,
+    .purchase-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 168px 150px;
+    }
+    .purchase-labels {
+      grid-template-columns: minmax(0, 1fr) 135px 168px 150px;
+      text-align: center;
+      padding: 15px 0;
+      color: #666;
+      font-size: 13px;
+    }
+    .purchase-labels span:first-child {
+      text-align: left;
+      padding-left: 20px;
+    }
+    .purchase-body .trade-item {
+      grid-template-columns: 78px minmax(0, 1fr) 100px;
+      gap: 14px;
+    }
+    .purchase-body .trade-item > span {
+      text-align: center;
+      white-space: normal;
+    }
+    .purchase-body .trade-item .product-extra-actions {
+      grid-column: 2/-1;
+    }
+    .cx-order-card .purchase-body .order-actions,
+    .purchase-price {
+      border-left: 1px solid #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 8px;
+      padding: 18px 12px;
+    }
+    .purchase-price .order-amounts {
+      flex-direction: column;
+      text-align: center;
+      align-items: center;
+    }
+    .purchase-price .order-amounts strong {
+      display: block;
+      margin: 0;
+    }
+    .purchase-body .order-actions .button {
+      width: 100%;
+      font-size: 13px;
+      min-width: 0;
+    }
+  }
+  @media (max-width: 1099px) {
+    .purchase-body .order-actions {
+      border-top: 1px solid #eee;
+    }
+    .purchase-price .order-amounts {
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .purchase-price {
+      padding: 6px 16px;
+    }
+    .return-body {
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .purchase-body .trade-item {
+      grid-template-columns: 68px minmax(0, 1fr) auto;
+    }
+    .purchase-body .trade-item .product-extra-actions {
+      grid-column: 2/-1;
+    }
+  }
+  @media (max-width: 900px) {
+    .cx-account-page .account-layout:has(.member-rail) {
+      display: block;
+    }
+    .cx-account-page .member-rail {
+      position: static;
+      margin-bottom: 12px;
+      padding: 6px;
+      max-width: 100%;
+    }
+    .cx-account-page .member-rail nav {
+      display: flex;
+      gap: 4px;
+      overflow: auto;
+      scrollbar-width: none;
+    }
+    .cx-account-page .member-rail nav a {
+      margin: 0;
+      border: 0;
+      padding: 9px 12px;
+      flex: none;
+      gap: 5px;
+    }
+    .cx-account-page .member-rail nav a svg {
+      width: 16px;
+    }
+    .cx-account-page .account-content {
+      padding: 16px;
+    }
+    .cx-shop-page .public-shop-header {
+      padding: 16px;
+    }
+    .shelf-links {
+      padding: 0 16px;
+      gap: 20px;
+    }
+    .item-seller {
+      padding: 12px 14px;
+    }
+    .item-seller h2 {
+      font-size: 15px;
+    }
+    .item-seller p {
+      max-width: 47vw;
+    }
+    .return-body {
+      padding: 16px;
+    }
+    .purchase-panel .purchase-actions {
+      max-width: none;
+    }
+    .product-skeleton {
+      display: block;
+      padding: 16px;
+    }
+    .product-skeleton div i {
+      height: 26px;
+    }
+  }
+  @media (max-width: 640px) {
+    .cx-orders-page .order-search {
+      width: 100%;
+    }
+    .cx-orders-page .results-heading {
+      gap: 10px;
+      justify-content: space-between;
+    }
+    .cx-orders-page .cx-order-card > header,
+    .cx-service-page .return-case > header {
+      gap: 6px 12px;
+      font-size: 12px;
+      padding: 12px;
+      align-items: center;
+    }
+    .cx-orders-page .cx-order-card > header strong:first-child {
+      font-size: 14px;
+      overflow-wrap: anywhere;
+      max-width: 72%;
+    }
+    .cx-orders-page .cx-order-card > header .order-state {
+      order: 1;
+    }
+    .cx-orders-page .cx-order-card > header span {
+      order: 2;
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+    .cx-orders-page .cx-order-card > header .order-number {
+      order: 3;
+    }
+    .purchase-goods {
+      padding: 0 12px;
+    }
+    .purchase-body .trade-item {
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 6px 12px;
+    }
+    .purchase-body .trade-item > span {
+      grid-column: 2;
+      font-size: 13px;
+    }
+    .purchase-body .trade-item > a {
+      width: 64px;
+      grid-row: 1 / span 2;
+    }
+    .purchase-body .trade-item .product-extra-actions {
+      grid-column: 1/-1;
+      justify-content: flex-end;
+    }
+    .purchase-body .order-actions {
+      padding: 10px;
+      gap: 6px;
+    }
+    .purchase-body .order-actions .button {
+      padding: 6px 11px;
+      font-size: 13px;
+    }
+    .purchase-price .order-amounts {
+      gap: 4px 12px;
+    }
+    .cx-account-page.purchase-account .account-content {
+      padding: 12px;
+    }
+    .purchase-account .account-content > .trade-section {
+      padding: 14px;
+    }
+    .purchase-account .trade-section input:not([type='checkbox'], [type='radio']),
+    .purchase-account select,
+    .purchase-account textarea {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .return-case header a {
+      margin: 0;
+      flex-basis: 100%;
+      overflow-wrap: anywhere;
+    }
+    .return-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 15px 8px;
+      padding: 14px;
+      font-size: 13px;
+    }
+    .return-type svg {
+      width: 36px;
+      padding: 6px;
+      flex: none;
+    }
+    .return-body .price {
+      font-size: 17px;
+    }
+    .return-body .button {
+      padding: 8px;
+      font-size: 13px;
+    }
+    .return-body > div:nth-child(2) {
+      text-align: right;
+    }
+    .public-shop-header .seller-logo {
+      width: 38px;
+    }
+    .item-seller > .product-image,
+    .item-seller > .seller-logo {
+      width: 36px;
+      height: 36px;
+    }
+    .item-seller .button {
+      font-size: 12px;
+      padding: 5px 12px;
+    }
+    .item-seller p {
+      max-width: 40vw;
+    }
+    .shelf-links a {
+      font-size: 14px;
+      line-height: 41px;
+    }
+    .product-detail .detail-price strong {
+      font-size: 29px;
+    }
+    .product-social-actions .icon-action {
+      font-size: 13px;
+      min-height: 36px;
+    }
+    .purchase-actions .add-to-cart svg {
+      display: none;
+    }
+    .product-description .order-tabs {
+      top: 0;
+    }
+    .pending-grid i:last-child {
+      display: none;
+    }
+    .cart-summary .cart-total {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+    .cart-summary .cart-total strong {
+      margin: 0;
+    }
+  }
+}
+@keyframes xd-loading {
+  to {
+    background-position: 175% 0;
+  }
+}
+
+.consumer-storefront.xd-market {
+  .xd-picks a > svg {
+    width: 64px;
+    height: 64px;
+    max-width: 90%;
+    flex: none;
+  }
+  .xd-picks a:nth-child(3) > svg {
+    color: #f43551;
+  }
+  .gallery-extras .product-extra-actions {
+    background: none;
+    border: 0;
+    margin: 0;
+    box-shadow: none;
+    padding: 10px 0;
+    display: flex;
+    justify-content: flex-start;
+  }
+  .gallery-extras .product-social-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .product-detail .gallery {
+    align-self: start;
+  }
+  .gallery-extras .icon-action {
+    display: inline-flex;
+    align-items: center;
+  }
+  .gallery-extras .product-social-actions .icon-action svg {
+    width: 18px;
+    height: 18px;
+  }
+  .product-detail .gallery-extras {
+    grid-column: 1/-1;
+  }
+  .item-seller .seller-logo {
+    flex: none;
+  }
+  .member-initial svg {
+    width: 80%;
+  }
+  @media (max-width: 700px) {
+    .consumer-shop-summary.item-seller {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .item-seller .button {
+      grid-column: auto;
+      width: auto;
+      min-width: 0;
+      padding: 4px 10px;
+    }
+    .item-seller h2 {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .product-detail .gallery {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+    }
+    .gallery .view-large {
+      grid-column: 1/-1;
+    }
+    .gallery .thumbnails {
+      margin: 0;
+      gap: 5px;
+      min-width: 0;
+    }
+    .gallery .thumbnails button {
+      width: 44px;
+    }
+    .gallery .gallery-extras {
+      grid-column: 2;
+    }
+    .gallery-extras .product-social-actions {
+      gap: 3px;
+    }
+    .gallery-extras .product-extra-actions {
+      padding: 0;
+    }
+    .gallery-extras .product-social-actions .icon-action {
+      padding: 0 8px;
+      gap: 3px;
+      font-size: 12px;
+    }
+    .gallery-extras:has([role='status'], [role='alert']) {
+      grid-column: 1/-1;
+    }
+    .xd-picks a > svg {
+      width: 40px;
+      height: 40px;
+    }
+  }
+  @media (max-width: 359px) {
+    .gallery .gallery-extras {
+      grid-column: 1/-1;
+    }
+  }
+}
+
+.consumer-storefront.xd-market {
+  .purchase-account .account-content .order-card {
+    padding: 0;
+  }
+  .purchase-account .cx-order-card > header {
+    padding: 14px 18px;
+  }
+  .cx-orders-page .purchase-goods .trade-item {
+    display: grid;
+  }
+  .cx-orders-page .purchase-goods .trade-item > span {
+    margin: 0;
+  }
+  .purchase-account .purchase-body .trade-item .product-extra-actions {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    background: none;
+  }
+  .purchase-account .purchase-body .trade-item .product-extra-actions .button {
+    padding: 0;
+    font-size: 13px;
+    background: none;
+    border: 0;
+    color: #cf4000;
+    min-height: 28px;
+  }
+  .cx-orders-page .purchase-body .purchase-price .order-amounts {
+    margin: 0;
+  }
+  .cx-orders-page .purchase-account .results-heading {
+    justify-content: flex-start;
+  }
+  .cx-orders-page .purchase-account .results-heading .order-search {
+    margin-left: auto;
+  }
+  .cx-orders-page .order-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .cx-orders-page .order-tabs button {
+    flex: none;
+  }
+  .cx-service-page .return-case header {
+    padding: 14px 18px;
+  }
+  @media (max-width: 900px) {
+    .cx-account-page .member-rail nav,
+    .cx-account-page .member-rail {
+      margin: 0 0 8px;
+      max-width: 100%;
+      padding: 4px;
+    }
+    .cx-account-page .member-rail nav {
+      margin: 0;
+    }
+  }
+  @media (max-width: 640px) {
+    .cx-orders-page .purchase-account .results-heading {
+      justify-content: space-between;
+    }
+    .cx-orders-page .purchase-account .cx-order-card > header {
+      padding: 12px;
+    }
+    .cx-orders-page .purchase-body .trade-item h2 {
+      font-size: 14px;
+    }
+    .cx-orders-page .purchase-body .trade-item {
+      gap: 6px 12px;
+    }
+    .cx-orders-page .order-tabs {
+      gap: 16px;
+    }
+    .cx-orders-page .order-tabs button {
+      padding: 6px 0;
+    }
+    .cx-orders-page .cx-order-card .purchase-body .order-actions {
+      padding: 10px;
+    }
+    .cx-cart-page .basket-items .cart-row > .text-button {
+      grid-column: 3;
+      grid-row: 3;
+    }
+    .cx-cart-page .basket-items .cart-row .el-input-number {
+      max-width: 100%;
+    }
+    .cx-cart-page .basket-layout .cart-summary {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 6px 10px;
+    }
+    .cx-cart-page .basket-layout .cart-summary > .button.primary {
+      grid-column: 1/-1;
+    }
+    .cx-cart-page .basket-layout .cart-total {
+      font-size: 12px;
+    }
+  }
+}
+
+.consumer-storefront.xd-market {
+  .cx-service-page .return-body .order-state {
+    margin: 0;
+  }
+  .cx-service-page .return-type svg {
+    height: 52px;
+  }
+  .access-body .access-password input {
+    padding-right: 54px;
+  }
+  .access-body .xd-show svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+  }
+  .access-body .xd-show:hover {
+    color: #c33600;
+  }
+  .cx-account-section .trade-section {
+    border: 1px solid #efefef;
+    box-shadow: none;
+    border-radius: 14px;
+  }
+  .cx-account-section .trade-section h2 {
+    font-size: 18px;
+  }
+  .account-content .member-form .button.primary,
+  .cx-account-section .button,
+  .cx-service-page .service-touch,
+  .cx-application-page .button {
+    border-radius: 24px;
+  }
+  .cx-account-section .trade-section:focus-within {
+    border-color: #ffd3b6;
+  }
+  .cx-checkout-page .cx-checkout-main .trade-section h2,
+  .cx-payment-page .payment-heading h2 {
+    font-size: 19px;
+  }
+  .cx-checkout-page .cx-checkout-aside .quote-preview {
+    border: 1px solid #ffd6bd;
+  }
+  .cx-service-page .rating-picker svg {
+    height: 26px;
+  }
+  .cx-account-page .member-rail nav a svg {
+    height: 19px;
+  }
+  .cx-account-page .consumer-account-actions a svg {
+    height: 24px;
+  }
+  .basket-photos .product-image img {
+    object-fit: contain;
+  }
+  .cx-cart-page .basket-items .cart-shop .cart-row .basket-delete {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-right: 3px;
+  }
+  .cx-cart-page .basket-items .cart-shop .cart-row > button {
+    min-width: 0;
+    justify-self: center;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+  }
+  @media (min-width: 1100px) {
+    .cx-cart-page .basket-items .cart-row,
+    .cx-cart-page .basket-items .cart-columns {
+      grid-template-columns: 18px minmax(0, 1fr) 82px 110px 88px 54px;
+    }
+    .cx-service-page .return-case .return-body {
+      display: grid;
+      grid-template-columns: minmax(230px, 1fr) minmax(120px, 0.6fr) minmax(110px, 0.6fr) auto;
+    }
+  }
+  @media (max-width: 640px) {
+    .cx-service-page .return-type svg {
+      height: 36px;
+    }
+    .cx-cart-page .basket-items .cart-shop .cart-row > button {
+      justify-self: end;
+    }
+    .cx-orders-page .cx-order-card > header span:first-of-type {
+      flex-basis: 100%;
+    }
+  }
+}
+
+.consumer-storefront.xd-market .xd-ad a.browse-all {
+  display: grid;
+  place-items: center;
+  background: #fff3e8;
+  color: #c94400;
+  font-size: 18px;
+  font-weight: 600;
+}

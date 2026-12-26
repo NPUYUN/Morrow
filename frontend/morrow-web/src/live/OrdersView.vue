@@ -16,6 +16,7 @@ import {
 import { money } from '../lib/money'
 import { siteStorageKey } from '../lib/site'
 import ProductImage from '../components/ProductImage.vue'
+import { Shop } from '../consumer/icons'
 import PageState from '../components/PageState.vue'
 import { useSession } from '../stores/session'
 
@@ -227,130 +228,154 @@ onUnmounted(() => {
     ><RouterLink to="/" class="button">去逛逛</RouterLink></PageState
   >
   <template v-else>
+    <div class="purchase-labels" aria-hidden="true">
+      <span>商品信息</span><span>单价与数量</span><span>订单金额</span><span>操作</span>
+    </div>
     <article v-for="order in list" :key="order.orderId" class="order-card cx-order-card">
       <header>
-        <strong>{{ order.shopName }}</strong><span>{{ displayTime(order.createTime) }}</span
+        <strong
+          ><Shop class="small-store" /><RouterLink
+            v-if="order.shopId"
+            :to="'/shops/' + order.shopId"
+            >{{ order.shopName }} ›</RouterLink
+          ><template v-else>{{ order.shopName }}</template></strong
+        ><span>{{ displayTime(order.createTime) }}</span
         ><span class="order-number">订单号 {{ order.orderId }}</span
-        ><strong class="order-state">{{ orderStatus(order.status) }}</strong>
+        ><strong
+          class="order-state"
+          :class="{ settled: order.status === 5 || order.status === 6 }"
+          >{{ orderStatus(order.status) }}</strong
+        >
       </header>
-      <div v-for="item in order.orderItems" :key="item.orderItemId" class="trade-item">
-        <RouterLink :to="`/products/${item.spuId}`"
-          ><ProductImage :src="item.pic" :alt="item.spuName"
-        /></RouterLink>
-        <div>
-          <h2>{{ item.spuName }}</h2>
-          <p>{{ item.skuName }}</p>
-          <p v-if="item.refundableFee === null || item.refundableQuantity === null" class="muted">
-            {{ item.afterSaleUnavailableReason || '该明细的可退金额或数量暂不可用。' }}
+      <div class="purchase-body">
+        <div class="purchase-goods">
+          <div v-for="item in order.orderItems" :key="item.orderItemId" class="trade-item">
+            <RouterLink :to="`/products/${item.spuId}`"
+              ><ProductImage :src="item.pic" :alt="item.spuName"
+            /></RouterLink>
+            <div>
+              <h2>
+                <RouterLink :to="'/products/' + item.spuId">{{ item.spuName }}</RouterLink>
+              </h2>
+              <p>{{ item.skuName }}</p>
+              <p
+                v-if="item.refundableFee === null || item.refundableQuantity === null"
+                class="muted"
+              >
+                {{ item.afterSaleUnavailableReason || '该明细的可退金额或数量暂不可用。' }}
+              </p>
+            </div>
+            <span>{{ money(item.price) }} × {{ item.count }}</span>
+            <nav class="product-extra-actions">
+              <RouterLink
+                v-if="
+                  hasOrderAction(order, 'APPLY_AFTERSALE') &&
+                  item.refundableFee != null &&
+                  item.refundableFee >= 0 &&
+                  item.refundableQuantity != null &&
+                  item.refundableQuantity > 0
+                "
+                :to="`/aftersales/apply/${encodeURIComponent(order.orderId)}?item=${encodeURIComponent(item.orderItemId)}`"
+                class="button"
+                >申请此明细售后</RouterLink
+              >
+              <RouterLink
+                v-if="hasOrderAction(order, 'REVIEW') && item.reviewable === true"
+                :to="`/orders/${encodeURIComponent(order.orderId)}/review?item=${encodeURIComponent(item.orderItemId)}`"
+                class="button"
+                >评价此商品</RouterLink
+              >
+            </nav>
+          </div>
+        </div>
+        <div class="purchase-price">
+          <div class="order-amounts">
+            <span
+              >商品金额 <strong>{{ money(order.total) }}</strong></span
+            ><span v-if="actualPaidTotal(order.actualTotal) !== null"
+              >实付金额
+              <strong class="price">{{ money(actualPaidTotal(order.actualTotal)!) }}</strong></span
+            ><span
+              v-else
+              class="muted"
+              :title="
+                order.actualTotalUnavailableReason || order.paymentUnavailableReason || undefined
+              "
+              >实付金额暂不可用</span
+            >
+          </div>
+          <p
+            v-if="order.actualTotalUnavailableReason || order.paymentUnavailableReason"
+            class="muted"
+          >
+            {{ order.actualTotalUnavailableReason || order.paymentUnavailableReason }}
           </p>
         </div>
-        <span>{{ money(item.price) }} × {{ item.count }}</span>
-        <nav class="product-extra-actions">
+        <footer class="order-actions">
           <RouterLink
-            v-if="
-              hasOrderAction(order, 'APPLY_AFTERSALE') &&
-              item.refundableFee != null &&
-              item.refundableFee >= 0 &&
-              item.refundableQuantity != null &&
-              item.refundableQuantity > 0
-            "
-            :to="`/aftersales/apply/${encodeURIComponent(order.orderId)}?item=${encodeURIComponent(item.orderItemId)}`"
+            v-if="hasOrderAction(order, 'PAY') && order.paymentGroupId"
+            :to="`/payment/${encodeURIComponent(order.paymentGroupId)}`"
+            class="button primary"
+            >继续付款</RouterLink
+          >
+          <button
+            v-else-if="hasOrderAction(order, 'PAY')"
             class="button"
-            >申请此明细售后</RouterLink
+            disabled
+            :title="unavailableReason(order, 'PAY')"
+          >
+            支付单信息暂缺
+          </button>
+          <button
+            v-if="hasOrderAction(order, 'CANCEL_UNPAID')"
+            class="button"
+            :disabled="busy"
+            @click="mutate(order, 'cancel')"
+          >
+            取消订单
+          </button>
+          <button
+            v-if="hasOrderAction(order, 'CONFIRM_RECEIPT') && !receiptUnknown(order)"
+            class="button primary"
+            :disabled="busy"
+            @click="mutate(order, 'receipt')"
+          >
+            确认收货
+          </button>
+          <button
+            v-else-if="hasOrderAction(order, 'CONFIRM_RECEIPT')"
+            class="button"
+            disabled
+            title="收货请求已发出但结果未知；请查询订单状态，不要重复操作。"
+          >
+            收货结果待核对
+          </button>
+          <button
+            v-for="action in unsupportedActions(order)"
+            :key="action"
+            class="button"
+            disabled
+            :title="unavailableReason(order, action)"
+          >
+            {{ actionLabels[action] }}（暂不可用）
+          </button>
+          <RouterLink :to="`/orders/${encodeURIComponent(order.orderId)}`" class="button"
+            >订单详情</RouterLink
           >
           <RouterLink
-            v-if="hasOrderAction(order, 'REVIEW') && item.reviewable === true"
-            :to="`/orders/${encodeURIComponent(order.orderId)}/review?item=${encodeURIComponent(item.orderItemId)}`"
+            v-if="hasOrderAction(order, 'APPEND_REVIEW')"
+            to="/account/reviews"
             class="button"
-            >评价此商品</RouterLink
+            >查看与追加评价</RouterLink
           >
-        </nav>
+          <RouterLink
+            v-if="hasOrderAction(order, 'VIEW_LOGISTICS')"
+            :to="`/orders/${encodeURIComponent(order.orderId)}/logistics`"
+            class="button"
+            >查看物流</RouterLink
+          >
+        </footer>
       </div>
-      <footer class="order-actions">
-        <RouterLink
-          v-if="hasOrderAction(order, 'PAY') && order.paymentGroupId"
-          :to="`/payment/${encodeURIComponent(order.paymentGroupId)}`"
-          class="button primary"
-          >继续付款</RouterLink
-        >
-        <button
-          v-else-if="hasOrderAction(order, 'PAY')"
-          class="button"
-          disabled
-          :title="unavailableReason(order, 'PAY')"
-        >
-          支付单信息暂缺
-        </button>
-        <button
-          v-if="hasOrderAction(order, 'CANCEL_UNPAID')"
-          class="button"
-          :disabled="busy"
-          @click="mutate(order, 'cancel')"
-        >
-          取消订单
-        </button>
-        <button
-          v-if="hasOrderAction(order, 'CONFIRM_RECEIPT') && !receiptUnknown(order)"
-          class="button primary"
-          :disabled="busy"
-          @click="mutate(order, 'receipt')"
-        >
-          确认收货
-        </button>
-        <button
-          v-else-if="hasOrderAction(order, 'CONFIRM_RECEIPT')"
-          class="button"
-          disabled
-          title="收货请求已发出但结果未知；请查询订单状态，不要重复操作。"
-        >
-          收货结果待核对
-        </button>
-        <button
-          v-for="action in unsupportedActions(order)"
-          :key="action"
-          class="button"
-          disabled
-          :title="unavailableReason(order, action)"
-        >
-          {{ actionLabels[action] }}（暂不可用）
-        </button>
-        <div class="order-amounts">
-          <span
-            >商品金额 <strong>{{ money(order.total) }}</strong></span
-          ><span v-if="actualPaidTotal(order.actualTotal) !== null"
-            >实付金额
-            <strong class="price">{{ money(actualPaidTotal(order.actualTotal)!) }}</strong></span
-          ><span
-            v-else
-            class="muted"
-            :title="
-              order.actualTotalUnavailableReason || order.paymentUnavailableReason || undefined
-            "
-            >实付金额暂不可用</span
-          >
-        </div>
-        <p
-          v-if="order.actualTotalUnavailableReason || order.paymentUnavailableReason"
-          class="muted"
-        >
-          {{ order.actualTotalUnavailableReason || order.paymentUnavailableReason }}
-        </p>
-        <RouterLink :to="`/orders/${encodeURIComponent(order.orderId)}`" class="button"
-          >订单详情</RouterLink
-        >
-        <RouterLink
-          v-if="hasOrderAction(order, 'APPEND_REVIEW')"
-          to="/account/reviews"
-          class="button"
-          >查看与追加评价</RouterLink
-        >
-        <RouterLink
-          v-if="hasOrderAction(order, 'VIEW_LOGISTICS')"
-          :to="`/orders/${encodeURIComponent(order.orderId)}/logistics`"
-          class="button"
-          >查看物流</RouterLink
-        >
-      </footer>
     </article>
     <nav v-if="pages > 1" class="pagination" aria-label="订单分页">
       <button class="button" :disabled="page() <= 1" @click="change({ page: String(page() - 1) })">

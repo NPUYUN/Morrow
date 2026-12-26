@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Wallet, Card, ChatDotRound, Coins } from '../consumer/icons'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TestPaymentControl from '../components/TestPaymentControl.vue'
@@ -352,6 +353,12 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisible)
   window.removeEventListener('focus', onVisible)
 })
+const channelSymbols: Record<string, import('vue').Component> = {
+  WECHAT: ChatDotRound,
+  ALIPAY: Coins,
+  PAYPAL: Card,
+  BALANCE: Wallet,
+}
 </script>
 
 <template>
@@ -395,7 +402,11 @@ onUnmounted(() => {
       <article v-for="order in summaryOrders" :key="order.orderId" class="payment-order-summary">
         <header>
           <strong>{{ order.shopName }}</strong>
-          <RouterLink :to="`/orders/${encodeURIComponent(order.orderId)}`"
+          <RouterLink
+            :to="{
+              path: `/orders/${encodeURIComponent(order.orderId)}`,
+              query: group.status === 'SUCCEEDED' ? { paidGroup: group.paymentGroupId } : {},
+            }"
             >订单 {{ order.orderId }}</RouterLink
           >
         </header>
@@ -425,7 +436,9 @@ onUnmounted(() => {
               busy ||
               Boolean(attempt && !['FAILED', 'CLOSED'].includes(attempt.status))
             "
-          /><span>{{ labels[channel.code] || channel.code }}</span
+          /><span class="channel-brand" :data-channel="channel.code" aria-hidden="true"
+            ><component :is="channelSymbols[channel.code] || Card" /></span
+          ><span>{{ labels[channel.code] || channel.code }}</span
           ><span v-if="channel.mode !== 'LIVE'" class="channel-mode">{{
             channel.mode === 'TEST' ? '测试通道' : '官方沙箱'
           }}</span

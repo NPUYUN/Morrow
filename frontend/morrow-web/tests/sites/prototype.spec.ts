@@ -35,10 +35,10 @@ test('all business deep links render without developer chrome after refresh', as
           ),
           ...(role === 'merchant' ? ['/products/new', '/products/1001/edit'] : []),
         ]
-  expect(paths).toHaveLength(role === 'consumer' ? 34 : role === 'merchant' ? 18 : 23)
+  expect(paths).toHaveLength(role === 'consumer' ? 34 : role === 'merchant' ? 18 : 25)
   for (const path of paths) {
     await page.goto(base + path)
-    await expect(page.locator('h1,h2').first()).toBeVisible()
+    await expect(page.locator('h1:visible,h2:visible').first(), path).toBeVisible()
     await expect(page.locator('.detail-loading,.skeleton-card').first()).toBeHidden()
     await expect(
       page.locator('.prototype-toolbar,.prototype-directory,.admin-directory'),

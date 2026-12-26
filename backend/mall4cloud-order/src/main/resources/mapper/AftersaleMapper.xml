@@ -165,10 +165,16 @@
     <select id="lockFulfillmentGuard" resultType="long">
         SELECT order_id FROM order_aftersale_fulfillment_guard WHERE order_id=#{orderId} FOR UPDATE
     </select>
-    <select id="hasBlockingAftersale" resultType="boolean">
-        SELECT EXISTS(SELECT aftersale_id FROM order_aftersale WHERE order_id=#{orderId}
+    <sql id="blockingAftersaleByOrder">
+        SELECT aftersale_id FROM order_aftersale WHERE order_id=#{orderId}
           AND status IN ('PENDING_REVIEW','WAIT_RETURN','RETURNING','WAIT_INSPECTION','REFUNDING','PLATFORM_PENDING')
-          LIMIT 1 FOR UPDATE)
+          LIMIT 1
+    </sql>
+    <select id="hasBlockingAftersale" resultType="boolean">
+        SELECT EXISTS(<include refid="blockingAftersaleByOrder"/> FOR UPDATE)
+    </select>
+    <select id="hasBlockingAftersaleSnapshot" resultType="boolean">
+        SELECT EXISTS(<include refid="blockingAftersaleByOrder"/>)
     </select>
     <select id="overdueMerchantReviews" resultType="long">
         SELECT aftersale_id FROM order_aftersale WHERE status='PENDING_REVIEW'

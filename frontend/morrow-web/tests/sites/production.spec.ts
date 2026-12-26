@@ -27,6 +27,29 @@ async function fillLogin(page: Page, role: Role) {
   await page.getByLabel('密码', { exact: true }).fill('Example_123')
   await page.getByRole('button', { name: '登录', exact: true }).click()
 }
+async function mockDashboardSession(page: Page, role: Role) {
+  if (role === 'consumer') return
+  const permissions =
+    role === 'merchant'
+      ? ['order:read', 'aftersale:read', 'product:read', 'review:read']
+      : ['application:read', 'product:review', 'aftersale:arbitrate', 'review:audit']
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({
+      json: envelope({
+        code: '00000',
+        data: {
+          sysType: roles.indexOf(role),
+          tenantId: role === 'merchant' ? '2001' : '0',
+          employeeId: '1001',
+          roleIds: [],
+          menus: [],
+          permissionVersion: 1,
+          permissions: ['dashboard:read', ...permissions],
+        },
+      }),
+    }),
+  )
+}
 async function mockApi(page: Page, role: Role) {
   if (role === 'consumer') await fixtures(page)
   else
@@ -61,7 +84,11 @@ test('built site rejects legacy and other-role sessions before protected request
   const { role, key, protectedPath } = identity(info.project.name)
   const calls: string[] = []
   page.on('request', (r) => {
-    if (new URL(r.url()).pathname.startsWith('/api/')) calls.push(r.url())
+    const path = new URL(r.url()).pathname
+    const publicHotSearch =
+      r.method() === 'GET' && path === '/api/mall4cloud_multishop/ua/app/hot_search/list'
+    if (path.startsWith('/api/') && (!publicHotSearch || r.headers().authorization))
+      calls.push(path)
   })
   await page.addInitScript(
     ({ role }) => {
@@ -447,6 +474,7 @@ test('401 clears only this site and 403 keeps the session', async ({ page }, inf
     ),
   ).toBe('other-recovery')
   status = 403
+  await mockDashboardSession(page, role)
   await page.addInitScript((key) => sessionStorage.setItem(key, 'valid-token'), key)
   await page.goto(protectedPath)
   if (role === 'consumer') {
@@ -462,6 +490,7 @@ test('admin dashboard shows the backend data-source error and does not request a
 }, info) => {
   const role = info.project.name.split('-')[0] as Role
   test.skip(role === 'consumer', 'only administrative sites have a dashboard')
+  await mockDashboardSession(page, role)
   const dashboardPath =
     role === 'merchant'
       ? '/api/mall4cloud_multishop/m/dashboard'
@@ -508,6 +537,7 @@ test('dashboard renders typed summaries and does not substitute merchandise tota
 }, info) => {
   const role = info.project.name.split('-')[0] as Role
   test.skip(role === 'consumer', 'only administrative sites have a dashboard')
+  await mockDashboardSession(page, role)
   const dashboardPath =
     role === 'merchant'
       ? '/api/mall4cloud_multishop/m/dashboard'
@@ -593,12 +623,12 @@ test('dashboard renders typed summaries and does not substitute merchandise tota
   if (role === 'merchant') {
     await expect(page.getByRole('link', { name: 'order-1' })).toBeVisible()
     const row = page.locator('tbody tr').first()
-    await expect(row).toContainText('示例店铺')
-    await expect(row).toContainText('—')
+    await expect(row).toContainText('课程')
+    await expect(row.getByRole('cell', { name: '—', exact: true })).toBeVisible()
     await expect(row).not.toContainText('1,299.00')
   } else {
     await expect(page.getByRole('link', { name: '待审核店铺', exact: true })).toBeVisible()
-    await expect(page.getByText('李女士')).toBeVisible()
+    await expect(page.locator('tbody tr').first()).toContainText('待审核')
   }
   expect(calls).toEqual([])
 })
@@ -607,8 +637,15 @@ test('unknown admin routes do not issue speculative CRUD requests', async ({ pag
   test.skip(role === 'consumer', 'only administrative sites have these modules')
   const calls: string[] = []
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/')) calls.push(request.url())
+    const path = new URL(request.url()).pathname
+    const shellRead =
+      request.method() === 'GET' &&
+      ['/api/mall4cloud_rbac/session', '/api/mall4cloud_order/m/messages/unread-count'].includes(
+        path,
+      )
+    if (path.startsWith('/api/') && !shellRead) calls.push(path)
   })
+  await mockDashboardSession(page, role)
   await page.addInitScript(
     (key) => sessionStorage.setItem(key, 'admin-feature-token'),
     identity(role).key,
@@ -654,11 +691,12 @@ test('login rejects external redirect destinations', async ({ page }, info) => {
 })
 
 test('403 keeps the session and shows permission failure', async ({ page }, info) => {
-  const { key, protectedPath } = identity(info.project.name)
+  const { role, key, protectedPath } = identity(info.project.name)
   await page.addInitScript((key) => sessionStorage.setItem(key, 'valid-token'), key)
   await page.route('**/api/**', (route) =>
     route.fulfill({ status: 403, json: envelope({ code: 'FORBIDDEN', data: null }) }),
   )
+  await mockDashboardSession(page, role)
   await page.goto(protectedPath)
   await expect(page.getByText('没有权限执行此操作。').first()).toBeVisible()
   await expect(page).toHaveURL(new RegExp(protectedPath + '$'))
@@ -800,13 +838,22 @@ test('consumer account forms use public legal documents and do not send implicit
       const path = new URL(route.request().url()).pathname
       reads.push(path)
       let data: unknown = null
-      if (path.endsWith('/site-config')) data = { agreementVersion: 'browser-terms-v1' }
+      if (path.endsWith('/site-config'))
+        data = { agreementVersion: 'browser-terms-v1', privacyVersion: 'browser-privacy-v1' }
       else if (path.endsWith('/documents/TERMS'))
         data = {
           type: 'TERMS',
           version: 'browser-terms-v1',
           title: '浏览器测试用户协议',
-          content: '隔离测试数据',
+          content: '浏览器回归使用的注册协议正文。',
+          effectiveAt: '2026-12-01T00:00:00Z',
+        }
+      else if (path.endsWith('/documents/PRIVACY'))
+        data = {
+          type: 'PRIVACY',
+          version: 'browser-privacy-v1',
+          title: '浏览器测试隐私政策',
+          content: '浏览器回归使用的隐私政策正文。',
           effectiveAt: '2026-12-01T00:00:00Z',
         }
       await route.fulfill({ json: success(data) })
@@ -816,17 +863,29 @@ test('consumer account forms use public legal documents and do not send implicit
     if (request.method() === 'POST') writes.push(request.url())
   })
   for (const [path, title, action] of [
-    ['/register', '创建消费者账号', '注册并前往登录'],
+    ['/register', '免费注册', '注册并前往登录'],
     ['/forgot-password', '重设密码', '确认重设密码'],
   ]) {
     await page.goto(path!)
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
     await expect(page.getByLabel('短信验证码', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: action, exact: true })).toBeDisabled()
-    if (path === '/register')
-      await expect(page.getByRole('heading', { name: '浏览器测试用户协议' })).toBeVisible()
+    if (path === '/register') {
+      await page.getByText('《用户注册协议》', { exact: true }).click()
+      await expect(page.getByText('浏览器回归使用的注册协议正文。')).toBeVisible()
+      await page.getByText('《隐私政策》', { exact: true }).click()
+      await expect(page.getByText('浏览器回归使用的隐私政策正文。')).toBeVisible()
+    }
   }
   expect(writes).toEqual([])
   expect(reads.length).toBeGreaterThan(0)
-  expect(reads.every((path) => /\/ua\/(site-config|documents\/TERMS)$/.test(path))).toBe(true)
+  expect(
+    new Set(reads.filter((path) => path !== '/api/mall4cloud_multishop/ua/app/hot_search/list')),
+  ).toEqual(
+    new Set(
+      ['site-config', 'documents/TERMS', 'documents/PRIVACY'].map(
+        (path) => `/api/mall4cloud_platform/ua/${path}`,
+      ),
+    ),
+  )
 })

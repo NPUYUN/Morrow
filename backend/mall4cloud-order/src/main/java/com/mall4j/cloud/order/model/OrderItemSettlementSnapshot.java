@@ -11,6 +11,7 @@ public class OrderItemSettlementSnapshot {
     private Long paidGoodsFee;
     private String quoteId;
     private String source;
+    private String returnPolicySnapshotJson;
 
     public Long getOrderItemId() { return orderItemId; }
     public void setOrderItemId(Long orderItemId) { this.orderItemId = orderItemId; }
@@ -30,4 +31,6 @@ public class OrderItemSettlementSnapshot {
     public void setQuoteId(String quoteId) { this.quoteId = quoteId; }
     public String getSource() { return source; }
     public void setSource(String source) { this.source = source; }
+    public String getReturnPolicySnapshotJson() { return returnPolicySnapshotJson; }
+    public void setReturnPolicySnapshotJson(String returnPolicySnapshotJson) { this.returnPolicySnapshotJson = returnPolicySnapshotJson; }
 }

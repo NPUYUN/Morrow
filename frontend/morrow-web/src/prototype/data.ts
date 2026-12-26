@@ -14,7 +14,19 @@ import { merchantData } from './merchant-data'
 import { merchantResources, platformResources } from '../portal/schema'
 
 export const prototypeMarker = 'MORROW_PROTOTYPE_DATA_ONLY'
-export const pictures = [headphones, watch, sneakers, camera, perfume, coffee, backpack, mug, candle, bottle, tote]
+export const pictures = [
+  headphones,
+  watch,
+  sneakers,
+  camera,
+  perfume,
+  coffee,
+  backpack,
+  mug,
+  candle,
+  bottle,
+  tote,
+]
 const names = [
   '无线头戴式耳机 轻盈佩戴 长续航',
   '简约腕表 日常通勤系列',
@@ -186,7 +198,9 @@ export function createState() {
         spuId: String(100 + index),
         spuName: `${type.name} ${variant}`,
         name: `${type.name} ${variant}`,
-        sellingPoint: ['适合通勤与日常使用', '简洁设计，轻松搭配', '轻盈手感，舒适体验'][variantIndex],
+        sellingPoint: ['适合通勤与日常使用', '简洁设计，轻松搭配', '轻盈手感，舒适体验'][
+          variantIndex
+        ],
         priceFee,
         marketPriceFee: priceFee + 6000,
         mainImgUrl: type.img,
@@ -214,9 +228,27 @@ export function createState() {
         ],
         detail: type.desc,
         skus: [
-          { skuId: String(200 + index * 3), skuName: '标准款', priceFee, stock: hasStock ? 80 : 0, imgUrl: type.img },
-          { skuId: String(201 + index * 3), skuName: '礼盒装', priceFee: priceFee + 3000, stock: hasStock ? 24 : 0, imgUrl: type.img },
-          { skuId: String(202 + index * 3), skuName: '限定款', priceFee: priceFee + 5000, stock: 0, imgUrl: type.img },
+          {
+            skuId: String(200 + index * 3),
+            skuName: '标准款',
+            priceFee,
+            stock: hasStock ? 80 : 0,
+            imgUrl: type.img,
+          },
+          {
+            skuId: String(201 + index * 3),
+            skuName: '礼盒装',
+            priceFee: priceFee + 3000,
+            stock: hasStock ? 24 : 0,
+            imgUrl: type.img,
+          },
+          {
+            skuId: String(202 + index * 3),
+            skuName: '限定款',
+            priceFee: priceFee + 5000,
+            stock: 0,
+            imgUrl: type.img,
+          },
         ],
       }
     }),

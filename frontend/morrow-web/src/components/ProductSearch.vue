@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search } from '@element-plus/icons-vue'
+import { Search } from '../consumer/icons'
 import { shopApi } from '../api/shop'
 import { prototypeMode } from '../lib/mode'
 const route = useRoute(),
@@ -10,9 +10,7 @@ const keyword = ref(''),
   open = ref(false),
   active = ref(-1),
   root = ref<HTMLElement>()
-const searchingShops = computed(
-  () => !prototypeMode && route.name === 'search' && route.query.kind === 'shops',
-)
+const searchingShops = ref(false)
 const history = ref<string[]>([]),
   hot = ref<string[]>([])
 const storageKey = 'morrow.search.history'
@@ -29,6 +27,7 @@ const suggestions = computed(() =>
 watch(
   () => route.fullPath,
   () => {
+    searchingShops.value = !prototypeMode && route.query.kind === 'shops'
     keyword.value = String(route.query.keyword || '')
     open.value = false
     active.value = -1
@@ -106,12 +105,26 @@ function activate() {
       hotLoaded = false
     })
 }
-onMounted(() => document.addEventListener('pointerdown', outside))
+onMounted(() => {
+  document.addEventListener('pointerdown', outside)
+  if (!prototypeMode)
+    shopApi
+      .hotSearch()
+      .then((rows) => {
+        hot.value = rows.map((r) => r.content)
+        hotLoaded = true
+      })
+      .catch(() => {})
+})
 onUnmounted(() => document.removeEventListener('pointerdown', outside))
 </script>
 <template>
   <div ref="root" class="search-container" @focusout="focusout">
     <form class="search-form" role="search" @submit.prevent="search()">
+      <select v-if="!prototypeMode" v-model="searchingShops" aria-label="搜索类型">
+        <option :value="false">商品</option>
+        <option :value="true">店铺</option>
+      </select>
       <label class="sr-only" for="site-search">{{
         searchingShops ? '搜索店铺' : '搜索商品'
       }}</label>
@@ -131,8 +144,15 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
         @input="open = true"
         @keydown="keydown"
       />
-      <button aria-label="搜索" type="submit"><Search aria-hidden="true" /></button>
+      <button aria-label="搜索" type="submit">
+        <Search aria-hidden="true" /><span>搜索</span>
+      </button>
     </form>
+    <nav v-if="route.path === '/' && hot.length" class="xd-hot" aria-label="推荐搜索">
+      <button type="button" v-for="t in hot.slice(0, 8)" :key="t" @click="search(t)">
+        {{ t }}
+      </button>
+    </nav>
     <div v-if="open && suggestions.length" class="search-suggestions">
       <div class="search-suggestions-heading">
         <span>{{ keyword ? '相关搜索' : history.length ? '最近搜索' : '热门搜索' }}</span><button

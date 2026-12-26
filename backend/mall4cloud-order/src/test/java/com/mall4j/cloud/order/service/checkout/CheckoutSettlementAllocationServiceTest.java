@@ -1,13 +1,64 @@
 package com.mall4j.cloud.order.service.checkout;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mall4j.cloud.api.multishop.feign.ShopHeadInfoFeignClient;
+import com.mall4j.cloud.api.product.feign.SpuFeignClient;
+import com.mall4j.cloud.api.product.vo.SpuVO;
+import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.order.model.OrderItem;
 import org.junit.jupiter.api.Test;
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class CheckoutSettlementAllocationServiceTest {
+    @Test
+    void purchasePolicySnapshotRequiresServerProductAndShopPromiseAndIsExplicitlyVersioned() throws Exception {
+        AtomicReference<SpuVO> productValue = new AtomicReference<>();
+        SpuFeignClient productClient = (SpuFeignClient) Proxy.newProxyInstance(SpuFeignClient.class.getClassLoader(),
+                new Class<?>[]{SpuFeignClient.class}, (proxy, method, args) -> {
+                    if ("consumerPolicy".equals(method.getName())) return ServerResponseEntity.success(productValue.get());
+                    return null;
+                });
+        ShopHeadInfoFeignClient shopClient = (ShopHeadInfoFeignClient) Proxy.newProxyInstance(ShopHeadInfoFeignClient.class.getClassLoader(),
+                new Class<?>[]{ShopHeadInfoFeignClient.class}, (proxy, method, args) -> {
+                    if ("getShopHeadInfo".equals(method.getName())) return ServerResponseEntity.success(Map.of(
+                            "shopId", "200", "servicePromises", List.of(Map.of("code", "RETURN_7D"))));
+                    return null;
+                });
+        CheckoutSettlementAllocationService service = new CheckoutSettlementAllocationService(null, null, null, null);
+        ReflectionTestUtils.setField(service, "spuFeignClient", productClient);
+        ReflectionTestUtils.setField(service, "shopHeadInfoFeignClient", shopClient);
+        OrderItem item = item(22L); item.setSpuId(401L);
+        SpuVO product = new SpuVO(); product.setSpuId(401L); product.setShopId(200L); product.setSupportsSevenDay(true);
+        productValue.set(product);
+
+        JsonNode snapshot = new ObjectMapper().readTree(service.captureReturnPolicy(item, 200L, 1));
+
+        assertEquals(1, snapshot.path("version").asInt());
+        assertEquals("SERVER_PURCHASE_POLICY", snapshot.path("source").asText());
+        assertTrue(snapshot.path("evidenceComplete").asBoolean());
+        assertTrue(snapshot.path("effective").asBoolean());
+        assertTrue(snapshot.path("exclusions").isEmpty());
+        assertTrue(snapshot.path("capturedAt").isTextual());
+
+        product.setSupportsSevenDay(false);
+        productValue.set(product);
+        JsonNode excluded = new ObjectMapper().readTree(service.captureReturnPolicy(item, 200L, 1));
+        assertFalse(excluded.path("effective").asBoolean());
+        product.setSupportsSevenDay(true); productValue.set(product);
+        JsonNode virtualDelivery = new ObjectMapper().readTree(service.captureReturnPolicy(item, 200L, 3));
+        assertFalse(virtualDelivery.path("effective").asBoolean());
+        assertEquals("VIRTUAL_DELIVERY", virtualDelivery.path("exclusions").get(0).asText());
+    }
+
     @Test
     void largestRemainderKeepsExactIntegerFenAndStableTieBreak() {
         OrderItem late = item(22L);

@@ -1,13 +1,23 @@
 <script setup lang="ts">
 import { computed, ref, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Goods, Menu, ArrowRight, Close } from '@element-plus/icons-vue'
-import { siteResources } from '@site/resources'
+import {
+  Goods,
+  Menu,
+  ArrowRight,
+  Close,
+  Search,
+  Expand,
+  Fold,
+  House,
+} from '@element-plus/icons-vue'
+import { matchesMenu, provideAdminAccess } from './adminAccess'
 import { adminRole, adminPath, siteUrl, standaloneSite } from '../lib/site'
 import { prototypeMode } from '../lib/mode'
 import PreviewDirectoryLink from '@prototype/directory-link'
 import { useSession } from '../stores/session'
 import { focusPage } from '../lib/focus'
+import MerchantMessageNotice from './merchant/MerchantMessageNotice.vue'
 const route = useRoute(),
   open = ref(false)
 const router = useRouter(),
@@ -29,7 +39,10 @@ async function logout() {
   }
 }
 const role = computed(() => adminRole(route))
-const resources = computed(() => siteResources(role.value))
+const navTerm = ref('')
+const compact = ref(false)
+const { resources: allResources, pending, unavailable, refresh } = provideAdminAccess(role)
+const resources = computed(() => allResources.value.filter((r) => matchesMenu(r, navTerm.value)))
 const toggle = ref<HTMLButtonElement>(),
   dismiss = ref<HTMLButtonElement>(),
   menu = ref<HTMLElement>()
@@ -53,7 +66,7 @@ async function toggleMenu() {
 function trapFocus(event: KeyboardEvent) {
   if (!open.value || event.key !== 'Tab') return
   const items = Array.from(
-    menu.value?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),summary') || [],
+    menu.value?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,summary') || [],
   ).filter((item) => item.getClientRects().length)
   const first = items[0],
     last = items.at(-1)
@@ -83,6 +96,7 @@ onUnmounted(() => {
 })
 let focusAfterNavigation = false
 function followMenu() {
+  navTerm.value = ''
   focusAfterNavigation = true
   closeMenu(false)
 }
@@ -100,7 +114,7 @@ onUnmounted(stopNavigation)
 const groups = computed(() => [...new Set(resources.value.map((resource) => resource.group))])
 </script>
 <template>
-  <div class="admin-shell" :class="{ 'merchant-shell': role === 'merchant' }">
+  <div class="admin-shell" :class="{ 'merchant-shell': role === 'merchant', compact }">
     <button
       v-if="open"
       class="menu-backdrop"
@@ -126,14 +140,30 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
           >鑫动商城<small>{{ role === 'merchant' ? '商家工作台' : '平台管理' }}</small></span
         ></RouterLink
       >
+      <label class="desk-menu-search"
+        ><Search /><input
+          v-model="navTerm"
+          type="search"
+          placeholder="查找菜单"
+          aria-label="查找菜单"
+          maxlength="40"
+          @keydown.esc="navTerm = ''"
+      /></label>
       <nav>
-        <RouterLink :to="adminPath(role)" class="admin-home" @click="followMenu">工作台</RouterLink>
+        <RouterLink :to="adminPath(role)" class="admin-home" @click="followMenu"
+          ><House />工作台</RouterLink
+        >
+        <p v-if="pending && !allResources.length" role="status">正在加载菜单…</p>
+        <p v-else-if="!unavailable && !resources.length" class="muted">
+          {{ allResources.length ? '未找到匹配菜单' : '当前岗位暂无菜单' }}
+        </p>
         <template v-if="role === 'merchant'"
           ><details
             v-for="group in groups"
             :key="group"
             :open="
-              ['商品', '交易', '权限'].includes(group) ||
+              !!navTerm ||
+              ['商品', '交易', '店铺'].includes(group) ||
               resources.some(
                 (item) =>
                   item.group === group &&
@@ -168,6 +198,13 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
     <div class="admin-body" :inert="open || undefined">
       <header class="admin-topbar">
         <button
+          class="desk-fold"
+          :aria-label="compact ? '展开侧栏' : '收起侧栏'"
+          @click="compact = !compact"
+        >
+          <Expand v-if="compact" /><Fold v-else />
+        </button>
+        <button
           class="icon-button"
           ref="toggle"
           aria-label="展开管理菜单"
@@ -182,12 +219,13 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
             role === 'merchant' ? (prototypeMode ? '鑫动数码生活馆' : '商家工作台') : '平台管理'
           }}</span><span class="admin-top-divider">/</span
           ><strong>{{
-            resources.find((item) => item.key === (route.meta.resource || route.params.resource))
+            allResources.find((item) => item.key === (route.meta.resource || route.params.resource))
               ?.title ||
             route.meta.title ||
             '工作台'
           }}</strong>
         </div>
+        <MerchantMessageNotice v-if="role === 'merchant' && !prototypeMode" />
         <div v-if="standaloneSite" class="admin-session-actions">
           <a v-if="consumerUrl" :href="consumerUrl">查看商城</a>
           <button :disabled="busy" @click="logout">{{ busy ? '正在退出…' : '退出登录' }}</button>
@@ -196,6 +234,9 @@ const groups = computed(() => [...new Set(resources.value.map((resource) => reso
       </header>
       <main id="main" class="admin-main">
         <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+        <p v-if="unavailable" role="alert" class="field-error">
+          菜单加载失败 <button class="text-button" @click="refresh">重新加载</button>
+        </p>
         <slot />
       </main>
     </div>

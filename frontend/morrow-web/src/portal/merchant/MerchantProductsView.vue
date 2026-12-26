@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../../lib/loadingImage'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage } from '../../api/client'
@@ -485,7 +486,12 @@ onBeforeUnmount(() => {
       />
       <article v-else-if="detail" class="admin-surface merchant-detail">
         <div class="merchant-detail-heading">
-          <img v-if="detail.mainImgUrl" :src="detail.mainImgUrl" :alt="detail.name" />
+          <img
+            v-loading-image
+            v-if="detail.mainImgUrl"
+            :src="detail.mainImgUrl"
+            :alt="detail.name"
+          />
           <div>
             <h2>{{ detail.name }}</h2>
             <p class="muted">商品 ID：{{ detail.spuId }} · 店铺：{{ detail.shopName }}</p>
@@ -626,7 +632,7 @@ onBeforeUnmount(() => {
               <tr v-for="row in products" :key="row.spuId">
                 <td data-label="商品">
                   <RouterLink class="merchant-product-link" :to="`/products/${row.spuId}`">
-                    <img :src="row.mainImgUrl" :alt="row.name" /><span
+                    <img v-loading-image :src="row.mainImgUrl" :alt="row.name" /><span
                       ><strong>{{ row.name }}</strong
                       ><small>ID {{ row.spuId }}</small></span
                     >

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { formatChinaTime } from '../merchant/format'
 import { request, errorMessage, operationState } from '../../api/client'
 import { adminRole, adminPath, siteStorageKey } from '../../lib/site'
 import { uploadFile, fileApi } from '../../api/files'
@@ -56,6 +57,28 @@ const categories = ref<Category[]>([]),
   imageUrl = ref(''),
   clientFilter = ref('WEB')
 const selectedIds = computed(() => ids.value.split(/[,，\s]+/).filter(Boolean))
+const placements: Record<string, string> = {
+  HERO: '主轮播',
+  SIDE_A: '右侧上方',
+  SIDE_B: '右侧下方',
+  FLOOR: '楼层横幅',
+  SPU_LIST: '指定商品',
+  CATEGORY: '分类推荐',
+  KEYWORD: '关键词推荐',
+}
+const publication: Record<string, string> = {
+  PUBLISHED: '已发布',
+  DRAFT: '草稿',
+  DISABLED: '已停用',
+  EXPIRED: '已过期',
+}
+function scheduleLabel(row: Row) {
+  if (row.status === 'PUBLISHED') {
+    if (Date.parse(row.endsAt) < Date.now()) return '已过期'
+    if (Date.parse(row.startsAt) > Date.now()) return '待展示'
+  }
+  return publication[row.status] || row.status
+}
 const visibleRows = computed(
   () => page.data.value?.list.filter((row) => row.client === clientFilter.value) || [],
 )
@@ -467,14 +490,20 @@ function action(row: Row, verb: string) {
       当前端别还没有配置。
     </p>
     <div class="managed-panel">
-      <article v-for="row in visibleRows" :key="row.imgId || row.sectionId">
+      <article class="desk-placement" v-for="row in visibleRows" :key="row.imgId || row.sectionId">
         <ProductImage v-if="row.imgUrl" :src="row.imgUrl" alt="" class="banner-preview" />
-        <h2>{{ row.title }}</h2>
-        <p>
-          {{ row.startsAt ? new Date(row.startsAt).toLocaleString() : '未设开始时间' }} 至
-          {{ row.endsAt ? new Date(row.endsAt).toLocaleString() : '未设结束时间' }}
-        </p>
-        <p>{{ row.client }} · {{ row.status }} · 版本 {{ row.version }}</p>
+        <div>
+          <h2>{{ row.title }}</h2>
+          <p>
+            {{ row.startsAt ? formatChinaTime(row.startsAt) : '未设开始时间' }} 至
+            {{ row.endsAt ? formatChinaTime(row.endsAt) : '未设结束时间' }}
+          </p>
+          <p>
+            {{ placements[row.position || row.type || ''] || row.type || '推荐' }} · 顺序
+            {{ row.seq }} · {{ scheduleLabel(row) }}
+            <span v-if="row.spuIds?.length"> · {{ row.spuIds.length }} 件商品</span>
+          </p>
+        </div>
         <div v-if="page.can('storefront:write')">
           <button class="button" :disabled="busy || uncertain" @click="edit(row)">编辑</button
           ><button class="button" :disabled="busy || uncertain" @click="action(row, 'publish')">
@@ -532,5 +561,42 @@ nav {
 .selected-products span {
   flex: 1;
   min-width: 120px;
+}
+.desk-placement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.desk-placement > div:first-of-type:not(.product-image),
+.desk-placement > div:has(h2) {
+  flex: 1;
+  min-width: min(245px, 100%);
+}
+.desk-placement h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.desk-placement p {
+  margin: 4px 0;
+  color: #566479;
+  font-size: 13px;
+}
+.desk-placement > div:has(button) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.banner-preview {
+  aspect-ratio: 2.25;
+  width: min(100%, 240px);
+  background: #f8f9fb;
+  border-radius: 9px;
+}
+.banner-preview :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 </style>

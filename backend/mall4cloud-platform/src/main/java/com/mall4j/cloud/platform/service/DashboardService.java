@@ -35,8 +35,9 @@ public class DashboardService {
         facts.put("pendingProducts", count(products, "pendingProducts"));
         facts.put("unrepliedReviews", count(products, "unrepliedReviews"));
         facts.put("pendingApplications", count(applications, "pendingApplications"));
-        facts.put("recentOrders", recent(orders, "recentOrders"));
-        facts.put("recentApplications", recent(applications, "recentApplications"));
+        facts.put("recentOrders", java.util.List.of());
+        facts.put("recentApplications", dashboardAccess.canRead(2, "/mall4cloud_multishop/p/shop_applications/page")
+                ? recent(applications, "recentApplications") : java.util.List.of());
         facts.put("generatedAt", java.time.Instant.now().toString());
         return facts;
     }

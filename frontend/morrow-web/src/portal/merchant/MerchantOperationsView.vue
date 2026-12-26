@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../../lib/loadingImage'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { errorMessage, operationState } from '../../api/client'
@@ -475,6 +476,7 @@ function closeOperationForm() {
             <tr v-for="row in result.rows" :key="recordId(resource, row)">
               <td v-for="column in view.columns" :key="column.key" :data-label="column.label">
                 <img
+                  v-loading-image
                   v-if="column.kind === 'image' && readText(row[column.key])"
                   class="banner-thumbnail"
                   :src="readText(row[column.key])"

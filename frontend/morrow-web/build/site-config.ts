@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv, type UserConfig } from 'vite'
+import type { ProxyOptions } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 import { readFileSync } from 'node:fs'
@@ -12,6 +13,22 @@ export function createSiteConfig(site: Site, configUrl: string) {
   return defineConfig(({ mode }) => {
     const env = loadEnv(mode, root, '')
     const prototype = mode === 'prototype'
+    // Only anonymous reads of public ready objects. Never expose the storage service itself.
+    const mediaProxy: Record<string, ProxyOptions> = {}
+    if (site === 'consumer' && !prototype) {
+      mediaProxy['^/mall4cloud/morrow/ready/[0-9]+/[0-9]+/[0-9]+/[a-fA-F0-9-]{36}$'] = {
+        target: 'http://127.0.0.1:9000',
+        changeOrigin: true,
+        bypass(req, res) {
+          if (req.method !== 'GET' && req.method !== 'HEAD') {
+            if (res) res.statusCode = 405
+            return false
+          }
+          delete req.headers.authorization
+          delete req.headers.cookie
+        },
+      }
+    }
     return {
       root,
       plugins: [
@@ -46,6 +63,7 @@ export function createSiteConfig(site: Site, configUrl: string) {
         strictPort: true,
         fs: { allow: [shared('..')] },
         proxy: {
+          ...mediaProxy,
           '/api': {
             target: env.MORROW_API_TARGET || 'http://127.0.0.1:8000',
             // Preserve the browser host and port for same-origin gateway checks.
@@ -59,6 +77,7 @@ export function createSiteConfig(site: Site, configUrl: string) {
         port: (prototype ? 5190 : 5280) + offset,
         strictPort: true,
         proxy: {
+          ...mediaProxy,
           '/api': {
             target: env.MORROW_API_TARGET || 'http://127.0.0.1:8000',
             // Preserve the browser host and port for same-origin gateway checks.

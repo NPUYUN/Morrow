@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../lib/loadingImage'
+import { mediaUrl } from '../lib/media'
 import PublicNotices from '../components/PublicNotices.vue'
 import { computed, ref, watch, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
@@ -9,13 +11,35 @@ import {
   type Banner,
   type StorefrontSection,
 } from '../api/shop'
-import { validPublicId } from '../api/public-commerce'
+import { useSession } from '../stores/session'
+import { consumerCenter } from '../api/consumer-center'
+import {
+  Coins,
+  DeviceMobile,
+  Monitor,
+  Refrigerator,
+  TShirt,
+  Handbag,
+  Basketball,
+  MagicStick,
+  House,
+  Bowl,
+  Pizza,
+  Baby,
+  PawPrint,
+  Refresh,
+  StarFilled,
+  Grid,
+  UserFilled,
+  ArrowLeft,
+  ArrowRight,
+} from '../consumer/icons'
 import { errorMessage } from '../api/client'
 import ProductImage from '../components/ProductImage.vue'
-import PageState from '../components/PageState.vue'
+
 import ShopIcon from '../components/ShopIcon.vue'
 import ConsumerProductCard from '../components/ConsumerProductCard.vue'
-import ConsumerSectionHeading from '../components/ConsumerSectionHeading.vue'
+
 import CatalogView from './CatalogView.vue'
 import StorefrontBanner from '../components/StorefrontBanner.vue'
 
@@ -29,12 +53,13 @@ const catalogQuery = computed(() =>
 const products = ref<Product[]>([])
 const categories = ref<Category[]>([])
 const banners = ref<Banner[]>([])
-const hot = ref<{ content: string }[]>([])
+
 const configuredSections = ref<StorefrontSection[]>([])
 const sectionsConfigured = ref(false)
 const sectionsError = ref('')
 const floors = ref<{ category: Category; products: Product[]; unavailable: boolean }[]>([])
-const loading = ref(true)
+const loading = ref(true),
+  homePending = ref(true)
 const error = ref('')
 const categoryError = ref('')
 const floorLoading = ref(true)
@@ -49,38 +74,6 @@ const reducedMotion =
 const roots = computed(() =>
   categories.value.filter((item) => !item.parentId || item.parentId === '0'),
 )
-function bannerTarget(item: Banner): string | undefined {
-  const type = item.linkType || (item.spuId ? 'SPU' : undefined)
-  const value = item.linkValue || item.spuId
-  if (type === 'SPU' && value && validPublicId(String(value))) return `/products/${value}`
-  if (type === 'CATEGORY' && value && validPublicId(String(value)))
-    return `/?category=${encodeURIComponent(value)}`
-  if (type === 'URL' && value) {
-    try {
-      const target = new URL(value, window.location.origin)
-      if (target.protocol === 'https:' && target.origin === window.location.origin)
-        return target.pathname + target.search + target.hash
-    } catch {
-      return undefined
-    }
-  }
-  return undefined
-}
-function externalBanner(item: Banner): string | undefined {
-  if (item.linkType !== 'URL' || !item.linkValue) return
-  try {
-    const url = new URL(item.linkValue)
-    if (
-      url.protocol === 'https:' &&
-      !url.username &&
-      !url.password &&
-      url.origin !== window.location.origin
-    )
-      return url.href
-  } catch {
-    return
-  }
-}
 const activeBanners = computed(() =>
   banners.value.filter((item) => item.imgUrl && (!item.position || item.position === 'HERO')),
 )
@@ -88,86 +81,201 @@ const currentBanner = computed(
   () => activeBanners.value[slide.value % Math.max(1, activeBanners.value.length)],
 )
 
-function leaves(category: Category): Category[] {
-  const children = categories.value.filter((item) => item.parentId === category.categoryId)
-  if (!children.length) return [category]
-  return children.flatMap((child) => leaves(child))
+const session = useSession()
+const nickname = ref('')
+const points = ref<number>()
+const orderCounts = ref<Record<string, number>>()
+const orderLinks = [
+  ['pendingPayment', '待付款', '/orders?status=1'],
+  ['pendingShipment', '待发货', '/orders?status=2'],
+  ['pendingReceipt', '待收货', '/orders?status=3'],
+  ['aftersales', '退换售后', '/aftersales'],
+] as const
+watch(
+  () => session.sessionId,
+  async (id) => {
+    nickname.value = ''
+    points.value = undefined
+    orderCounts.value = undefined
+    if (!id) return
+    try {
+      const summary = await consumerCenter.summary()
+      if (session.sessionId !== id) return
+      nickname.value = summary.profile.nickname
+      points.value = summary.points.availablePoints
+      orderCounts.value = summary.orderCounts
+      return
+    } catch {
+      if (session.sessionId !== id) return
+    }
+    const [profile, account] = await Promise.allSettled([
+      consumerCenter.profile(),
+      consumerCenter.points(),
+    ])
+    if (session.sessionId !== id) return
+    if (profile.status === 'fulfilled') nickname.value = profile.value.nickname
+    if (account.status === 'fulfilled') points.value = account.value.availablePoints
+  },
+  { immediate: true },
+)
+const families = computed(() =>
+  [...roots.value].sort((a, b) => children(b).length - children(a).length),
+)
+function children(c: Category) {
+  return categories.value.filter((t) => t.parentId === c.categoryId)
 }
-
-/** 次位卡 A：优先使用第 2 张运营图 */
-const sideA = computed(
-  () =>
-    banners.value.find((item) => item.imgUrl && item.position === 'SIDE_A') ||
-    activeBanners.value[1],
+function link(c: Category) {
+  return { name: 'search', query: { category: c.categoryId } }
+}
+const active = ref<Category>()
+let hoverTimer: ReturnType<typeof setTimeout> | undefined
+function showMenu(c?: Category, delay = 0) {
+  clearTimeout(hoverTimer)
+  if (delay)
+    hoverTimer = setTimeout(() => {
+      active.value = c
+    }, delay)
+  else active.value = c
+}
+const selected = ref('')
+const page = ref(1)
+const display = computed(() => {
+  const groups = configuredSections.value.filter((v) => v.state === 'AVAILABLE')
+  const src = Array.from({ length: 10 }, (_, i) =>
+    groups.map((g) => g.products[i]).filter((p): p is Product => !!p),
+  ).flat()
+  const group = selected.value
+    ? configuredSections.value.find((s) => s.sectionId === selected.value)?.products || []
+    : [...src, ...products.value]
+  const unique = [...new Map(group.map((p) => [p.spuId, p])).values()]
+  const pos = ((page.value - 1) * 10) % Math.max(unique.length, 1)
+  return [...unique.slice(pos), ...unique.slice(0, pos)]
+})
+const sidePromos = computed(() =>
+  ['SIDE_A', 'SIDE_B'].map((pos) => banners.value.find((b) => b.position === pos)),
 )
-/** 次位卡 B：用第二个一级分类做品类入口（无图时用渐变兜底） */
-const sideBPromo = computed(() =>
-  banners.value.find((item) => item.position === 'SIDE_B' && item.imgUrl),
-)
-const floorPromos = computed(() =>
-  banners.value.filter((item) => item.position === 'FLOOR' && item.imgUrl),
-)
-const sideB = computed(() => roots.value[1] || roots.value[0])
-
-const shortcuts = [
-  { label: '全部分类', to: '/categories', icon: 'category', tone: 'c1' },
-  { label: '领券中心', to: '/coupons', icon: 'coupon', tone: 'c3' },
-  { label: '限时活动', to: '/promotions', icon: 'activity', tone: 'c4' },
-  { label: '积分与签到', to: '/account/points', icon: 'calendar', tone: 'c6' },
-  { label: '我的收藏', to: '/account/favorites', icon: 'heart', tone: 'c5' },
-  { label: '我的订单', to: '/orders', icon: 'check', tone: 'c2' },
-  { label: '会员中心', to: '/account', icon: 'user', tone: 'c8' },
-  { label: '申请开店', to: '/open-shop', icon: 'shop', tone: 'c7' },
+const floorPromos = computed(() => banners.value.filter((b) => b.position === 'FLOOR'))
+const icons = [
+  DeviceMobile,
+  Monitor,
+  Refrigerator,
+  TShirt,
+  Handbag,
+  Basketball,
+  MagicStick,
+  House,
+  Bowl,
+  Pizza,
+  Baby,
+  PawPrint,
 ]
 
+/** 按类目名称匹配语义图标，未命中时回退到顺序图标，避免类目排序变化造成错配 */
+function categoryIcon(name: string, index: number) {
+  const n = name || ''
+  if (/手机|数码|电话|移动|耳机|影像|摄影|相机|录音/.test(n)) return DeviceMobile
+  if (/电脑|办公|显示器|笔记本|平板/.test(n)) return Monitor
+  if (/家电|冰箱|洗衣机|空调|电视|厨电|生活电器/.test(n)) return Refrigerator
+  if (/服饰|服装|衣|裤|裙|衬衫|配饰|眼镜/.test(n)) return TShirt
+  if (/箱包|鞋靴|包袋|皮具/.test(n)) return Handbag
+  if (/运动|户外|篮球|足球|健身|骑行|钓鱼/.test(n)) return Basketball
+  if (/美妆|化妆|护肤|洗护|香水|个护|美容/.test(n)) return MagicStick
+  if (/厨具|餐具|厨房|日用|碗|餐饮器具/.test(n)) return Bowl
+  if (/食品|生鲜|零食|水果|蔬菜|肉类|海鲜|饮品|咖啡|茶饮|烘焙/.test(n)) return Pizza
+  if (/宠物|猫|狗|水族|小宠/.test(n)) return PawPrint
+  if (/母婴|玩具|婴儿|幼儿|童装|孕产/.test(n)) return Baby
+  if (/家居|家装|家具|家纺|建材|收纳/.test(n)) return House
+  return icons[index % icons.length]
+}
+const startX = ref(0)
+function startSwipe(e: TouchEvent) {
+  startX.value = e.touches[0].clientX
+  stopTimer()
+}
+function pickGroup(id: string) {
+  selected.value = id
+  page.value = 1
+}
+function swipe(e: TouchEvent) {
+  const dx = e.changedTouches[0].clientX - startX.value
+  if (Math.abs(dx) > 40) goTo(slide.value + (dx < 0 ? 1 : -1))
+  startTimer()
+}
+const highlights = computed(
+  () =>
+    configuredSections.value.find((g) => g.title === '潮电数码')?.products?.[0] ??
+    products.value[1],
+)
+const picks = [
+  ['领券中心', '/coupons', 'coupon'],
+  ['限时活动', '/promotions', 'activity'],
+  ['积分兑换', '/account/exchanges', 'gift'],
+  ['新品上架', '/search?sort=1', 'shop'],
+]
+const personal = [
+  ['我的订单', '/orders', 'check'],
+  ['收藏夹', '/account/favorites', 'heart'],
+  ['优惠券', '/account/coupons', 'coupon'],
+  ['消息', '/account/messages', 'message'],
+]
 async function load() {
   const era = ++generation
   if (catalogQuery.value) return
   loading.value = true
   error.value = ''
   categoryError.value = ''
-  const results = await Promise.allSettled([
-    shopApi.search({ pageNum: 1, pageSize: 10 }),
-    shopApi.categories(),
-    shopApi.hotSearch(),
-    shopApi.home(),
-  ])
-  if (era !== generation) return
-  const [catalog, directory, keywords, home] = results
   sectionsError.value = ''
   configuredSections.value = []
   sectionsConfigured.value = false
-  if (home.status === 'fulfilled' && Array.isArray(home.value?.sections)) {
-    sectionsConfigured.value = home.value.configured
-    configuredSections.value = home.value.sections
-  } else sectionsError.value = '首页编排暂不可读取'
-  if (catalog.status === 'fulfilled' && Array.isArray(catalog.value?.list)) {
+  banners.value = []
+  floors.value = []
+  products.value = []
+  homePending.value = true
+  selected.value = ''
+  page.value = 1
+  const home = shopApi
+    .home()
+    .then((data) => {
+      if (era !== generation) return
+      if (!Array.isArray(data?.sections)) throw new Error()
+      sectionsConfigured.value = data.configured
+      configuredSections.value = data.sections
+      banners.value = Array.isArray(data.banners) ? data.banners : []
+    })
+    .catch(() => {
+      if (era === generation) sectionsError.value = '首页推荐暂时无法加载'
+    })
+    .finally(() => {
+      if (era === generation) homePending.value = false
+    })
+  const directory = shopApi
+    .categories()
+    .then((data) => {
+      if (era === generation) categories.value = data
+    })
+    .catch(() => {
+      if (era !== generation) return
+      categories.value = []
+      categoryError.value = '分类暂时无法加载'
+    })
+  void Promise.all([directory, home]).then(() => {
+    if (era !== generation) return
+    if (!sectionsError.value && !sectionsConfigured.value) void loadFloors(era)
+    else floorLoading.value = false
+  })
+  try {
+    const catalog = await shopApi.search({ pageNum: 1, pageSize: 20 })
+    if (era !== generation) return
+    if (!Array.isArray(catalog?.list)) throw new Error('商品暂时无法加载')
     products.value = [
       ...new Map(
-        catalog.value.list.flatMap((group) => group.spus || []).map((item) => [item.spuId, item]),
+        catalog.list.flatMap((group) => group.spus || []).map((item) => [item.spuId, item]),
       ).values(),
     ]
-  } else {
-    products.value = []
-    error.value =
-      catalog.status === 'rejected'
-        ? errorMessage(catalog.reason)
-        : '商品数据暂时无法读取，请重新加载。'
-  }
-  if (directory.status === 'fulfilled') categories.value = directory.value
-  else {
-    categories.value = []
-    categoryError.value = '分类暂时无法加载'
-  }
-  banners.value =
-    home.status === 'fulfilled' && Array.isArray(home.value?.banners) ? home.value.banners : []
-  hot.value = keywords.status === 'fulfilled' && Array.isArray(keywords.value) ? keywords.value : []
-  slide.value = 0
-  loading.value = false
-  if (!sectionsConfigured.value) void loadFloors(era)
-  else {
-    floors.value = []
-    floorLoading.value = false
+  } catch (reason) {
+    if (era === generation) error.value = errorMessage(reason)
+  } finally {
+    if (era === generation) loading.value = false
   }
 }
 
@@ -225,254 +333,235 @@ watch(
   () => void load(),
   { immediate: true },
 )
-watch(activeBanners, () => startTimer())
+watch(activeBanners, (rows) => {
+  slide.value = 0
+  startTimer()
+  if (rows.length > 1 && !reducedMotion) {
+    const warm = new Image()
+    warm.fetchPriority = 'low'
+    warm.src = mediaUrl(rows[1].imgUrl)
+  }
+})
 onMounted(startTimer)
 onBeforeUnmount(() => {
+  clearTimeout(hoverTimer)
   generation++
   stopTimer()
 })
 </script>
 
 <template>
-  <PublicNotices />
   <CatalogView v-if="catalogQuery" />
-  <div v-else class="cx-home">
-    <!-- 首屏运营区：分类导航 + 轮播 + 双联次位 -->
-    <section class="cx-hero" aria-label="商城运营区">
-      <nav class="cx-hero__cats" aria-label="商品分类">
-        <h2>
-          <span>全部分类</span><RouterLink to="/categories" class="all-link">全部 ›</RouterLink>
-        </h2>
-        <template v-for="root in roots" :key="root.categoryId">
+  <div class="xd-front" v-else>
+    <section class="xd-first">
+      <nav
+        class="xd-cats"
+        aria-label="全部分类"
+        @mouseleave="showMenu(undefined, 140)"
+        @keydown.esc="showMenu()"
+        @focusout="
+          !($event.currentTarget as HTMLElement).contains($event.relatedTarget as Node) &&
+          showMenu()
+        "
+      >
+        <RouterLink class="xd-all" to="/categories"
+          ><Grid /> 全部分类 <span>全部 ›</span></RouterLink
+        >
+        <div
+          class="xd-row"
+          v-for="(c, i) in families.slice(0, 12)"
+          :key="c.categoryId"
+          @mouseenter="showMenu(c, active ? 160 : 90)"
+          :class="{ expanded: active?.categoryId === c.categoryId }"
+          @focusin="showMenu(c)"
+        >
+          <component :is="categoryIcon(c.name, i)" /><RouterLink :to="link(c)">{{
+            c.name
+          }}</RouterLink>
           <RouterLink
-            class="cx-hero__cat"
-            :to="{ name: 'search', query: { category: root.categoryId } }"
+            v-for="child in children(c).slice(0, 2)"
+            :key="child.categoryId"
+            :to="link(child)"
           >
-            <i>{{ root.name.slice(0, 1) }}</i>
-            <b>{{ root.name }}</b>
-            <span>{{ leaves(root).length }}</span>
-          </RouterLink>
-          <div v-if="leaves(root).length > 1" class="cx-hero__cat-sub">
-            <RouterLink
-              v-for="leaf in leaves(root).slice(0, 6)"
-              :key="leaf.categoryId"
-              :to="{ name: 'search', query: { category: leaf.categoryId } }"
-              >{{ leaf.name }}</RouterLink
-            >
-          </div>
-        </template>
-        <p v-if="categoryError" class="field-error">
-          {{ categoryError }}
-          <button class="text-button" @click="load">重试</button>
-        </p>
-        <div v-if="!roots.length && !categoryError" class="cx-hero__cats-empty">
-          <RouterLink class="button" to="/categories">浏览全部分类</RouterLink>
-        </div>
-        <div class="all"><RouterLink to="/categories">查看全部类目 ›</RouterLink></div>
-      </nav>
-
-      <div
-        class="cx-carousel"
-        :aria-busy="loading"
-        @mouseenter="hoverCarousel(true)"
-        @mouseleave="hoverCarousel(false)"
-      >
-        <div v-if="loading" class="cx-carousel__loading">正在加载推荐…</div>
-        <div v-else-if="!activeBanners.length" class="cx-carousel__fallback">
-          <div class="kicker">XIN DONG STORE</div>
-          <h1>好物慢慢挑</h1>
-          <p>从分类开始逛，找到真正需要的那一件。</p>
-          <div class="cx-carousel__actions">
-            <RouterLink class="button primary" to="/categories">浏览分类</RouterLink>
-            <RouterLink class="button" to="/search">全部商品</RouterLink>
-          </div>
-        </div>
-        <template v-else>
+            {{ child.name }}</RouterLink
+          >
           <div
-            v-for="(item, index) in activeBanners"
-            :key="item.imgUrl + index"
-            class="cx-carousel__slide"
-            :class="{ on: index === slide % activeBanners.length }"
+            class="xd-fly"
+            v-if="active?.categoryId === c.categoryId && children(c).length"
+            @mouseenter="showMenu(c)"
           >
-            <div class="cx-carousel__copy">
-              <div class="kicker">FEATURED</div>
-              <h1>{{ item.title || '本期精选好物' }}</h1>
-              <p v-if="bannerTarget(item)">查看本期推荐内容</p>
-              <div class="cx-carousel__actions">
-                <a
-                  v-if="externalBanner(item)"
-                  class="button primary"
-                  :href="externalBanner(item)"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >立即查看</a
-                >
-                <RouterLink
-                  v-else-if="bannerTarget(item)"
-                  class="button primary"
-                  :to="bannerTarget(item)!"
-                  >立即查看</RouterLink
-                >
-                <RouterLink class="button" to="/search">更多商品</RouterLink>
-              </div>
-            </div>
-            <div class="cx-carousel__pic">
-              <ProductImage :src="item.imgUrl" :alt="item.title || '运营主图'" eager />
+            <RouterLink :to="link(c)">{{ c.name }}精选 ›</RouterLink>
+            <div v-for="sub in children(c)" :key="sub.categoryId">
+              <RouterLink :to="link(sub)">{{ sub.name }} ›</RouterLink>
+              <RouterLink v-for="leaf in children(sub)" :key="leaf.categoryId" :to="link(leaf)"
+                ><img v-loading-image v-if="leaf.imgUrl" :src="mediaUrl(leaf.imgUrl)" alt="" />{{
+                  leaf.name
+                }}</RouterLink
+              >
             </div>
           </div>
-          <button class="cx-carousel__arrow prev" aria-label="上一张" @click="goTo(slide - 1)">
-            ‹
-          </button>
-          <button class="cx-carousel__arrow next" aria-label="下一张" @click="goTo(slide + 1)">
-            ›
-          </button>
-          <div class="cx-carousel__dots" aria-label="选择运营图">
-            <button
-              v-for="(item, index) in activeBanners"
-              :key="item.imgUrl + 'dot' + index"
-              :aria-label="`第 ${index + 1} 张`"
-              :aria-pressed="index === slide % activeBanners.length"
-              @click="goTo(index)"
+        </div>
+        <p v-if="categoryError" role="alert">{{ categoryError }}</p>
+      </nav>
+      <div class="xd-stage">
+        <div
+          class="xd-ad"
+          @mouseenter="hoverCarousel(true)"
+          @mouseleave="hoverCarousel(false)"
+          @focusin="stopTimer"
+          @focusout="startTimer"
+          @touchstart.passive="startSwipe"
+          @touchend.passive="swipe"
+        >
+          <StorefrontBanner
+            v-if="currentBanner"
+            :key="currentBanner.imgUrl"
+            :banner="currentBanner"
+            eager
+          />
+          <div
+            v-else-if="homePending || loading"
+            class="hero-pending"
+            role="status"
+            aria-label="正在加载推荐"
+          />
+          <RouterLink v-else-if="highlights?.mainImgUrl" :to="'/products/' + highlights.spuId">
+            <ProductImage :src="highlights.mainImgUrl" :alt="highlights.spuName" eager />
+          </RouterLink>
+          <RouterLink v-else to="/search" class="browse-all">浏览全部商品 →</RouterLink>
+          <template v-if="activeBanners.length > 1">
+            <button class="xd-arrow" aria-label="上一张" @click="goTo(slide - 1)">
+              <ArrowLeft aria-hidden="true" />
+            </button>
+            <button class="xd-arrow next" aria-label="下一张" @click="nextSlide">
+              <ArrowRight aria-hidden="true" />
+            </button>
+            <div class="xd-dots">
+              <button
+                v-for="(b, i) in activeBanners"
+                :key="b.imgUrl"
+                :aria-label="'第' + (i + 1) + '张'"
+                :class="{ on: slide === i }"
+                @click="goTo(i)"
+              ></button>
+            </div>
+          </template>
+        </div>
+        <div class="xd-side">
+          <strong>本周精选 <small>好物</small></strong>
+          <div v-for="(promo, i) in sidePromos" :key="i">
+            <StorefrontBanner v-if="promo" :banner="promo" />
+            <RouterLink v-else-if="products[i]" :to="'/products/' + products[i].spuId"
+              ><ProductImage :src="products[i].mainImgUrl" :alt="products[i].spuName"
+            /></RouterLink>
+          </div>
+        </div>
+        <nav class="xd-icons">
+          <RouterLink v-for="(c, i) in families.slice(0, 9)" :key="c.categoryId" :to="link(c)"
+            ><component :is="categoryIcon(c.name, i)" />{{ c.name }}</RouterLink
+          >
+          <RouterLink to="/categories"><Grid />全部分类</RouterLink>
+        </nav>
+        <nav class="xd-picks">
+          <RouterLink v-for="([label, path, icon], i) in picks" :to="path" :key="path">
+            <strong>{{ label }} <span>›</span></strong>
+            <ProductImage
+              v-if="i === 3 && products.length"
+              :src="products[0].mainImgUrl"
+              :alt="products[0].spuName"
             />
+            <ProductImage
+              v-else-if="i === 1 && highlights"
+              :src="highlights.mainImgUrl"
+              :alt="highlights.spuName"
+            />
+            <ShopIcon v-else :name="icon" />
+          </RouterLink>
+        </nav>
+      </div>
+      <aside class="xd-member">
+        <div class="xd-who">
+          <RouterLink to="/account" aria-label="会员中心"><UserFilled /></RouterLink>
+          <div>
+            <b>{{ nickname || 'Hi，欢迎来逛' }}</b><RouterLink
+              v-if="!session.loggedIn"
+              to="/register"
+              >免费注册</RouterLink
+            >
+            <RouterLink v-else to="/account">会员中心</RouterLink>
+            <RouterLink to="/open-shop">申请开店</RouterLink>
           </div>
+        </div>
+        <nav v-if="session.loggedIn" class="xd-pending" aria-label="订单进度">
+          <RouterLink v-for="[key, label, path] in orderLinks" :key="key" :to="path">
+            <b>{{ Number.isSafeInteger(orderCounts?.[key]) ? orderCounts?.[key] : '—' }}</b>
+            {{ label }}
+          </RouterLink>
+        </nav>
+        <template v-else>
+          <strong>登录解锁更多精彩</strong>
+          <RouterLink class="xd-login" to="/login">立即登录</RouterLink>
         </template>
-      </div>
-
-      <div class="cx-hero__side">
-        <StorefrontBanner v-if="sideA" :banner="sideA" class="cx-side-card" />
-        <RouterLink
-          v-else
-          class="cx-side-card empty"
-          :to="sideB ? { name: 'search', query: { category: sideB.categoryId } } : '/search'"
-        >
-          <div>
-            <div class="kicker">EXPLORE</div>
-            <h3>{{ sideB?.name || '发现好物' }}</h3>
-            <span class="go">按品类逛逛 ›</span>
-          </div>
-        </RouterLink>
-
-        <StorefrontBanner v-if="sideBPromo" :banner="sideBPromo" class="cx-side-card" />
-        <RouterLink
-          v-else-if="sideB"
-          class="cx-side-card"
-          :to="{ name: 'search', query: { category: sideB.categoryId } }"
-        >
-          <img v-if="sideB.imgUrl" :src="sideB.imgUrl" :alt="sideB.name" loading="lazy" />
-          <div>
-            <div class="kicker">CATEGORY</div>
-            <h3>{{ sideB.name }}</h3>
-            <span class="go">{{ leaves(sideB).length }} 个品类 ›</span>
-          </div>
-        </RouterLink>
-      </div>
+        <nav>
+          <RouterLink v-for="[label, path, icon] in personal" :key="path" :to="path"
+            ><ShopIcon :name="icon" />{{ label }}</RouterLink
+          >
+        </nav>
+        <RouterLink to="/account/points" class="xd-sign"
+          ><b>{{ points === undefined ? '签到赚积分' : '可用积分 ' + points }}</b
+          ><span>去签到 ›</span><i><Coins /></i
+        ></RouterLink>
+      </aside>
     </section>
-
-    <!-- 服务与会员 -->
-    <section class="cx-member-strip" aria-label="会员与购物服务">
-      <i><ShopIcon name="gift" /></i>
-      <div>
-        <strong>收藏与订单，一个入口全掌握</strong>
-        <p>收藏心仪商品、查看订单进度、领取优惠券</p>
-      </div>
-      <RouterLink class="button" to="/account">进入会员中心</RouterLink>
-    </section>
-
-    <nav class="cx-quick" aria-label="快捷入口">
-      <RouterLink v-for="item in shortcuts" :key="item.to" :to="item.to">
-        <i :class="item.tone"><ShopIcon :name="item.icon" /></i>
-        <span>{{ item.label }}</span>
-      </RouterLink>
-    </nav>
-
-    <nav v-if="hot.length" class="cx-hotbar" aria-label="热门搜索">
-      <span class="label">大家都在搜</span>
-      <RouterLink
-        v-for="(item, index) in hot.slice(0, 8)"
-        :key="item.content"
-        :to="{ name: 'search', query: { keyword: item.content } }"
-        ><em v-if="index < 3">{{ index + 1 }}</em
-        >{{ item.content }}</RouterLink
+    <nav class="xd-tabs" aria-label="为你推荐">
+      <button :class="{ on: !selected }" @click="pickGroup('')"><StarFilled />精选推荐</button>
+      <button
+        v-for="group in configuredSections"
+        :key="group.sectionId"
+        :class="{ on: selected === group.sectionId }"
+        @click="pickGroup(group.sectionId)"
       >
-      <RouterLink class="more" to="/search">更多 ›</RouterLink>
+        <ProductImage v-if="group.products?.length" :src="group.products[0].mainImgUrl" alt="" />{{
+          group.title
+        }}
+      </button>
+      <button v-if="!selected && display.length > 10" @click="page++"><Refresh />换一批</button>
     </nav>
-
-    <!-- 按真实一级分类组织的楼层 -->
-    <StorefrontBanner
-      v-for="(banner, index) in floorPromos"
-      :key="banner.imgUrl + index"
-      :banner="banner"
-    />
-    <p v-if="sectionsError" role="status">
-      {{ sectionsError }} <button class="text-button" @click="load">重新读取</button>
+    <p v-if="sectionsError || error">
+      {{ sectionsError || error }} <button class="text-button" @click="load">重新加载</button>
     </p>
-    <section v-for="section in configuredSections" :key="section.sectionId" class="cx-floor">
-      <header class="cx-floor__head">
-        <h2>{{ section.title }}</h2>
-        <p v-if="section.subtitle">{{ section.subtitle }}</p>
-      </header>
-      <p v-if="section.state === 'UNAVAILABLE'" role="status">商品暂不可读取</p>
-      <p v-else-if="section.state === 'EMPTY'">暂时没有可展示的商品</p>
-      <div v-else class="product-grid">
-        <ConsumerProductCard v-for="item in section.products" :key="item.spuId" :product="item" />
-      </div>
-    </section>
+    <div
+      v-if="loading && !display.length"
+      class="product-grid pending-grid"
+      role="status"
+      aria-label="正在加载商品"
+    >
+      <i v-for="n in 5" :key="n" />
+    </div>
+    <template v-if="selected"
+      ><p
+        v-for="group in configuredSections.filter(
+          (v) => v.sectionId === selected && v.state !== 'AVAILABLE',
+        )"
+        :key="group.sectionId"
+      >
+        {{ group.state === 'EMPTY' ? '暂时没有可展示的商品' : '商品暂不可读取' }}
+      </p></template
+    >
+    <div class="product-grid">
+      <ConsumerProductCard v-for="item in display.slice(0, 20)" :key="item.spuId" :product="item" />
+    </div>
+    <RouterLink class="xd-more" to="/search">浏览全部商品 ›</RouterLink>
+    <PublicNotices />
+    <StorefrontBanner v-for="banner in floorPromos" :key="banner.imgUrl" :banner="banner" />
     <section v-for="floor in floors" :key="floor.category.categoryId" class="cx-floor">
       <header class="cx-floor__head">
         <h2>{{ floor.category.name }}</h2>
-        <span>{{ leaves(floor.category).length }} 个品类</span>
-        <RouterLink :to="{ name: 'search', query: { category: floor.category.categoryId } }"
-          >查看全部 ›</RouterLink
-        >
+        <RouterLink :to="link(floor.category)">查看全部 ›</RouterLink>
       </header>
-      <div v-if="leaves(floor.category).length > 1" class="cx-floor__tiles">
-        <RouterLink
-          v-for="leaf in leaves(floor.category).slice(0, 6)"
-          :key="leaf.categoryId"
-          class="cx-floor__tile"
-          :to="{ name: 'search', query: { category: leaf.categoryId } }"
-        >
-          <span class="thumb" :class="{ ini: !leaf.imgUrl }">
-            <img v-if="leaf.imgUrl" :src="leaf.imgUrl" :alt="leaf.name" loading="lazy" />
-            <em v-else>{{ leaf.name.slice(0, 1) }}</em>
-          </span>
-          <span>
-            <b>{{ leaf.name }}</b>
-            <span>查看商品</span>
-          </span>
-        </RouterLink>
-      </div>
-      <p v-if="floor.unavailable" role="status">
-        商品暂不可读取 <button class="text-button" @click="load">重新读取</button>
-      </p>
-      <div v-else-if="floor.products.length" class="product-grid">
+      <p v-if="floor.unavailable">商品暂不可读取</p>
+      <div class="product-grid">
         <ConsumerProductCard v-for="item in floor.products" :key="item.spuId" :product="item" />
-      </div>
-      <div v-else class="cx-floor__empty">
-        <b>{{ floor.category.name }}正在上新</b>
-        <p>该品类暂时还没有上架商品，可以先去其他分类看看。</p>
-        <RouterLink class="button" to="/categories">浏览其他分类</RouterLink>
-      </div>
-    </section>
-
-    <section class="cx-floor" aria-label="为你推荐">
-      <header class="cx-floor__head">
-        <h2>为你推荐</h2>
-        <span>按更新时间排序</span>
-        <RouterLink to="/search">查看全部 ›</RouterLink>
-      </header>
-      <div v-if="loading" class="product-grid" role="status" aria-label="正在加载商品">
-        <div v-for="n in 5" :key="n" class="skeleton-card">
-          <div />
-          <span /><span />
-        </div>
-      </div>
-      <PageState v-else-if="error" title="商品暂时无法加载" :message="error" error @retry="load" />
-      <PageState v-else-if="!products.length" title="暂时没有可展示的商品">
-        <RouterLink class="button" to="/categories">浏览分类</RouterLink>
-      </PageState>
-      <div v-else class="product-grid">
-        <ConsumerProductCard v-for="item in products" :key="item.spuId" :product="item" />
       </div>
     </section>
   </div>

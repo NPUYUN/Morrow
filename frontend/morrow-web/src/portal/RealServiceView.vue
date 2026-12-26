@@ -16,6 +16,7 @@ import {
   serviceApi,
   type Aftersale,
   type AftersaleApply,
+  type AftersaleEligibility,
   type Logistics,
   type LogisticsCarrier,
   type PickupResult,
@@ -24,6 +25,15 @@ import {
   type ReviewMine,
   type ServicePage,
 } from '../api/services'
+import {
+  Truck,
+  Refund,
+  StarFilled,
+  Clock,
+  CircleCheck,
+  RefreshLeft,
+  Warning,
+} from '../consumer/icons'
 import PageState from '../components/PageState.vue'
 import ReviewEditForm from '../components/ReviewEditForm.vue'
 const editingReview = ref('')
@@ -54,6 +64,7 @@ const error = ref('')
 const notice = ref('')
 const busy = ref(false)
 const order = ref<OrderDetail | null>(null)
+const eligibility = ref<AftersaleEligibility | null>(null)
 const aftersalesPage = ref<ServicePage<Aftersale> | null>(null)
 const aftersale = ref<Aftersale | null>(null)
 const logistics = ref<Logistics | null>(null)
@@ -185,14 +196,13 @@ let mounted = true
 
 const isAppend = computed(() => kind.value === 'review' && Boolean(route.query.append))
 const refundableItems = computed(() =>
-  (order.value?.orderItems || []).filter(
+  (eligibility.value?.items || []).filter(
     (item) =>
-      order.value?.availableActions.includes('APPLY_AFTERSALE') &&
-      Number.isSafeInteger(item.refundableFee) &&
-      (item.refundableFee || 0) > 0 &&
-      Number.isSafeInteger(item.refundableQuantity) &&
-      (item.refundableQuantity || 0) > 0,
+      item.allowedTypes.length && item.refundableFee != null && (item.refundableQuantity || 0) > 0,
   ),
+)
+const selectedRefundItem = computed(() =>
+  refundableItems.value.find((item) => item.orderItemId === itemId.value),
 )
 const reviewableItems = computed(() =>
   (order.value?.orderItems || []).filter(
@@ -437,6 +447,7 @@ async function load() {
   error.value = ''
   notice.value = ''
   order.value = null
+  eligibility.value = null
   aftersale.value = null
   pickupBooking.value = null
   pickupPending.value = null
@@ -461,14 +472,9 @@ async function load() {
       order.value = await loadOrder(String(route.params.id))
       if (!isCurrentLoad(version, token)) return
       if (kind.value === 'refund-apply') {
-        const requestedItem = String(route.query.item || '')
-        itemId.value = refundableItems.value.some((item) => item.orderItemId === requestedItem)
-          ? requestedItem
-          : refundableItems.value[0]?.orderItemId || ''
-        if (selectedItem.value?.refundableFee != null)
-          refundAmount.value = ((selectedItem.value.refundableFee || 0) / 100).toFixed(2)
+        const orderId = order.value.orderId
         const pending = readServiceIntent<AftersaleApply>(
-          await serviceIntentScope(`aftersale-apply.${order.value.orderId}`),
+          await serviceIntentScope(`aftersale-apply.${orderId}`),
         )
         if (!isCurrentLoad(version, token)) return
         if (pending) {
@@ -488,15 +494,22 @@ async function load() {
             version,
             token,
             'AFTERSALE',
-            aftersaleUploadContext(order.value.orderId),
+            aftersaleUploadContext(orderId),
           )
+        } else {
+          const available = await serviceApi.eligibility(orderId)
+          if (!isCurrentLoad(version, token)) return
+          if (available.orderId !== orderId) throw new Error('售后资格与当前订单不一致，请重试。')
+          eligibility.value = available
+          issueType.value = 'REFUND_ONLY'
+          reasonCode.value = 'QUALITY'
+          description.value = ''
+          const requested = refundableItems.value.find(
+            (item) => item.orderItemId === route.query.item,
+          )
+          setRefundItem(requested?.orderItemId || refundableItems.value[0]?.orderItemId || '')
         }
-        await restorePendingUploads(
-          'AFTERSALE',
-          aftersaleUploadContext(order.value.orderId),
-          version,
-          token,
-        )
+        await restorePendingUploads('AFTERSALE', aftersaleUploadContext(orderId), version, token)
       } else if (isAppend.value) {
         const review = await findMyReview(String(route.query.append), version, token)
         if (!isCurrentLoad(version, token)) return
@@ -663,7 +676,11 @@ function canAppend(review: ReviewMine) {
 
 function setRefundItem(id: string) {
   itemId.value = id
-  const item = order.value?.orderItems.find((row) => row.orderItemId === id)
+  const item = selectedRefundItem.value
+  if (item && !item.allowedTypes.includes(issueType.value))
+    issueType.value = item.allowedTypes[0] || 'REFUND_ONLY'
+  if (item && !item.reasonOptions.some((reason) => reason.code === reasonCode.value))
+    reasonCode.value = item.reasonOptions[0]?.code || 'QUALITY'
   refundAmount.value = item?.refundableFee == null ? '' : (item.refundableFee / 100).toFixed(2)
   quantity.value = item?.refundableQuantity ? String(item.refundableQuantity) : '1'
 }
@@ -693,6 +710,11 @@ async function uploadSelection(event: Event, scene: FileScene) {
   }
   if (files.length + activeUploads.value.length > 9) {
     notice.value = '最多上传 9 个文件。'
+    input.value = ''
+    return
+  }
+  if (scene === 'AFTERSALE' && files.some((file) => file.size > 10 * 1024 * 1024)) {
+    notice.value = '售后凭证仅支持 JPG、PNG、MP4，单个文件不能超过 10 MB。'
     input.value = ''
     return
   }
@@ -761,14 +783,12 @@ async function applyAftersale() {
     if (recovered) await router.push(`/aftersales/${encodeURIComponent(recovered.aftersaleId)}`)
     return
   }
-  const item = selectedItem.value
+  const item = selectedRefundItem.value
   const count = Number(quantity.value)
   const fee = toCents(refundAmount.value)
-  if (
-    !currentOrder ||
-    !item ||
-    !refundableItems.value.some((row) => row.orderItemId === item.orderItemId)
-  ) {
+  const available = eligibility.value
+  const reason = item?.reasonOptions.find((option) => option.code === reasonCode.value)
+  if (!available || !item?.allowedTypes.includes(issueType.value) || !reason) {
     notice.value = '该订单明细当前不可申请售后。'
     return
   }
@@ -788,6 +808,10 @@ async function applyAftersale() {
     notice.value = '请等待所有凭证达到 READY 后再提交。'
     return
   }
+  if (reason.requiresEvidence && !readyFileIds().length) {
+    notice.value = '请选择该售后原因要求的凭证。'
+    return
+  }
   const body: AftersaleApply = {
     orderId: currentOrder.orderId,
     items: [{ orderItemId: item.orderItemId, quantity: count, refundGoodsFee: fee }],
@@ -796,7 +820,7 @@ async function applyAftersale() {
     description: description.value.trim(),
     refundFreightFee: 0,
     evidenceFileIds: readyFileIds(),
-    version: currentOrder.version,
+    version: available.version,
   }
   try {
     const result = await runWrite(
@@ -909,6 +933,69 @@ async function submitReview() {
   }
 }
 
+async function deleteReview(review: ReviewMine) {
+  if (busy.value || kind.value !== 'my-reviews') return
+  const confirmed = window.confirm(
+    '确定删除这条评价吗？删除后它会从商品公开评价和评分统计中移除。已发放的积分记录会保留。',
+  )
+  if (!confirmed) return
+
+  const owner = readSessionId() || ''
+  const routePath = route.fullPath
+  const version = pageVersion.value
+  busy.value = true
+  notice.value = ''
+  try {
+    const result = await serviceApi.deleteReview(review.reviewId, review.version)
+    if (!isCurrentLoad(version, owner) || kind.value !== 'my-reviews') return
+    if (
+      result.reviewId !== review.reviewId ||
+      result.deleted !== true ||
+      result.version !== review.version + 1
+    ) {
+      throw new Error('删除结果待确认，请重新读取本人评价列表。')
+    }
+    const page = reviewsPage.value
+    if (page) {
+      const list = page.list.filter((item) => item.reviewId !== review.reviewId)
+      const total = Math.max(0, page.total - 1)
+      const pages = Math.max(1, Math.ceil(total / page.pageSize))
+      if (page.pageNum > pages) {
+        await router.replace({ query: { ...route.query, page: String(pages) } })
+        return
+      }
+      reviewsPage.value = {
+        ...page,
+        list,
+        total,
+        pages,
+      }
+    }
+    if (editingReview.value === review.reviewId) editingReview.value = ''
+    notice.value = '评价已删除，公开列表和评分统计将不再包含它。'
+  } catch (caught) {
+    if (readSessionId() !== owner || route.fullPath !== routePath || kind.value !== 'my-reviews')
+      return
+    if (caught instanceof ApiError && caught.code === 'VERSION_CONFLICT') {
+      await load()
+      if (
+        readSessionId() === owner &&
+        route.fullPath === routePath &&
+        kind.value === 'my-reviews'
+      ) {
+        notice.value = '评价版本已变化，列表已刷新；请确认当前记录后再操作。'
+      }
+    } else if (['UNKNOWN', 'PROCESSING'].includes(operationState(caught) || '')) {
+      notice.value =
+        '删除结果待确认。请刷新本人评价列表核实；如果记录仍在列表，可以用当前版本再次删除。'
+    } else {
+      notice.value = errorMessage(caught)
+    }
+  } finally {
+    if (readSessionId() === owner && route.fullPath === routePath) busy.value = false
+  }
+}
+
 async function cancelAftersale() {
   const current = aftersale.value
   if (!current || !current.availableActions.includes('CANCEL')) return
@@ -941,6 +1028,15 @@ async function sendReturn() {
   if (result) aftersale.value = result
 }
 
+const reasonText: Record<string, string> = {
+  QUALITY: '商品质量问题',
+  NOT_AS_DESCRIBED: '与描述不符',
+  WRONG_ITEM: '发错商品',
+  NOT_RECEIVED: '未收到商品',
+  CHANGE_MIND: '不想要了',
+  SIZE: '尺寸不合适',
+  OTHER: '其他原因',
+}
 function statusLabel(value: string) {
   const labels: Record<string, string> = {
     PENDING_REVIEW: '等待审核',
@@ -1019,6 +1115,12 @@ onBeforeUnmount(() => {
   window.removeEventListener('focus', visibleProgress)
   document.removeEventListener('visibilitychange', visibleProgress)
 })
+const reviewLabels: Record<string, string> = {
+  PENDING: '待审核',
+  APPROVED: '已通过',
+  REJECTED: '已驳回',
+  HIDDEN: '已隐藏',
+}
 </script>
 
 <template>
@@ -1030,31 +1132,38 @@ onBeforeUnmount(() => {
   <button v-if="uploadFailed" type="button" class="text-button" @click="removeFailedUpload">
     移除未上传的附件
   </button>
-  <div v-if="loading" class="detail-loading" role="status">正在加载真实记录…</div>
+  <div v-if="loading" class="detail-loading" role="status">正在加载…</div>
   <PageState v-else-if="error" title="内容暂时无法加载" :message="error" error @retry="load" />
   <template v-else>
     <template v-if="kind === 'aftersales'">
       <article
         v-for="item in aftersalesPage?.list || []"
         :key="item.aftersaleId"
-        class="order-card"
+        class="order-card return-case"
       >
         <header>
           <strong>售后单 {{ item.aftersaleId }}</strong
-          ><span>{{ displayTime(item.createdAt) }}</span
-          ><span class="order-state">{{ statusLabel(item.status) }}</span>
+          ><time>{{ displayTime(item.createdAt) }}</time>
+          <RouterLink :to="'/orders/' + item.orderId">原订单 {{ item.orderId }} ›</RouterLink>
         </header>
-        <p>订单 {{ item.orderId }} · {{ item.type === 'RETURN_REFUND' ? '退货退款' : '仅退款' }}</p>
-        <p>
-          退款金额 <strong class="price">{{ money(item.refundTotalFee) }}</strong>
-        </p>
-        <footer>
+        <div class="return-body">
+          <div class="return-type">
+            <component :is="item.type === 'RETURN_REFUND' ? Truck : Refund" />
+            <div>
+              <b>{{ item.type === 'RETURN_REFUND' ? '退货退款' : '仅退款' }}</b>
+              <p>{{ reasonText[item.reasonCode] || '其他原因' }}</p>
+            </div>
+          </div>
+          <div>
+            退款金额<strong class="price">{{ money(item.refundTotalFee) }}</strong>
+          </div>
+          <span class="order-state">{{ statusLabel(item.status) }}</span>
           <RouterLink
-            :to="`/aftersales/${encodeURIComponent(item.aftersaleId)}`"
+            :to="'/aftersales/' + encodeURIComponent(item.aftersaleId)"
             class="button service-touch"
             >查看售后进度</RouterLink
           >
-        </footer>
+        </div>
       </article>
       <PageState v-if="!aftersalesPage?.list?.length" title="暂无售后记录"
         ><RouterLink to="/orders" class="button service-touch">查看订单</RouterLink></PageState
@@ -1076,10 +1185,11 @@ onBeforeUnmount(() => {
           :disabled="pendingAftersaleRecovery"
           @change="setRefundItem(itemId)"
         >
+          <option v-if="pendingAftersaleRecovery" :value="itemId">
+            {{ selectedItem?.spuName || itemId }}
+          </option>
           <option v-for="item in refundableItems" :key="item.orderItemId" :value="item.orderItemId">
-            {{ item.spuName }} / {{ item.skuName }} · 剩余 {{ item.refundableQuantity }} 件、{{
-              money(item.refundableFee || 0)
-            }}
+            {{ item.name }} · 剩余 {{ item.refundableQuantity }} 件、{{ money(item.refundableFee) }}
           </option>
         </select>
       </label>
@@ -1088,35 +1198,55 @@ onBeforeUnmount(() => {
         <div>
           <h2>{{ selectedItem.spuName }}</h2>
           <p>{{ selectedItem.skuName }}</p>
-          <p>
-            后端提供的本行剩余上限：{{ selectedItem.refundableQuantity ?? '不可用' }} 件，{{
-              selectedItem.refundableFee == null ? '金额待确认' : money(selectedItem.refundableFee)
+          <p v-if="selectedRefundItem">
+            本行剩余可退 {{ selectedRefundItem.refundableQuantity }} 件，{{
+              money(selectedRefundItem.refundableFee)
             }}
           </p>
         </div>
       </div>
       <PageState
-        v-if="!refundableItems.length"
+        v-if="!pendingAftersaleRecovery && !refundableItems.length"
         title="当前没有可申请售后的明细"
-        message="申请资格与金额由订单服务返回。"
+        :message="eligibility?.items[0]?.unavailableReason || '申请资格与金额由订单服务返回。'"
       />
       <p v-if="pendingAftersaleRecovery" class="muted">
         正在恢复上次未确认的申请；内容已冻结，提交会复用原幂等键。
       </p>
       <label
-        >售后类型<select v-model="issueType" :disabled="pendingAftersaleRecovery">
-          <option value="REFUND_ONLY">仅退款</option>
+        >售后类型<select
+          v-model="issueType"
+          :disabled="pendingAftersaleRecovery || !selectedRefundItem"
+        >
+          <option v-if="pendingAftersaleRecovery" :value="issueType">
+            {{ issueType === 'RETURN_REFUND' ? '退货退款' : '仅退款' }}
+          </option>
+          <option v-for="type in selectedRefundItem?.allowedTypes" :key="type" :value="type">
+            {{ type === 'RETURN_REFUND' ? '退货退款' : '仅退款' }}
+          </option>
         </select></label
       >
       <label
-        >原因<select v-model="reasonCode" :disabled="pendingAftersaleRecovery">
-          <option value="QUALITY">质量问题</option>
-          <option value="NOT_AS_DESCRIBED">与描述不符</option>
-          <option value="WRONG_ITEM">发错商品</option>
-          <option value="NOT_RECEIVED">未收到商品</option>
-          <option value="CHANGE_MIND">不想要了</option>
-          <option value="SIZE">尺码不合</option>
-          <option value="OTHER">其他</option>
+        >原因<select
+          v-model="reasonCode"
+          :disabled="pendingAftersaleRecovery || !selectedRefundItem"
+        >
+          <option v-if="pendingAftersaleRecovery" :value="reasonCode">
+            {{ reasonText[reasonCode] || reasonCode }}
+          </option>
+          <option
+            v-for="reason in selectedRefundItem?.reasonOptions"
+            :key="reason.code"
+            :value="reason.code"
+          >
+            {{
+              reason.code === 'CHANGE_MIND' &&
+              issueType === 'RETURN_REFUND' &&
+              selectedRefundItem?.sevenDayEligible
+                ? '七天无理由退货'
+                : reason.label
+            }}
+          </option>
         </select></label
       >
       <label
@@ -1124,7 +1254,7 @@ onBeforeUnmount(() => {
           v-model="quantity"
           type="number"
           min="1"
-          :max="selectedItem?.refundableQuantity || 1"
+          :max="pendingAftersaleRecovery ? quantity : selectedRefundItem?.refundableQuantity || 1"
           :disabled="pendingAftersaleRecovery"
           required
       /></label>
@@ -1149,7 +1279,7 @@ onBeforeUnmount(() => {
       <label
         >上传凭证<input
           type="file"
-          accept="image/jpeg,image/png,image/webp,video/mp4"
+          accept="image/jpeg,image/png,video/mp4"
           multiple
           :disabled="pendingAftersaleRecovery || uploading || activeUploads.length >= 9"
           @change="uploadSelection($event, 'AFTERSALE')"
@@ -1195,7 +1325,19 @@ onBeforeUnmount(() => {
     <template v-else-if="kind === 'refund-detail' && aftersale">
       <section class="trade-section">
         <div class="payment-heading">
-          <h2>{{ statusLabel(aftersale.status) }}</h2>
+          <h2 class="market-title">
+            <component
+              :is="
+                aftersale.status === 'COMPLETED'
+                  ? CircleCheck
+                  : aftersale.status === 'REJECTED'
+                    ? Warning
+                    : aftersale.status === 'CLOSED'
+                      ? RefreshLeft
+                      : Clock
+              "
+            />{{ statusLabel(aftersale.status) }}
+          </h2>
           <strong class="price">{{ money(aftersale.refundTotalFee) }}</strong>
         </div>
         <p>售后单 {{ aftersale.aftersaleId }} · 订单 {{ aftersale.orderId }}</p>
@@ -1400,6 +1542,7 @@ onBeforeUnmount(() => {
           原评价图片 {{ appendReview.images.length }} 张
         </p>
         <label>追加内容<textarea v-model="content" rows="5" maxlength="500" required /></label>
+        <p class="muted">提交时服务端会检查敏感词；若提示命中，请修改后重试，已填写内容会保留。</p>
         <label
           >追加图片<input
             type="file"
@@ -1446,7 +1589,7 @@ onBeforeUnmount(() => {
             :disabled="pendingReviewRecovery"
             @click="rating = star"
           >
-            ★
+            <StarFilled />
           </button>
         </fieldset>
         <label v-if="reviewableItems.length || pendingReviewRecovery"
@@ -1458,6 +1601,9 @@ onBeforeUnmount(() => {
             required
           />
         </label>
+        <p v-if="reviewableItems.length || pendingReviewRecovery" class="muted">
+          提交时服务端会检查敏感词；若提示命中，请修改后重试，已填写内容会保留。
+        </p>
         <label v-if="reviewableItems.length || pendingReviewRecovery"
           >评价图片<input
             type="file"
@@ -1524,7 +1670,7 @@ onBeforeUnmount(() => {
       >
         <div class="surface-heading">
           <h2>商品 {{ review.spuId }}</h2>
-          <span class="order-state">{{ review.status }}</span>
+          <span class="order-state">{{ reviewLabels[review.status] || review.status }}</span>
         </div>
         <p>评分 {{ review.rating }} / 5 · {{ displayTime(review.createdAt) }}</p>
         <p>{{ review.content }}</p>
@@ -1535,6 +1681,9 @@ onBeforeUnmount(() => {
           @click="editingReview = review.reviewId"
         >
           编辑评价
+        </button>
+        <button class="button" :disabled="busy" @click.prevent="deleteReview(review)">
+          删除评价
         </button>
         <ReviewEditForm
           v-if="editingReview === review.reviewId && review.canEdit"

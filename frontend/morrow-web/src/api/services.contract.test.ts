@@ -159,4 +159,15 @@ describe('consumer service contract adapters', () => {
       params: { orderId: '9001' },
     })
   })
+
+  it('sends review deletion with the current version and returns its acknowledgement', async () => {
+    vi.mocked(request).mockResolvedValue({ reviewId: '9101', deleted: true, version: 4 })
+
+    const result = await serviceApi.deleteReview('9101', 3)
+
+    expect(result).toEqual({ reviewId: '9101', deleted: true, version: 4 })
+    expect(request).toHaveBeenCalledWith('DELETE', '/mall4cloud_product/a/reviews/9101', {
+      data: { version: 3 },
+    })
+  })
 })

@@ -57,10 +57,23 @@ class OrderServiceImplCartCleanupTest {
     void cartSubmissionDeletesOnlyCartRowsRepresentedByPurchasedLines() {
         setupOrderId();
 
+        when(shopCartFeignClient.deleteItem(List.of(11L, 12L))).thenReturn(ServerResponseEntity.success());
         service.saveOrder(7L, merger(line(11L), line(12L)), CartCleanupPolicy.DELETE_PURCHASED_ITEMS);
 
         verify(shopCartFeignClient).deleteItem(List.of(11L, 12L));
         verifyNoMoreInteractions(shopCartFeignClient);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
+    void missingOrRejectedCartCleanupMustAbortCheckout(boolean missing) {
+        setupOrderId();
+        ServerResponseEntity<Void> response = missing ? null : ServerResponseEntity.showFailMsg("rejected");
+        when(shopCartFeignClient.deleteItem(List.of(11L))).thenReturn(response);
+        var error = assertThrows(com.mall4j.cloud.common.exception.ApiV1Exception.class,
+                () -> service.saveOrder(7L, merger(line(11L)), CartCleanupPolicy.DELETE_PURCHASED_ITEMS));
+        assertEquals("SERVICE_UNAVAILABLE", error.getCode());
+        verify(shopCartFeignClient).deleteItem(List.of(11L));
     }
 
     private void setupOrderId() {

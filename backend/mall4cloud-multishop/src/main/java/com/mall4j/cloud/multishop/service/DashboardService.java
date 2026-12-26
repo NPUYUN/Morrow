@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class DashboardService {
 
+    @Autowired private com.mall4j.cloud.common.security.BusinessAccess dashboardAccess;
     @Autowired private ShopUserMapper shopUserMapper;
     @Autowired private ShopDetailMapper shopDetailMapper;
     @Autowired private OrderDashboardFeignClient orderFeignClient;
@@ -41,7 +42,13 @@ public class DashboardService {
                     || !(orderFacts.get("recentOrders") instanceof java.util.List<?> recent) || recent.size()>5
                     || !validCount(productFacts.get("pendingProducts")) || !validCount(productFacts.get("unrepliedReviews")))
                 throw unavailable("dataSources","工作台依赖返回缺失或无效事实");
-            java.util.Map<String,Object> facts=new java.util.LinkedHashMap<>();facts.putAll(orderFacts);facts.putAll(productFacts);
+            java.util.Map<String,Object> facts = new java.util.LinkedHashMap<>();
+            facts.put("pendingOrders", orderFacts.get("pendingOrders"));
+            facts.put("pendingAftersales", orderFacts.get("pendingAftersales"));
+            facts.put("pendingProducts", productFacts.get("pendingProducts"));
+            facts.put("unrepliedReviews", productFacts.get("unrepliedReviews"));
+            facts.put("recentOrders", dashboardAccess.canRead(1, "/m/order/page")
+                    ? recent : java.util.List.of());
             facts.put("pendingApplications",0L);facts.put("recentApplications",java.util.List.of());facts.put("generatedAt",java.time.Instant.now().toString());return facts;
         } catch(ApiV1Exception exception) { throw exception; }
         catch(RuntimeException exception) { throw unavailable("dataSources","工作台依赖暂不可用"); }

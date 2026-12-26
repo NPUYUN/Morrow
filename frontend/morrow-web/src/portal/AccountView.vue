@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../lib/loadingImage'
 import { computed, onMounted, ref, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElDialog, ElMessageBox } from 'element-plus'
@@ -223,6 +224,7 @@ onMounted(load)
             >头像
             <div class="avatar-edit">
               <img
+                v-loading-image
                 v-if="profile.avatar"
                 :src="profile.avatar"
                 class="avatar-letter large"

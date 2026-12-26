@@ -132,6 +132,34 @@ class CheckoutPaymentAttemptServiceTest {
     }
 
     @Test
+    void reconciledFailedAttemptReleasesFrozenFenceForRetry() {
+        CheckoutPaymentAttempt attempt = new CheckoutPaymentAttempt();
+        attempt.setAttemptId("attempt-unknown");
+        attempt.setPaymentGroupId("group");
+        attempt.setUserId(7L);
+        attempt.setPayableFee(900L);
+        attempt.setStatus("UNKNOWN");
+        attempt.setExpiresAtEpochMs(Instant.now().plusSeconds(100).toEpochMilli());
+        CheckoutPaymentAttempt failed = new CheckoutPaymentAttempt();
+        failed.setAttemptId("attempt-unknown");
+        failed.setPaymentGroupId("group");
+        failed.setUserId(7L);
+        failed.setPayableFee(900L);
+        failed.setStatus("FAILED");
+        failed.setFailureReason("declined");
+        CheckoutPaymentGroupVO current = group();
+        when(attemptMapper.getById("attempt-unknown", 7L)).thenReturn(attempt, failed);
+        when(paymentAdapter.query(attempt)).thenReturn(new PaymentProviderResult("FAILED", "CNY", null, null, null, "declined"));
+        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(current));
+        when(attemptMapper.listOpenByGroup("group")).thenReturn(List.of());
+
+        CheckoutPaymentAttemptVO result = service.getAttempt(7L, "attempt-unknown");
+
+        assertEquals("FAILED", result.status());
+        verify(intentService).resumeFence(7L, current);
+    }
+
+    @Test
     void groupStatusesAreProjectedToThePublicFrontendVocabulary() {
         CheckoutPaymentGroupVO open = group();
         when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(open));

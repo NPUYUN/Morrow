@@ -33,6 +33,7 @@ public class ConsumerReview {
     private Boolean rewardGranted;
     private String rewardStatus;
     private LocalDateTime createdAt;
+    private LocalDateTime deletedAt;
     private LocalDateTime appendDeadline;
     private String appendContent;
     private LocalDateTime appendCreatedAt;
@@ -84,6 +85,8 @@ public class ConsumerReview {
     public void setRewardStatus(String rewardStatus) { this.rewardStatus = rewardStatus; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
     public LocalDateTime getAppendDeadline() { return appendDeadline; }
     public void setAppendDeadline(LocalDateTime appendDeadline) { this.appendDeadline = appendDeadline; }
     public String getAppendContent() { return appendContent; }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../lib/loadingImage'
 import { nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { portalApi } from './api'
@@ -184,7 +185,7 @@ async function submit() {
         <label
           >商品主图
           <div class="editor-image">
-            <img v-if="form.image" :src="form.image" alt="商品主图预览" /><input
+            <img v-loading-image v-if="form.image" :src="form.image" alt="商品主图预览" /><input
               type="file"
               accept="image/png,image/jpeg,image/webp"
               @change="upload"

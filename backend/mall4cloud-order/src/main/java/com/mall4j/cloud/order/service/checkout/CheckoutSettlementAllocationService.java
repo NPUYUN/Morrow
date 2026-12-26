@@ -12,6 +12,11 @@ import com.mall4j.cloud.order.mapper.OrderItemMarketingAllocationMapper;
 import com.mall4j.cloud.api.user.dto.PointsReservationLineDTO;
 import com.mall4j.cloud.order.service.OrderItemService;
 import com.mall4j.cloud.order.service.OrderService;
+import com.mall4j.cloud.api.product.feign.SpuFeignClient;
+import com.mall4j.cloud.api.multishop.feign.ShopHeadInfoFeignClient;
+import com.mall4j.cloud.api.product.vo.SpuVO;
+import com.mall4j.cloud.common.response.ServerResponseEntity;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigInteger;
@@ -35,6 +40,8 @@ public class CheckoutSettlementAllocationService {
     private final OrderService orderService;
     private final OrderItemService orderItemService;
     private final OrderItemMarketingAllocationMapper marketingAllocationMapper;
+    @Autowired private SpuFeignClient spuFeignClient;
+    @Autowired private ShopHeadInfoFeignClient shopHeadInfoFeignClient;
 
     public CheckoutSettlementAllocationService(CheckoutMapper checkoutMapper, OrderService orderService,
                                                 OrderItemService orderItemService,
@@ -67,6 +74,18 @@ public class CheckoutSettlementAllocationService {
         List<CheckoutQuoteSnapshot.Item> quoteItems = shop.items() == null ? List.of() : shop.items();
         if (persistedItems == null || persistedItems.isEmpty() || persistedItems.size() != quoteItems.size()) {
             throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "订单明细与服务器报价快照不匹配");
+        }
+
+        Map<Long, String> priorReturnPolicies = Map.of();
+        if (replacement) {
+            List<OrderItemSettlementSnapshot> previous = checkoutMapper.getOrderItemSettlementSnapshots(orderId, userId);
+            if (previous != null) {
+                priorReturnPolicies = previous.stream().filter(Objects::nonNull)
+                        .filter(row -> row.getOrderItemId() != null)
+                        .filter(row -> row.getReturnPolicySnapshotJson() != null)
+                        .collect(Collectors.toMap(OrderItemSettlementSnapshot::getOrderItemId,
+                                OrderItemSettlementSnapshot::getReturnPolicySnapshotJson, (left, right) -> left));
+            }
         }
 
         Map<String, Queue<CheckoutQuoteSnapshot.Item>> quoteItemsByKey = new HashMap<>();
@@ -140,6 +159,8 @@ public class CheckoutSettlementAllocationService {
             allocation.setUserId(userId); allocation.setShopId(shopId); allocation.setQuantity(item.getCount());
             allocation.setGrossGoodsFee(line.grossFee()); allocation.setPaidGoodsFee(paidGoods.get(itemId));
             allocation.setQuoteId(quoteId); allocation.setSource(SOURCE);
+            allocation.setReturnPolicySnapshotJson(replacement
+                    ? priorReturnPolicies.get(itemId) : captureReturnPolicy(item, shopId, order.getDeliveryType()));
             rows.add(allocation);
         }
         if ((replacement?checkoutMapper.insertReplacementItemSettlementSnapshots(rows):checkoutMapper.insertOrderItemSettlementSnapshots(rows)) != rows.size()) {
@@ -155,6 +176,41 @@ public class CheckoutSettlementAllocationService {
         if((replacement?marketingAllocationMapper.insertReplacementBatch(marketingRows):marketingAllocationMapper.insertBatch(marketingRows))!=marketingRows.size())throw new CheckoutException("CHECKOUT_INTERNAL_ERROR","商品营销明细快照保存失败");
         return basis.stream().map(line->{long itemId=line.orderItem().getOrderItemId();return new PointsReservationLineDTO(Long.toString(itemId),points.get(itemId));})
                 .filter(line->line.points()!=null&&line.points()>0).toList();
+    }
+
+    /** Capture the effective consumer promise while the original order is committed. */
+    String captureReturnPolicy(OrderItem item, long shopId, Integer deliveryType) {
+        if (spuFeignClient == null || shopHeadInfoFeignClient == null) {
+            throw new CheckoutException("CHECKOUT_INTERNAL_ERROR", "下单时退货政策服务未配置，无法保存成交快照");
+        }
+        ServerResponseEntity<SpuVO> productResult;
+        ServerResponseEntity<Map<String, Object>> shopResult;
+        try {
+            productResult = spuFeignClient.consumerPolicy(item.getSpuId());
+            shopResult = shopHeadInfoFeignClient.getShopHeadInfo(Long.toString(shopId), Long.toString(item.getSpuId()));
+        } catch (RuntimeException ex) {
+            throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法确认成交时的退货政策，请稍后重试");
+        }
+        SpuVO product = productResult == null || !productResult.isSuccess() ? null : productResult.getData();
+        Map<String, Object> shop = shopResult == null || !shopResult.isSuccess() ? null : shopResult.getData();
+        if (product == null || !Objects.equals(product.getSpuId(), item.getSpuId())
+                || !Objects.equals(product.getShopId(), shopId) || product.getSupportsSevenDay() == null
+                || shop == null || !Objects.equals(String.valueOf(shop.get("shopId")), Long.toString(shopId))) {
+            throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法确认成交时的退货政策，请稍后重试");
+        }
+        Object rawPromises = shop.get("servicePromises");
+        if (!(rawPromises instanceof List<?> promises)) {
+            throw new CheckoutException("SERVICE_UNAVAILABLE", "店铺退货政策响应无效，请稍后重试");
+        }
+        boolean shopSevenDayPromise = promises.stream().anyMatch(value -> value instanceof Map<?, ?> promise
+                && "RETURN_7D".equals(promise.get("code")));
+        boolean excludedDelivery = Objects.equals(deliveryType, 3);
+        boolean effective = Boolean.TRUE.equals(product.getSupportsSevenDay()) && shopSevenDayPromise && !excludedDelivery;
+        String exclusions = excludedDelivery ? "[\"VIRTUAL_DELIVERY\"]" : "[]";
+        return "{\"version\":1,\"source\":\"SERVER_PURCHASE_POLICY\",\"productSupportsSevenDay\":"
+                + product.getSupportsSevenDay() + ",\"shopSevenDayPromise\":" + shopSevenDayPromise
+                + ",\"effective\":" + effective + ",\"evidenceComplete\":true,\"exclusions\":" + exclusions + ",\"capturedAt\":\""
+                + java.time.Instant.now() + "\"}";
     }
 
     static Map<Long,Long> allocateByBasis(long amount,List<LineBasis> lines,ToLongFunction<LineBasis> basisFn) {

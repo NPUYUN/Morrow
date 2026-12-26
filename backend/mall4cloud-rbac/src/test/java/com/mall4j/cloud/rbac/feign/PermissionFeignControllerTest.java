@@ -188,6 +188,30 @@ class PermissionFeignControllerTest {
     }
 
     @Test
+    void merchantMessagesRequireOrderOrAftersaleReadAndRemainMerchantOnly() {
+        record Action(String path, int method) { }
+        for (Action action : List.of(
+                new Action("/mall4cloud_order/m/messages/page", 1),
+                new Action("/mall4cloud_order/m/messages/unread-count", 1),
+                new Action("/mall4cloud_order/m/messages/read", 3))) {
+            when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of("review:read"));
+            assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, action.path(), 0, 77L, action.method()).getCode());
+            when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of("order:read"));
+            assertTrue(controller.checkPermission(8L, 1, action.path(), 0, 77L, action.method()).isSuccess());
+            when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of("aftersale:read"));
+            assertTrue(controller.checkPermission(8L, 1, action.path(), 0, 77L, action.method()).isSuccess());
+            when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of("order:ship"));
+            assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, action.path(), 0, 77L, action.method()).getCode());
+            when(service.listUserPermissions(8L, 2, null, false)).thenReturn(List.of("order:read", "aftersale:read"));
+            assertEquals("FORBIDDEN", controller.checkPermission(8L, 2, action.path(), 0, null, action.method()).getCode());
+            when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of("order:read"));
+            assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, action.path(), 0, 77L, 2).getCode());
+        }
+        when(service.listUserPermissions(8L, 1, 77L, false)).thenReturn(List.of("order:read"));
+        assertEquals("FORBIDDEN", controller.checkPermission(8L, 1, "/mall4cloud_order/m/messages/123", 0, 77L, 1).getCode());
+    }
+
+    @Test
     void platformArbitrationReviewReportAndApplicationUseTheirExactPermissions() {
         record Action(String path, int method, String permission) { }
         List<Action> actions = List.of(

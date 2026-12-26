@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vLoadingImage } from '../../lib/loadingImage'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorMessage, request } from '../../api/client'
 import PageState from '../../components/PageState.vue'
@@ -320,7 +321,7 @@ watch(context.sessionId, () => {
     <PageState v-else-if="error" title="无法读取店铺资料" :message="error" error @retry="load" />
     <article v-else-if="shop" class="managed-panel">
       <div class="shop-heading">
-        <img v-if="shop.logo" :src="shop.logo" :alt="shop.name" />
+        <img v-loading-image v-if="shop.logo" :src="shop.logo" :alt="shop.name" />
         <div>
           <h2>{{ shop.name || '店铺名称待填写' }}</h2>
           <p>{{ shopStatus }}</p>

@@ -17,6 +17,7 @@ import com.mall4j.cloud.biz.model.FileAsset;
 import com.mall4j.cloud.biz.vo.FileInfoVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
+import io.minio.StatObjectResponse;
 import java.io.ByteArrayInputStream;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -191,6 +192,48 @@ class FileAssetServiceTest {
         when(storage.getPresignedPutUrl(eq("private"), anyString(), eq(300), eq("application/pdf")))
                 .thenReturn("http://127.0.0.1:9000/private/staging");
         assertEquals(1L, service.createTicket(consumer, request).getFileId());
+    }
+
+    @Test
+    void consumerAftersaleTicketAcceptsTenMibAndRejectsWebp() {
+        FileCreateRequest request = new FileCreateRequest();
+        request.setScene("AFTERSALE"); request.setFileName("proof.jpg"); request.setContentType("image/jpeg");
+        request.setSize(10L * 1024L * 1024L); request.setSha256(HASH);
+        when(mapper.insert(eq(0), eq(7L), isNull(), eq("AFTERSALE"), isNull(), anyString(), eq("image/jpeg"),
+                eq(10L * 1024L * 1024L), eq(HASH), eq(true), eq("private"), anyString(), any())).thenReturn(9401L);
+        when(storage.getPresignedPutUrl(eq("private"), anyString(), eq(300), eq("image/jpeg")))
+                .thenReturn("http://127.0.0.1:9000/private/staging");
+
+        var ticket = service.createTicket(consumer, request);
+
+        assertEquals(10L * 1024L * 1024L, ticket.getMaxSize());
+        request.setContentType("image/webp"); request.setSize(100L);
+        assertEquals("FILE_TYPE_INVALID", assertThrows(ApiV1Exception.class,
+                () -> service.createTicket(consumer, request)).getCode());
+        verify(mapper, times(1)).insert(eq(0), eq(7L), isNull(), eq("AFTERSALE"), isNull(), anyString(),
+                eq("image/jpeg"), eq(10L * 1024L * 1024L), eq(HASH), eq(true), eq("private"), anyString(), any());
+    }
+
+    @Test
+    void aftersaleCompletionRejectsWebpBytesEvenWhenDeclaredAsJpeg() throws Exception {
+        byte[] webp = new byte[] {'R','I','F','F',0,0,0,0,'W','E','B','P'};
+        FileAsset uploading = new FileAsset(1L, 0, 7L, null, "AFTERSALE", "proof.jpg", "image/jpeg", null,
+                (long) webp.length, null, HASH, null, true, "UPLOADING", "private", "private", "staging",
+                "snapshot", null, EXPIRY, null, null, "PENDING", null, null, null);
+        when(mapper.find(1L, false)).thenReturn(uploading);
+        when(mapper.find(1L, true)).thenReturn(uploading);
+        okhttp3.Headers headers = new okhttp3.Headers.Builder().add("Content-Length", Integer.toString(webp.length))
+                .add("Content-Type", "image/jpeg").add("Last-Modified", "Wed, 21 Oct 2015 07:28:00 GMT").build();
+        when(storage.statObject("private", "morrow/quarantine/1"))
+                .thenReturn(new StatObjectResponse(headers, "private", null, "morrow/quarantine/1"));
+        when(storage.getObject("private", "morrow/quarantine/1")).thenReturn(new ByteArrayInputStream(webp));
+        FileCompleteRequest complete = new FileCompleteRequest(); complete.setSha256(HASH);
+
+        assertEquals("FILE_TYPE_INVALID", assertThrows(ApiV1Exception.class,
+                () -> service.complete(consumer, 1L, complete, "complete_key_123456")).getCode());
+
+        verify(mapper).markRejected(1L, "complete_key_123456", HASH, "CONTENT_MIME_MISMATCH", "FILE_TYPE_INVALID");
+        verify(mapper, never()).setSnapshot(anyLong(), anyString(), anyString(), anyLong(), anyString(), anyString(), anyString());
     }
 
     @Test

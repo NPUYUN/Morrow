@@ -70,6 +70,7 @@ public class ConsumerAftersaleService {
     private static final Set<String> APPLY_TYPES = Set.of("REFUND_ONLY", "RETURN_REFUND");
     private static final Set<String> REASONS = Set.of("QUALITY", "NOT_AS_DESCRIBED", "WRONG_ITEM", "NOT_RECEIVED",
             "CHANGE_MIND", "SIZE", "OTHER");
+    private static final Set<String> SEVEN_DAY_REASONS = Set.of("CHANGE_MIND", "SIZE");
     private static final Set<String> LIST_STATUSES = Set.of("PENDING_REVIEW", "WAIT_RETURN", "RETURNING",
             "WAIT_INSPECTION", "REFUNDING", "COMPLETED", "REJECTED", "PLATFORM_PENDING", "CLOSED");
     private static final Pattern LEAF_ID = Pattern.compile("[1-9][0-9]{0,18}");
@@ -139,6 +140,9 @@ public class ConsumerAftersaleService {
         List<OrderItem> orderItems = orderQueryMapper.selectOwnedOrderItems(List.of(orderId), userId);
         FinancialState financial = financialState(order, userId, orderItems);
         List<AftersaleItemEntity> lines = requestedItems(request, order, userId, financial);
+        Instant applicationTime = Instant.now();
+        boolean sevenDayAutoApproved = shouldAutoApproveSevenDayReturn(request, order, financial, lines, applicationTime);
+        AftersaleVO.ReturnAddress returnAddress = sevenDayAutoApproved ? loadReturnAddressSnapshot(order.getShopId()) : null;
 
         ServerResponseEntity<Long> idResult = segmentFeignClient.getSegmentId("mall4cloud-order-aftersale");
         if (idResult == null || !idResult.isSuccess() || idResult.getData() == null || idResult.getData() <= 0) {
@@ -151,30 +155,39 @@ public class ConsumerAftersaleService {
         releaseEvidenceOnRollback(userId, request.getEvidenceFileIds(), fileReferenceId);
         evidenceFiles.forEach(file -> file.setAftersaleId(aftersaleId));
         long goodsFee = lines.stream().mapToLong(AftersaleItemEntity::getRefundGoodsFee).reduce(0L, Math::addExact);
-        Instant now = Instant.now();
         AftersaleEntity application = new AftersaleEntity();
         application.setAftersaleId(aftersaleId); application.setOrderId(orderId); application.setUserId(userId);
-        application.setShopId(order.getShopId()); application.setStatus(APPLICATION_STATUS); application.setType(request.getType());
+        application.setShopId(order.getShopId()); application.setStatus(sevenDayAutoApproved ? "WAIT_RETURN" : APPLICATION_STATUS); application.setType(request.getType());
         application.setReasonCode(request.getReasonCode()); application.setDescription(request.getDescription());
         application.setRefundGoodsFee(goodsFee); application.setRefundFreightFee(0L); application.setVersion(1);
-        application.setReviewDeadline(Date.from(now.plus(48, ChronoUnit.HOURS)));
+        application.setReviewDeadline(Date.from(applicationTime.plus(48, ChronoUnit.HOURS)));
         application.setFileReferenceId(fileReferenceId);
         try {
-            if (aftersaleMapper.insertApplication(application) != 1
-                    || aftersaleMapper.insertItems(lines) != lines.size()
+            if (aftersaleMapper.insertApplication(application) != 1) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            if (sevenDayAutoApproved && aftersaleMapper.insertReturnSnapshot(aftersaleId, objectMapper.writeValueAsString(returnAddress)) != 1)
+                throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            if (aftersaleMapper.insertItems(lines) != lines.size()
                     || aftersaleMapper.insertReservations(lines) != lines.size()
                     || (!evidenceFiles.isEmpty() && aftersaleMapper.insertFiles(evidenceFiles) != evidenceFiles.size())) {
                 throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
             }
             AftersaleEventEntity event = new AftersaleEventEntity();
-            event.setAftersaleId(aftersaleId); event.setCode("APPLICATION_SUBMITTED"); event.setTitle("已提交售后申请");
-            event.setContent("申请已记录，退款金额和数量已预留，等待商家处理"); event.setActorType("CONSUMER");
+            event.setAftersaleId(aftersaleId);
+            event.setCode(sevenDayAutoApproved ? "SEVEN_DAY_RETURN_AUTO_APPROVED" : "APPLICATION_SUBMITTED");
+            event.setTitle(sevenDayAutoApproved ? "七天无理由退货已自动同意" : "已提交售后申请");
+            event.setContent(sevenDayAutoApproved
+                    ? "成交时商品与店铺均支持七天无理由，确认收货后168小时内申请；退货地址已保存，寄回验货后再退款"
+                    : "申请已记录，退款金额和数量已预留，等待商家处理");
+            event.setActorType(sevenDayAutoApproved ? "SYSTEM" : "CONSUMER");
             if (aftersaleMapper.insertEvent(event) != 1) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
             consumerMessages.aftersale(event.getEventId());
 
             AftersaleVO result = ownedProjection(aftersaleId, userId);
             completeOperation(userId, APPLY_PATH, idempotencyKey, result);
             return result;
+        } catch (IOException ex) {
+            releaseEvidence(userId, request.getEvidenceFileIds(), fileReferenceId);
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         } catch (RuntimeException ex) {
             releaseEvidence(userId, request.getEvidenceFileIds(), fileReferenceId);
             throw ex;
@@ -342,7 +355,8 @@ public class ConsumerAftersaleService {
             items.add(new AftersaleEligibilityVO.Item(String.valueOf(item.getOrderItemId()), String.valueOf(item.getSpuId()),
                     item.getSpuName(), item.getPic(), remainingFee, Math.max(0, remainingQuantity),
                     available ? (returnAvailable ? List.of("REFUND_ONLY", "RETURN_REFUND") : List.of("REFUND_ONLY")) : List.of(),
-                    false, reasonOptions(), unavailable));
+                    available && returnAvailable && sevenDayPolicyEligible(order,
+                            financial.allocations().get(item.getOrderItemId()), now), reasonOptions(), unavailable));
         }
         AftersaleEligibilityVO result = new AftersaleEligibilityVO();
         result.setOrderId(String.valueOf(orderId)); result.setItems(items); result.setRefundableFreightFee(0L);
@@ -535,7 +549,7 @@ public class ConsumerAftersaleService {
             lines.put(item.getOrderItemId(), new LineFinancial(allocation.getPaidGoodsFee(), refundedFee,
                     refundedQuantity, reservedFee, reservedQuantity));
         }
-        return new FinancialState(orderItems, Map.copyOf(lines));
+        return new FinancialState(orderItems, Map.copyOf(lines), Map.copyOf(allocationById));
     }
 
     private AftersaleVO ownedProjection(long aftersaleId, long userId) {
@@ -711,6 +725,72 @@ public class ConsumerAftersaleService {
         if (!returnReady(order)) throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
     }
 
+    private boolean shouldAutoApproveSevenDayReturn(AftersaleApplyRequest request, Order order,
+                                                    FinancialState financial, List<AftersaleItemEntity> lines,
+                                                    Instant now) {
+        if (!"RETURN_REFUND".equals(request.getType()) || !SEVEN_DAY_REASONS.contains(request.getReasonCode())
+                || !Objects.equals(order.getStatus(), OrderStatus.SUCCESS.value())
+                || order.getFinallyTime() == null || !withinSevenDayWindow(order.getFinallyTime(), now)
+                || lines == null || lines.isEmpty()) return false;
+        return lines.stream().allMatch(line -> sevenDayPolicySnapshotEligible(
+                financial.allocations().get(line.getOrderItemId())));
+    }
+
+    private boolean sevenDayPolicyEligible(Order order, OrderItemSettlementSnapshot allocation, Instant now) {
+        return order != null && Objects.equals(order.getStatus(), OrderStatus.SUCCESS.value())
+                && order.getFinallyTime() != null && withinSevenDayWindow(order.getFinallyTime(), now)
+                && sevenDayPolicySnapshotEligible(allocation);
+    }
+
+    private boolean sevenDayPolicySnapshotEligible(OrderItemSettlementSnapshot allocation) {
+        if (allocation == null || allocation.getReturnPolicySnapshotJson() == null) return false;
+        try {
+            var snapshot = objectMapper.readTree(allocation.getReturnPolicySnapshotJson());
+            var exclusions = snapshot.path("exclusions");
+            return snapshot.path("version").asInt(-1) == 1
+                    && "SERVER_PURCHASE_POLICY".equals(snapshot.path("source").asText())
+                    && snapshot.path("evidenceComplete").asBoolean(false)
+                    && snapshot.path("productSupportsSevenDay").asBoolean(false)
+                    && snapshot.path("shopSevenDayPromise").asBoolean(false)
+                    && snapshot.path("effective").asBoolean(false)
+                    && exclusions.isArray() && exclusions.isEmpty()
+                    && snapshot.path("capturedAt").isTextual() && !snapshot.path("capturedAt").asText().isBlank();
+        } catch (IOException ex) {
+            return false;
+        }
+    }
+
+    static boolean withinSevenDayWindow(Date receivedAt, Instant now) {
+        if (receivedAt == null || now == null) return false;
+        Instant received = receivedAt.toInstant();
+        return !now.isBefore(received) && !now.isAfter(received.plus(168, ChronoUnit.HOURS));
+    }
+
+    private AftersaleVO.ReturnAddress loadReturnAddressSnapshot(Long shopId) {
+        if (shopId == null || shopDetailFeignClient == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        try {
+            var response = shopDetailFeignClient.getReturnAddressByShopId(shopId);
+            ShopReturnAddressVO address = response == null || !response.isSuccess() ? null : response.getData();
+            if (address == null || !Objects.equals(address.getShopId(), shopId) || address.getAddrId() == null
+                    || address.getAddrId() <= 0 || address.getVersion() == null || address.getVersion() < 1
+                    || blank(address.getConsignee()) || blank(address.getMobile()) || blank(address.getProvinceId())
+                    || blank(address.getCityId()) || blank(address.getAreaId()) || blank(address.getProvince())
+                    || blank(address.getCity()) || blank(address.getArea()) || blank(address.getAddr())) {
+                throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
+            }
+            return new AftersaleVO.ReturnAddress(Long.toString(address.getAddrId()), address.getVersion(),
+                    address.getConsignee(), address.getMobile(), address.getProvinceId(), address.getCityId(),
+                    address.getAreaId(), address.getProvince(), address.getCity(), address.getArea(), address.getAddr(),
+                    0, address.getPostCode(), null);
+        } catch (ApiV1Exception ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+    }
+
+    private boolean blank(String value) { return value == null || value.isBlank(); }
+
     private boolean returnReady(Order order) {
         if (orderShippingMapper == null || shopDetailFeignClient == null || order.getShopId() == null
                 || Objects.equals(order.getDeliveryType(), 3)
@@ -771,14 +851,16 @@ public class ConsumerAftersaleService {
         List<AftersaleFileEntity> result = new ArrayList<>(fileIds.size());
         for (Long fileId : fileIds) {
             FileReferenceVO metadata = verified.get(fileId);
+            String contentType = metadata.getContentType() == null ? "" : metadata.getContentType().toLowerCase(java.util.Locale.ROOT);
             if (!"AFTERSALE".equals(metadata.getScene()) || !"READY".equals(metadata.getStatus())
-                    || metadata.getContentType() == null || metadata.getSize() == null || metadata.getSize() <= 0) {
+                    || !Set.of("image/jpeg", "image/png", "video/mp4").contains(contentType)
+                    || metadata.getSize() == null || metadata.getSize() <= 0 || metadata.getSize() > 10L * 1024L * 1024L) {
                 releaseEvidence(userId, rawFileIds, referenceId);
                 throw ApiV1Exception.rejected("FILE_NOT_READY");
             }
             AftersaleFileEntity row = new AftersaleFileEntity();
             row.setFileId(fileId); row.setUserId(userId); row.setReferenceId(referenceId);
-            row.setContentType(metadata.getContentType()); row.setSize(metadata.getSize());
+            row.setContentType(contentType); row.setSize(metadata.getSize());
             result.add(row);
         }
         return result;
@@ -942,6 +1024,7 @@ public class ConsumerAftersaleService {
         catch (Exception ex) { throw new IllegalStateException("SHA-256 is unavailable", ex); }
     }
 
-    private record FinancialState(List<OrderItem> orderItems, Map<Long, LineFinancial> lines) { }
+    private record FinancialState(List<OrderItem> orderItems, Map<Long, LineFinancial> lines,
+                                  Map<Long, OrderItemSettlementSnapshot> allocations) { }
     private record LineFinancial(long paidFee, long refundedFee, int refundedQuantity, long reservedFee, int reservedQuantity) { }
 }

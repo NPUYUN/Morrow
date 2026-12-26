@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { Search, Shop, Bag, Delete, ShoppingCart } from '../consumer/icons'
 import { ElInputNumber, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/input-number/style/css'
 import 'element-plus/es/components/message-box/style/css'
@@ -31,8 +32,27 @@ let undoToken = ''
 let disposed = false
 const items = computed(() => cart.value.shopCarts.flatMap((shop) => shop.shopCartItem))
 const selected = computed(() => items.value.filter((item) => item.isChecked === 1))
+const cartQuery = ref('')
+const query = computed(() => cartQuery.value.trim().toLowerCase())
+const visibleShops = computed(() => {
+  if (!query.value) return cart.value.shopCarts
+  return cart.value.shopCarts
+    .map((shop) => ({
+      ...shop,
+      shopCartItem: shop.shopCartItem.filter((item) =>
+        [shop.shopName, item.spuName, item.skuName].some((name) =>
+          name?.toLowerCase().includes(query.value),
+        ),
+      ),
+    }))
+    .filter((shop) => shop.shopCartItem.length)
+})
+const visibleItems = computed(() => visibleShops.value.flatMap((shop) => shop.shopCartItem))
+const visibleSelection = computed(() => visibleItems.value.filter((item) => item.isChecked === 1))
+const hiddenCount = computed(() => selected.value.length - visibleSelection.value.length)
 const allChecked = computed(
-  () => items.value.length > 0 && selected.value.length === items.value.length,
+  () =>
+    visibleItems.value.length > 0 && visibleSelection.value.length === visibleItems.value.length,
 )
 const checkoutBlocked = computed(
   () => !selected.value.length || selected.value.some((item) => item.available !== true),
@@ -172,7 +192,7 @@ async function undoDelete() {
       .flatMap((shop) => shop.shopCartItem)
       .filter((row) => row.skuId === item.skuId)
       .at(-1)
-    if (!restored) throw new Error('商品已恢復，但购物车未返回新条目，请刷新确认。')
+    if (!restored) throw new Error('商品已恢复，但购物车未返回新条目，请刷新确认。')
     await shopApi.checkCart([{ shopCartItemId: restored.cartItemId, isChecked: checked ? 1 : 0 }])
     if (!current()) return
     const finalCart = await shopApi.cart()
@@ -195,6 +215,7 @@ watch(
   (token) => {
     requestGeneration++
     clearUndo()
+    cartQuery.value = ''
     cart.value = { shopCarts: [], totalMoney: 0 }
     error.value = ''
     actionError.value = ''
@@ -211,7 +232,7 @@ onUnmounted(() => {
 </script>
 <template>
   <div class="results-heading">
-    <h1>购物车</h1>
+    <h1 class="market-title"><ShoppingCart />购物车</h1>
     <span v-if="!loading && !error"
       >{{ items.reduce((sum, item) => sum + item.count, 0) }} 件商品</span
     >
@@ -230,75 +251,220 @@ onUnmounted(() => {
       >
       <button class="text-button" :disabled="busy" @click="undoDelete">撤销删除</button>
     </div>
-    <CartPromotionHints :shops="cart.shopCarts" />
-    <section v-for="shop in cart.shopCarts" :key="shop.shopId" class="cart-shop">
-      <h2>
+    <div class="basket-layout">
+      <div class="basket-items">
+        <div class="basket-tools" v-if="items.length">
+          <strong aria-live="polite"
+            >{{ query ? '搜索结果' : '全部商品' }} ({{ visibleItems.length }})</strong
+          >
+          <label class="basket-query">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              v-model="cartQuery"
+              maxlength="80"
+              aria-label="搜索购物车内商品、规格或店铺"
+              placeholder="搜索购物车内商品、规格或店铺"
+              @keydown.esc="cartQuery = ''"
+            />
+          </label>
+        </div>
+        <div
+          class="basket-empty"
+          v-if="query && !visibleItems.length && items.length"
+          role="status"
+        >
+          没有匹配的商品 <button class="text-button" @click="cartQuery = ''">查看全部商品</button>
+        </div>
+        <CartPromotionHints v-if="!query" :shops="cart.shopCarts" />
+        <div class="cart-columns" v-if="visibleItems.length" aria-hidden="true">
+          <span></span><span>商品信息</span><span>单价</span><span>数量</span><span>小计</span
+          ><span>操作</span>
+        </div>
+        <section v-for="shop in visibleShops" :key="shop.shopId" class="cart-shop">
+          <h2>
+            <label class="check-label"
+              ><input
+                type="checkbox"
+                :disabled="busy"
+                :indeterminate="
+                  shop.shopCartItem.some((i) => i.isChecked === 1) &&
+                  shop.shopCartItem.some((i) => i.isChecked !== 1)
+                "
+                :checked="shop.shopCartItem.every((item) => item.isChecked === 1)"
+                @change="check(shop.shopCartItem, ($event.target as HTMLInputElement).checked)"
+              /><Shop class="small-store" />{{ shop.shopName }}</label
+            >
+            <RouterLink v-if="shop.shopId" :to="'/shops/' + shop.shopId" class="cart-store"
+              >进店逛逛 ›</RouterLink
+            >
+          </h2>
+          <div
+            v-for="item in shop.shopCartItem"
+            :key="item.cartItemId"
+            class="cart-row"
+            :class="{ picked: item.isChecked === 1 }"
+          >
+            <input
+              type="checkbox"
+              :aria-label="`选择 ${item.spuName}`"
+              :checked="item.isChecked === 1"
+              :disabled="busy"
+              @change="check([item], ($event.target as HTMLInputElement).checked)"
+            /><RouterLink :to="`/products/${item.spuId}`" class="cart-product"
+              ><ProductImage :src="item.imgUrl" :alt="item.spuName" />
+              <div>
+                <h3>{{ item.spuName }}</h3>
+                <p>{{ item.skuName }}</p>
+                <p v-if="item.available !== true" class="field-error">
+                  {{ item.unavailableReason || '当前商品状态未知' }}；可售库存
+                  {{ item.availableStock ?? '未知' }}
+                </p>
+              </div></RouterLink
+            ><span>{{ money(item.skuPriceFee) }}</span
+            ><ElInputNumber
+              :model-value="item.count"
+              :min="1"
+              :max="999"
+              :precision="0"
+              :disabled="busy"
+              :aria-label="`${item.spuName} 数量`"
+              @change="(value) => count(item, value)"
+            /><strong class="price">{{ money(item.totalAmount) }}</strong
+            ><button class="text-button" :disabled="busy" @click="remove([item])">
+              <Delete class="basket-delete" />删除
+            </button>
+          </div>
+        </section>
+      </div>
+      <aside class="cart-summary" v-if="items.length">
+        <div class="basket-recap">
+          <h2><Bag />结算明细</h2>
+          <div v-if="selected.length" class="basket-photos">
+            <ProductImage
+              v-for="item in selected.slice(0, 4)"
+              :key="item.cartItemId"
+              :src="item.imgUrl"
+              :alt="item.spuName"
+            />
+            <span v-if="selected.length > 4">+{{ selected.length - 4 }}</span>
+          </div>
+          <p v-else>勾选商品后即可结算</p>
+        </div>
+        <div v-if="hiddenCount" class="basket-hidden" role="status">
+          另有 {{ hiddenCount }} 款已选商品未显示，合计包含这些商品。
+          <button class="text-button" :disabled="busy" @click="cartQuery = ''">查看全部</button>
+        </div>
         <label class="check-label"
           ><input
             type="checkbox"
-            :disabled="busy"
-            :checked="shop.shopCartItem.every((item) => item.isChecked === 1)"
-            @change="check(shop.shopCartItem, ($event.target as HTMLInputElement).checked)"
-          />{{ shop.shopName }}</label
+            :indeterminate="!!visibleSelection.length && !allChecked"
+            :checked="allChecked"
+            :disabled="busy || !visibleItems.length"
+            @change="check(visibleItems, ($event.target as HTMLInputElement).checked)"
+          />{{ query ? '选中结果' : '全选' }}</label
+        ><button
+          class="text-button"
+          :disabled="busy || !visibleSelection.length || !!hiddenCount"
+          @click="remove(visibleSelection, true)"
         >
-      </h2>
-      <div v-for="item in shop.shopCartItem" :key="item.cartItemId" class="cart-row">
-        <input
-          type="checkbox"
-          :aria-label="`选择 ${item.spuName}`"
-          :checked="item.isChecked === 1"
-          :disabled="busy"
-          @change="check([item], ($event.target as HTMLInputElement).checked)"
-        /><RouterLink :to="`/products/${item.spuId}`" class="cart-product"
-          ><ProductImage :src="item.imgUrl" :alt="item.spuName" />
-          <div>
-            <h3>{{ item.spuName }}</h3>
-            <p>{{ item.skuName }}</p>
-            <p v-if="item.available !== true" class="field-error">
-              {{ item.unavailableReason || '当前商品状态未知' }}；可售库存
-              {{ item.availableStock ?? '未知' }}
-            </p>
-          </div></RouterLink
-        ><span>{{ money(item.skuPriceFee) }}</span
-        ><ElInputNumber
-          :model-value="item.count"
-          :min="1"
-          :max="999"
-          :precision="0"
-          :disabled="busy"
-          :aria-label="`${item.spuName} 数量`"
-          @change="(value) => count(item, value)"
-        /><strong class="price">{{ money(item.totalAmount) }}</strong
-        ><button class="text-button" :disabled="busy" @click="remove([item])">删除</button>
-      </div>
-    </section>
-    <div class="cart-summary">
-      <label class="check-label"
-        ><input
-          type="checkbox"
-          :checked="allChecked"
-          :disabled="busy"
-          @change="check(items, ($event.target as HTMLInputElement).checked)"
-        />全选</label
-      ><button
-        class="text-button"
-        :disabled="busy || !selected.length"
-        @click="remove(selected, true)"
-      >
-        删除所选</button
-      ><span class="cart-total"
-        >已选 {{ selected.reduce((sum, item) => sum + item.count, 0) }} 件
-        <strong class="price">{{ money(cart.totalMoney) }}</strong></span
-      ><button
-        class="button primary"
-        :disabled="busy || checkoutBlocked"
-        @click="router.push('/checkout')"
-      >
-        去结算
-      </button>
+          删除所选</button
+        ><span class="cart-total"
+          >已选 {{ selected.reduce((sum, item) => sum + item.count, 0) }} 件
+          <strong class="price" aria-live="polite">{{ money(cart.totalMoney) }}</strong></span
+        ><button
+          class="button primary"
+          :disabled="busy || !!hiddenCount || checkoutBlocked"
+          @click="router.push('/checkout')"
+        >
+          去结算
+        </button>
+      </aside>
     </div>
     <p v-if="selected.some((item) => item.available !== true)" class="checkout-status">
       所选商品包含不可售或状态未知的条目，刷新商品状态后才能结算。
     </p></template
   >
 </template>
+
+<style scoped>
+.basket-tools,
+.basket-query,
+.basket-hidden {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.basket-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+.basket-tools strong {
+  color: #de4200;
+  font-size: 16px;
+}
+.basket-query {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 22px;
+  padding: 0 14px;
+  max-width: 100%;
+  width: 310px;
+  box-sizing: border-box;
+}
+.basket-query:focus-within {
+  border-color: #ff5000;
+}
+.basket-query svg {
+  width: 17px;
+  color: #777;
+  flex: none;
+}
+.basket-query input {
+  font: inherit;
+  font-size: 14px;
+  min-width: 0;
+  flex: 1;
+  height: 38px;
+  border: 0;
+  outline: none;
+  background: transparent;
+}
+.basket-empty {
+  text-align: center;
+  background: white;
+  border-radius: 16px;
+  padding: 48px 12px;
+}
+.cart-summary:has(.basket-hidden) {
+  flex-wrap: wrap;
+}
+.basket-hidden {
+  flex: 1 0 100%;
+  grid-column: 1/-1;
+  padding: 7px 10px;
+  background: #fff5e9;
+  font-size: 13px;
+  color: #924000;
+  border-radius: 8px;
+  box-sizing: border-box;
+  white-space: normal;
+}
+.basket-hidden button {
+  flex: none;
+}
+@media (max-width: 600px) {
+  .basket-tools {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+  .basket-query {
+    width: 100%;
+  }
+  .basket-hidden {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+</style>

@@ -1,7 +1,18 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
-import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
+import {
+  ArrowLeft,
+  ArrowRight,
+  House,
+  Grid,
+  Timer,
+  Ticket,
+  Calendar,
+  StarFilled,
+  Present,
+  Shop,
+} from '../consumer/icons'
 const route = useRoute()
 const track = ref<HTMLElement>()
 const frame = ref<HTMLElement>()
@@ -15,8 +26,11 @@ const links = [
   ['/promotions', '限时活动'],
   ['/coupons', '领券中心'],
   ['/account/points', '积分与签到'],
+  ['/account/exchanges', '积分兑换'],
   ['/account/favorites', '我的收藏'],
+  ['/search?kind=shops', '逛店铺'],
 ]
+const icons = [House, Grid, Timer, Ticket, Calendar, Present, StarFilled, Shop]
 function measure() {
   const element = track.value
   if (!element) return
@@ -64,7 +78,9 @@ onUnmounted(() => observer?.disconnect())
         <ArrowLeft />
       </button>
       <div ref="track" class="navigation-track" @scroll.passive="measure">
-        <RouterLink v-for="[path, label] in links" :key="path" :to="path">{{ label }}</RouterLink>
+        <RouterLink v-for="([path, label], i) in links" :key="path" :to="path"
+          ><component :is="icons[i]" aria-hidden="true" />{{ label }}</RouterLink
+        >
       </div>
       <button
         v-if="overflow"

@@ -1802,6 +1802,12 @@ textarea {
   border-radius: 8px;
   padding: 4px 12px;
 }
+.applied-filters button svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  margin-left: 4px;
+}
 .column-sort {
   min-height: 36px;
   color: inherit;
@@ -2001,6 +2007,7 @@ textarea {
 
 @media (max-width: 760px) {
   .admin-topbar .icon-button,
+  .admin-sidebar .admin-brand,
   .menu-dismiss,
   .admin-sidebar nav a,
   .merchant-shell .admin-sidebar summary,

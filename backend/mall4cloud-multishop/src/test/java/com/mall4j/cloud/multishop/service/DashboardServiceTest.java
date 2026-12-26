@@ -38,6 +38,7 @@ class DashboardServiceTest {
     @Mock private PermissionFeignClient permissionFeignClient;
     @Mock private WorkbenchOrderFeignClient workbenchOrders;
     @Mock private WorkbenchProductFeignClient workbenchProducts;
+    @Mock private com.mall4j.cloud.common.security.BusinessAccess dashboardAccess;
     @InjectMocks private DashboardService service;
 
     @AfterEach
@@ -108,7 +109,23 @@ class DashboardServiceTest {
         when(shopUserMapper.getShopIdByUserId(21L)).thenReturn(301L);when(shopDetailMapper.getByShopId(301L)).thenReturn(shop);
         when(permissionFeignClient.checkPermission(21L,1,"/m/dashboard",0,301L,1)).thenReturn(ServerResponseEntity.success(true));
     }
-    @Test void aggregatesAuthoritativeFactsForTheVerifiedTenant() {
+    @Test
+    void hidesOrderRowsUnlessOrderListIsAuthorized() {
+        ownedShop();
+        var rows = List.of(Map.of("orderId", "101"));
+        when(workbenchOrders.facts(301)).thenReturn(ServerResponseEntity.success(Map.of(
+                "pendingOrders", 1L, "pendingAftersales", 0L, "recentOrders", rows, "internal", rows)));
+        when(workbenchProducts.facts(301)).thenReturn(ServerResponseEntity.success(Map.of(
+                "pendingProducts", 0L, "unrepliedReviews", 0L)));
+        var restricted = (Map<?,?>)service.dashboard();
+        assertEquals(List.of(), restricted.get("recentOrders"));
+        assertEquals(false, restricted.containsKey("internal"));
+        when(dashboardAccess.canRead(1, "/m/order/page")).thenReturn(true);
+        assertEquals(rows, ((Map<?,?>)service.dashboard()).get("recentOrders"));
+    }
+
+    @Test
+    void aggregatesAuthoritativeFactsForTheVerifiedTenant() {
         ownedShop();when(workbenchOrders.facts(301)).thenReturn(ServerResponseEntity.success(Map.of("pendingOrders",6L,"pendingAftersales",3L,"recentOrders",List.of())));
         when(workbenchProducts.facts(301)).thenReturn(ServerResponseEntity.success(Map.of("pendingProducts",2L,"unrepliedReviews",4L)));
         var actual=(Map<?,?>)service.dashboard();assertEquals(6L,actual.get("pendingOrders"));assertEquals(3L,actual.get("pendingAftersales"));assertEquals(4L,actual.get("unrepliedReviews"));

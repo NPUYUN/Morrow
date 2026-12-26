@@ -33,16 +33,20 @@ export function useManagementPage<T>(
     snapshot.epoch === epoch
   const can = (permission: string) =>
     permissionSession.value?.permissions.includes(permission) === true
+  function hideUnauthorizedData(message: string) {
+    requestVersion++
+    controller?.abort()
+    permissionSession.value = null
+    data.value = null
+    error.value = message
+    loading.value = false
+  }
   async function permissions(snapshot: ReturnType<typeof capture>) {
     let value: ManagementSession
     try {
       value = await managementApi.permissions(role, { token: snapshot.token })
     } catch (reason) {
-      if (isCurrent(snapshot)) {
-        permissionSession.value = null
-        data.value = null
-        error.value = errorMessage(reason)
-      }
+      if (isCurrent(snapshot)) hideUnauthorizedData(errorMessage(reason))
       throw reason
     }
     if (!isCurrent(snapshot)) return null
@@ -52,8 +56,7 @@ export function useManagementPage<T>(
         value.permissions.includes(key),
       )
     ) {
-      data.value = null
-      error.value = '当前账号没有查看权限，请联系管理员。'
+      hideUnauthorizedData('当前账号没有查看权限，请联系管理员。')
       throw new ApiError('当前账号没有查看权限，请联系管理员。', 'FORBIDDEN', 403, {
         operationState: 'REJECTED',
       })
@@ -95,8 +98,7 @@ export function useManagementPage<T>(
     if (!session || !isCurrent(snapshot)) return false
     if (!session.permissions.includes(permission) || (shopId && session.tenantId !== shopId)) {
       if (shopId && session.tenantId !== shopId) {
-        data.value = null
-        error.value = '店铺身份已改变，请重新加载。'
+        hideUnauthorizedData('店铺身份已改变，请重新加载。')
       }
       throw new ApiError('当前账号没有执行此操作的权限。', 'FORBIDDEN', 403, {
         operationState: 'REJECTED',

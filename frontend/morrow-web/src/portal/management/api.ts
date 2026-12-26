@@ -82,6 +82,7 @@ export interface ManagedReview {
   createdAt: string | null
   appendCreatedAt: string | null
   merchantReply: string | null
+  rewardGranted: boolean
   status: 'PENDING' | 'APPROVED' | 'REJECTED'
   rejectionReason: string | null
   version: number
@@ -285,6 +286,7 @@ export function parseManagedReview(
     createdAt: date(row.createdAt),
     appendCreatedAt: date(row.appendCreatedAt),
     merchantReply: nullableText(row.merchantReply),
+    rewardGranted: row.rewardGranted === true,
     status: row.status as ManagedReview['status'],
     rejectionReason: nullableText(row.rejectionReason),
     version: integer(row.version, 1),

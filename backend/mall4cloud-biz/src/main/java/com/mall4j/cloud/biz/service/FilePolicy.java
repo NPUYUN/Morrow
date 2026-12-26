@@ -14,7 +14,7 @@ public final class FilePolicy {
             "AVATAR", MIB,
             "PRODUCT", 10 * MIB,
             "REVIEW", 10 * MIB,
-            "AFTERSALE", 50 * MIB,
+            "AFTERSALE", 10 * MIB,
             "AFTERSALE_INSPECTION", 50 * MIB,
             "SHOP_QUALIFICATION", 10 * MIB,
             "SHOP_BANNER", 10 * MIB,
@@ -25,7 +25,8 @@ public final class FilePolicy {
     public static long maxSize(String scene, String contentType) {
         String normalized = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
         if (!SCENE_LIMITS.containsKey(scene) || !ALL_MIME.contains(normalized)) return 0;
-        if ("AFTERSALE".equals(scene) || "AFTERSALE_INSPECTION".equals(scene)) return "video/mp4".equals(normalized) ? 50 * MIB : IMAGES.contains(normalized) ? 10 * MIB : 0;
+        if ("AFTERSALE".equals(scene)) return Set.of("image/jpeg", "image/png", "video/mp4").contains(normalized) ? 10 * MIB : 0;
+        if ("AFTERSALE_INSPECTION".equals(scene)) return "video/mp4".equals(normalized) ? 50 * MIB : IMAGES.contains(normalized) ? 10 * MIB : 0;
         if ("INVOICE".equals(scene)) return "application/pdf".equals(normalized) ? 10 * MIB : 0;
         if ("SHOP_QUALIFICATION".equals(scene)) return IMAGES.contains(normalized) || "application/pdf".equals(normalized) ? 10 * MIB : 0;
         return IMAGES.contains(normalized) ? SCENE_LIMITS.get(scene) : 0;

@@ -8,8 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class FilePolicyTest {
     @Test
     void appliesSceneSpecificLimitsInsteadOfTheBrowserImageLimit() {
-        assertEquals(50L * FilePolicy.MIB, FilePolicy.maxSize("AFTERSALE", "video/mp4"));
+        assertEquals(10L * FilePolicy.MIB, FilePolicy.maxSize("AFTERSALE", "video/mp4"));
         assertEquals(10L * FilePolicy.MIB, FilePolicy.maxSize("AFTERSALE", "image/jpeg"));
+        assertEquals(0, FilePolicy.maxSize("AFTERSALE", "image/webp"));
+        assertEquals(10L * FilePolicy.MIB, FilePolicy.maxSize("AFTERSALE_INSPECTION", "image/webp"));
+        assertEquals(50L * FilePolicy.MIB, FilePolicy.maxSize("AFTERSALE_INSPECTION", "video/mp4"));
         assertEquals(0, FilePolicy.maxSize("INVOICE", "image/png"));
         assertEquals(FilePolicy.MIB, FilePolicy.maxSize("AVATAR", "image/webp"));
         assertEquals(0, FilePolicy.maxSize("UNKNOWN", "image/jpeg"));

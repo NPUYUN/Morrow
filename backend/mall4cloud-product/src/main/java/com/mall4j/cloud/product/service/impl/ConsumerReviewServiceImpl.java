@@ -9,6 +9,8 @@ import com.mall4j.cloud.api.order.bo.ProductOrderItemReviewStatusBO;
 import com.mall4j.cloud.api.rbac.constant.HttpMethodEnum;
 import com.mall4j.cloud.api.rbac.feign.PermissionFeignClient;
 import com.mall4j.cloud.api.product.vo.OrderItemReviewEligibilityVO;
+import com.mall4j.cloud.api.user.dto.PointsReviewRewardRequest;
+import com.mall4j.cloud.api.user.feign.PointsFeignClient;
 import com.mall4j.cloud.api.user.feign.UserFeignClient;
 import com.mall4j.cloud.api.user.vo.UserApiVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
@@ -16,6 +18,7 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.product.dto.consumer.ReviewAppendRequest;
 import com.mall4j.cloud.product.dto.consumer.ReviewCreateRequest;
+import com.mall4j.cloud.product.dto.consumer.ReviewDeleteRequest;
 import com.mall4j.cloud.product.dto.ReviewDecisionDTO;
 import com.mall4j.cloud.product.dto.consumer.ReviewReplyRequest;
 import com.mall4j.cloud.product.mapper.ConsumerReviewMapper;
@@ -27,17 +30,23 @@ import com.mall4j.cloud.product.service.OrderReviewQualificationPort;
 import com.mall4j.cloud.product.service.ReviewFileReferencePort;
 import com.mall4j.cloud.product.vo.ProductReviewPageVO;
 import com.mall4j.cloud.product.vo.consumer.ReviewMineVO;
+import com.mall4j.cloud.product.vo.consumer.ReviewDeleteResultVO;
 import com.mall4j.cloud.product.vo.consumer.ReviewPublicVO;
 import com.mall4j.cloud.product.vo.consumer.ReviewSummaryVO;
 import io.seata.spring.annotation.GlobalTransactional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
@@ -46,9 +55,11 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -57,9 +68,11 @@ import java.util.stream.Collectors;
 
 @Service("consumerProductReviewService")
 public class ConsumerReviewServiceImpl implements ConsumerReviewService {
+    private static final Logger log = LoggerFactory.getLogger(ConsumerReviewServiceImpl.class);
     private static final Pattern ID = Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("^[A-Za-z0-9_-]{16,128}$");
     private static final String LEAF_KEY = "mall4cloud-consumer-review";
+    private static final String DEFAULT_SENSITIVE_WORDS = "赌博,诈骗,色情,毒品,枪支,仿冒品";
     private static final DateTimeFormatter UTC = DateTimeFormatter.ISO_INSTANT;
 
     @Autowired private ConsumerReviewMapper mapper;
@@ -69,12 +82,46 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
     @Autowired private PermissionFeignClient permissionFeignClient;
     @Autowired private ObjectProvider<OrderReviewQualificationPort> orderQualificationProvider;
     @Autowired private ObjectProvider<ReviewFileReferencePort> fileReferenceProvider;
+    @Autowired(required = false) private PointsFeignClient pointsFeignClient;
+    @Value("${morrow.marketing.transactions-enabled:false}") private boolean marketingTransactionsEnabled;
+    @Value("${morrow.review.sensitive-words:赌博,诈骗,色情,毒品,枪支,仿冒品}")
+    private String sensitiveWords = DEFAULT_SENSITIVE_WORDS;
     private Clock clock = Clock.systemUTC();
+    /** Reward facts are keyed by the unique order line, so retries always replay the same grant. */
+    static String reviewRewardBusinessKey(long orderItemId) { return "review-reward-" + orderItemId; }
+    private boolean grantReviewReward(Long reviewId, Long userId, Long orderItemId) {
+        if (!marketingTransactionsEnabled || pointsFeignClient == null || reviewId == null || userId == null || orderItemId == null) return false;
+        try {
+            ServerResponseEntity<Map<String, Object>> response = pointsFeignClient.grantReviewReward(
+                    new PointsReviewRewardRequest(userId, Long.toString(orderItemId), Long.toString(reviewId),
+                            reviewRewardBusinessKey(orderItemId)));
+            if (response == null || !response.isSuccess()) {
+                log.warn("review reward not granted yet reviewId={} orderItemId={} code={}", reviewId, orderItemId,
+                        response == null ? "NULL" : response.getCode());
+                return false;
+            }
+            return mapper.markRewardGranted(reviewId) == 1;
+        } catch (RuntimeException ex) {
+            log.warn("review reward grant will be retried reviewId={} orderItemId={} cause={}", reviewId, orderItemId,
+                    ex.getClass().getSimpleName());
+            return false;
+        }
+    }
+    /** Compensation scan for approvals whose synchronous reward call was rejected or lost. */
+    @Scheduled(fixedDelayString = "${morrow.review.reward-retry-ms:30000}",
+            initialDelayString = "${morrow.review.reward-retry-initial-ms:20000}")
+    public void retryPendingReviewRewards() {
+        if (!marketingTransactionsEnabled || pointsFeignClient == null) return;
+        List<ConsumerReview> pending;
+        try { pending = mapper.listPendingRewards(); } catch (RuntimeException ex) { log.warn("review reward scan skipped: {}", ex.getClass().getSimpleName()); return; }
+        if (pending == null) return;
+        for (ConsumerReview row : pending) grantReviewReward(row.getReviewId(), row.getUserId(), row.getOrderItemId());
+    }
     @Override
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public ReviewPublicVO publicOne(String rawId){
         var review=mapper.getById(parseId(rawId,"reviewId"));
-        if(review==null || !"APPROVED".equals(review.getStatus()))throw ApiV1Exception.rejected("NOT_FOUND");
+        if(review==null || review.getDeletedAt() != null || !"APPROVED".equals(review.getStatus()))throw ApiV1Exception.rejected("NOT_FOUND");
         return publicReview(review,mainImages(List.of(review.getReviewId())),appendImages(List.of(review.getReviewId())));
     }
     @Override
@@ -91,6 +138,7 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         var ids=canonicalFileIds(requested);
         var review=mapper.getByIdForUpdate(id);
         if(review==null || !Objects.equals(review.getUserId(),user))throw ApiV1Exception.rejected("NOT_FOUND");
+        if (review.getDeletedAt() != null) throw ApiV1Exception.rejected("REVIEW_NOT_ALLOWED");
         assertVersion(review,version);
         if(!Set.of("PENDING","REJECTED").contains(review.getStatus()) || Boolean.TRUE.equals(review.getRewardGranted()) || mapper.hasEverApproved(id))throw ApiV1Exception.rejected("REVIEW_NOT_ALLOWED");
         var previous=mapper.listImages(List.of(id),"MAIN");
@@ -170,6 +218,7 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
 
         ConsumerReview review = mapper.getByIdForUpdate(reviewId);
         if (review == null || !Objects.equals(userId, review.getUserId())) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (review.getDeletedAt() != null) throw ApiV1Exception.rejected("REVIEW_NOT_ALLOWED");
         if (review.getAppendContent() != null) throw ApiV1Exception.rejected("REVIEW_ALREADY_APPENDED");
         if (review.getVersion() == null || !Objects.equals(review.getVersion(), request.getVersion())
                 || review.getVersion() == Integer.MAX_VALUE) throw ApiV1Exception.rejected("VERSION_CONFLICT");
@@ -194,6 +243,49 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         completeOperation(userId, "APPEND", idempotencyKey, hash, reviewId);
         ConsumerReview updated = mapper.getById(reviewId);
         return mine(updated, mainImages(List.of(reviewId)), appendImages(List.of(reviewId)), clock.instant());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ReviewDeleteResultVO delete(String rawReviewId, ReviewDeleteRequest request) {
+        Long userId = requireConsumer();
+        Long reviewId = parseId(rawReviewId, "reviewId");
+        if (request == null || request.getVersion() == null || request.getVersion() < 1) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "version", "版本必须为正整数");
+        }
+
+        ConsumerReview review = mapper.getByIdForUpdate(reviewId);
+        if (review == null || !Objects.equals(review.getUserId(), userId)) {
+            throw ApiV1Exception.rejected("NOT_FOUND");
+        }
+        if (!Set.of("PENDING", "APPROVED", "REJECTED").contains(review.getStatus())) {
+            throw ApiV1Exception.rejected("REVIEW_NOT_ALLOWED");
+        }
+        int expectedVersion = request.getVersion();
+        if (review.getDeletedAt() != null) {
+            // Both the original request version and the returned version recover the same delete.
+            if (Objects.equals(review.getVersion(), expectedVersion)
+                    || (expectedVersion < Integer.MAX_VALUE && Objects.equals(review.getVersion(), expectedVersion + 1))) {
+                return new ReviewDeleteResultVO(Long.toString(reviewId), true, review.getVersion());
+            }
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+        if (review.getVersion() == null || !Objects.equals(review.getVersion(), expectedVersion)
+                || review.getVersion() == Integer.MAX_VALUE) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+
+        LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        if (mapper.softDelete(reviewId, userId, expectedVersion, now) != 1) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+        if (mapper.insertModerationHistory(reviewId, userId, SysTypeEnum.ORDINARY.value(),
+                "CONSUMER_DELETE", review.getStatus(), "DELETED", "消费者删除评价", null, null,
+                expectedVersion + 1, Boolean.TRUE.equals(review.getRewardEligible()),
+                Boolean.TRUE.equals(review.getRewardGranted()), now) != 1) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        return new ReviewDeleteResultVO(Long.toString(reviewId), true, expectedVersion + 1);
     }
 
     @Override
@@ -234,7 +326,7 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         UserInfoInTokenBO actor = requireMerchant("/m/reviews/" + reviewId,
                 HttpMethodEnum.GET, "review:read");
         ConsumerReview review = mapper.getMerchant(reviewId, actor.getTenantId());
-        if (review == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (review == null || review.getDeletedAt() != null) throw ApiV1Exception.rejected("NOT_FOUND");
         return projectMine(review, clock.instant());
     }
 
@@ -327,6 +419,7 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
 
         ConsumerReview review = mapper.getByIdForUpdate(reviewId);
         if (review == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (review.getDeletedAt() != null) throw ApiV1Exception.rejected("REVIEW_NOT_ALLOWED");
         assertVersion(review, request.getVersion());
         if (!"PENDING".equals(review.getStatus())) throw ApiV1Exception.rejected("REVIEW_NOT_ALLOWED");
         String previousStatus = review.getStatus();
@@ -353,6 +446,9 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
             throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         }
         completeModerationOperation(actor.getUserId(), idempotencyKey, hash, reviewId);
+        if ("APPROVE".equals(request.getDecision()) && rewardEligible && !rewardGranted) {
+            grantReviewReward(reviewId, review.getUserId(), review.getOrderItemId());
+        }
         return projectMine(mapper.getById(reviewId), clock.instant());
     }
 
@@ -804,6 +900,26 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         if (content == null || content.isBlank()) throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "内容必填");
         int length = content.codePointCount(0, content.length());
         if (length < 1 || length > 500) throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "内容长度必须为1至500字");
+        if (containsSensitiveWord(content)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "评价内容包含敏感词，请修改相关表述后重试");
+        }
+    }
+
+    private boolean containsSensitiveWord(String content) {
+        String normalizedContent = normalizeSensitiveText(content);
+        String configured = sensitiveWords == null || sensitiveWords.isBlank()
+                ? DEFAULT_SENSITIVE_WORDS : sensitiveWords;
+        return Arrays.stream(configured.split("[,，;；\\r\\n]+"))
+                .map(ConsumerReviewServiceImpl::normalizeSensitiveText)
+                .filter(word -> !word.isEmpty())
+                .anyMatch(normalizedContent::contains);
+    }
+
+    private static String normalizeSensitiveText(String value) {
+        String normalized = Normalizer.normalize(value, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
+        StringBuilder result = new StringBuilder(normalized.length());
+        normalized.codePoints().filter(Character::isLetterOrDigit).forEach(result::appendCodePoint);
+        return result.toString();
     }
 
     private void validateOptionalRating(Integer value, String field) {

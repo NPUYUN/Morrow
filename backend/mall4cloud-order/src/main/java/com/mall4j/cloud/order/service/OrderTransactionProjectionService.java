@@ -7,6 +7,7 @@ import com.mall4j.cloud.api.order.dto.ProductReviewStatusQueryDTO;
 import com.mall4j.cloud.api.order.feign.ProductReviewStatusFeignClient;
 import com.mall4j.cloud.api.vo.search.EsOrderVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
+import com.mall4j.cloud.order.mapper.AftersaleMapper;
 import com.mall4j.cloud.order.mapper.CheckoutMapper;
 import com.mall4j.cloud.order.mapper.OrderItemRefundTotal;
 import com.mall4j.cloud.order.mapper.OrderMapper;
@@ -37,6 +38,7 @@ public class OrderTransactionProjectionService {
     @Autowired private OrderMapper orderMapper;
     @Autowired private ProductReviewStatusFeignClient reviewStatusClient;
     @Autowired private PaymentRefundGuard refundGuard;
+    @Autowired private AftersaleMapper aftersaleMapper;
 
     private Long exchangePoints(Order order,long user){
         if(!"POINT_EXCHANGE".equals(order.getOrderType()))return null;
@@ -121,6 +123,7 @@ public class OrderTransactionProjectionService {
         // A missing group is supported for paid legacy orders. If a group exists,
         // it must be authoritatively PAID before the merchant can ship.
         if (group != null && !"PAID".equals(group.getStatus())) return List.of();
+        if (aftersaleMapper.hasBlockingAftersaleSnapshot(order.getOrderId())) return List.of();
         if (group != null && refundGuard.hasUnresolved(group.getPaymentGroupId(), userId)) return List.of();
         return List.of("SHIP");
     }

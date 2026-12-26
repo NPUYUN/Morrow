@@ -322,6 +322,21 @@
       "order": 680,
       "id": "20261213_rbac_contract_versions.sql",
       "phase": "features"
+    },
+    {
+      "order": 690,
+      "id": "20261221_order_return_policy_snapshot.sql",
+      "phase": "features"
+    },
+    {
+      "order": 700,
+      "id": "20261221_consumer_review_soft_delete.sql",
+      "phase": "features"
+    },
+    {
+      "order": 710,
+      "id": "20261221_merchant_messages.sql",
+      "phase": "features"
     }
   ]
 }

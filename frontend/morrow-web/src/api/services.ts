@@ -246,6 +246,11 @@ export interface ReviewMine {
   appendCreatedAt: string | null
   anonymous: boolean
 }
+export interface ReviewDeleteResult {
+  reviewId: Id
+  deleted: boolean
+  version: number
+}
 export interface ReviewCreate {
   orderItemId: Id
   rating: number
@@ -454,4 +459,8 @@ export const serviceApi = {
     ),
   editReview: (id: Id, data: { content: string; imageFileIds: Id[]; version: number }) =>
     request<ReviewMine>('PUT', `${product}/a/reviews/${encodeURIComponent(id)}`, { data }),
+  deleteReview: (id: Id, version: number) =>
+    request<ReviewDeleteResult>('DELETE', `${product}/a/reviews/${encodeURIComponent(id)}`, {
+      data: { version },
+    }),
 }

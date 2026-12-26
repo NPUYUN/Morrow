@@ -1,0 +1,666 @@
+.consumer-storefront.xd-market {
+  .button.primary,
+  .auth-submit {
+    background: linear-gradient(90deg, #ff7400, #ff4700);
+    color: white;
+    box-shadow: none;
+    border: 0;
+    border-radius: 24px;
+    min-height: 42px;
+    padding-inline: 25px;
+  }
+  .button.primary:hover {
+    filter: brightness(0.95);
+  }
+  .button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .catalog-layout .filters,
+  .cart-shop,
+  .cart-summary,
+  .order-card,
+  .account-sidebar,
+  .trade-section,
+  .product-detail,
+  .product-description,
+  .category-directory-group,
+  .account-content,
+  .coupon-ticket,
+  .cx-account-section {
+    background: white;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
+  }
+  .cx-task-page h1,
+  .cx-account-page h1,
+  .category-directory h1,
+  .results-heading h1,
+  .catalog-layout h1 {
+    font-size: 23px;
+    letter-spacing: 0;
+  }
+  .category-directory-group h2,
+  .account-sidebar a.active,
+  .order-tabs .selected,
+  .cart-shop h2 a:hover {
+    color: #ef4400;
+  }
+  .category-directory-group h3 {
+    font-size: 14px;
+  }
+  .category-directory-group nav a {
+    font-size: 13px;
+  }
+  .category-directory-group nav a:hover {
+    color: #f50;
+  }
+  .catalog-layout .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sort-bar.search-kind {
+    padding: 8px 20px;
+    background: white;
+    border-radius: 12px;
+  }
+  .sort-bar a[aria-current='page'],
+  .account-sidebar a.active {
+    background: #fff0e8;
+    color: #e43d00;
+    border-radius: 8px;
+    font-weight: bold;
+  }
+  .filters,
+  .sort-bar,
+  .order-tabs {
+    border-color: #eee;
+  }
+  .gallery > .product-image {
+    border-radius: 14px;
+    background: #f7f7f7;
+    touch-action: pan-y;
+  }
+  .gallery .product-image img {
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+  .gallery > .product-image img {
+    padding: 5%;
+  }
+  .product-detail {
+    gap: 38px;
+    padding: 24px;
+  }
+  .purchase-panel h1 {
+    font-size: 23px;
+    line-height: 1.45;
+    letter-spacing: 0;
+  }
+  .purchase-panel .detail-price {
+    background: linear-gradient(110deg, #fff1e7, #fff7f1);
+    border: 0;
+    padding: 18px;
+    margin: 16px 0;
+    border-radius: 12px;
+  }
+  .detail-price .price-values strong {
+    font-size: 34px;
+    color: #f40;
+  }
+  .sku-picker button.selected {
+    border: 1px solid #ff5000;
+    color: #ef4000;
+    background: #fff5f0;
+  }
+  .purchase-actions {
+    display: flex;
+    gap: 0;
+  }
+  .purchase-actions .button {
+    flex: 1;
+    min-height: 50px;
+    color: white;
+    white-space: nowrap;
+    border: 0;
+    font-size: 16px;
+  }
+  .purchase-actions .button.add-to-cart {
+    background: linear-gradient(90deg, #ffb700, #ff9000);
+    border-radius: 30px 0 0 30px;
+  }
+  .purchase-actions .button.primary {
+    border-radius: 0 30px 30px 0;
+  }
+  .cart-shop h2 {
+    background: #fff;
+    border-bottom: 1px solid #eee;
+  }
+  .cart-row {
+    border-color: #f0f0f0;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: #ff5000;
+  }
+  .cart-summary {
+    box-shadow: 0 -4px 22px #2221;
+    z-index: 6;
+  }
+  .cart-summary .button.primary {
+    min-width: 124px;
+    font-size: 17px;
+  }
+  .cx-account-page .account-content {
+    padding: 24px;
+  }
+  .consumer-account-actions a {
+    background: #fff6ef;
+    font-weight: 600;
+  }
+  .account-sidebar a:hover,
+  .text-button {
+    color: #e84100;
+  }
+  .cx-task-page .trade-section,
+  .cx-service-page .trade-section {
+    border: 1px solid #f1f1f1;
+  }
+  .cx-account-page .coupon-ticket {
+    border: 1px solid #ffe4d9;
+  }
+  .xd-back {
+    justify-self: end;
+    grid-column: 3;
+    align-self: center;
+  }
+  .xd-dialog {
+    background: white;
+    border: 0;
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: none;
+    padding: 22px;
+    margin: auto 0 0;
+    max-height: 85dvh;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 18px);
+  }
+  .xd-dialog::backdrop {
+    background: #0007;
+  }
+  .xd-dialog > button:first-child {
+    float: right;
+    font-size: 24px;
+  }
+  .xd-spec-trigger {
+    display: none;
+  }
+  @media (max-width: 1250px) {
+    .xd-rail {
+      display: none;
+    }
+    .xd-row > a:nth-of-type(3) {
+      display: none;
+    }
+    .xd-row {
+      font-size: 14px;
+    }
+    .xd-member {
+      padding: 12px;
+    }
+    .xd-sign i {
+      right: 4%;
+    }
+    .xd-picks > a {
+      padding: 12px;
+    }
+  }
+  @media (max-width: 1050px) {
+    .container {
+      width: 95%;
+    }
+    .xd-first {
+      grid-template-columns: 23% minmax(0, 1fr);
+    }
+    .xd-member {
+      display: none;
+    }
+    .xd-stage {
+      grid-template-rows: 1.15fr 1fr;
+    }
+    .desktop-utility {
+      gap: 12px;
+    }
+    .brand span {
+      font-size: 23px;
+    }
+    .navigation-frame .navigation-track {
+      justify-content: flex-start;
+    }
+    .navigation-track a {
+      flex-shrink: 0;
+    }
+    .product-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .catalog-layout .product-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .product-detail {
+      gap: 20px;
+      padding: 18px;
+    }
+    .cx-auth-page .login-layout {
+      gap: 20px;
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 880px) {
+    .xd-first {
+      grid-template-columns: 175px minmax(0, 1fr);
+    }
+    .product-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .xd-picks strong {
+      font-size: 14px;
+    }
+    .xd-member,
+    .xd-strip span {
+      display: none;
+    }
+    .desktop-utility .xd-hello a:last-child {
+      display: none;
+    }
+    .header-main .cart-link {
+      padding: 0 12px;
+    }
+  }
+  @media (max-width: 760px) {
+    &.xd-home {
+      background: #f6f6f6;
+    }
+    .container {
+      width: calc(100% - 22px);
+    }
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #fff;
+    }
+    .desktop-utility,
+    .xd-strip,
+    .consumer-navigation,
+    .site-footer,
+    .xd-rail,
+    .xd-cats,
+    .xd-side,
+    .xd-hot,
+    .header-main .brand svg,
+    .search-form select,
+    .search-form button span {
+      display: none;
+    }
+    .site-header .utility {
+      display: none;
+    }
+    .header-main {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 9px;
+      align-items: center;
+      padding: 10px 0;
+    }
+    .header-main .brand span {
+      font-size: 19px;
+      letter-spacing: -1px;
+    }
+    .header-main .cart-link {
+      background: transparent;
+      padding: 0;
+      width: 28px;
+      height: 36px;
+    }
+    .header-main .cart-link span {
+      display: none;
+    }
+    .search-container .search-form {
+      height: 38px;
+      border-radius: 24px;
+    }
+    .search-form button[type='submit'] {
+      width: 42px;
+      height: 29px;
+      border-radius: 18px;
+    }
+    .search-form button svg {
+      display: block;
+      width: 18px;
+      height: 18px;
+      margin: auto;
+    }
+    .search-container .search-form input {
+      height: 28px;
+      font-size: 14px;
+      padding-inline: 9px;
+    }
+    .main-content {
+      padding: 10px 0 calc(94px + env(safe-area-inset-bottom));
+    }
+    .xd-mobile {
+      display: flex;
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 18;
+      justify-content: space-around;
+      background: white;
+      padding: 6px 0 calc(5px + env(safe-area-inset-bottom));
+      border-top: 1px solid #eee;
+    }
+    .xd-mobile a {
+      display: grid;
+      place-items: center;
+      flex: 1;
+      gap: 2px;
+      color: #434343;
+      font-size: 12px;
+    }
+    .xd-mobile svg {
+      width: 23px;
+      height: 23px;
+    }
+    .xd-mobile .router-link-active {
+      color: #ff5000;
+    }
+    .xd-first,
+    .xd-stage {
+      display: block;
+    }
+    .xd-ad {
+      aspect-ratio: 2.3;
+      background: #ff5000;
+    }
+    .xd-icons {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 13px 2px;
+      margin: 10px 0;
+      padding: 14px 3px;
+      background: white;
+      border-radius: 14px;
+    }
+    .xd-icons a {
+      display: grid;
+      place-items: center;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .xd-icons svg {
+      background: linear-gradient(140deg, #ffad4f, #ff5200);
+      color: white;
+      width: 36px;
+      padding: 7px;
+      border-radius: 13px;
+    }
+    .xd-icons a:nth-child(3n + 2) svg {
+      background: linear-gradient(135deg, #7accff, #2367f9);
+    }
+    .xd-icons a:nth-child(3n) svg {
+      background: linear-gradient(135deg, #f9a6be, #fe3655);
+    }
+    .xd-icons a:nth-child(4n) svg {
+      background: linear-gradient(135deg, #65e3c2, #079f91);
+    }
+    .xd-picks {
+      gap: 5px;
+      background: white;
+      border-radius: 13px;
+      overflow: hidden;
+      padding: 10px 4px;
+    }
+    .xd-picks > a {
+      background: white;
+      gap: 3px;
+      padding: 0;
+      align-items: center;
+    }
+    .xd-picks strong {
+      font-size: 13px;
+    }
+    .xd-picks strong span {
+      display: none;
+    }
+    .xd-picks .product-image {
+      height: 66px;
+      width: 87%;
+    }
+    .xd-tabs {
+      gap: 9px;
+      margin: 9px 0;
+    }
+    .xd-tabs button {
+      font-size: 13px;
+      padding: 5px 0;
+    }
+    .xd-tabs .product-image {
+      width: 21px;
+      height: 21px;
+    }
+    .product-grid,
+    .catalog-layout .product-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .consumer-product-copy {
+      padding: 8px 8px 11px;
+    }
+    .consumer-product-copy h2 {
+      font-size: 13px;
+      min-height: 0;
+    }
+    .consumer-product-price .price {
+      font-size: 19px;
+    }
+    .consumer-card-favorite {
+      opacity: 1;
+    }
+    .category-directory-grid {
+      display: block;
+      flex: 1;
+      min-width: 0;
+    }
+    .category-directory-group {
+      padding: 12px;
+      scroll-margin-top: 80px;
+    }
+    .category-directory-group + .category-directory-group {
+      margin-top: 10px;
+    }
+    .xd-directory {
+      display: flex;
+      gap: 9px;
+      align-items: start;
+    }
+    .xd-directory > nav {
+      display: grid;
+      width: 76px;
+      position: sticky;
+      top: 70px;
+      max-height: calc(100dvh - 150px);
+      overflow: auto;
+    }
+    .xd-directory > nav button {
+      height: 44px;
+      font-size: 13px;
+    }
+    .xd-directory > nav button.on {
+      background: white;
+      color: #ed4200;
+      font-weight: bold;
+      border-left: 3px solid #f50;
+    }
+    .category-directory-group nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .category-directory-group nav a {
+      display: grid;
+      justify-items: center;
+      padding: 2px;
+      font-size: 12px;
+      text-align: center;
+      white-space: normal;
+    }
+    .product-detail {
+      display: block;
+      padding: 12px;
+    }
+    .purchase-panel h1 {
+      font-size: 19px;
+      margin-top: 14px;
+    }
+    .purchase-actions {
+      position: fixed;
+      inset: auto 0 0;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      background: white;
+      z-index: 14;
+      box-shadow: 0 -1px 10px #0001;
+    }
+    .purchase-actions .button {
+      font-size: 15px;
+      min-height: 44px;
+      padding: 0 6px;
+    }
+    .gallery .thumbnails button {
+      width: 52px;
+      height: 52px;
+    }
+    .xd-spec-trigger {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      padding: 14px 0;
+      color: #333;
+    }
+    .xd-spec-trigger ~ .sku-picker,
+    .xd-spec-trigger ~ .quantity-row {
+      display: none;
+    }
+    .xd-dialog .button.primary {
+      width: 100%;
+      margin-top: 20px;
+    }
+    .cart-summary {
+      bottom: calc(61px + env(safe-area-inset-bottom));
+      padding: 10px;
+    }
+    .cart-summary .button.primary {
+      min-width: 72px;
+      padding: 0 14px;
+    }
+    .cx-account-page .account-content {
+      padding: 12px;
+    }
+    .account-sidebar nav {
+      display: flex;
+      overflow: auto;
+      white-space: nowrap;
+    }
+    .account-sidebar a {
+      flex-shrink: 0;
+    }
+    .cx-auth-page {
+      display: block;
+      padding-top: 10px;
+      min-height: 0;
+    }
+    .cx-auth-page .login-layout {
+      display: block;
+      width: min(460px, 100%);
+    }
+    .cx-auth-page .login-brand {
+      display: none;
+    }
+    .login-layout > div:last-child,
+    .cx-auth-page .consumer-auth-card {
+      padding: 23px 18px;
+    }
+    &.consumer-auth-page .header-main {
+      padding: 15px 0;
+    }
+  }
+}
+.xd-directory > nav {
+  display: none;
+}
+.xd-directory .category-directory-group nav img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  display: block;
+  margin: 4px auto;
+}
+@media (min-width: 761px) {
+  .xd-directory .category-directory-group nav img {
+    display: none;
+  }
+}
+
+.consumer-storefront.xd-market {
+  font-family: Arial, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-synthesis: weight;
+  .xd-who div {
+    min-width: 0;
+  }
+  .xd-who b {
+    max-width: 100%;
+  }
+  .xd-access {
+    display: none;
+  }
+  @media (max-width: 1050px) {
+    .xd-access {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: #575757;
+    }
+    .xd-access a,
+    .xd-access button {
+      padding: 9px 0;
+    }
+    .xd-access a:first-child {
+      font-weight: 600;
+      color: #f40;
+    }
+    .xd-access :last-child {
+      margin-left: auto;
+    }
+  }
+  @media (max-width: 760px) {
+    .xd-strip + .header-main:before {
+      display: none;
+    }
+    .header-main .search-container {
+      grid-area: 1/2/2/3;
+      min-width: 0;
+    }
+    .header-main .cart-link {
+      grid-area: 1/3/2/4;
+    }
+    .xd-icons a svg {
+      width: 36px;
+      height: 36px;
+    }
+    .xd-access + .main-content {
+      padding-top: 0;
+    }
+    .xd-picks svg {
+      width: 54px;
+      height: 54px;
+    }
+  }
+}

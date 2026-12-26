@@ -463,7 +463,7 @@ public class MerchantAftersaleService {
         }catch(ApiV1Exception e){throw e;}catch(RuntimeException e){throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
     }
     private boolean requiresPolicyEvidenceEscalation(AftersaleEntity after,long shop,Instant now){
-        if(!"RETURN_REFUND".equals(after.getType())||(!"CHANGE_MIND".equals(after.getReasonCode())&&!"SIZE".equals(after.getReasonCode())))return false;
+        if(!"RETURN_REFUND".equals(after.getType())||(!"CHANGE_MIND".equals(after.getReasonCode())&& !"SIZE".equals(after.getReasonCode())))return false;
         Order order=orderMapper.selectOrder(after.getOrderId(),shop);
         if(order==null)throw ApiV1Exception.rejected("NOT_FOUND");
         if(Objects.equals(order.getStatus(),OrderStatus.CONSIGNMENT.value()))
@@ -473,7 +473,6 @@ public class MerchantAftersaleService {
         Instant deadline=order.getFinallyTime().toInstant().plusSeconds(168L*60*60);
         return !now.isAfter(deadline);
     }
-
     private AftersaleVO merchantView(long aftersaleId,long shopId,UserInfoInTokenBO identity){
         AftersaleVO result=projectionService.merchantProjection(aftersaleId,shopId,identity);
         // The shared Aftersale model's availableActions are consumer actions; merchants get action

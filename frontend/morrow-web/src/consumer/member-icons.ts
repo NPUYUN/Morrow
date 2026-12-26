@@ -1,0 +1,31 @@
+import type { Component } from 'vue'
+import {
+  User,
+  Contact,
+  Address,
+  Check,
+  RefreshLeft,
+  Coins,
+  Ticket,
+  Heart,
+  Review,
+  ChatDotRound,
+  Lock,
+  Wallet,
+  Present,
+} from './icons'
+export const memberIcons: Record<string, Component> = {
+  overview: User,
+  profile: Contact,
+  addresses: Address,
+  orders: Check,
+  aftersales: RefreshLeft,
+  points: Coins,
+  coupons: Ticket,
+  favorites: Heart,
+  reviews: Review,
+  messages: ChatDotRound,
+  security: Lock,
+  balance: Wallet,
+  exchanges: Present,
+}

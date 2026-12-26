@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { Eye, EyeSlash } from '../consumer/icons'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { safeRedirect } from '../router'
 import CaptchaSlider from '../portal/CaptchaSlider.vue'
 import { usePasswordLogin } from '../portal/usePasswordLogin'
 import SmsLoginForm from '../portal/SmsLoginForm.vue'
+const visible = ref(false)
 const smsMode = ref(false)
 const route = useRoute()
 const router = useRouter()
@@ -31,7 +33,7 @@ const successNotice = computed(() =>
 )
 async function login() {
   const loggedIn = await submit(() => {
-    if (!/^1\d{10}$/.test(account.value)) return '请输入 11 位手机号。'
+    if (!/^1[3-9]\d{9}$/.test(account.value)) return '请输入 11 位手机号。'
     if (password.value.length < 6 || password.value.length > 20) return '请输入 6–20 位密码。'
     return ''
   })
@@ -39,20 +41,23 @@ async function login() {
 }
 </script>
 <template>
-  <div class="login-layout">
-    <div class="login-brand"><h1>鑫动商城</h1></div>
+  <div class="access-login">
+    <h1 class="access-label">欢迎登录鑫动商城</h1>
     <div>
-      <nav class="login-auth-links">
-        <button class="button" :disabled="busy" @click="smsMode = false">密码登录</button
-        ><button class="button" :disabled="busy" @click="smsMode = true">短信登录</button>
+      <nav class="login-auth-links xd-method">
+        <button class="button" :aria-pressed="!smsMode" :disabled="busy" @click="smsMode = false">
+          密码登录</button
+        ><button class="button" :aria-pressed="smsMode" :disabled="busy" @click="smsMode = true">
+          短信登录
+        </button>
       </nav>
       <SmsLoginForm v-if="smsMode" />
       <form v-else class="login-form" @submit.prevent="login">
-        <h2>登录</h2>
         <p v-if="successNotice" class="login-success" role="status">{{ successNotice }}</p>
         <label for="account">手机号</label
         ><input
           id="account"
+          placeholder="请输入手机号"
           v-model="account"
           name="username"
           type="tel"
@@ -61,18 +66,26 @@ async function login() {
           maxlength="11"
           :disabled="busy"
           required
-        /><label for="password">密码</label
-        ><input
-          id="password"
-          v-model="password"
-          name="password"
-          type="password"
-          autocomplete="current-password"
-          minlength="6"
-          maxlength="20"
-          :disabled="busy"
-          required
-        />
+        /><label for="password">密码</label>
+        <div class="access-password">
+          <input
+            id="password"
+            placeholder="请输入登录密码"
+            v-model="password"
+            name="password"
+            :type="visible ? 'text' : 'password'"
+            autocomplete="current-password"
+            minlength="6"
+            maxlength="20"
+            :disabled="busy"
+            required
+          />
+          <button class="xd-show" type="button" @click="visible = !visible">
+            <component :is="visible ? EyeSlash : Eye" /><span class="sr-only">{{
+              visible ? '隐藏密码' : '显示密码'
+            }}</span>
+          </button>
+        </div>
         <p v-if="error" class="field-error" role="alert">{{ error }}</p>
         <CaptchaSlider
           v-if="challengeRequired && !verified && !busy"
@@ -89,12 +102,17 @@ async function login() {
         >
           {{ busy ? '正在登录…' : '登录' }}
         </button>
-        <nav class="login-auth-links" aria-label="账号帮助">
-          <RouterLink to="/register">注册账号</RouterLink>
-          <RouterLink to="/forgot-password">忘记密码？</RouterLink>
-        </nav>
-        <RouterLink to="/">返回商城</RouterLink>
       </form>
+      <nav class="xd-assist" aria-label="账号帮助">
+        <RouterLink
+          :to="{ name: 'register', query: { redirect: safeRedirect(route.query.redirect) } }"
+          >免费注册</RouterLink
+        >
+        <RouterLink
+          :to="{ name: 'forgot-password', query: { redirect: safeRedirect(route.query.redirect) } }"
+          >忘记密码？</RouterLink
+        >
+      </nav>
     </div>
   </div>
 </template>

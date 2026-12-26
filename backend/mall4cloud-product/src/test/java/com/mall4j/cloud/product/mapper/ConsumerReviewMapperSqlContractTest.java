@@ -26,8 +26,8 @@ class ConsumerReviewMapperSqlContractTest {
         BoundSql count = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + ".countPublic")
                 .getBoundSql(parameters);
 
-        assertTrue(rows.getSql().contains("r.status='APPROVED'"));
-        assertTrue(count.getSql().contains("r.status='APPROVED'"));
+        assertTrue(rows.getSql().contains("r.status='APPROVED' and r.deleted_at is null"));
+        assertTrue(count.getSql().contains("r.status='APPROVED' and r.deleted_at is null"));
         assertTrue(rows.getSql().contains("exists(select 1 from consumer_review_image"));
         assertFalse(rows.getSql().contains("join consumer_review_image"));
         assertTrue(count.getSql().contains("exists(select 1 from consumer_review_image"));
@@ -40,10 +40,22 @@ class ConsumerReviewMapperSqlContractTest {
                 .getBoundSql(sortedParameters);
         assertTrue(sorted.getSql().contains("order by r.rating desc,r.created_at desc,r.review_id desc"));
         assertTrue(sortedCount.getSql().contains("not exists(select 1 from consumer_review_image"));
-        assertTrue(sortedCount.getSql().contains("r.status='APPROVED'"));
+        assertTrue(sortedCount.getSql().contains("r.status='APPROVED' and r.deleted_at is null"));
         String aggregate = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + ".aggregateApproved")
                 .getBoundSql(Map.of("spuId", 2001L)).getSql();
-        assertTrue(aggregate.contains("from consumer_review where spu_id=? and status='APPROVED'"));
+        assertTrue(aggregate.contains("from consumer_review where spu_id=? and status='APPROVED' and deleted_at is null"));
+
+        String mine = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + ".listMine")
+                .getBoundSql(Map.of("userId", 51L, "status", "APPROVED", "limit", 20, "offset", 0L))
+                .getSql().toLowerCase(java.util.Locale.ROOT);
+        assertTrue(mine.contains("deleted_at is null"));
+        assertTrue(mine.contains("status=?"));
+
+        String softDelete = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + ".softDelete")
+                .getBoundSql(Map.of("reviewId", 9001L, "userId", 51L, "expectedVersion", 1,
+                        "deletedAt", java.time.LocalDateTime.now())).getSql().toLowerCase(java.util.Locale.ROOT);
+        assertTrue(softDelete.contains("where review_id=? and user_id=? and version=?"));
+        assertTrue(softDelete.contains("and version<2147483647 and deleted_at is null"));
 
         String claim = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + ".insertOperation")
                 .getBoundSql(Map.of("userId", 51L, "operation", "MAIN", "key", "review-operation-key-0001", "requestHash", "a".repeat(64)))
@@ -55,6 +67,7 @@ class ConsumerReviewMapperSqlContractTest {
         assertTrue(append.contains("status='PENDING'"), "new appended content must be reviewed before becoming public");
         assertTrue(append.contains("reviewed_by=null"));
         assertTrue(append.contains("reviewed_at=null"));
+        assertTrue(append.contains("and append_content is null and deleted_at is null"));
     }
 
     @Test
@@ -67,6 +80,14 @@ class ConsumerReviewMapperSqlContractTest {
         String migration = java.nio.file.Files.readString(root.resolve("database/migrations/20261130_consumer_review_tables.sql"));
         assertTrue(migration.contains("UNIQUE KEY uk_consumer_review_order_item (order_item_id)"));
         assertTrue(migration.contains("PRIMARY KEY (user_id, operation, idempotency_key)"));
+
+        String deleteMigration = java.nio.file.Files.readString(root.resolve(
+                "database/migrations/20261221_consumer_review_soft_delete.sql"));
+        String registry = java.nio.file.Files.readString(root.resolve("infra/local/migration-registry.json"));
+        assertTrue(deleteMigration.contains("ADD COLUMN deleted_at DATETIME(3) NULL"));
+        assertTrue(deleteMigration.contains("idx_consumer_review_public_active"));
+        assertTrue(registry.contains("\"order\": 700"));
+        assertTrue(registry.contains("20261221_consumer_review_soft_delete.sql"));
     }
 
     @Test
@@ -78,8 +99,8 @@ class ConsumerReviewMapperSqlContractTest {
                 .getBoundSql(merchantParameters).getSql().toLowerCase(java.util.Locale.ROOT);
         String merchantCount = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + ".countMerchant")
                 .getBoundSql(merchantParameters).getSql().toLowerCase(java.util.Locale.ROOT);
-        assertTrue(merchantRows.contains("from consumer_review r where r.shop_id=? and r.status='approved'"));
-        assertTrue(merchantCount.contains("r.shop_id=? and r.status='approved'"));
+        assertTrue(merchantRows.contains("from consumer_review r where r.shop_id=? and r.status='approved' and r.deleted_at is null"));
+        assertTrue(merchantCount.contains("r.shop_id=? and r.status='approved' and r.deleted_at is null"));
         assertTrue(merchantRows.contains("r.merchant_reply is null"));
         assertTrue(merchantRows.contains("escape '!'"));
         assertTrue(merchantCount.contains("escape '!'"));
@@ -90,9 +111,18 @@ class ConsumerReviewMapperSqlContractTest {
                 .getBoundSql(platformParameters).getSql().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
         String platformCount = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + ".countPlatform")
                 .getBoundSql(platformParameters).getSql().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
-        assertTrue(platformRows.contains("from consumer_review r where r.status=?"));
-        assertTrue(platformCount.contains("from consumer_review r where r.status=?"));
+        assertTrue(platformRows.contains("from consumer_review r where r.deleted_at is null and r.status=?"));
+        assertTrue(platformCount.contains("from consumer_review r where r.deleted_at is null and r.status=?"));
         assertFalse(platformRows.contains("consumer_review_moderation_history"));
+
+        Configuration rewardConfiguration = new Configuration();
+        rewardConfiguration.addMapper(ConsumerReviewMapper.class);
+        String pendingRewardSql = rewardConfiguration.getMappedStatement(
+                ConsumerReviewMapper.class.getName() + ".listPendingRewards")
+                .getBoundSql(Map.of()).getSql().toLowerCase(java.util.Locale.ROOT);
+        assertTrue(pendingRewardSql.contains("status='approved' and reward_eligible=1"));
+        assertFalse(pendingRewardSql.contains("deleted_at is null"),
+                "deleting an already-approved review must not strand its existing eligible reward retry");
 
         java.util.Map<String, Object> auditParameters = new java.util.HashMap<>();
         auditParameters.put("reviewId", 9001L); auditParameters.put("expectedVersion", 1);
@@ -111,10 +141,11 @@ class ConsumerReviewMapperSqlContractTest {
                         "reply", "thanks", "repliedBy", 801L, "repliedAt", java.time.LocalDateTime.now()))
                 .getSql().toLowerCase(java.util.Locale.ROOT);
         assertTrue(reply.contains("where review_id=? and shop_id=? and status='approved'"));
+        assertTrue(reply.contains("and deleted_at is null"));
         assertTrue(reply.contains("and version=?"));
         String merchantLock = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + ".getMerchantForUpdate")
                 .getBoundSql(Map.of("reviewId", 9001L, "shopId", 501L)).getSql().toLowerCase(java.util.Locale.ROOT);
-        assertTrue(merchantLock.contains("where review_id=? and shop_id=? and status='approved' for update"),
+        assertTrue(merchantLock.contains("where review_id=? and shop_id=? and status='approved' and deleted_at is null for update"),
                 "tenant and publication checks must be applied before acquiring the row lock");
 
         String history = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + ".insertModerationHistory")
