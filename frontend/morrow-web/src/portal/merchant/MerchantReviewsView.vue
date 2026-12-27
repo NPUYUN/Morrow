@@ -14,6 +14,8 @@ import {
   type ReviewReplyIntent,
 } from '../management-write-intents'
 
+import MerchantWriteConfirm from './MerchantWriteConfirm.vue'
+const confirming = ref(false)
 const route = useRoute()
 const context = useMerchantContext()
 const permissionError = context.permissionError
@@ -78,6 +80,7 @@ function checkReplyRecovery(row: ReviewMine, token: string) {
 
 function clearAll() {
   pageData.value = null
+  confirming.value = false
   selected.value = null
   pendingReply.value = null
   reply.value = ''
@@ -184,20 +187,28 @@ async function checkReplyPermission(snapshot: ReturnType<typeof context.capture>
   return latest?.permissions.includes('review:reply') === true
 }
 
-async function submitReply() {
+async function submitReply(confirmed = false) {
   if (!selected.value || saving.value || !canReply.value || pendingReply.value) return
   const content = reply.value.trim()
   if (!content || content.length > 500) {
     actionError.value = '商家回复需填写1至500个字符。'
     return
   }
+  if (confirmed && !confirming.value) return
+  if (!confirmed) {
+    confirming.value = true
+    return
+  }
+  confirming.value = false
   const row = selected.value
   const snapshot = context.capture()
   if (!(await checkReplyPermission(snapshot))) {
-    if (context.isCurrent(snapshot)) actionError.value = '当前会话未确认 review:reply，未提交回复。'
+    if (context.isCurrent(snapshot) && selected.value === row)
+      actionError.value = '当前会话未确认 review:reply，未提交回复。'
     return
   }
-  if (!context.isCurrent(snapshot) || selected.value?.version !== row.version) return
+  if (!context.isCurrent(snapshot) || selected.value !== row || saving.value || pendingReply.value)
+    return
   const intent = createReviewReplyIntent(
     row.reviewId,
     { reply: content, version: row.version },
@@ -523,7 +534,16 @@ onBeforeUnmount(() => {
           }}
         </p>
       </article>
-      <form v-if="canReply" class="admin-surface review-reply-form" @submit.prevent="submitReply">
+      <MerchantWriteConfirm
+        v-if="confirming && canReply"
+        title="核对商家回复"
+        @cancel="confirming = false"
+        @confirm="submitReply(true)"
+      >
+        <p>评价 {{ selected.reviewId }}</p>
+        <p>{{ reply.trim() }}</p>
+      </MerchantWriteConfirm>
+      <form v-if="canReply" class="admin-surface review-reply-form" @submit.prevent="submitReply()">
         <h3>{{ selected.merchantReply ? '修改商家回复' : '回复评价' }}</h3>
         <p class="muted">
           提交时再次校验 review:reply
@@ -539,8 +559,12 @@ onBeforeUnmount(() => {
         </label>
         <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
         <p v-if="notice" class="inline-notice" role="status">{{ notice }}</p>
-        <button class="button primary" :disabled="saving || Boolean(pendingReply) || !reply.trim()">
+        <button v-if="!pendingReply" class="button primary" :disabled="saving || !reply.trim()">
           {{ saving ? '正在保存…' : '保存回复' }}
+        </button>
+        <h4 v-if="pendingReply">操作结果待核对</h4>
+        <button v-if="pendingReply" type="button" class="button" :disabled="saving" @click="load">
+          重新读取评价
         </button>
         <button
           v-if="pendingReply"

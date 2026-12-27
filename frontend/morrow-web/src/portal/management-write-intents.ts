@@ -89,7 +89,7 @@ export function readManagementWriteIntent(
       return null
     return value as ManagementWriteIntent
   } catch {
-    storage.removeItem(key(kind, entityId))
+    // Keep malformed records in place until the original operation has been reconciled.
     return null
   }
 }

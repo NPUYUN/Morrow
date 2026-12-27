@@ -37,7 +37,21 @@ test('read-only and revoked permissions cannot submit review requests', async ({
   await expect(page.getByRole('button', { name: '提交审核', exact: true })).toBeVisible()
   state.session.permissions = ['aftersale:read']
   await page.getByRole('button', { name: '提交审核', exact: true }).click()
+  await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(state.calls.filter((call) => call.method === 'POST')).toHaveLength(0)
+})
+
+test('revoking permission during confirmation prevents the write', async ({ page }) => {
+  const state = await setup(page, 'merchant')
+  await page.goto('/aftersales/81')
+  await page.getByRole('button', { name: '提交审核', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  state.session.permissions = ['aftersale:read']
+  await dialog.getByRole('button', { name: '确认提交', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
   expect(state.calls.filter((call) => call.method === 'POST')).toHaveLength(0)
 })
 
@@ -74,10 +88,12 @@ test('unknown approval survives reload and recovery keeps original body and key'
   await page.goto('/aftersales/81')
   await page.getByRole('button', { name: '提交审核', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
-  await expect(page.getByRole('button', { name: '恢复原请求', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '恢复本次审核', exact: true })).toBeEnabled()
   await page.reload()
-  await page.getByRole('button', { name: '恢复原请求', exact: true }).click()
-  await expect(page.getByText('处理结果已更新。', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '恢复本次审核', exact: true }).click()
+  await expect(
+    page.getByText('审核结果已由服务端确认；退款状态仍以独立退款结果为准。', { exact: true }),
+  ).toBeVisible()
   expect(writes).toHaveLength(2)
   expect(writes[1]).toEqual(writes[0])
 })
@@ -89,7 +105,7 @@ test('inspection requires receipt confirmation and bounds every resellable quant
   state.aftersale.status = 'RETURNING'
   state.aftersale.type = 'RETURN_REFUND'
   await page.goto('/aftersales/81')
-  const submit = page.getByRole('button', { name: '确认验货并提交退款处理', exact: true })
+  const submit = page.getByRole('button', { name: '提交验货结果', exact: true })
   await expect(submit).toBeDisabled()
   await page.getByLabel('确认本次售后所列商品均已收到').check()
   await page.getByLabel('明细31可再售数量').fill('3')
@@ -123,7 +139,7 @@ test('version conflict reloads current data without automatically repeating appr
   await page.goto('/aftersales/81')
   await page.getByRole('button', { name: '提交审核', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '平台处理中', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '待平台处理', exact: true })).toBeVisible()
   expect(writes).toBe(1)
   await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
 })
@@ -156,7 +172,9 @@ test('leaving a confirmation cancels it and late responses cannot replace anothe
   await page.goto('/aftersales/82')
   await expect(page.getByText('当前售后记录', { exact: true })).toBeVisible()
   release()
-  await expect(page.getByText('处理结果已更新。', { exact: true })).toHaveCount(0)
+  await expect(
+    page.getByText('审核结果已由服务端确认；退款状态仍以独立退款结果为准。', { exact: true }),
+  ).toHaveCount(0)
   await expect(page.getByText('<b>合成售后说明</b>', { exact: true })).toHaveCount(0)
 })
 
@@ -221,13 +239,13 @@ test('reply unknown state only reads; it never blindly repeats the reply POST', 
   })
   await page.goto('/reviews/91')
   await page.getByLabel('回复内容', { exact: true }).fill('合成回复内容')
-  await page.getByRole('button', { name: '发布回复', exact: true }).click()
+  await page.getByRole('button', { name: '保存回复', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
   await expect(page.getByRole('button', { name: '重新读取评价', exact: true })).toBeEnabled()
   await page.reload()
   await page.getByRole('button', { name: '重新读取评价', exact: true }).click()
   await expect(page.getByRole('heading', { name: '操作结果待核对', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '发布回复', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '保存回复', exact: true })).toHaveCount(0)
   expect(writes).toBe(1)
 })
 
@@ -247,10 +265,10 @@ test('a committed reply with lost response is recognized by latest text and vers
   })
   await page.goto('/reviews/91')
   await page.getByLabel('回复内容', { exact: true }).fill('已保存的合成回复')
-  await page.getByRole('button', { name: '发布回复', exact: true }).click()
+  await page.getByRole('button', { name: '保存回复', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: '确认提交', exact: true }).click()
-  await expect(page.getByText('当前评价已包含本次回复。', { exact: true })).toBeVisible()
-  await expect(page.getByText('已保存的合成回复', { exact: true })).toBeVisible()
+  await expect(page.getByText('已从原评价详情确认回复成功。', { exact: true })).toBeVisible()
+  await expect(page.getByText('当前回复：已保存的合成回复', { exact: true })).toBeVisible()
   expect(writes).toBe(1)
 })
 
@@ -258,14 +276,18 @@ test('wrong role and corrupt operation records fail closed', async ({ page }) =>
   const state = await setup(page, 'merchant')
   state.session.sysType = 2
   await page.goto('/aftersales/81')
-  await expect(
-    page.getByRole('heading', { name: '售后记录暂时无法查看', exact: true }),
-  ).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: '售后写入已关闭' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
   expect(state.calls.filter((call) => call.path.includes('/aftersales'))).toHaveLength(0)
   state.session.sysType = 1
   await page.evaluate(() =>
-    sessionStorage.setItem('morrow.merchant.merchantWrite.aftersale-review.81', '{bad'),
+    sessionStorage.setItem('morrow.merchant.merchantWrite.management.aftersale-review.81', '{bad'),
   )
+  await page.reload()
+  await expect(
+    page.getByText('操作记录无法读取，请联系管理员核对此售后记录。', { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
   await page.reload()
   await expect(
     page.getByText('操作记录无法读取，请联系管理员核对此售后记录。', { exact: true }),
@@ -292,7 +314,7 @@ test('validation rejection preserves the decision and reason without a recovery 
   await expect(page.getByLabel('驳回理由', { exact: true })).toHaveValue('需要保留的审核理由')
   await expect(page.getByRole('combobox', { name: '审核结果', exact: true })).toHaveValue('REJECT')
   await expect(page.getByRole('button', { name: '提交审核', exact: true })).toBeEnabled()
-  await expect(page.getByRole('button', { name: '恢复原请求', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '恢复本次审核', exact: true })).toHaveCount(0)
   expect(writes).toBe(1)
 })
 
@@ -329,8 +351,10 @@ test('logout clears unresolved writes and an old response cannot affect the next
   await page.getByRole('link', { name: '查看详情', exact: true }).click()
   await expect(page.getByText('下一账号的当前记录', { exact: true })).toBeVisible()
   release()
-  await expect(page.getByText('处理结果已更新。', { exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '恢复原请求', exact: true })).toHaveCount(0)
+  await expect(
+    page.getByText('审核结果已由服务端确认；退款状态仍以独立退款结果为准。', { exact: true }),
+  ).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '恢复本次审核', exact: true })).toHaveCount(0)
 })
 
 for (const width of [360, 1440])
@@ -341,7 +365,7 @@ for (const width of [360, 1440])
     await page.setViewportSize({ width, height: 1000 })
     for (const path of ['/aftersales/81', '/reviews/91', '/return-address']) {
       await page.goto(path)
-      await expect(page.locator('.managed-panel').first()).toBeVisible()
+      await expect(page.locator('main .admin-surface, main .managed-panel').first()).toBeVisible()
       if (path === '/return-address') {
         await page.getByRole('button', { name: '编辑退货地址', exact: true }).click()
         await expect(page.getByRole('combobox', { name: '区县', exact: true })).toHaveValue(
@@ -351,7 +375,7 @@ for (const width of [360, 1440])
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       )
-      for (const button of await page.locator('.managed-page .button').all()) {
+      for (const button of await page.locator('main .button').all()) {
         if (await button.isVisible())
           expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(43.999)
       }

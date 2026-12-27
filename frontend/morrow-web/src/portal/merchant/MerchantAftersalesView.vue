@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { vLoadingImage } from '../../lib/loadingImage'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../../api/client'
 import { tradeApi, type Area } from '../../api/trade'
 import {
@@ -27,10 +27,15 @@ import {
   createManagementWriteIntent,
   managementTokenFingerprint,
   readManagementWriteIntent,
+  managementWriteStorageKey,
   type ManagementWriteIntent,
 } from '../management-write-intents'
 
+import MerchantWriteConfirm from './MerchantWriteConfirm.vue'
+const router = useRouter()
 const route = useRoute()
+const confirming = ref<'review' | 'inspect' | null>(null)
+const receiptConfirmed = ref(false)
 const context = useMerchantContext()
 const inspectionOwnerSnapshot = ref<ReturnType<typeof context.capture> | null>(null)
 const inspectionOwnerVersion = ref(0)
@@ -124,6 +129,11 @@ function current(snapshot: ReturnType<typeof context.capture>, version: number) 
 
 function clearData(message = '') {
   pageData.value = null
+  confirming.value = null
+  receiptConfirmed.value = false
+  decision.value = 'APPROVE'
+  decisionReason.value = ''
+  inspectionRemark.value = ''
   selected.value = null
   address.value = null
   addressForm.value = blankAddress()
@@ -354,20 +364,16 @@ function invalidateData() {
   loading.value = false
 }
 
-function updatePending(row: Aftersale, token: string) {
-  pending.value = {
-    ...pending.value,
-    [`review:${row.aftersaleId}`]: readManagementWriteIntent(
-      'aftersale-review',
-      row.aftersaleId,
-      token,
-    ),
-    [`inspect:${row.aftersaleId}`]: readManagementWriteIntent(
-      'aftersale-inspect',
-      row.aftersaleId,
-      token,
-    ),
+function readPending(row: Aftersale, token: string) {
+  const intents: typeof pending.value = {}
+  for (const kind of ['review', 'inspect'] as const) {
+    const operation = kind === 'review' ? 'aftersale-review' : 'aftersale-inspect'
+    const key = managementWriteStorageKey(operation, row.aftersaleId)
+    const intent = readManagementWriteIntent(operation, row.aftersaleId, token)
+    if (sessionStorage.getItem(key) !== null && !intent) return null
+    intents[`${kind}:${row.aftersaleId}`] = intent
   }
+  return intents
 }
 
 function validateShop(row: Aftersale) {
@@ -429,6 +435,14 @@ async function loadAddress(snapshot: ReturnType<typeof context.capture>, version
   }
 }
 
+async function refresh() {
+  const snapshot = context.capture()
+  if (permissionLoading.value) return load()
+  const version = requestVersion
+  await context.refreshPermissions(snapshot)
+  if (current(snapshot, version)) await load()
+}
+
 async function load() {
   const snapshot = context.capture()
   const version = ++requestVersion
@@ -466,6 +480,12 @@ async function load() {
       })
       if (!current(snapshot, version)) return
       if (!validateShop(detail)) return
+      const intents = readPending(detail, snapshot.token)
+      if (!intents) {
+        clearData('操作记录无法读取，请联系管理员核对此售后记录。')
+        return
+      }
+      pending.value = intents
       selected.value = detail
       inspectionOwnerSnapshot.value = snapshot
       inspectionOwnerVersion.value = version
@@ -476,7 +496,6 @@ async function load() {
         quantity: item.quantity,
         resellableQuantity: item.quantity,
       }))
-      updatePending(detail, snapshot.token)
       await restoreInspectionUploads(detail, version, snapshot.token)
     } else {
       const query: AftersaleQuery = {
@@ -511,7 +530,7 @@ async function load() {
     await loadAddress(snapshot, version)
     if (selected.value?.refundId) await loadRefund(snapshot, version)
   } catch (caught) {
-    if (current(snapshot, version) && !controller.signal.aborted) error.value = errorMessage(caught)
+    if (current(snapshot, version) && !controller.signal.aborted) clearData(errorMessage(caught))
   } finally {
     if (current(snapshot, version)) loading.value = false
   }
@@ -522,9 +541,20 @@ function quickFilter(value: 'PENDING_REVIEW' | 'RETURNING' | 'WAIT_INSPECTION') 
   keyword.value = ''
   applyFilters()
 }
+const listLocation = computed(() => ({
+  path: '/aftersales',
+  query: {
+    ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
+    ...(status.value ? { status: status.value } : {}),
+    pageNum: String(pageNum.value),
+    pageSize: String(pageSize.value),
+  },
+}))
+
 function applyFilters() {
   pageNum.value = 1
-  void load()
+  if (router.resolve(listLocation.value).fullPath === route.fullPath) void load()
+  else void router.replace(listLocation.value)
 }
 
 function resetFilters() {
@@ -536,15 +566,14 @@ function resetFilters() {
 function changePage(next: number) {
   if (next < 1 || next > pageCount.value) return
   pageNum.value = next
-  void load()
+  void router.replace(listLocation.value)
 }
 
 function changePageSize(event: Event) {
   const size = Number((event.target as HTMLSelectElement).value)
   if (size === 10 || size === 20 || size === 50) {
     pageSize.value = size
-    pageNum.value = 1
-    void load()
+    applyFilters()
   }
 }
 
@@ -779,32 +808,44 @@ async function retryRefund() {
   }
 }
 
-async function submitAftersaleDecision() {
+async function submitAftersaleDecision(confirmed = false) {
   if (!selected.value || saving.value || !canReview.value) return
   if (decision.value === 'REJECT' && !decisionReason.value.trim()) {
     actionError.value = '驳回时必须填写原因。'
     return
   }
   const currentDetail = selected.value
-  const snapshot = context.capture()
-  const permission = await context.refreshPermissions(snapshot)
-  if (!context.isCurrent(snapshot) || !permission?.permissions.includes('aftersale:review')) {
-    actionError.value = '当前会话未确认售后审核权限，未提交操作。'
-    return
-  }
-  if (
-    selected.value?.version !== currentDetail.version ||
-    selected.value.status !== 'PENDING_REVIEW'
-  ) {
-    actionError.value = '售后状态或版本已变化，请刷新详情后再操作。'
-    return
-  }
-  const id = currentDetail.aftersaleId
   const body = {
     version: currentDetail.version,
     decision: decision.value,
     reason: decisionReason.value.trim(),
   }
+  if (pending.value[operationKey('review')]) return
+  if (confirmed && confirming.value !== 'review') return
+  confirming.value = null
+  const snapshot = context.capture()
+  const permission = await context.refreshPermissions(snapshot)
+  if (
+    !context.isCurrent(snapshot) ||
+    selected.value !== currentDetail ||
+    saving.value ||
+    pending.value[operationKey('review')]
+  )
+    return
+  if (!permission?.permissions.includes('aftersale:review')) {
+    actionError.value = '当前会话未确认售后审核权限，未提交操作。'
+    return
+  }
+  if (selected.value.status !== 'PENDING_REVIEW') {
+    actionError.value = '售后状态或版本已变化，请刷新详情后再操作。'
+    return
+  }
+  if (!confirmed) {
+    actionError.value = ''
+    confirming.value = 'review'
+    return
+  }
+  const id = currentDetail.aftersaleId
   const intent = createManagementWriteIntent(
     'aftersale-review',
     id,
@@ -848,6 +889,10 @@ async function sendAftersaleDecision(
     } else {
       clearManagementWriteIntent('aftersale-review', currentDetail.aftersaleId, intent.operationId)
       pending.value = { ...pending.value, [`review:${currentDetail.aftersaleId}`]: null }
+      if (caught instanceof ApiError && caught.status === 409) {
+        await load()
+        return
+      }
       actionError.value = errorMessage(caught)
     }
   } finally {
@@ -857,12 +902,19 @@ async function sendAftersaleDecision(
 
 async function recoverDecision(kind: 'review' | 'inspect') {
   if (!selected.value || saving.value) return
+  const detail = selected.value
   const intent = pending.value[operationKey(kind)]
   if (!intent) return
   const snapshot = context.capture()
   const permissionName = kind === 'review' ? 'aftersale:review' : 'aftersale:inspect'
   const permission = await context.refreshPermissions(snapshot)
-  if (!context.isCurrent(snapshot) || !permission?.permissions.includes(permissionName)) {
+  if (
+    !context.isCurrent(snapshot) ||
+    selected.value !== detail ||
+    pending.value[operationKey(kind)] !== intent
+  )
+    return
+  if (!permission?.permissions.includes(permissionName)) {
     actionError.value = `当前会话未确认 ${permissionName}，没有恢复请求。`
     return
   }
@@ -870,8 +922,8 @@ async function recoverDecision(kind: 'review' | 'inspect') {
   else await sendInspection(intent, selected.value, snapshot)
 }
 
-async function submitInspection() {
-  if (!selected.value || saving.value || !canInspect.value) return
+async function submitInspection(confirmed = false) {
+  if (!selected.value || saving.value || !canInspect.value || !receiptConfirmed.value) return
   const currentDetail = selected.value
   const version = requestVersion
   const invalidLine = receivedQuantities.value.some(
@@ -888,26 +940,19 @@ async function submitInspection() {
     actionError.value = '请逐行填写实际收到数量和可再售数量，且不可超过申请数量。'
     return
   }
-  const snapshot = context.capture()
-  const permission = await context.refreshPermissions(snapshot)
-  if (
-    !current(snapshot, version) ||
-    selected.value?.aftersaleId !== currentDetail.aftersaleId ||
-    !permission?.permissions.includes('aftersale:inspect')
-  ) {
-    actionError.value = '当前会话未确认验货权限，未提交操作。'
-    return
-  }
-  if (selected.value.version !== currentDetail.version || selected.value.status !== 'RETURNING') {
-    actionError.value = '售后状态或版本已变化，请刷新详情后再操作。'
-    return
-  }
+  if (pending.value[operationKey('inspect')]) return
+  if (confirmed && confirming.value !== 'inspect') return
   if (inspectionUploading.value) {
     actionError.value = '验货凭证仍在上传，请等待上传与安全检查结果。'
     return
   }
   if (inspectionUploads.value.some((file) => file.status !== 'READY')) {
     actionError.value = '所有已选择的验货凭证都须达到 READY；可刷新 PROCESSING 状态或移除失败文件。'
+    return
+  }
+  if (!confirmed) {
+    actionError.value = ''
+    confirming.value = 'inspect'
     return
   }
   const body = {
@@ -917,6 +962,24 @@ async function submitInspection() {
     evidenceFileIds: inspectionUploads.value.map((file) => file.fileId),
     remark: inspectionRemark.value.trim(),
     version: currentDetail.version,
+  }
+  confirming.value = null
+  const snapshot = context.capture()
+  const permission = await context.refreshPermissions(snapshot)
+  if (
+    !current(snapshot, version) ||
+    selected.value !== currentDetail ||
+    saving.value ||
+    pending.value[operationKey('inspect')]
+  )
+    return
+  if (!permission?.permissions.includes('aftersale:inspect')) {
+    actionError.value = '当前会话未确认验货权限，未提交操作。'
+    return
+  }
+  if (selected.value.status !== 'RETURNING') {
+    actionError.value = '售后状态或版本已变化，请刷新详情后再操作。'
+    return
   }
   const intent = createManagementWriteIntent(
     'aftersale-inspect',
@@ -967,6 +1030,10 @@ async function sendInspection(
     } else {
       clearManagementWriteIntent('aftersale-inspect', currentDetail.aftersaleId, intent.operationId)
       pending.value = { ...pending.value, [`inspect:${currentDetail.aftersaleId}`]: null }
+      if (caught instanceof ApiError && caught.status === 409) {
+        await load()
+        return
+      }
       actionError.value = errorMessage(caught)
     }
   } finally {
@@ -974,24 +1041,34 @@ async function sendInspection(
   }
 }
 
+const aftersaleLabels: Record<Aftersale['status'], string> = {
+  PENDING_REVIEW: '待商家审核',
+  WAIT_RETURN: '待消费者寄回',
+  RETURNING: '消费者寄回中',
+  WAIT_INSPECTION: '待验货',
+  REFUNDING: '退款处理中',
+  COMPLETED: '已完成',
+  REJECTED: '已驳回',
+  PLATFORM_PENDING: '待平台处理',
+  CLOSED: '已关闭',
+}
 function statusLabel(value: Aftersale['status']) {
-  return {
-    PENDING_REVIEW: '待商家审核',
-    WAIT_RETURN: '待消费者寄回',
-    RETURNING: '消费者寄回中',
-    WAIT_INSPECTION: '待验货',
-    REFUNDING: '退款处理中',
-    COMPLETED: '已完成',
-    REJECTED: '已驳回',
-    PLATFORM_PENDING: '待平台处理',
-    CLOSED: '已关闭',
-  }[value]
+  return aftersaleLabels[value]
 }
 
 watch(
   () => route.fullPath,
   () => {
-    pageNum.value = Number(route.query.pageNum) > 0 ? Number(route.query.pageNum) : pageNum.value
+    const query = route.query
+    keyword.value = typeof query.keyword === 'string' ? query.keyword.trim().slice(0, 100) : ''
+    status.value =
+      typeof query.status === 'string' && Object.hasOwn(aftersaleLabels, query.status)
+        ? (query.status as Aftersale['status'])
+        : ''
+    const page = Number(query.pageNum)
+    pageNum.value = Number.isSafeInteger(page) && page > 0 ? page : 1
+    const size = Number(query.pageSize)
+    pageSize.value = size === 10 || size === 50 ? size : 20
     void load()
   },
   { immediate: true },
@@ -1022,23 +1099,36 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="merchant-resource management-resource">
+    <MerchantWriteConfirm
+      v-if="selected && confirming"
+      :title="confirming === 'review' ? '核对售后审核' : '核对验货结果'"
+      @cancel="confirming = null"
+      @confirm="confirming === 'review' ? submitAftersaleDecision(true) : submitInspection(true)"
+    >
+      <p>
+        售后单 {{ selected.aftersaleId }} · 申请退款 {{ formatCnyFee(selected.refundTotalFee) }}
+      </p>
+      <p v-if="confirming === 'review'">
+        {{ decision === 'REJECT' ? '驳回' : '同意' }} · {{ decisionReason.trim() || '未填写说明' }}
+      </p>
+      <template v-else>
+        <p v-for="line in receivedQuantities" :key="line.orderItemId">
+          明细 {{ line.orderItemId }} · 实收 {{ line.quantity }} 件 · 可再售
+          {{ line.resellableQuantity }} 件
+        </p>
+      </template>
+    </MerchantWriteConfirm>
     <div class="admin-page-heading">
       <div>
         <h1>售后管理</h1>
         <p class="muted">审核、验货、退款状态和地址快照均以服务端记录为准。</p>
       </div>
-      <button class="button" :disabled="loading" @click="load">刷新</button>
+      <button class="button" :disabled="loading" @click="refresh">刷新</button>
     </div>
 
-    <p v-if="permissionError" class="merchant-warning" role="status">
+    <p v-if="permissionError" class="merchant-warning" role="alert">
       权限信息暂不可用，售后写入已关闭：{{ permissionError }}
-      <button
-        class="text-button"
-        :disabled="permissionLoading"
-        @click="context.refreshPermissions()"
-      >
-        重试授权
-      </button>
+      <button class="text-button" :disabled="permissionLoading" @click="refresh">重试授权</button>
     </p>
     <p
       v-else-if="permissionSession && !context.can('aftersale:read')"
@@ -1067,7 +1157,11 @@ onBeforeUnmount(() => {
     </nav>
     <form v-if="!selectedId" class="admin-filter merchant-filter" @submit.prevent="applyFilters">
       <label
-        >关键词<input v-model="keyword" maxlength="100" placeholder="售后单号或订单号"
+        >关键词<input
+          v-model="keyword"
+          aria-label="搜索售后单或订单"
+          maxlength="100"
+          placeholder="售后单号或订单号"
       /></label>
       <label
         >售后状态<select v-model="status">
@@ -1089,8 +1183,8 @@ onBeforeUnmount(() => {
 
     <PageState v-if="loading" title="正在读取售后记录" message="请稍候。" />
     <PageState
-      v-else-if="error"
-      title="售后记录暂时无法加载"
+      v-else-if="error && !permissionError"
+      title="售后记录暂时无法查看"
       :message="error"
       error
       @retry="load"
@@ -1111,7 +1205,11 @@ onBeforeUnmount(() => {
               <strong>售后单 {{ row.aftersaleId }}</strong
               ><span class="status-chip">{{ statusLabel(row.status) }}</span>
             </div>
-            <RouterLink class="button" :to="`/aftersales/${row.aftersaleId}`">查看详情</RouterLink>
+            <RouterLink
+              class="button"
+              :to="{ path: `/aftersales/${row.aftersaleId}`, query: route.query }"
+              >查看详情</RouterLink
+            >
           </header>
           <p>订单 {{ row.orderId }} · {{ row.type === 'RETURN_REFUND' ? '退货退款' : '仅退款' }}</p>
           <p>{{ row.reasonCode }} · {{ row.description || '未填写说明' }}</p>
@@ -1150,14 +1248,14 @@ onBeforeUnmount(() => {
 
     <template v-else-if="selectedId && selected">
       <div class="admin-page-heading management-back">
-        <RouterLink to="/aftersales" class="button">返回售后列表</RouterLink>
+        <RouterLink :to="listLocation" class="button">返回售后列表</RouterLink>
         <button class="button" :disabled="loading" @click="load">重新读取详情与附件链接</button>
       </div>
       <article class="admin-surface management-detail">
         <header>
           <div>
             <h2>售后单 {{ selected.aftersaleId }}</h2>
-            <span class="status-chip">{{ statusLabel(selected.status) }}</span>
+            <h3 class="status-chip">{{ statusLabel(selected.status) }}</h3>
           </div>
           <p>版本 {{ selected.version }}</p>
         </header>
@@ -1182,7 +1280,9 @@ onBeforeUnmount(() => {
           </div>
           <div>
             <dt>申请原因</dt>
-            <dd>{{ selected.reasonCode }} · {{ selected.description }}</dd>
+            <dd>
+              {{ selected.reasonCode }} · <span>{{ selected.description }}</span>
+            </dd>
           </div>
           <div v-if="selected.rejectionReason">
             <dt>驳回原因</dt>
@@ -1327,12 +1427,15 @@ onBeforeUnmount(() => {
             <option value="REJECT">驳回</option>
           </select></label
         >
-        <label>审核说明<textarea v-model="decisionReason" maxlength="500" rows="3" /></label>
+        <label
+          >{{ decision === 'REJECT' ? '驳回理由' : '审核说明'
+          }}<textarea v-model="decisionReason" maxlength="500" rows="3" />
+        </label>
         <p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
         <button
           class="button primary"
           :disabled="saving || Boolean(pending[`review:${selected.aftersaleId}`])"
-          @click="submitAftersaleDecision"
+          @click="submitAftersaleDecision()"
         >
           {{ saving ? '正在提交…' : '提交审核' }}
         </button>
@@ -1348,6 +1451,9 @@ onBeforeUnmount(() => {
 
       <div v-if="canInspect" class="admin-surface management-action">
         <h3>退货验货</h3>
+        <label
+          ><input type="checkbox" v-model="receiptConfirmed" />确认本次售后所列商品均已收到</label
+        >
         <p class="merchant-warning">
           当前服务端仅接受每行收到数量等于申请数量；缺件实收数量的合同与校验仍待后端修正。此处展示真实数量输入和边界，服务端错误不会被改写为成功。
         </p>
@@ -1370,6 +1476,7 @@ onBeforeUnmount(() => {
           <label
             >其中可再售数量<input
               v-model.number="line.resellableQuantity"
+              :aria-label="`明细${line.orderItemId}可再售数量`"
               type="number"
               min="0"
               :max="line.quantity"
@@ -1431,11 +1538,12 @@ onBeforeUnmount(() => {
           class="button primary"
           :disabled="
             saving ||
+            !receiptConfirmed ||
             inspectionUploading ||
             inspectionUploads.some((file) => file.status !== 'READY') ||
             Boolean(pending[`inspect:${selected.aftersaleId}`])
           "
-          @click="submitInspection"
+          @click="submitInspection()"
         >
           {{ saving ? '正在提交…' : '提交验货结果' }}
         </button>

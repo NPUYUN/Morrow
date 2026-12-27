@@ -20,6 +20,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm --dir ../morrow-merchant preview',
     url: 'http://127.0.0.1:5281',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
+    env: { MORROW_API_TARGET: 'http://127.0.0.1:1' },
   },
 })

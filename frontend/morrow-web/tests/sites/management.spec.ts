@@ -132,6 +132,12 @@ function refund(overrides: Record<string, unknown> = {}) {
 }
 
 async function asRole(page: import('@playwright/test').Page, key: string, value: string) {
+  if (key === 'morrow.merchant.accessToken') {
+    // The shop shell reads its badge independently of the detail page.
+    await page.route('**/api/mall4cloud_order/m/messages/unread-count', (route) =>
+      route.fulfill({ json: envelope({ orders: 0, aftersales: 0, total: 0 }) }),
+    )
+  }
   await page.addInitScript(
     ({ key, value }) => {
       if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, value)
@@ -229,7 +235,8 @@ test('merchant aftersale detail displays only READY private evidence and uses ve
   await expect(page.getByText(/9302 · PROCESSING · 非 READY 文件不可读取或引用/)).toBeVisible()
   await expect(page.getByRole('link', { name: /9302/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '提交审核' })).toBeEnabled()
-  await page.getByRole('button', { name: '提交审核' }).dblclick()
+  await page.getByRole('button', { name: '提交审核' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交' }).dblclick()
   await expect(page.getByText('审核时固定的退货地址快照')).toBeVisible()
   await expect(page.getByText('校园退货地址 1 号')).toBeVisible()
   await expect(page.getByText('退款编号 9601')).toBeVisible()
@@ -435,7 +442,9 @@ test('merchant inspection uploads only READY evidence, recovers the same inspect
   await page.reload()
   await expect(page.getByText(/inspection-ready.mp4 · 9412 · READY/)).toBeVisible()
   await expect(page.getByText(/9413/)).toHaveCount(0)
+  await page.getByLabel('确认本次售后所列商品均已收到').check()
   await page.getByRole('button', { name: '提交验货结果' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交' }).click()
   await expect(page.getByRole('button', { name: '恢复本次验货' })).toBeVisible()
   await expect(upload).toBeDisabled()
   await expect(page.getByRole('button', { name: '从本次验货移除' })).toBeDisabled()
@@ -519,6 +528,7 @@ test('merchant reply sends one stable idempotency key and reads the current revi
   await expect(page.getByText('追加体验稳定。')).toBeVisible()
   await page.getByLabel('回复内容').fill('感谢你分享真实体验。')
   await page.getByRole('button', { name: '保存回复' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交' }).click()
   await expect(page.getByRole('button', { name: '读取并恢复原回复' })).toBeVisible()
   await page.getByRole('button', { name: '读取并恢复原回复' }).click()
   await expect(page.getByText('当前回复：后续更新的商家回复。')).toBeVisible()
@@ -569,6 +579,7 @@ test('merchant reply version conflict is surfaced without retrying or changing t
   await page.getByRole('link', { name: '查看 / 回复' }).click()
   await page.getByLabel('回复内容').fill('请先核实当前版本。')
   await page.getByRole('button', { name: '保存回复' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认提交' }).click()
   await expect(page.getByRole('button', { name: '读取并恢复原回复' })).toHaveCount(0)
   await expect(page.getByRole('alert')).toContainText('评价版本已变化，请重新读取。')
   expect(writes).toHaveLength(1)
@@ -755,14 +766,14 @@ for (const context of managementContexts) {
       await expect(page.getByRole('button', { name: context.submit, exact: true })).toBeVisible()
       if (context.kind === 'reply') await page.getByLabel('回复内容').fill('原记录的商家回复。')
       await page.getByRole('button', { name: context.submit, exact: true }).click()
-      if (context.kind === 'audit') await page.getByRole('button', { name: '确认提交' }).click()
+      await page.getByRole('button', { name: '确认提交' }).click()
       await expect.poll(() => writes).toEqual([context.firstId])
       await page.getByRole('link', { name: context.backLink, exact: true }).click()
       await page.getByRole('link', { name: context.detailLink, exact: true }).nth(1).click()
       if (context.kind === 'reply') await page.getByLabel('回复内容').fill('原记录的商家回复。')
       await expect(page.getByRole('button', { name: context.submit, exact: true })).toBeEnabled()
       await page.getByRole('button', { name: context.submit, exact: true }).click()
-      if (context.kind === 'audit') await page.getByRole('button', { name: '确认提交' }).click()
+      await page.getByRole('button', { name: '确认提交' }).click()
       await expect.poll(() => writes).toEqual([context.firstId, context.secondId])
       const oldResponse = page.waitForResponse(
         (response) =>
@@ -837,6 +848,7 @@ for (const context of managementContexts) {
       if (context.kind === 'reply') await page.getByLabel('回复内容').fill('原记录的商家回复。')
       rejectPermission = true
       await page.getByRole('button', { name: context.submit, exact: true }).click()
+      if (context.kind === 'reply') await page.getByRole('button', { name: '确认提交' }).click()
       await expect.poll(() => pendingPermissions).toBeGreaterThan(0)
       await page.getByRole('button', { name: '刷新', exact: true }).click()
       await expect.poll(() => detailReads).toBe(2)
