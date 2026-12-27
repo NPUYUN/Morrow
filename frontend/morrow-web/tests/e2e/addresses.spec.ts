@@ -160,7 +160,7 @@ test('version conflict discards stale editor and reloads the server address', as
   await expect(page.getByLabel('区县', { exact: true })).toHaveValue('610116')
   await page.getByRole('button', { name: '保存地址', exact: true }).click()
   await expect(
-    page.getByText('地址已被更新，请根据最新内容重新操作。', { exact: true }),
+    page.getByText('地址已被更新，已刷新地址列表，请根据最新内容重新操作。', { exact: true }),
   ).toBeVisible()
   await expect(page.getByLabel('收货人', { exact: true })).toHaveCount(0)
   await expect(page.getByText(/另一页面更新的地址/)).toBeVisible()
@@ -185,10 +185,10 @@ test('lost create response survives reload and never automatically repeats the w
   await expect(page.getByRole('button', { name: '新增地址', exact: true })).toBeDisabled()
   await page.reload()
   await expect(page.getByRole('heading', { name: '操作结果尚未确认', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '刷新地址', exact: true }).click()
-  await expect(page.getByRole('button', { name: '已核对，继续管理', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: '查询地址列表', exact: true }).click()
+  await expect(page.getByRole('button', { name: '已核对，继续操作', exact: true })).toBeEnabled()
   expect(writes).toBe(1)
-  await page.getByRole('button', { name: '已核对，继续管理', exact: true }).click()
+  await page.getByRole('button', { name: '已核对，继续操作', exact: true }).click()
   await expect(page.getByRole('button', { name: '新增地址', exact: true })).toBeEnabled()
 })
 
@@ -278,7 +278,7 @@ test('leaving during a create keeps a read-before-retry gate on return', async (
   await page.getByRole('link', { name: '首页', exact: true }).first().click()
   await expect(page).toHaveURL(/\/$/)
   release()
-  await page.getByRole('link', { name: '收货地址', exact: true }).click()
+  await page.getByRole('link', { name: '收货地址', exact: true }).first().click()
   await expect(page.getByRole('heading', { name: '操作结果尚未确认', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '新收件人', exact: true })).toBeVisible()
   expect(writes).toBe(1)
@@ -306,7 +306,7 @@ test('a late old-account update cannot modify the new account page or its recove
   await expect.poll(() => seen).toBe(true)
   await page.getByRole('button', { name: '退出登录', exact: true }).click()
   state.rows = [{ ...row, addrId: '995', consignee: '当前账号收件人' }]
-  await page.getByRole('link', { name: '收货地址', exact: true }).click()
+  await page.getByRole('link', { name: '收货地址', exact: true }).first().click()
   await page.getByLabel('手机号', { exact: true }).fill('19900000002')
   await page.getByLabel('密码', { exact: true }).fill('Morrow7abcdef')
   await page.getByRole('button', { name: '登录', exact: true }).click()

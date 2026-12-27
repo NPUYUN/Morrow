@@ -44,9 +44,9 @@ const localTestHost = allowsLocalSmsTestLink(window.location.hostname)
 const passwordError = computed(() => {
   if (!form.password) return ''
   if (form.password.length < 6 || form.password.length > 20) return '密码须为6–20位。'
+  if (form.password === form.phone) return '密码不能与手机号相同。'
   if ([/[A-Z]/, /[a-z]/, /[0-9]/, /[^A-Za-z0-9\s]/].filter((t) => t.test(form.password)).length < 2)
     return '请至少组合两类字符，如字母和数字。'
-  if (form.password === form.phone) return '密码不能与手机号相同。'
   return ''
 })
 const confirmError = computed(() =>
@@ -332,6 +332,7 @@ onBeforeUnmount(() => {
             maxlength="20"
             :aria-invalid="passwordTouched && !!passwordError"
             aria-describedby="consumer-password-hint consumer-password-error"
+            @input="passwordTouched = true"
             @blur="passwordTouched = true"
             required
           />
@@ -348,9 +349,12 @@ onBeforeUnmount(() => {
             :class="{ obscured: passwordTouched && !!passwordError }"
             >{{ passwordHint }}</small
           >
-          <small id="consumer-password-error" class="field-error" role="alert">{{
-            passwordTouched ? passwordError : ''
-          }}</small>
+          <small
+            id="consumer-password-error"
+            class="field-error"
+            :role="passwordTouched && passwordError ? 'alert' : undefined"
+            >{{ passwordTouched ? passwordError : '' }}</small
+          >
         </div>
         <label for="consumer-confirm">确认密码</label>
         <input
@@ -363,12 +367,16 @@ onBeforeUnmount(() => {
           maxlength="20"
           :aria-invalid="confirmTouched && !!confirmError"
           aria-describedby="consumer-confirm-error"
+          @input="confirmTouched = true"
           @blur="confirmTouched = true"
           required
         />
-        <small id="consumer-confirm-error" class="field-error" role="alert">{{
-          confirmTouched ? confirmError : ''
-        }}</small>
+        <small
+          id="consumer-confirm-error"
+          class="field-error"
+          :role="confirmTouched && confirmError ? 'alert' : undefined"
+          >{{ confirmTouched ? confirmError : '' }}</small
+        >
 
         <div v-if="isRegister && agreement && privacy" class="xd-terms">
           <details name="policy">
@@ -391,10 +399,10 @@ onBeforeUnmount(() => {
             <small>随用户协议 {{ agreement.version }} 生效</small>
           </details>
         </div>
-        <label v-if="isRegister && agreement" class="agreement-check">
-          <input v-model="agreementAccepted" type="checkbox" />
-          <span>我已阅读并同意上述注册协议、隐私政策和会员服务条款</span>
-        </label>
+        <div v-if="isRegister && agreement" class="agreement-check">
+          <input id="consumer-agreement" v-model="agreementAccepted" type="checkbox" />
+          <label for="consumer-agreement">我已阅读并同意上述注册协议、隐私政策和会员服务条款</label>
+        </div>
         <p v-if="notice" class="auth-notice" role="status">{{ notice }}</p>
         <button
           class="auth-submit"

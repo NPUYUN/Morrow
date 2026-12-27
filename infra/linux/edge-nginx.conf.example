@@ -1,0 +1,74 @@
+# Install as an http-context include after replacing all example.invalid names.
+# The certificate must cover all four names. Keep keys outside the release.
+server {
+    listen 80;
+    server_name consumer.example.invalid merchant.example.invalid platform.example.invalid files.example.invalid;
+    access_log off;
+    return 308 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name consumer.example.invalid;
+    ssl_certificate /etc/morrow/tls/fullchain.pem;
+    ssl_certificate_key /etc/morrow/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log off;
+    location / {
+        proxy_pass http://127.0.0.1:5180;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name merchant.example.invalid;
+    ssl_certificate /etc/morrow/tls/fullchain.pem;
+    ssl_certificate_key /etc/morrow/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log off;
+    location / {
+        proxy_pass http://127.0.0.1:5181;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name platform.example.invalid;
+    ssl_certificate /etc/morrow/tls/fullchain.pem;
+    ssl_certificate_key /etc/morrow/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log off;
+    location / {
+        proxy_pass http://127.0.0.1:5182;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name files.example.invalid;
+    ssl_certificate /etc/morrow/tls/fullchain.pem;
+    ssl_certificate_key /etc/morrow/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    # Presigned queries are credentials. Avoid logging them.
+    access_log off;
+    error_log /dev/null crit;
+    client_max_body_size 50m;
+    location ~ ^/(mall4cloud|morrow-private)(/|$) {
+        limit_except GET HEAD PUT OPTIONS { deny all; }
+        # Preserve the signed Host, path and query string.
+        proxy_pass http://127.0.0.1:9000;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_request_buffering off;
+    }
+    location / { return 404; }
+}

@@ -341,11 +341,11 @@ test('consumer address page supports region-cascaded CRUD and uses current serve
 
   const priorDefault = page.locator('article').filter({ hasText: '合成收件人' })
   await priorDefault.getByRole('button', { name: '删除', exact: true }).click()
-  await priorDefault.getByRole('button', { name: '确认删除', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '删除', exact: true }).click()
   await expect(priorDefault).toHaveCount(0)
   expect(writes.at(-1)?.method).toBe('DELETE')
   expect(writes.at(-1)?.query.get('version')).toBe('3')
-  await expect(updatedCard.getByRole('button', { name: '删除' })).toBeDisabled()
+  await expect(updatedCard.getByRole('button', { name: '删除' })).toHaveCount(0)
 })
 
 test('address version conflict reloads current state and requires reopening before another write', async ({
@@ -638,7 +638,7 @@ test('a pending address response cannot cross logout and a new login', async ({ 
   await expect.poll(() => firstSeen).toBe(true)
   await page.getByRole('button', { name: '退出登录', exact: true }).click()
   await expect(page).toHaveURL(/\/$/)
-  await page.getByRole('link', { name: '收货地址', exact: true }).click()
+  await page.getByRole('link', { name: '收货地址', exact: true }).first().click()
   await expect(page).toHaveURL(/login/)
   await page.getByLabel('手机号').fill('19900000002')
   await page.getByLabel('密码', { exact: true }).fill('Morrow7abcdef')
@@ -649,7 +649,7 @@ test('a pending address response cannot cross logout and a new login', async ({ 
 })
 
 for (const width of [320, 1440])
-  test(`new public pages fit ${width}px`, async ({ page }) => {
+  test(`new public pages fit ${width}px`, async ({ page }, testInfo) => {
     await fixtures(page)
     await page.setViewportSize({ width, height: 900 })
     await page.route('**/api/mall4cloud_multishop/ua/shop_detail/head_info*', (route) =>
@@ -670,5 +670,5 @@ for (const width of [320, 1440])
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       .toBe(true)
-    await page.screenshot({ path: `test-results/visual/round15/shop-${width}.png`, fullPage: true })
+    await page.screenshot({ path: testInfo.outputPath(`shop-${width}.png`), fullPage: true })
   })

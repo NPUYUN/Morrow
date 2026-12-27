@@ -476,7 +476,7 @@ for (const previousResult of ['success', 'rejected'] as const) {
       // Stay within the SPA so the old request can finish after its component is unmounted.
       await page.getByRole('button', { name: '退出登录', exact: true }).click()
       await expect(page).toHaveURL('/')
-      await page.getByRole('link', { name: '登录', exact: true }).first().click()
+      await page.getByRole('link', { name: '亲，请登录', exact: true }).click()
       await page.getByLabel('手机号', { exact: true }).fill('19900000002')
       await page.getByLabel('密码', { exact: true }).fill('Example#123')
       await page.getByRole('button', { name: '登录', exact: true }).click()

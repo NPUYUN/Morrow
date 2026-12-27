@@ -2,32 +2,65 @@
 """Linux release lifecycle. Never deletes volumes or downgrades database schemas."""
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
+import socket
 import subprocess
+import sys
+sys.dont_write_bytecode = True
+from release_support import SERVICES as SERVICE_NAMES, verify_release
 
-SERVICES = ['leaf','rbac','user','multishop','platform','biz','product','search','auth','payment','order','gateway']
+SERVICES = list(SERVICE_NAMES)
 ROOT = Path(__file__).resolve().parents[2]
 
-def run(*args, capture=False):
+def private_host_address(value):
+    try: host = ipaddress.IPv4Address(value)
+    except ipaddress.AddressValueError:raise ValueError('Set MORROW_HOST_IP to the Linux host IPv4 reachable from middleware containers') from None
+    if not any(host in ipaddress.IPv4Network(net) for net in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')):
+        raise ValueError('MORROW_HOST_IP must be a container-reachable private host IPv4')
+    return host
+
+def render_broker(template, host):
+    if template.count('brokerIP1=host.docker.internal') != 1:
+        raise ValueError('Unexpected RocketMQ broker template')
+    return template.replace('brokerIP1=host.docker.internal', 'brokerIP1='+str(host))
+
+def run(*args, capture=False, env=None):
     return subprocess.run([str(x) for x in args], check=True, text=True,
-                          stdout=subprocess.PIPE if capture else None).stdout
+                          stdout=subprocess.PIPE if capture else None, env=env).stdout
+
+def read_settings(path, allow_identical=False):
+    values = {}
+    for line in path.read_text(encoding='utf-8-sig').splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):continue
+        key, sep, value = line.partition('=')
+        if not sep or not re.fullmatch(r'[A-Z][A-Z0-9_]*', key):
+            raise ValueError('Invalid or duplicate configuration key')
+        if key in values and not (allow_identical and values[key] == value.strip()):
+            raise ValueError('Invalid or duplicate configuration key')
+        values[key] = value.strip()
+    return values
+
+def compatible_release(current, target):
+    if target['migrations'][:len(current['migrations'])] != current['migrations']:
+        raise ValueError('Target migration order is not compatible; use an isolated restore')
+    for name, checksum in current['files'].items():
+        if name.startswith('database/migrations/') and target['files'].get(name) != checksum:
+            raise ValueError('Target changes an existing migration: ' + name)
+
+def image_tag(manifest):
+    files = manifest['files']
+    inputs = [files['infra/linux/Dockerfile']]
+    inputs += [files[f'backend/mall4cloud-{s}/target/mall4cloud-{s}.jar'] for s in SERVICES]
+    return 'morrow-java17:' + hashlib.sha256(''.join(inputs).encode()).hexdigest()[:24]
 
 def verify(release):
-    manifest = json.loads((release/'release-manifest.json').read_text(encoding='utf-8-sig'))
-    for relative, digest in manifest['files'].items():
-        target = (release/relative).resolve()
-        if not target.is_relative_to(release.resolve()) or not target.is_file():
-            raise ValueError('Missing or unsafe release file: '+relative)
-        if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
-            raise ValueError('Release digest differs: '+relative)
-    for service in SERVICES:
-        assert f'backend/mall4cloud-{service}/target/mall4cloud-{service}.jar' in manifest['files']
-    for site in ['consumer','merchant','platform']:
-        assert f'frontend/morrow-{site}/dist/index.html' in manifest['files']
+    manifest = verify_release(release)
     print('Release files verified:', len(manifest['files']))
     return manifest
 
@@ -47,36 +80,64 @@ def main():
     env=args.env.resolve(strict=True);runtime=args.runtime.resolve()
     if env.stat().st_mode & 0o077: raise ValueError('Environment file must have mode 0600')
     if runtime==ROOT or runtime.is_relative_to(ROOT) or not runtime.is_relative_to(Path('/srv/morrow')) or runtime==Path('/srv/morrow'): raise ValueError('Keep runtime in a dedicated child of /srv/morrow, outside the release')
-    for line in env.read_text(encoding='utf-8-sig').splitlines():
-        if not line.strip() or line.lstrip().startswith('#'):continue
-        key,sep,value=line.partition('=')
-        if not sep or not key.replace('_','').isalnum():raise ValueError('Invalid environment key')
-        os.environ[key]=value.strip()
-    project=os.environ.get('MORROW_COMPOSE_PROJECT','morrow-linux')
-    if not project.startswith('morrow-') or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789-_' for c in project):raise ValueError('Use a dedicated morrow-* project')
-    if os.environ.get('MORROW_HOST_IP') in [None,'auto','']:raise ValueError('Set MORROW_HOST_IP to the Linux host IPv4 reachable from middleware containers')
-    os.environ.update(MORROW_ENV_FILE=str(env),MORROW_RUNTIME_ROOT=str(runtime),MORROW_DEPLOYMENT_RUNTIME_ROOT=str(runtime),MORROW_RUNTIME_DIR=str(runtime),MORROW_RELEASE_ROOT=str(ROOT),MORROW_COMPOSE_PROJECT=project)
+    if not (env.is_relative_to(Path('/etc/morrow')) or env.is_relative_to(runtime)):
+        raise ValueError('Keep the environment under /etc/morrow or the dedicated runtime')
+    if runtime.exists() and runtime.stat().st_mode & 0o077:raise ValueError('Runtime directory must be private')
+    settings = read_settings(env, allow_identical=True)
+    reserved = {'MORROW_ENV_FILE','MORROW_RUNTIME_ROOT','MORROW_DEPLOYMENT_RUNTIME_ROOT','MORROW_RELEASE_ROOT',
+                'MORROW_ROCKETMQ_BIND_IP','MORROW_ROCKETMQ_CONFIG','MORROW_SEATA_ADVERTISED_IP','MORROW_JAVA_IMAGE'}
+    if reserved.intersection(settings):raise ValueError('Environment contains managed deployment keys')
+    os.environ.update(settings)
+    project=settings.get('MORROW_COMPOSE_PROJECT','')
+    if not re.fullmatch(r'morrow-[a-z0-9-]+', project):raise ValueError('Use a dedicated morrow-* project')
+    host=private_host_address(settings.get('MORROW_HOST_IP',''))
+    if args.action in ('init','start','upgrade','rollback'):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+                probe.bind((str(host), 0))
+        except OSError:
+            raise ValueError('MORROW_HOST_IP is not bindable on this host') from None
+    if settings.get('MORROW_RUNTIME_DIR') != str(runtime):raise ValueError('Set MORROW_RUNTIME_DIR in the private environment to the exact --runtime path')
+    broker_config = runtime/'rocketmq/broker.conf'
+    os.environ.update(MORROW_ENV_FILE=str(env),MORROW_RUNTIME_ROOT=str(runtime),MORROW_DEPLOYMENT_RUNTIME_ROOT=str(runtime),MORROW_RUNTIME_DIR=str(runtime),MORROW_RELEASE_ROOT=str(ROOT),MORROW_COMPOSE_PROJECT=project,
+                      MORROW_ROCKETMQ_BIND_IP=str(host),MORROW_ROCKETMQ_CONFIG=str(broker_config),MORROW_SEATA_ADVERTISED_IP=str(host),
+                      MORROW_JAVA_IMAGE=image_tag(manifest),PYTHONDONTWRITEBYTECODE='1')
     runtime.mkdir(parents=True,exist_ok=True,mode=0o700)
     base=['docker','compose','--project-name',project,'--env-file',str(env),'-f',str(ROOT/'infra/local/docker-compose.yml'),'-f',str(ROOT/'infra/linux/apps.compose.yml')]
     if args.action in ['upgrade','rollback']:
         if not args.release:raise ValueError('Choose a verified release directory with --release')
         target=args.release.resolve(strict=True);target_manifest=verify(target)
         # Compatibility gate before stopping anything. Schema downgrades are never automatic.
-        required=set(manifest['migrations'])
-        if not required.issubset(target_manifest['migrations']):raise ValueError('Target does not declare all current migrations; restore an isolated backup or supply a compatible release')
+        compatible_release(manifest,target_manifest)
         if not args.backup_settings:raise ValueError('Upgrade/rollback requires --backup-settings for the existing encrypted backup workflow')
         backup_settings=args.backup_settings.resolve(strict=True)
         if backup_settings.is_relative_to(ROOT) or backup_settings.stat().st_mode & 0o077:raise ValueError('Keep backup settings outside the release with mode 0600')
-        run('bash','-c','set -a; source "$1"; set +a; exec bash "$2"','morrow-backup',backup_settings,ROOT/'infra/backup/backup-db.sh')
-        run(*base,'stop',*SERVICES,'nginx')
-        run('python3',target/'infra/linux/manage.py','start','--env',env,'--runtime',runtime)
+        backup = read_settings(backup_settings)
+        if any(not key.startswith('MORROW_') for key in backup):raise ValueError('Unexpected backup setting')
+        if not all(backup.get(key) for key in ('MORROW_REPO_ROOT','MORROW_ENV_FILE','MORROW_COMPOSE_FILE')):
+            raise ValueError('Backup settings must identify the active release, environment and Compose file')
+        if Path(backup.get('MORROW_REPO_ROOT','')).resolve() != ROOT or Path(backup.get('MORROW_ENV_FILE','')).resolve() != env:
+            raise ValueError('Backup settings do not target the active release and environment')
+        compose = Path(backup.get('MORROW_COMPOSE_FILE','')).resolve(strict=True)
+        if json.loads(compose.read_text(encoding='utf-8')).get('name') != project:
+            raise ValueError('Backup Compose project differs from the active project')
+        run('bash',ROOT/'infra/backup/backup-db.sh',env={**os.environ,**backup})
+        run(*base,'--profile','app','stop',*SERVICES,'nginx')
+        run(sys.executable,target/'infra/linux/manage.py','start','--env',env,'--runtime',runtime)
         return
     if args.action in ['init','start']:
         if not shutil.which('pwsh'):raise RuntimeError('PowerShell 7 is required for the shared migration/bootstrap scripts')
-        run('pwsh','-NoProfile','-File',ROOT/'infra/local/scripts/start-infra.ps1')
-        run('python3',ROOT/'infra/local/scripts/seed-complete-access.py','--env-file',env,'--project',project)
-        run('python3',ROOT/'infra/local/scripts/seed-complete-site.py','--env-file',env,'--project',project)
-        run('python3',ROOT/'infra/local/scripts/write-local-access.py','--env-file',env)
+        # The Windows broker advertises host.docker.internal. Linux Engine does
+        # not resolve that name by default, and Canal needs a reachable address.
+        broker_text = (ROOT/'infra/local/rocketmq/broker.conf').read_text(encoding='utf-8')
+        broker_config.parent.mkdir(parents=True,exist_ok=True)
+        broker_config.write_text(render_broker(broker_text,host),encoding='utf-8')
+        run('pwsh','-NoProfile','-File',ROOT/'infra/local/scripts/start-infra.ps1','-SkipLiveSeed')
+        # Identity/legal fixture writes are an explicit initialization action only.
+        if args.action=='init':
+            run(sys.executable,ROOT/'infra/local/scripts/seed-complete-access.py','--env-file',env,'--project',project)
+            run(sys.executable,ROOT/'infra/local/scripts/seed-complete-site.py','--env-file',env,'--project',project)
+            run(sys.executable,ROOT/'infra/local/scripts/write-local-access.py','--env-file',env)
         # Persist the fully resolved configuration privately for the existing encrypted backup tools.
         rendered=run(*base,'config','--format','json',capture=True)
         config_path=runtime/'compose.resolved.json'
@@ -87,7 +148,7 @@ def main():
         run(*base,'build','leaf')
         for service in SERVICES:run(*base,'--profile','app','up','-d','--no-build','--wait','--wait-timeout','300',service)
         run(*base,'--profile','app','up','-d','--wait','nginx')
-    elif args.action=='stop':run(*base,'--profile','app','stop')
+    elif args.action=='stop':run(*base,'--profile','app','stop','nginx',*SERVICES)
     elif args.action=='status':run(*base,'--profile','app','ps')
     elif args.action=='logs':run(*base,'--profile','app','logs','--tail','100',args.service)
 

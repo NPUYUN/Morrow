@@ -1,7 +1,7 @@
 {
   "services": {
     "leaf": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "build": {
         "context": "${MORROW_RELEASE_ROOT}/infra/linux"
       },
@@ -28,7 +28,7 @@
       }
     },
     "rbac": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "profiles": [
         "app"
       ],
@@ -52,7 +52,7 @@
       }
     },
     "user": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "profiles": [
         "app"
       ],
@@ -76,7 +76,7 @@
       }
     },
     "multishop": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "profiles": [
         "app"
       ],
@@ -100,7 +100,7 @@
       }
     },
     "platform": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "profiles": [
         "app"
       ],
@@ -124,7 +124,8 @@
       }
     },
     "biz": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
+      "command": ["--server.port=9114"],
       "profiles": [
         "app"
       ],
@@ -148,7 +149,7 @@
       }
     },
     "product": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "profiles": [
         "app"
       ],
@@ -172,7 +173,7 @@
       }
     },
     "search": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "profiles": [
         "app"
       ],
@@ -196,7 +197,7 @@
       }
     },
     "auth": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "profiles": [
         "app"
       ],
@@ -220,7 +221,7 @@
       }
     },
     "payment": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "profiles": [
         "app"
       ],
@@ -244,7 +245,7 @@
       }
     },
     "order": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "profiles": [
         "app"
       ],
@@ -268,7 +269,7 @@
       }
     },
     "gateway": {
-      "image": "morrow-java17:local",
+      "image": "${MORROW_JAVA_IMAGE:-morrow-java17:local}",
       "profiles": [
         "app"
       ],

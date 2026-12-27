@@ -14,6 +14,7 @@ import {
 } from '../api/addresses'
 import { ApiError, errorMessage, operationState } from '../api/client'
 import { siteStorageKey } from '../lib/site'
+import { serviceIntentScope } from '../lib/service-intents'
 import PageState from '../components/PageState.vue'
 
 const session = useSession(),
@@ -40,9 +41,11 @@ const fields = ref<Record<string, string>>({}),
 const options = reactive<AreaOption[][]>([[], [], []]),
   regionLoading = reactive([false, false, false]),
   regionErrors = reactive(['', '', ''])
-const unknownKey = siteStorageKey('address.write-unknown')
-const unknown = ref(sessionStorage.getItem(unknownKey) === '1')
-const locked = computed(() => busy.value || unknown.value || loading.value || Boolean(error.value))
+const unknownKey = ref('')
+const unknown = ref(false)
+const locked = computed(
+  () => !unknownKey.value || busy.value || unknown.value || loading.value || Boolean(error.value),
+)
 const regionsBusy = computed(() => regionLoading.some(Boolean))
 let controller: AbortController | undefined,
   disposed = false,
@@ -230,7 +233,7 @@ async function mutate(kind: 'save' | 'default' | 'delete', address?: ManagedAddr
   }
   if (!current(owner)) return
   // The API has no mutation lookup/key; preserve a read-before-retry gate across navigation.
-  sessionStorage.setItem(unknownKey, '1')
+  sessionStorage.setItem(unknownKey.value, '1')
   try {
     if (kind === 'delete') {
       const result = await addressApi.remove(address!)
@@ -252,7 +255,7 @@ async function mutate(kind: 'save' | 'default' | 'delete', address?: ManagedAddr
         throw new ApiError('保存结果尚未确认，请核对地址列表。', 'INVALID_RESPONSE', 502)
     }
     if (!current(owner)) return
-    sessionStorage.removeItem(unknownKey)
+    sessionStorage.removeItem(unknownKey.value)
     closeEditor()
     message.value =
       kind === 'delete' ? '地址已删除。' : kind === 'default' ? '默认地址已更新。' : '地址已保存。'
@@ -261,7 +264,7 @@ async function mutate(kind: 'save' | 'default' | 'delete', address?: ManagedAddr
     if (!current(owner)) return
     if (operationState(reason) !== 'REJECTED') {
       unknown.value = true
-      sessionStorage.setItem(unknownKey, '1')
+      sessionStorage.setItem(unknownKey.value, '1')
       closeEditor()
       await load()
     } else if (
@@ -270,15 +273,19 @@ async function mutate(kind: 'save' | 'default' | 'delete', address?: ManagedAddr
         reason.code,
       )
     ) {
-      sessionStorage.removeItem(unknownKey)
+      sessionStorage.removeItem(unknownKey.value)
       closeEditor()
-      message.value =
-        reason.code === 'VERSION_CONFLICT'
-          ? '地址已被更新，请根据最新内容重新操作。'
-          : errorMessage(reason)
       await load()
+      if (current(owner)) {
+        message.value =
+          reason.code === 'VERSION_CONFLICT'
+            ? error.value
+              ? '地址已被更新，请重新加载地址列表。'
+              : '地址已被更新，已刷新地址列表，请根据最新内容重新操作。'
+            : errorMessage(reason)
+      }
     } else {
-      sessionStorage.removeItem(unknownKey)
+      sessionStorage.removeItem(unknownKey.value)
       if (editing.value) {
         formError.value = errorMessage(reason)
         if (reason instanceof ApiError)
@@ -294,12 +301,12 @@ async function mutate(kind: 'save' | 'default' | 'delete', address?: ManagedAddr
 function acknowledge() {
   if (loading.value || error.value || busy.value) return
   unknown.value = false
-  sessionStorage.removeItem(unknownKey)
+  sessionStorage.removeItem(unknownKey.value)
   message.value = '请按当前地址列表继续操作。'
 }
 watch(
   () => session.sessionId,
-  () => {
+  async () => {
     epoch++
     if (confirming) ElMessageBox.close()
     confirming = false
@@ -307,9 +314,31 @@ watch(
     addresses.value = []
     busy.value = false
     message.value = ''
-    unknown.value = sessionStorage.getItem(unknownKey) === '1'
-    if (session.loggedIn) void load()
-    else {
+    unknownKey.value = ''
+    unknown.value = false
+    if (session.loggedIn) {
+      const owner = context()
+      loading.value = true
+      error.value = ''
+      try {
+        const scope = await serviceIntentScope('address')
+        if (!current(owner)) return
+        unknownKey.value = siteStorageKey(`address.writeUnconfirmed.${scope.split('.').at(-1)}`)
+        // Preserve an unresolved write from the previous, site-wide marker on upgrade.
+        const legacyKey = siteStorageKey('address.write-unknown')
+        if (sessionStorage.getItem(legacyKey) === '1') {
+          sessionStorage.setItem(unknownKey.value, '1')
+          sessionStorage.removeItem(legacyKey)
+        }
+        unknown.value = sessionStorage.getItem(unknownKey.value) === '1'
+        await load()
+      } catch (reason) {
+        if (current(owner)) {
+          error.value = errorMessage(reason)
+          loading.value = false
+        }
+      }
+    } else {
       controller?.abort()
       loading.value = false
     }
@@ -346,11 +375,12 @@ onUnmounted(() => {
   <p v-if="message" class="payment-note" role="status">{{ message }}</p>
   <section v-if="unknown" class="trade-section address-recovery" aria-label="核对操作结果">
     <h2>操作结果尚未确认</h2>
-    <p>请先核对下方地址，避免重复新增或覆盖修改。</p>
+    <p v-if="error" role="alert">写入结果仍未核对，地址刷新失败；请继续查询，暂不能再次写入。</p>
+    <p v-else>请先核对下方地址，避免重复新增或覆盖修改。</p>
     <div class="address-actions">
-      <button class="button" :disabled="loading || busy" @click="load">刷新地址</button
+      <button class="button" :disabled="loading || busy" @click="load">查询地址列表</button
       ><button class="button primary" :disabled="loading || busy || !!error" @click="acknowledge">
-        已核对，继续管理
+        已核对，继续操作
       </button>
     </div>
   </section>
@@ -514,8 +544,7 @@ onUnmounted(() => {
       </p>
       <p v-if="address.unavailableReason" class="muted">{{ address.unavailableReason }}</p>
       <div class="address-actions">
-        <button class="button" :disabled="locked || editing" @click="openEditor(address)">
-          编辑</button
+        <button class="button" :disabled="locked" @click="openEditor(address)">编辑</button
         ><button
           v-if="address.isDefault !== 1"
           class="button"
@@ -582,9 +611,9 @@ onUnmounted(() => {
 .address-field label {
   font-weight: 600;
 }
-.address-field input,
-.address-field select,
-.address-field textarea {
+.address-editor .address-field input,
+.address-editor .address-field select,
+.address-editor .address-field textarea {
   width: 100%;
   min-width: 0;
   min-height: 44px;

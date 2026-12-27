@@ -152,13 +152,13 @@ services:
       - rocketmq-namesrv
     ports:
       - "127.0.0.1:10909:10909"
-      - "127.0.0.1:10911:10911"
+      - "${MORROW_ROCKETMQ_BIND_IP:-127.0.0.1}:10911:10911"
       - "127.0.0.1:10912:10912"
     environment:
       JAVA_OPT_EXT: -Duser.home=/home/rocketmq -Xms512M -Xmx512M -Xmn128M -XX:-AssumeMP
     command: ["sh", "mqbroker", "-c", "/etc/rocketmq/broker.conf", "-n", "rocketmq-namesrv:9876", "autoCreateTopicEnable=true"]
     volumes:
-      - ./rocketmq/broker.conf:/etc/rocketmq/broker.conf:ro
+      - ${MORROW_ROCKETMQ_CONFIG:-./rocketmq/broker.conf}:/etc/rocketmq/broker.conf:ro
       - rocketmq-broker-data:/home/rocketmq/store
 
   canal:
@@ -188,7 +188,7 @@ services:
       - "127.0.0.1:7091:7091"
       - "127.0.0.1:8091:8091"
     environment:
-      SEATA_IP: host.docker.internal
+      SEATA_IP: ${MORROW_SEATA_ADVERTISED_IP:-host.docker.internal}
       SEATA_PORT: 8091
       MYSQL_APP_USER: ${MYSQL_APP_USER:-morrow_app}
       MYSQL_APP_PASSWORD: ${MYSQL_APP_PASSWORD:?Set MYSQL_APP_PASSWORD in .env}

@@ -20,7 +20,16 @@ async function installAuth(page: Page, deferSms = false) {
         return
       }
       let data: unknown = null
-      if (path.endsWith('/site-config')) data = { agreementVersion: '2026-12' }
+      if (path.endsWith('/site-config'))
+        data = { agreementVersion: '2026-12', privacyVersion: '2026-12' }
+      else if (path.endsWith('/documents/PRIVACY'))
+        data = {
+          type: 'PRIVACY',
+          version: '2026-12',
+          title: '隐私政策',
+          content: '合成隐私政策，仅用于浏览器检查。',
+          effectiveAt: '2026-12-01T00:00:00Z',
+        }
       else if (path.endsWith('/documents/TERMS'))
         data = {
           type: 'TERMS',
@@ -77,7 +86,7 @@ test('registration validates matching passwords and returns to login without a s
 }) => {
   const api = await installAuth(page)
   await page.goto('/register')
-  await expect(page.getByRole('heading', { name: '消费者用户协议' })).toBeVisible()
+  await expect(page.getByText('《用户注册协议》', { exact: true })).toBeVisible()
   await page.getByLabel('手机号', { exact: true }).fill('19900000005')
   await requestSms(page)
   await expect(page.getByText('本机测试模式', { exact: true })).toBeVisible()
@@ -89,7 +98,8 @@ test('registration validates matching passwords and returns to login without a s
   await page.getByLabel('短信验证码', { exact: true }).fill('123456')
   await page.getByLabel('设置密码', { exact: true }).fill('Example#123')
   await page.getByLabel('确认密码', { exact: true }).fill('Different#123')
-  await page.getByRole('checkbox').check()
+  await page.getByText('我已阅读并同意上述注册协议、隐私政策和会员服务条款').click()
+  await expect(page.getByRole('checkbox')).toBeChecked()
   await expect(page.getByRole('button', { name: '注册并前往登录' })).toBeDisabled()
   await page.getByLabel('确认密码', { exact: true }).fill('Example#123')
   await page.getByRole('button', { name: '注册并前往登录' }).click()
@@ -319,7 +329,7 @@ test('an unavailable agreement blocks SMS and can be retried without losing the 
   await expect(page.getByRole('alert')).toContainText('用户协议暂时无法加载')
   await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: '重新加载协议', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '消费者用户协议' })).toBeVisible()
+  await expect(page.getByText('《用户注册协议》', { exact: true })).toBeVisible()
   await expect(page.getByLabel('手机号', { exact: true })).toHaveValue('19900000005')
   await expect(page.getByRole('checkbox')).not.toBeChecked()
   await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeEnabled()
@@ -329,7 +339,7 @@ test('malformed SMS success stays unknown and cannot enable registration', async
   await installAuth(page)
   await page.route('**/mall4cloud_auth/ua/sms', (route) => route.fulfill({ json: success(null) }))
   await page.goto('/register')
-  await expect(page.getByRole('heading', { name: '消费者用户协议' })).toBeVisible()
+  await expect(page.getByText('《用户注册协议》', { exact: true })).toBeVisible()
   await page.getByLabel('手机号', { exact: true }).fill('19900000005')
   await requestSms(page)
   await expect(page.getByRole('status')).toContainText('短信申请结果暂未确认')
@@ -366,7 +376,7 @@ test('registration fits mobile and desktop without smaller-than-16px inputs', as
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/register')
-    await expect(page.getByRole('heading', { name: '消费者用户协议' })).toBeVisible()
+    await expect(page.getByText('《用户注册协议》', { exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect(
       await page

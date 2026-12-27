@@ -157,6 +157,9 @@
     border-color: #ff650f;
     outline: 3px solid #ff650f18;
   }
+  .access-body .access-register form input:not([type='checkbox']) {
+    font-size: 16px;
+  }
   .access-password,
   .access-sms,
   .sms-row {

@@ -1,3 +1,4 @@
+param([switch] $SkipLiveSeed)
 . (Join-Path $PSScriptRoot 'common.ps1')
 Import-MorrowEnv
 & (Join-Path $PSScriptRoot 'prepare.ps1')
@@ -37,4 +38,8 @@ if (-not $esReady) { throw 'Elasticsearch did not become healthy; inspect docker
 
 & (Join-Path $PSScriptRoot 'configure-nacos.ps1')
 & (Join-Path $PSScriptRoot 'initialize-search.ps1')
+$liveSeed = Join-Path $PSScriptRoot 'apply-live-seed.ps1'
+if (-not $SkipLiveSeed -and (Test-Path -LiteralPath $liveSeed -PathType Leaf)) {
+    & $liveSeed
+}
 Write-Output 'Local infrastructure is ready. All host ports are loopback-only.'
