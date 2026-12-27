@@ -8267,7 +8267,7 @@
       "get": {
         "operationId": "CAT-001",
         "summary": "搜索商品和三级分类后代",
-        "description": "多个分类条件需属于同一祖先链，否则422；价格和上市日期含边界，筛选条件取的交集只包含匹配商品。",
+        "description": "多个分类条件需属于同一祖先链，否则422。价格和上市日期含边界，商品须同时满足所有选中的条件。",
         "tags": [
           "商品浏览"
         ],
@@ -168982,6 +168982,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "81cd315ec20c278242ca39aa1a3870446eda5f063ba3f33ae3426157077060d1",
+  "x-source-backend-fingerprint": "bda86339a53620736702e2b117fc60dc8081debbf89614050bdba462842092ab",
   "x-rules-document": "../decisions/业务规则确认.md"
 }
