@@ -95,6 +95,10 @@ public class Spu extends BaseModel implements Serializable{
     private String imageFileIds;
 
     private Boolean supportsSevenDay;
+    private String originPlace;
+    private String launchDate;
+    private boolean originPlacePresent;
+    private boolean launchDatePresent;
 
     private Integer hasSkuImg;
 
@@ -206,6 +210,15 @@ public class Spu extends BaseModel implements Serializable{
     public void setImageFileIds(String imageFileIds) { this.imageFileIds = imageFileIds; }
     public Boolean getSupportsSevenDay() { return supportsSevenDay; }
     public void setSupportsSevenDay(Boolean supportsSevenDay) { this.supportsSevenDay = supportsSevenDay; }
+
+    public String getOriginPlace() { return originPlace; }
+    public void setOriginPlace(String originPlace) { this.originPlace = originPlace; }
+    public String getLaunchDate() { return launchDate; }
+    public void setLaunchDate(String launchDate) { this.launchDate = launchDate; }
+    public boolean isOriginPlacePresent() { return originPlacePresent; }
+    public void setOriginPlacePresent(boolean originPlacePresent) { this.originPlacePresent = originPlacePresent; }
+    public boolean isLaunchDatePresent() { return launchDatePresent; }
+    public void setLaunchDatePresent(boolean launchDatePresent) { this.launchDatePresent = launchDatePresent; }
 
     public String getMainImgUrl() {
         return mainImgUrl;

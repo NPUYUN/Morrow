@@ -285,9 +285,9 @@ public class CheckoutCommitService {
                     if(!fact.equals(item.commercialPrice()))throw new CheckoutException("PRICE_CHANGED","会员或活动价格已变化，请重新报价");}
             }
             if(!prepared){
-            var current=freightPricing.require(order.getShopId(),address.getData().getProvinceId(),priced.goodsFee());
-            var basis=new CheckoutQuoteSnapshot.FreightBasis(current.ruleVersion(),current.provinceId(),current.basisFee(),current.thresholdFee(),current.fee());
-            if(!basis.equals(priced.freightBasis()) || priced.payableFee()!=Math.addExact(Math.subtractExact(Math.subtractExact(priced.goodsFee(),priced.discountFee()),priced.pointsFee()),current.fee()))
+            var current = freightPricing.require(order.getShopId(), address.getData().getProvinceId(), priced.goodsFee(),
+                    () -> pricingService.storedDimensions(priced.items()));
+            if(!current.snapshot().equals(priced.freightBasis()) || priced.payableFee()!=Math.addExact(Math.subtractExact(Math.subtractExact(priced.goodsFee(),priced.discountFee()),priced.pointsFee()),current.fee()))
                 throw new CheckoutException("PRICE_CHANGED","配送运费已变化，请重新报价");
             }
             allocations.add(new CheckoutPaymentGroupOrder(orderId,priced.payableFee()));

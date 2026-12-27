@@ -4,11 +4,13 @@ import cn.throwx.canal.gule.model.CanalBinLogEvent;
 import cn.throwx.canal.gule.model.CanalBinLogResult;
 import cn.throwx.canal.gule.support.processor.BaseCanalBinlogEventProcessor;
 import cn.throwx.canal.gule.support.processor.ExceptionHandler;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.mall4j.cloud.api.product.bo.EsProductBO;
 import com.mall4j.cloud.api.product.feign.ProductFeignClient;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.util.Json;
+import com.mall4j.cloud.search.constant.EsConstant;
 import com.mall4j.cloud.search.bo.SpuBO;
 import com.mall4j.cloud.search.constant.EsIndexEnum;
 import org.elasticsearch.action.index.IndexRequest;
@@ -71,9 +73,18 @@ public class SpuCanalListener extends BaseCanalBinlogEventProcessor<SpuBO> {
     protected void processUpdateInternal(CanalBinLogResult<SpuBO> result) {
         Long spuId = result.getPrimaryKey();
         ServerResponseEntity<EsProductBO> esProductBO = productFeignClient.loadEsProductBO(spuId);
-        String source = Json.toJsonString(esProductBO.getData());
+        if (!esProductBO.isSuccess() || esProductBO.getData() == null) {
+            throw new Mall4cloudException("读取商品索引资料失败");
+        }
+        ObjectNode source = Json.parseObject(Json.toJsonString(esProductBO.getData()), ObjectNode.class);
+        if (source == null) throw new Mall4cloudException("构建商品索引资料失败");
+        // A full product update must also remove values no longer present in the source row.
+        if (!source.has(EsConstant.ORIGIN_PLACE)) source.putNull(EsConstant.ORIGIN_PLACE);
+        if (!source.has(EsConstant.LAUNCH_DATE)) source.putNull(EsConstant.LAUNCH_DATE);
+        if (!source.has(EsConstant.COLORS)) source.putArray(EsConstant.COLORS);
+        if (!source.has(EsConstant.ATTRS)) source.putArray(EsConstant.ATTRS);
         UpdateRequest request = new UpdateRequest(EsIndexEnum.PRODUCT.value(), String.valueOf(spuId));
-        request.doc(source, XContentType.JSON);
+        request.doc(source.toString(), XContentType.JSON);
         request.docAsUpsert(true);
         try {
             UpdateResponse updateResponse = restHighLevelClient.update(request, RequestOptions.DEFAULT);

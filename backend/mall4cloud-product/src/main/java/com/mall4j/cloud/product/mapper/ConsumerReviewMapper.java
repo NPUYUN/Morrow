@@ -29,8 +29,10 @@ public interface ConsumerReviewMapper {
     long countMine(@Param("userId") Long userId, @Param("status") String status);
     List<ConsumerReview> listPublic(@Param("spuId") Long spuId, @Param("sort") String sort,
                                    @Param("hasImages") Boolean hasImages,
+                                   @Param("ratingGroup") String ratingGroup,
                                    @Param("limit") int limit, @Param("offset") long offset);
-    long countPublic(@Param("spuId") Long spuId, @Param("hasImages") Boolean hasImages);
+    long countPublic(@Param("spuId") Long spuId, @Param("hasImages") Boolean hasImages,
+                     @Param("ratingGroup") String ratingGroup);
     Map<String, Object> aggregateApproved(@Param("spuId") Long spuId);
     List<ConsumerReview> listMerchant(@Param("shopId") Long shopId, @Param("keyword") String keyword,
                                       @Param("replied") Boolean replied, @Param("limit") int limit,

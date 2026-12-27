@@ -227,6 +227,8 @@ export interface ReviewMine {
   nickname: string
   avatarUrl: string | null
   rating: number
+  logisticsRating?: number | null
+  serviceRating?: number | null
   content: string
   images: string[]
   createdAt: string
@@ -254,6 +256,8 @@ export interface ReviewDeleteResult {
 export interface ReviewCreate {
   orderItemId: Id
   rating: number
+  logisticsRating?: number
+  serviceRating?: number
   content: string
   imageFileIds: Id[]
   anonymous: boolean
@@ -439,6 +443,11 @@ export const serviceApi = {
     request<ReviewMine>('POST', `${product}/a/reviews`, {
       data,
       headers: { 'Idempotency-Key': key },
+    }),
+  checkReviewContent: (content: string, signal?: AbortSignal) =>
+    request<{ blocked: boolean }>('POST', `${product}/a/reviews/content-check`, {
+      data: { content },
+      signal,
     }),
   appendReview: (id: Id, data: ReviewAppend, key: string) =>
     request<ReviewMine>('POST', `${product}/a/reviews/${encodeURIComponent(id)}/append`, {

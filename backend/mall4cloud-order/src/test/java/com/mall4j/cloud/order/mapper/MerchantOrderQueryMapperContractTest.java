@@ -18,12 +18,15 @@ class MerchantOrderQueryMapperContractTest {
         assertTrue(xml.contains("<sql id=\"orderFilters\">"));
         assertEquals(2, occurrences(xml, "<include refid=\"orderFilters\"/>"));
         assertTrue(xml.contains("o.shop_id = #{criteria.shopId}"));
-        assertTrue(xml.contains("o.delete_status = 0"));
+        assertTrue(xml.contains("o.delete_status IN (0, 2)"));
         assertTrue(xml.contains("o.status = #{criteria.status}"));
         assertTrue(xml.contains("o.create_time &gt;= #{criteria.startsAt}"));
         assertTrue(xml.contains("o.create_time &lt;= #{criteria.endsAt}"));
         assertTrue(xml.contains("EXISTS ("));
         assertTrue(xml.contains("oi.spu_name LIKE CONCAT('%', #{criteria.keyword}, '%')"));
+        assertTrue(xml.contains("oa.order_addr_id = o.order_addr_id"));
+        assertTrue(xml.contains("oa.mobile = #{criteria.recipientPhone}"));
+        assertTrue(xml.contains("oa.mobile LIKE CONCAT('%', #{criteria.recipientPhone}, '%')"));
         assertTrue(xml.contains("ORDER BY o.create_time DESC, o.order_id DESC"));
         assertFalse(xml.contains("JOIN order_item oi ON"), "paging query must not multiply orders by item rows");
     }

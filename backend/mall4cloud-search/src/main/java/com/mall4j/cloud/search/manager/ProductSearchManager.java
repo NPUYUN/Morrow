@@ -3,9 +3,11 @@ package com.mall4j.cloud.search.manager;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
+import com.mall4j.cloud.api.product.constant.CatalogFacetProperties;
 import com.mall4j.cloud.api.vo.*;
 import com.mall4j.cloud.api.vo.search.*;
 import com.mall4j.cloud.common.constant.StatusEnum;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.util.BooleanUtil;
 import com.mall4j.cloud.common.util.Json;
@@ -41,6 +43,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -476,9 +480,10 @@ public class ProductSearchManager {
             BoolQueryBuilder boolQuery = QueryBuilders.boolQuery();
             for (String brandId : ids) {
                 boolQuery.should(QueryBuilders.termsQuery(EsConstant.BRAND_ID, brandId));
-                boolQueryBuilder.filter(boolQuery);
             }
+            boolQueryBuilder.filter(boolQuery);
         }
+        filterCatalogFacets(param, boolQueryBuilder);
 
         // spuId列表
         if(CollectionUtil.isNotEmpty(param.getSpuIds())){
@@ -519,6 +524,62 @@ public class ProductSearchManager {
             }
             boolQueryBuilder.filter(rangeQueryBuilder);
         }
+    }
+
+    private void filterCatalogFacets(ProductSearchDTO param, BoolQueryBuilder query) {
+        String brandName = facetText(param.getBrandName(), "brandName");
+        String color = facetText(param.getColor(), "color");
+        String origin = facetText(param.getOriginPlace(), "originPlace");
+        if (brandName != null) {
+            query.filter(QueryBuilders.termQuery(EsConstant.BRAND_NAME, brandName).caseInsensitive(true));
+        }
+        if (color != null) {
+            query.filter(facetOrLegacyAttribute(EsConstant.COLORS, color, CatalogFacetProperties.COLOR_NAMES));
+        }
+        if (origin != null) {
+            query.filter(facetOrLegacyAttribute(EsConstant.ORIGIN_PLACE, origin, CatalogFacetProperties.ORIGIN_NAMES));
+        }
+        LocalDate from = launchDate(param.getLaunchedFrom(), "launchedFrom");
+        LocalDate to = launchDate(param.getLaunchedTo(), "launchedTo");
+        if (from != null && to != null && from.isAfter(to)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "launchedTo", "上市结束日期不能早于开始日期");
+        }
+        if (from != null || to != null) {
+            RangeQueryBuilder dates = QueryBuilders.rangeQuery(EsConstant.LAUNCH_DATE);
+            if (from != null) dates.gte(from.toString());
+            if (to != null) dates.lte(to.toString());
+            query.filter(dates);
+        }
+    }
+
+    private BoolQueryBuilder facetOrLegacyAttribute(String field, String value, List<String> attributeNames) {
+        var attribute = QueryBuilders.boolQuery()
+                .filter(QueryBuilders.termsQuery(EsConstant.ATTR_ATTR_NAME, attributeNames))
+                .filter(QueryBuilders.termQuery(EsConstant.ATTR_ATTR_VALUE_NAME, value).caseInsensitive(true));
+        var legacy = QueryBuilders.boolQuery()
+                .mustNot(QueryBuilders.existsQuery(field))
+                .filter(QueryBuilders.nestedQuery(EsConstant.ATTRS, attribute, ScoreMode.None));
+        return QueryBuilders.boolQuery().minimumShouldMatch(1)
+                .should(QueryBuilders.termQuery(field, value).caseInsensitive(true))
+                .should(legacy);
+    }
+
+    private String facetText(String input, String field) {
+        if (input == null || input.isBlank()) return null;
+        String value = input.strip();
+        if (value.codePointCount(0, value.length()) <= 80) return value;
+        throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "商品筛选值最多 80 个字符");
+    }
+
+    private LocalDate launchDate(String input, String field) {
+        if (input == null || input.isBlank()) return null;
+        try {
+            LocalDate date = LocalDate.parse(input);
+            if (date.getYear() >= 1000 && date.getYear() <= 9999) return date;
+        } catch (DateTimeParseException invalid) {
+            // Date-only comparisons use the same calendar date as the product record.
+        }
+        throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "请输入有效的上市日期，格式为 YYYY-MM-DD");
     }
 
     private void categoryFilterQuery(ProductSearchDTO param, BoolQueryBuilder boolQueryBuilder){

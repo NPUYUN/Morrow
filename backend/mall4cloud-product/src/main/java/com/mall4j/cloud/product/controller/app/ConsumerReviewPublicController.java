@@ -23,7 +23,8 @@ public class ConsumerReviewPublicController {
             @RequestParam(defaultValue = "1") int pageNum,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(defaultValue = "LATEST") String sort,
-            @RequestParam(required = false) Boolean hasImages) {
-        return ServerResponseEntity.success(reviewService.pagePublic(spuId, pageNum, pageSize, sort, hasImages));
+            @RequestParam(required = false) Boolean hasImages,
+            @RequestParam(required = false) String ratingGroup) {
+        return ServerResponseEntity.success(reviewService.pagePublic(spuId, pageNum, pageSize, sort, hasImages, ratingGroup));
     }
 }

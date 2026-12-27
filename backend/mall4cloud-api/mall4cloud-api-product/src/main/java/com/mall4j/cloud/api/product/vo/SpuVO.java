@@ -60,6 +60,8 @@ public class SpuVO extends BaseVO {
 	private Long mainImgFileId;
 	private String imageFileIds;
 	private Boolean supportsSevenDay;
+	private String originPlace;
+	private String launchDate;
 
 	@Schema(description = "sku是否含有图片 0无 1有" )
 	private Integer hasSkuImg;
@@ -229,6 +231,10 @@ public class SpuVO extends BaseVO {
 	public void setImageFileIds(String imageFileIds) { this.imageFileIds = imageFileIds; }
 	public Boolean getSupportsSevenDay() { return supportsSevenDay; }
 	public void setSupportsSevenDay(Boolean supportsSevenDay) { this.supportsSevenDay = supportsSevenDay; }
+	public String getOriginPlace() { return originPlace; }
+	public void setOriginPlace(String originPlace) { this.originPlace = originPlace; }
+	public String getLaunchDate() { return launchDate; }
+	public void setLaunchDate(String launchDate) { this.launchDate = launchDate; }
 
 	public String getSellingPoint() {
 		return sellingPoint;

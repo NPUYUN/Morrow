@@ -86,6 +86,16 @@ class ConsumerReviewServiceImplTest {
     }
 
     @Test
+    void liveModerationUsesTheSubmissionPolicyWithoutSavingDrafts() {
+        ReflectionTestUtils.setField(service, "sensitiveWords", "测试拦截词");
+        assertTrue(service.checkContent("这段包含 测·试拦截词"));
+        assertFalse(service.checkContent("这段是正常评价"));
+        assertEquals("VALIDATION_FAILED", assertThrows(ApiV1Exception.class,
+                () -> service.create("review-main-key-0001", create("这段包含 测·试拦截词", List.of()))).getCode());
+        verifyNoInteractions(mapper);
+    }
+
+    @Test
     void mainReviewIsScopedToConsumerAndStartsPendingAfterOrderQualification() {
         stubProcessingOperation();
         OrderReviewQualificationPort qualification = mock(OrderReviewQualificationPort.class);
@@ -96,15 +106,24 @@ class ConsumerReviewServiceImplTest {
         when(segment.getSegmentId("mall4cloud-consumer-review")).thenReturn(ServerResponseEntity.success(9001L));
         when(mapper.insertMain(any())).thenReturn(1);
         when(mapper.completeOperation(eq(USER), eq("MAIN"), anyString(), anyString(), eq("9001"))).thenReturn(1);
-        when(mapper.getById(9001L)).thenReturn(review(9001L, 1001L, USER, null, 1,
-                utcDate(NOW.plusSeconds(30L * 24 * 3600))));
+        ConsumerReview persistedRow = review(9001L, 1001L, USER, null, 1, utcDate(NOW.plusSeconds(30L * 24 * 3600)));
+        persistedRow.setLogisticsRating(4);
+        persistedRow.setServiceRating(3);
+        when(mapper.getById(9001L)).thenReturn(persistedRow);
         when(mapper.listImages(anyList(), anyString())).thenReturn(List.of());
 
-        ReviewMineVO result = service.create("review-main-key-0003", create("完成订单体验不错", List.of()));
+        ReviewCreateRequest request = create("完成订单体验不错", List.of());
+        request.setLogisticsRating(4);
+        request.setServiceRating(3);
+        ReviewMineVO result = service.create("review-main-key-0003", request);
 
         assertEquals("PENDING", result.getStatus());
         assertEquals("1001", result.getOrderItemId());
         assertEquals("2001", result.getSpuId());
+        assertEquals(4, result.getLogisticsRating());
+        assertEquals(3, result.getServiceRating());
+        verify(mapper).insertMain(argThat(saved -> Integer.valueOf(4).equals(saved.getLogisticsRating())
+                && Integer.valueOf(3).equals(saved.getServiceRating())));
         assertTrue(result.getCanAppend());
         assertEquals("2026-12-30T00:00:00Z", result.getAppendDeadline());
         assertFalse(result.getRewardGranted());

@@ -161,7 +161,7 @@ const loading = ref(true),
   saving = ref(false)
 const added = ref<{ name: string; count: number; image: string }>()
 const cartUncertainKey = siteStorageKey('pendingCartUnknown')
-const pendingCartKey = siteStorageKey('pendingCart')
+const guestCartSelectionKey = siteStorageKey('product.guestCartSelection')
 const cartUncertain = ref(Boolean(sessionStorage.getItem(cartUncertainKey)))
 const favoriteSelected = ref(false),
   favoriteKnown = ref(false),
@@ -343,8 +343,13 @@ async function add() {
   }
   if (!session.loggedIn) {
     sessionStorage.setItem(
-      pendingCartKey,
-      JSON.stringify({ spuId: product.value.spuId, skuId: sku.value.skuId, count: quantity.value }),
+      guestCartSelectionKey,
+      JSON.stringify({
+        spuId: product.value.spuId,
+        skuId: sku.value.skuId,
+        count: quantity.value,
+        expires: Date.now() + 10 * 60 * 1000,
+      }),
     )
     await router.push({ name: 'login', query: { redirect: route.fullPath } })
     return
@@ -382,20 +387,26 @@ onUnmounted(() => {
   promotionRequest?.abort()
 })
 watch(product, () => {
-  const pending = sessionStorage.getItem(pendingCartKey)
+  const pending = sessionStorage.getItem(guestCartSelectionKey)
   if (!pending || !session.loggedIn) return
   try {
     const value = JSON.parse(pending)
-    if (String(value.spuId) !== String(product.value?.spuId)) return
-    const item = product.value?.skus.find((item) => String(item.skuId) === String(value.skuId))
-    if (item) {
-      choose(item)
-      quantity.value = Math.min(value.count, item.stock) || 1
+    if (!Number.isFinite(value.expires) || value.expires <= Date.now()) {
+      sessionStorage.removeItem(guestCartSelectionKey)
+      return
     }
-    // Restore the user's choice; adding remains an explicit action after login.
-    sessionStorage.removeItem(pendingCartKey)
+    if (String(value.spuId) !== String(product.value?.spuId)) return
+    const item = product.value?.skus.find(
+      (item) => String(item.skuId) === String(value.skuId) && item.stock > 0,
+    )
+    if (item && Number.isInteger(value.count) && value.count >= 1) {
+      choose(item)
+      quantity.value = Math.min(value.count, item.stock)
+    }
+    // This is a guest's product selection. Any cart write requires a new click after login.
+    sessionStorage.removeItem(guestCartSelectionKey)
   } catch {
-    sessionStorage.removeItem(pendingCartKey)
+    sessionStorage.removeItem(guestCartSelectionKey)
   }
 })
 const specDialog = ref<HTMLDialogElement>()

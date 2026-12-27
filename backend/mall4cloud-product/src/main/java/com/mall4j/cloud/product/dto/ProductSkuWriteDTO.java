@@ -21,6 +21,14 @@ public class ProductSkuWriteDTO extends StrictProductRequest {
     @Min(0) @Max(Integer.MAX_VALUE) @JsonDeserialize(using=StrictIntegerDeserializer.class) private Integer initialStock;
     @Pattern(regexp = "^[1-9][0-9]{0,18}$") @Size(max=19) @JsonDeserialize(using=StrictIdStringDeserializer.class) private String imgFileId;
     @NotBlank @Size(max=64) @JsonDeserialize(using=StrictStringDeserializer.class) private String merchantCode;
+    @Pattern(regexp = "^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,3})?$")
+    @JsonDeserialize(using=StrictStringDeserializer.class)
+    private String weightKg;
+    @Pattern(regexp = "^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,3})?$")
+    @JsonDeserialize(using=StrictStringDeserializer.class)
+    private String volumeM3;
+    private boolean weightKgPresent;
+    private boolean volumeM3Present;
     private List<Object> memberPrices;
     public String getSkuId() { return skuId; }
     public void setSkuId(String skuId) { this.skuId = skuId; }
@@ -38,6 +46,12 @@ public class ProductSkuWriteDTO extends StrictProductRequest {
     public void setImgFileId(String imgFileId) { this.imgFileId = imgFileId; }
     public String getMerchantCode() { return merchantCode; }
     public void setMerchantCode(String merchantCode) { this.merchantCode = merchantCode; }
+    public String getWeightKg() { return weightKg; }
+    public void setWeightKg(String weightKg) { this.weightKg = weightKg; this.weightKgPresent = true; }
+    public String getVolumeM3() { return volumeM3; }
+    public void setVolumeM3(String volumeM3) { this.volumeM3 = volumeM3; this.volumeM3Present = true; }
+    public boolean hasWeightKg() { return weightKgPresent; }
+    public boolean hasVolumeM3() { return volumeM3Present; }
     public List<Object> getMemberPrices() { return memberPrices; }
     public void setMemberPrices(List<Object> memberPrices) { this.memberPrices = memberPrices; }
 }

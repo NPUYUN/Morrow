@@ -17,6 +17,8 @@ export interface ProductSkuInput {
   initialStock: number
   imgFileId?: string
   merchantCode: string
+  weightKg?: string | null
+  volumeM3?: string | null
   memberPrices?: { memberLevelId: string; priceFee: number }[]
 }
 
@@ -26,6 +28,8 @@ export interface ProductInput {
   categoryId: string
   shopCategoryId: string
   brandId: string | null
+  originPlace?: string | null
+  launchDate?: string | null
   mainImgFileId: string | null
   imageFileIds: string[]
   detail: string
@@ -150,6 +154,8 @@ function normalizeProduct(raw: unknown): ProductProjection {
       categoryId,
       shopCategoryId,
       brandId: productId(input.brandId),
+      originPlace: typeof input.originPlace === 'string' ? input.originPlace : null,
+      launchDate: typeof input.launchDate === 'string' ? input.launchDate : null,
       mainImgFileId: productId(input.mainImgFileId),
       imageFileIds: Array.isArray(input.imageFileIds)
         ? input.imageFileIds.map(productId).filter((id): id is string => id !== null)
@@ -181,6 +187,8 @@ function normalizeProduct(raw: unknown): ProductProjection {
           initialStock: 0,
           imgFileId: productId(sku.imgFileId) || undefined,
           merchantCode: typeof sku.merchantCode === 'string' ? sku.merchantCode : '',
+          weightKg: typeof sku.weightKg === 'string' ? sku.weightKg : undefined,
+          volumeM3: typeof sku.volumeM3 === 'string' ? sku.volumeM3 : undefined,
           memberPrices: rows(sku.memberPrices ?? []).map((price) => {
             const level = productId(price.memberLevelId)
             if (

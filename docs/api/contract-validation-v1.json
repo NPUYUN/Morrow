@@ -1,12 +1,12 @@
 {
-  "operationCount": 327,
-  "schemaCount": 311,
-  "validatedExamples": 3374,
-  "responseExamples": 2802,
+  "operationCount": 328,
+  "schemaCount": 314,
+  "validatedExamples": 3391,
+  "responseExamples": 2810,
   "boundaryProbes": 29,
   "knownValueProbes": 6,
   "mappedManagementModules": 37,
-  "sourceMatched": 327,
+  "sourceMatched": 328,
   "newRoutes": 0,
   "checks": [
     "local refs",

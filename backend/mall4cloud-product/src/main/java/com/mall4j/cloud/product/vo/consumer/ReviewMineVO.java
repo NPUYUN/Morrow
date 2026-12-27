@@ -17,6 +17,8 @@ public class ReviewMineVO {
     private String nickname;
     private String avatarUrl;
     private Integer rating;
+    private Integer logisticsRating;
+    private Integer serviceRating;
     private String content;
     private List<String> images;
     private String createdAt;
@@ -46,6 +48,10 @@ public class ReviewMineVO {
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
     public Integer getRating() { return rating; }
     public void setRating(Integer rating) { this.rating = rating; }
+    public Integer getLogisticsRating() { return logisticsRating; }
+    public void setLogisticsRating(Integer logisticsRating) { this.logisticsRating = logisticsRating; }
+    public Integer getServiceRating() { return serviceRating; }
+    public void setServiceRating(Integer serviceRating) { this.serviceRating = serviceRating; }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
     public List<String> getImages() { return images; }

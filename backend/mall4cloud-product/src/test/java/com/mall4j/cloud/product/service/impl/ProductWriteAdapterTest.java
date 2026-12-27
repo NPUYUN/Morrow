@@ -48,6 +48,8 @@ class ProductWriteAdapterTest {
     @Test
     void derivesSpuPricesFromSkuAndRetainsAttachmentIdsAndInitialStock() {
         ProductWriteDTO request = productRequest();
+        request.setOriginPlace(" 陕西 ");
+        request.setLaunchDate("2026-12-01");
         ProductSkuWriteDTO first = request.getSkuList().get(0);
         first.setPriceFee(2400L); first.setMarketPriceFee(3000L); first.setInitialStock(3);
         ProductSkuWriteDTO second = sku("第二规格", "MR-002", 1700L, 2200L, 2);
@@ -61,6 +63,8 @@ class ProductWriteAdapterTest {
         assertEquals(5, result.getTotalStock());
         assertEquals(501L, result.getMainImgFileId());
         assertEquals("501", result.getImageFileIds());
+        assertEquals("陕西", result.getOriginPlace());
+        assertEquals("2026-12-01", result.getLaunchDate());
         assertEquals(501L, result.getSkuList().get(0).getImgFileId());
         assertEquals(3, result.getSkuList().get(0).getStock());
     }
@@ -74,6 +78,17 @@ class ProductWriteAdapterTest {
 
         assertEquals("VALIDATION_FAILED", error.getCode());
         assertEquals("skuList.memberPrices", error.getFieldErrors().get(0).field());
+    }
+
+    @Test
+    void rejectsImpossibleCatalogLaunchDate() {
+        ProductWriteDTO request = productRequest();
+        request.setLaunchDate("2026-02-30");
+
+        ApiV1Exception error = assertThrows(ApiV1Exception.class, () -> adapter.toCreate(request));
+
+        assertEquals("VALIDATION_FAILED", error.getCode());
+        assertEquals("launchDate", error.getFieldErrors().get(0).field());
     }
 
     @Test

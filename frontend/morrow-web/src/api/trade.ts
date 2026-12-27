@@ -929,6 +929,10 @@ export const tradeApi = {
       data,
       headers: { 'Idempotency-Key': key },
     }),
+  deleteOrderRecord: (id: Id, version: number) =>
+    request<void>('DELETE', `${order}/p/myOrder/${encodeURIComponent(id)}`, {
+      params: { version },
+    }),
   receipt: async (id: Id, data?: VersionInput): Promise<OrderDetail> =>
     parseOrderDetail(
       await request<unknown>('PUT', `${order}/p/myOrder/receipt/${encodeURIComponent(id)}`, {

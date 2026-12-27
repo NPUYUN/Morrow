@@ -22,6 +22,7 @@ KEY=st('服务端不透明业务标识','Q_demo_1001',hi=80,pattern=r'^[A-Za-z0-
 TIME=st('UTC ISO8601，带Z或明确偏移','2026-11-29T02:00:00Z',hi=35,format='date-time')
 DATE=st('公历日期YYYY-MM-DD','2026-11-29',hi=10,format='date')
 FEE=num('人民币整数分，非元/浮点',29900,hi=1000000000000)
+MEASURE_DECIMAL=r'^(?=[0-9.]*[1-9])(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,3})?$'
 COUNT=num('非负整数数量',10,hi=2147483647)
 NAME=st('名称或标题','数码生活')
 TEXT=st('纯文本，展示转义','商品资料完整。',lo=0,hi=500)
@@ -171,6 +172,8 @@ for _field in ('refundedPoints','reversedRewardPoints','returnedCouponIds'):
 S['Refund']['properties']['marketingCompensationStatus']=en('权益补偿独立于资金结果；未确认时积分/返券为null，纯现金为NOT_REQUIRED',['NOT_REQUIRED','PENDING','UNKNOWN','COMPLETED'])
 obj('ReviewPublic',{'reviewId':ID,'spuId':ID,'nickname':st('匿名时为匿名用户','林同学',hi=20),'avatarUrl':nullable(URL),'rating':num('商品评分',5,lo=1,hi=5),'content':st('主评价','商品与描述一致，包装完整，日常使用方便。',hi=500),'images':arr(URL,'公开图片',hi=9),'createdAt':TIME,'merchantReply':nullable(TEXT),'appendContent':nullable(TEXT),'likeCount':COUNT,'liked':flag('当前用户点赞')})
 obj('ReviewCreate',{'orderItemId':ID,'rating':num('商品评分',5,lo=1,hi=5),'logisticsRating':num('物流评分',5,lo=1,hi=5),'serviceRating':num('服务评分',5,lo=1,hi=5),'content':st('主评1—500字','商品与描述一致，包装完整，使用方便。',hi=500),'imageFileIds':arr(ID,'最多9图',hi=9),'anonymous':flag('匿名',False)},['orderItemId','rating','content','imageFileIds','anonymous'])
+obj('ReviewContentCheck',{'content':st('评价草稿1–500字','商品与描述一致，包装完整。',lo=1,hi=500)})
+obj('ReviewContentChecked',{'blocked':flag('草稿是否命中内容审核规则',False)})
 obj('ReviewAppend',{'content':st('主评后30天内仅一次','使用一周后体验仍然很好。',hi=500),'imageFileIds':arr(ID,'最多9张',hi=9),'version':VER})
 extend('ReviewMine','ReviewPublic',{'orderItemId':ID,'status':en('审核状态',['PENDING','APPROVED','REJECTED']),'rejectionReason':nullable(TEXT),'rewardEligible':flag('20字或至少1图且审核合格'),'rewardGranted':flag('每明细只发5分一次',False),'canAppend':flag('可追评'),'appendDeadline':TIME,'version':VER})
 obj('ReviewReport',{'reason':en('举报原因',['SPAM','ABUSE','FALSE_CONTENT','PRIVACY','OTHER']),'description':TEXT})
@@ -182,8 +185,11 @@ extend('ShopApplication','ShopApplicationWrite',{'applicationId':ID,'status':en(
 obj('ApplicationDecision',{'decision':en('决定',['APPROVE','REJECT']),'reason':TEXT,'version':VER,'merchantAccount':ref('EmployeeAccountWrite')},['decision','reason','version'],d='APPROVE必填merchantAccount且同申请仅开户一次；REJECT必填reason；不返回明文密码。')
 obj('ProductAttrWrite',{'attrId':ID,'name':NAME,'value':st('属性值','黑色',hi=255),'saleAttribute':flag('销售属性；每SPU至多两种')})
 obj('SkuWrite',{'skuId':ID,'skuName':NAME,'properties':st('销售属性组合，SPU内唯一','颜色:黑色;款式:标准款',hi=500),'priceFee':FEE,'marketPriceFee':FEE,'initialStock':COUNT,'imgFileId':ID,'merchantCode':st('本店唯一编码','MR-001',hi=64)},['skuName','properties','priceFee','marketPriceFee','initialStock','merchantCode'])
-obj('ProductWrite',{'name':st('商品名','无线头戴式耳机',hi=100),'sellingPoint':st('卖点','适合日常通勤',lo=0,hi=80),'categoryId':ID,'shopCategoryId':ID,'brandId':nullable(ID),'mainImgFileId':ID,'imageFileIds':arr(ID,'包含主图，最多9张',lo=1,hi=9),'detail':st('清洗富文本','商品使用说明',lo=0,hi=100000),'spuAttrValues':arr(ref('ProductAttrWrite'),'属性'),'skuList':arr(ref('SkuWrite'),'SKU组合唯一',lo=1,hi=500),'seq':num('排序',1,hi=999999),'supportsSevenDay':flag('七天无理由')},['name','sellingPoint','categoryId','shopCategoryId','mainImgFileId','imageFileIds','detail','spuAttrValues','skuList','seq','supportsSevenDay'],d='新建initialStock生效；更新不能覆盖在库/预占，走库存调整；起售价/总库存服务端计算。')
-extend('ProductUpdate','ProductWrite',{'spuId':ID,'version':VER})
+S['SkuWrite']['properties'].update(
+    weightKg=nullable(st('单件重量（kg）；省略时保留，null 清空','0.5',hi=16,pattern=MEASURE_DECIMAL)),
+    volumeM3=nullable(st('单件体积（m³）；省略时保留，null 清空','0.01',hi=16,pattern=MEASURE_DECIMAL)))
+obj('ProductWrite',{'name':st('商品名','无线头戴式耳机',hi=100),'sellingPoint':st('卖点','适合日常通勤',lo=0,hi=80),'categoryId':ID,'shopCategoryId':ID,'brandId':nullable(ID),'originPlace':nullable(st('商品产地','陕西',hi=80)),'launchDate':nullable(DATE),'mainImgFileId':ID,'imageFileIds':arr(ID,'包含主图，最多9张',lo=1,hi=9),'detail':st('清洗富文本','商品使用说明',lo=0,hi=100000),'spuAttrValues':arr(ref('ProductAttrWrite'),'属性'),'skuList':arr(ref('SkuWrite'),'SKU组合唯一',lo=1,hi=500),'seq':num('排序',1,hi=999999),'supportsSevenDay':flag('七天无理由')},['name','sellingPoint','categoryId','shopCategoryId','mainImgFileId','imageFileIds','detail','spuAttrValues','skuList','seq','supportsSevenDay'],d='新建initialStock生效；更新不能覆盖在库/预占，走库存调整；起售价/总库存服务端计算。')
+extend('ProductUpdate','ProductWrite',{'spuId':ID,'version':VER},S['ProductWrite']['required']+['spuId','version'],d='产地及上市日期省略时保持原值，传null清除。')
 extend('ProductAdmin','ProductDetail',{'reviewStatus':en('审核',['DRAFT','PENDING','APPROVED','REJECTED']),'reviewReason':nullable(TEXT),'version':VER,'updatedAt':TIME})
 obj('ProductStatusInput',{'spuId':ID,'version':VER,'status':num('1上架0下架',1,hi=1),'reason':TEXT})
 obj('CategoryWrite',{'name':st('分类名','耳机音响',hi=255),'parentId':ROOT,'seq':num('排序',1,hi=999999),'imgFileId':nullable(ID),'status':STATUS,'scope':en('归属',['SHOP','PLATFORM'])})
@@ -202,7 +208,9 @@ obj('Arbitration',{'decision':en('裁定',['APPROVE_RETURN','APPROVE_REFUND','RE
 obj('ShopSettings',{'shopId':ID,'shopName':NAME,'logoFileId':nullable(ID),'description':TEXT,'contactPhone':PHONE,'businessAddress':st('经营地址','示例路1号',hi=200),'returnAddressId':ID,'businessStatus':en('经营状态',['NOT_OPEN','OPEN','CLOSED']),'version':VER})
 obj('ShopSettingsUpdate',{'shopName':NAME,'logoFileId':nullable(ID),'description':TEXT,'contactPhone':PHONE,'businessAddress':st('经营地址','示例路1号',hi=200),'returnAddressId':ID,'version':VER})
 obj('FreightRegion',{'provinceIds':arr(ID,'省份',lo=1),'fixedFee':FEE})
+obj('FreightMeasurement',{'mode':en('按重量（kg）或体积（m³）',['WEIGHT','VOLUME']),'unitSize':st('十进制计费步长','0.5',hi=16,pattern=MEASURE_DECIMAL),'unitFee':num('每步附加费，人民币整数分',120,lo=1,hi=1000000000000)})
 obj('FreightRule',{'defaultFee':FEE,'regions':arr(ref('FreightRegion'),'省份不能重复'),'freeThresholdFee':nullable(FEE),'version':VER},d='按各店券前活动后商品额判断包邮，未匹配省份用defaultFee。')
+S['FreightRule']['properties']['measurement']=nullable(ref('FreightMeasurement'))
 obj('CouponWrite',{'name':NAME,'scope':en('范围',['SHOP','PLATFORM']),'thresholdFee':FEE,'discountFee':FEE,'totalQuantity':num('总量',100,lo=1,hi=2147483647),'perUserLimit':num('限领',1,lo=1,hi=100),'startsAt':TIME,'expiresAt':TIME,'eligibleSpuIds':arr(ID,'空表示范围内全部商品',hi=1000)})
 extend('CouponUpdate','CouponWrite',{'couponId':ID,'version':VER})
 obj('ActivitySkuWrite',{'skuId':ID,'activityPriceFee':FEE,'activityStock':COUNT,'perUserLimit':num('每SKU每人限购',2,lo=1,hi=999)})
@@ -314,6 +322,8 @@ for model in ['ReviewPublic','ReviewMine']:
     S[model]['properties']['appendCreatedAt']=nullable(TIME)
     S[model]['required']+=['appendImages','appendCreatedAt']
 S['ReviewMine']['properties']['anonymous']=flag('本人提交的匿名选择',False)
+S['ReviewMine']['properties']['logisticsRating']=nullable(num('未评分时为空',5,lo=1,hi=5))
+S['ReviewMine']['properties']['serviceRating']=nullable(num('未评分时为空',5,lo=1,hi=5))
 S['ReviewMine']['required'].append('anonymous')
 S['ShopSettings']['properties']['logoUrl']=nullable(URL)
 S['ShopSettings']['required'].append('logoUrl')
@@ -344,9 +354,11 @@ S['ShopPublic']['properties']['servicePromises']=arr(ref('ServicePromise'),'无�
 S['ProductDetail']['properties'].update(shopName=NAME,primaryCategoryId=nullable(ID),supportsSevenDay=nullable(flag('商品真实可退标记')))
 S['FreightRule']['properties']['configured']=flag('false时defaultFee=0仅占位，报价须拒绝')
 S['FreightRule']['properties']['version']=num('首次0，后续CAS',0,hi=2147483646)
-obj('FreightRuleWrite',{key:deepcopy(value) for key,value in S['FreightRule']['properties'].items() if key!='configured'})
+obj('FreightRuleWrite',{key:deepcopy(value) for key,value in S['FreightRule']['properties'].items() if key!='configured'},
+    ['defaultFee','regions','freeThresholdFee','version'],
+    d='省略measurement保留原有规则，null关闭计量。未达包邮门槛时，地区或默认起步费加上按总重量或总体积向上取整的步数费用。')
 obj('CartPromotionHintsInput',{'cartItemIds':arr(ID,'本人已勾选商品',lo=1,hi=100),'addressId':nullable(ID)},req=['cartItemIds'])
-obj('ShopPromotionHint',{'shopId':ID,'status':en('运费可用性',['AVAILABLE','NOT_CONFIGURED','SERVICE_UNAVAILABLE','ADDRESS_REQUIRED']),'basisFee':FEE,'thresholdFee':nullable(FEE),'differenceFee':nullable(FEE),'freightFee':nullable(FEE),'ruleVersion':nullable(VER)})
+obj('ShopPromotionHint',{'shopId':ID,'status':en('运费可用性',['AVAILABLE','NOT_CONFIGURED','SERVICE_UNAVAILABLE','ADDRESS_REQUIRED','DIMENSIONS_REQUIRED']),'basisFee':FEE,'thresholdFee':nullable(FEE),'differenceFee':nullable(FEE),'freightFee':nullable(FEE),'ruleVersion':nullable(VER)})
 obj('CartPromotionHints',{'shops':arr(ref('ShopPromotionHint'),'逐店计算；只读，不创建报价或预占')})
 props={key:deepcopy(value) for key,value in S['Coupon']['properties'].items() if key not in ['couponInstanceId','claimedCount','instanceStatus','unavailableReason']}
 props['version']=VER

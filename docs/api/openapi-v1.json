@@ -8267,7 +8267,7 @@
       "get": {
         "operationId": "CAT-001",
         "summary": "搜索商品和三级分类后代",
-        "description": "多个分类条件需属于同一祖先链，否则422；价格含边界，keyword trim，排序同值按spuId稳定次序。",
+        "description": "多个分类条件需属于同一祖先链，否则422；价格和上市日期含边界，筛选条件取的交集只包含匹配商品。",
         "tags": [
           "商品浏览"
         ],
@@ -8446,6 +8446,83 @@
               ]
             },
             "description": "1仅有货"
+          },
+          {
+            "name": "brandName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "品牌完整名称",
+              "minLength": 1,
+              "maxLength": 80,
+              "examples": [
+                "Morrow"
+              ]
+            },
+            "description": "品牌完整名称"
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "颜色规格完整值",
+              "minLength": 1,
+              "maxLength": 80,
+              "examples": [
+                "蓝色"
+              ]
+            },
+            "description": "颜色规格完整值"
+          },
+          {
+            "name": "originPlace",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "商品产地",
+              "minLength": 1,
+              "maxLength": 80,
+              "examples": [
+                "陕西"
+              ]
+            },
+            "description": "商品产地"
+          },
+          {
+            "name": "launchedFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "公历日期YYYY-MM-DD",
+              "minLength": 1,
+              "maxLength": 10,
+              "examples": [
+                "2026-11-29"
+              ],
+              "format": "date"
+            },
+            "description": "公历日期YYYY-MM-DD"
+          },
+          {
+            "name": "launchedTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "公历日期YYYY-MM-DD",
+              "minLength": 1,
+              "maxLength": 10,
+              "examples": [
+                "2026-11-29"
+              ],
+              "format": "date"
+            },
+            "description": "公历日期YYYY-MM-DD"
           }
         ],
         "responses": {
@@ -11431,7 +11508,7 @@
       "get": {
         "operationId": "CAT-008",
         "summary": "商品公开评价分页",
-        "description": "公开只返回APPROVED，匿名用户脱敏；不要暴露订单明细/手机号/待审内容。",
+        "description": "公开评价按评分与图片条件组合筛选，分页总数使用相同条件。仅返回已审核评价，匿名用户脱敏。",
         "tags": [
           "评价"
         ],
@@ -11515,6 +11592,24 @@
               ]
             },
             "description": "仅带图"
+          },
+          {
+            "name": "ratingGroup",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "好评4–5星、中评3星、差评1–2星",
+              "enum": [
+                "POSITIVE",
+                "NEUTRAL",
+                "NEGATIVE"
+              ],
+              "examples": [
+                "POSITIVE"
+              ]
+            },
+            "description": "好评4–5星、中评3星、差评1–2星"
           }
         ],
         "responses": {
@@ -11881,7 +11976,7 @@
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewPublicController.java",
             "line": 20,
             "handler": "page",
-            "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewPublicVO>> page( @PathVariable String spuId, @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(defaultValue = \"LATEST\") String sort, @RequestParam(required = false) Boolean hasImages) {"
+            "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewPublicVO>> page( @PathVariable String spuId, @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(defaultValue = \"LATEST\") String sort, @RequestParam(required = false) Boolean hasImages, @RequestParam(required = false) String ratingGroup) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -32814,7 +32909,7 @@
       "delete": {
         "operationId": "ORD-006",
         "summary": "隐藏本人已结束订单记录",
-        "description": "仅完成/关闭且无进行中售后；软删除用户可见记录，交易账本和审计不得删。",
+        "description": "网页传当前版本，兼容旧客户端省略版本。完成或关闭且无进行中售后时隐藏本人记录。重复请求只更新一次，交易账本与商家历史继续保留。",
         "tags": [
           "订单"
         ],
@@ -32843,7 +32938,7 @@
           {
             "name": "version",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "integer",
               "description": "乐观锁版本；更新/动作回传",
@@ -33231,7 +33326,7 @@
             "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/MyOrderController.java",
             "line": 155,
             "handler": "delete",
-            "signature": "public ServerResponseEntity<String> delete(@PathVariable(\"orderId\") Long orderId) {"
+            "signature": "public ServerResponseEntity<String> delete(@PathVariable(\"orderId\") Long orderId, @RequestParam(required = false) Long version) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -41210,7 +41305,7 @@
             "method": "POST",
             "path": "/mall4cloud_product/a/reviews",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-            "line": 29,
+            "line": 31,
             "handler": "create",
             "signature": "public ServerResponseEntity<ReviewMineVO> create(@RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody ReviewCreateRequest request) {"
           }
@@ -41673,7 +41768,7 @@
             "method": "GET",
             "path": "/mall4cloud_product/a/reviews/page",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-            "line": 35,
+            "line": 44,
             "handler": "page",
             "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String status) {"
           }
@@ -42135,7 +42230,7 @@
             "method": "POST",
             "path": "/mall4cloud_product/a/reviews/{reviewId}/append",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-            "line": 43,
+            "line": 52,
             "handler": "append",
             "signature": "public ServerResponseEntity<ReviewMineVO> append(@PathVariable String reviewId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody ReviewAppendRequest request) {"
           }
@@ -43908,7 +44003,7 @@
             "method": "DELETE",
             "path": "/mall4cloud_product/a/reviews/{reviewId}",
             "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-            "line": 50,
+            "line": 59,
             "handler": "delete",
             "signature": "public ServerResponseEntity<ReviewDeleteResultVO> delete(@PathVariable String reviewId, @Valid @RequestBody ReviewDeleteRequest request) {"
           }
@@ -43923,6 +44018,380 @@
               },
               "example": {
                 "version": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mall4cloud_product/a/reviews/content-check": {
+      "post": {
+        "operationId": "REV-008",
+        "summary": "评价草稿内容提示",
+        "description": "登录消费者在输入时查询是否命中审核规则。提交评价时重新校验并进入审核。",
+        "tags": [
+          "评价"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReviewContentChecked"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "blocked": false
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "CONSUMER"
+        ],
+        "x-permission": null,
+        "x-business-rules": [
+          "R13"
+        ],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "POST",
+            "path": "/mall4cloud_product/a/reviews/content-check",
+            "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
+            "line": 37,
+            "handler": "checkContent",
+            "signature": "public ServerResponseEntity<Map<String, Boolean>> checkContent(@RequestBody ContentCheckRequest request) {"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewContentCheck"
+              },
+              "example": {
+                "content": "商品与描述一致，包装完整。"
               }
             }
           }
@@ -49155,7 +49624,6 @@
                 "sellingPoint": "适合日常通勤",
                 "categoryId": "3001",
                 "shopCategoryId": "3101",
-                "brandId": "3201",
                 "mainImgFileId": "1001",
                 "imageFileIds": [
                   "1001"
@@ -62303,7 +62771,7 @@
       "get": {
         "operationId": "M-ORD-01",
         "summary": "本店订单查询",
-        "description": "availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。",
+        "description": "按当前店铺的订单收货快照过滤，手机号、状态和时间条件可组合。availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。",
         "tags": [
           "商家订单"
         ],
@@ -62429,6 +62897,39 @@
               "format": "date-time"
             },
             "description": "UTC ISO8601，带Z或明确偏移"
+          },
+          {
+            "name": "recipientPhone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "收件人手机号数字或片段",
+              "minLength": 1,
+              "maxLength": 20,
+              "examples": [
+                "0000"
+              ],
+              "pattern": "^[0-9]{1,20}$"
+            },
+            "description": "收件人手机号数字或片段"
+          },
+          {
+            "name": "recipientPhoneMatch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "收件人手机号匹配方式，默认包含",
+              "enum": [
+                "CONTAINS",
+                "EXACT"
+              ],
+              "examples": [
+                "CONTAINS"
+              ]
+            },
+            "description": "收件人手机号匹配方式，默认包含"
           }
         ],
         "responses": {
@@ -152049,6 +152550,42 @@
         ],
         "additionalProperties": false
       },
+      "ReviewContentCheck": {
+        "type": "object",
+        "description": "ReviewContentCheck",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "评价草稿1–500字",
+            "minLength": 1,
+            "maxLength": 500,
+            "examples": [
+              "商品与描述一致，包装完整。"
+            ]
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewContentChecked": {
+        "type": "object",
+        "description": "ReviewContentChecked",
+        "properties": {
+          "blocked": {
+            "type": "boolean",
+            "description": "草稿是否命中内容审核规则",
+            "examples": [
+              false
+            ]
+          }
+        },
+        "required": [
+          "blocked"
+        ],
+        "additionalProperties": false
+      },
       "ReviewAppend": {
         "type": "object",
         "description": "ReviewAppend",
@@ -152353,6 +152890,38 @@
             "description": "本人提交的匿名选择",
             "examples": [
               false
+            ]
+          },
+          "logisticsRating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "未评分时为空",
+                "minimum": 1,
+                "maximum": 5,
+                "examples": [
+                  5
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "serviceRating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "未评分时为空",
+                "minimum": 1,
+                "maximum": 5,
+                "examples": [
+                  5
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "canEdit": {
@@ -153028,6 +153597,40 @@
               "MR-001"
             ]
           },
+          "weightKg": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "单件重量（kg）；省略时保留，null 清空",
+                "minLength": 1,
+                "maxLength": 16,
+                "examples": [
+                  "0.5"
+                ],
+                "pattern": "^(?=[0-9.]*[1-9])(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,3})?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "volumeM3": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "单件体积（m³）；省略时保留，null 清空",
+                "minLength": 1,
+                "maxLength": 16,
+                "examples": [
+                  "0.01"
+                ],
+                "pattern": "^(?=[0-9.]*[1-9])(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,3})?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "memberPrices": {
             "type": "array",
             "description": "每等级显式会员价，未配置该等级则不享SKU会员价",
@@ -153101,6 +153704,39 @@
                   "1001"
                 ],
                 "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "originPlace": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "商品产地",
+                "minLength": 1,
+                "maxLength": 80,
+                "examples": [
+                  "陕西"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "launchDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "公历日期YYYY-MM-DD",
+                "minLength": 1,
+                "maxLength": 10,
+                "examples": [
+                  "2026-11-29"
+                ],
+                "format": "date"
               },
               {
                 "type": "null"
@@ -153194,7 +153830,7 @@
       },
       "ProductUpdate": {
         "type": "object",
-        "description": "ProductUpdate",
+        "description": "产地及上市日期省略时保持原值，传null清除。",
         "properties": {
           "name": {
             "type": "string",
@@ -153245,6 +153881,39 @@
                   "1001"
                 ],
                 "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "originPlace": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "商品产地",
+                "minLength": 1,
+                "maxLength": 80,
+                "examples": [
+                  "陕西"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "launchDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "公历日期YYYY-MM-DD",
+                "minLength": 1,
+                "maxLength": 10,
+                "examples": [
+                  "2026-11-29"
+                ],
+                "format": "date"
               },
               {
                 "type": "null"
@@ -153345,7 +154014,6 @@
           "sellingPoint",
           "categoryId",
           "shopCategoryId",
-          "brandId",
           "mainImgFileId",
           "imageFileIds",
           "detail",
@@ -155027,6 +155695,48 @@
         ],
         "additionalProperties": false
       },
+      "FreightMeasurement": {
+        "type": "object",
+        "description": "FreightMeasurement",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "按重量（kg）或体积（m³）",
+            "enum": [
+              "WEIGHT",
+              "VOLUME"
+            ],
+            "examples": [
+              "WEIGHT"
+            ]
+          },
+          "unitSize": {
+            "type": "string",
+            "description": "十进制计费步长",
+            "minLength": 1,
+            "maxLength": 16,
+            "examples": [
+              "0.5"
+            ],
+            "pattern": "^(?=[0-9.]*[1-9])(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,3})?$"
+          },
+          "unitFee": {
+            "type": "integer",
+            "description": "每步附加费，人民币整数分",
+            "minimum": 1,
+            "maximum": 1000000000000,
+            "examples": [
+              120
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "unitSize",
+          "unitFee"
+        ],
+        "additionalProperties": false
+      },
       "FreightRule": {
         "type": "object",
         "description": "按各店券前活动后商品额判断包邮，未匹配省份用defaultFee。",
@@ -155072,6 +155782,16 @@
             "maximum": 2147483646,
             "examples": [
               0
+            ]
+          },
+          "measurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FreightMeasurement"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "configured": {
@@ -161343,7 +162063,7 @@
       },
       "FreightRuleWrite": {
         "type": "object",
-        "description": "FreightRuleWrite",
+        "description": "省略measurement保留原有规则，null关闭计量。未达包邮门槛时，地区或默认起步费加上按总重量或总体积向上取整的步数费用。",
         "properties": {
           "defaultFee": {
             "type": "integer",
@@ -161386,6 +162106,16 @@
             "maximum": 2147483646,
             "examples": [
               0
+            ]
+          },
+          "measurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FreightMeasurement"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         },
@@ -161461,7 +162191,8 @@
               "AVAILABLE",
               "NOT_CONFIGURED",
               "SERVICE_UNAVAILABLE",
-              "ADDRESS_REQUIRED"
+              "ADDRESS_REQUIRED",
+              "DIMENSIONS_REQUIRED"
             ],
             "examples": [
               "AVAILABLE"
@@ -168251,6 +168982,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "3322d9a85c2e91b331af0ea95fdab147ecff544968b06d0a37852ed7db6daed7",
+  "x-source-backend-fingerprint": "81cd315ec20c278242ca39aa1a3870446eda5f063ba3f33ae3426157077060d1",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

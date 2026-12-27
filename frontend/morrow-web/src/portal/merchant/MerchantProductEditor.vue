@@ -29,12 +29,23 @@ type Variant = Omit<ProductSkuInput, 'priceFee' | 'marketPriceFee' | 'initialSto
   marketPrice: string
   stock: string
 }
+
+function dimensionInput(value: string | null | undefined) {
+  if (value === undefined) return undefined
+  const trimmed = value?.trim() || ''
+  if (!trimmed) return null
+  if (!/^(?:0|[1-9]\d{0,11})(?:\.\d{1,3})?$/.test(trimmed) || Number(trimmed) <= 0)
+    throw new Error('SKU 重量和体积须为正数，最多保留三位小数。')
+  return trimmed.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
+}
 interface Editor {
   name: string
   sellingPoint: string
   categoryId: string
   shopCategoryId: string
   brandId: string
+  originPlace: string
+  launchDate: string
   mainImgFileId: string
   images: Picture[]
   detail: string
@@ -117,6 +128,8 @@ function emptyForm(): Editor {
     categoryId: '',
     shopCategoryId: '',
     brandId: '',
+    originPlace: '',
+    launchDate: '',
     mainImgFileId: '',
     images: [],
     detail: '',
@@ -139,6 +152,8 @@ function project(value: Product): Editor {
     categoryId: edit.categoryId,
     shopCategoryId: edit.shopCategoryId,
     brandId: edit.brandId || '',
+    originPlace: edit.originPlace || '',
+    launchDate: edit.launchDate || '',
     mainImgFileId: edit.mainImgFileId || '',
     detail: edit.detail,
     seq: edit.seq,
@@ -517,6 +532,8 @@ function createInput(): ProductInput {
       priceFee: fee(sku.price),
       marketPriceFee: fee(sku.marketPrice),
       initialStock: sku.skuId ? 0 : Number(sku.stock),
+      weightKg: dimensionInput(sku.weightKg),
+      volumeM3: dimensionInput(sku.volumeM3),
       memberPrices: sku.memberPrices || [],
     }
   })
@@ -533,6 +550,8 @@ function createInput(): ProductInput {
     categoryId: draft.categoryId,
     shopCategoryId: draft.shopCategoryId,
     brandId: draft.brandId || null,
+    originPlace: draft.originPlace?.trim() || null,
+    launchDate: draft.launchDate || null,
     mainImgFileId: draft.mainImgFileId,
     imageFileIds: draft.images.map((image) => image.fileId),
     detail: draft.detail,
@@ -620,8 +639,18 @@ function matchesWrite(result: Product, expected: ProductInput) {
       'seq',
       'supportsSevenDay',
     ].every((key) => actual[key as keyof ProductInput] === expected[key as keyof ProductInput]) &&
+    (expected.originPlace === undefined || actual.originPlace === expected.originPlace) &&
+    (expected.launchDate === undefined || actual.launchDate === expected.launchDate) &&
     actual.imageFileIds.join(',') === expected.imageFileIds.join(',') &&
-    JSON.stringify(skuKeys(actual.skuList)) === JSON.stringify(skuKeys(expected.skuList))
+    JSON.stringify(skuKeys(actual.skuList)) === JSON.stringify(skuKeys(expected.skuList)) &&
+    expected.skuList.every((requested) => {
+      const saved = actual.skuList.find((sku) => sku.merchantCode === requested.merchantCode)
+      return (
+        saved &&
+        (requested.weightKg === undefined || (saved.weightKg ?? null) === requested.weightKg) &&
+        (requested.volumeM3 === undefined || (saved.volumeM3 ?? null) === requested.volumeM3)
+      )
+    })
   )
 }
 async function recoverWrite() {
@@ -809,6 +838,17 @@ async function recoverWrite() {
                   </option>
                 </select>
               </label>
+              <label class="managed-field">
+                产地<input v-model.trim="form.originPlace" maxlength="80" />
+              </label>
+              <label class="managed-field">
+                上市日期<input
+                  v-model="form.launchDate"
+                  type="date"
+                  min="1000-01-01"
+                  max="9999-12-31"
+                />
+              </label>
               <label class="managed-field"
                 >排序<input v-model.number="form.seq" required type="number" min="0" max="999999"
               /></label>
@@ -940,6 +980,12 @@ async function recoverWrite() {
                 /></label>
                 <label v-if="!sku.skuId" class="managed-field"
                   >初始库存<input v-model="sku.stock" required inputmode="numeric"
+                /></label>
+                <label class="managed-field"
+                  >单件重量（kg）<input v-model="sku.weightKg" inputmode="decimal" maxlength="16"
+                /></label>
+                <label class="managed-field"
+                  >单件体积（m³）<input v-model="sku.volumeM3" inputmode="decimal" maxlength="16"
                 /></label>
                 <label class="managed-field"
                   >规格图片

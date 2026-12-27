@@ -236,8 +236,14 @@
           AND o.status=5 AND o.is_payed=1 AND o.finally_time IS NOT NULL
         LIMIT 1
     </select>
+    <select id="lockOwnedOrderRecord" resultMap="orderMap">
+        SELECT * FROM `order` WHERE order_id = #{orderId} AND user_id = #{userId} FOR UPDATE
+    </select>
     <update id="deleteOrder">
-        UPDATE `order` SET `delete_status` = 2,version=version+1,update_time=UTC_TIMESTAMP(3) where order_id = #{orderId}
+        UPDATE `order`
+        SET delete_status = 2, version = version + 1, update_time = UTC_TIMESTAMP(3)
+        WHERE order_id = #{orderId} AND user_id = #{userId}
+          AND status IN (5, 6) AND delete_status IN (0, 1) AND version &lt; 2147483647
     </update>
     <select id="getOrderByOrderIdAndShopId" resultMap="orderMap">
         select o.* from `order` o where o.order_id = #{orderId} and o.shop_id = #{shopId}

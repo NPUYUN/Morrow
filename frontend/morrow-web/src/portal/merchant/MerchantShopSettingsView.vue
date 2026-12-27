@@ -13,10 +13,12 @@ import '../management/management.scss'
 
 const context = useMerchantContext()
 const shop = ref<Awaited<ReturnType<typeof merchantOperationsApi.shop>>>()
+type Measurement = { mode: 'WEIGHT' | 'VOLUME'; unitSize: string; unitFee: number }
 const freight = ref<{
   defaultFee: number
   freeThresholdFee: number | null
   regions: { provinceIds: string[]; fixedFee: number }[]
+  measurement: Measurement | null
 }>()
 const loading = ref(true)
 const freightLoading = ref(false)
@@ -33,6 +35,9 @@ const returnAddress = ref('')
 const logo = ref<FileInfo>()
 const freightDefault = ref('')
 const threshold = ref('')
+const measurementMode = ref<'FIXED' | Measurement['mode']>('FIXED')
+const unitSize = ref('')
+const unitFee = ref('')
 const freightConfigured = ref(false)
 const freightVersion = ref(0)
 type ServicePolicy = {
@@ -177,6 +182,20 @@ async function saveFreight() {
       free = threshold.value ? toCents(threshold.value) : null
     if (freightVersion.value < 0 || fee === undefined || free === undefined)
       throw new Error('请核对运费和服务端版本。')
+    let measurement: Measurement | null = null
+    if (measurementMode.value !== 'FIXED') {
+      const size = unitSize.value.trim()
+      const stepFee = toCents(unitFee.value)
+      if (
+        !/^(?:0|[1-9]\d{0,11})(?:\.\d{1,3})?$/.test(size) ||
+        Number(size) <= 0 ||
+        stepFee === undefined ||
+        stepFee <= 0 ||
+        stepFee > 1000000000000
+      )
+        throw new Error('请填写正数计费步长（最多三位小数）和有效的每步运费。')
+      measurement = { mode: measurementMode.value, unitSize: size, unitFee: stepFee }
+    }
     const used = new Set<string>()
     const regions = regionDrafts.value.map((region) => {
       const fixedFee = toCents(region.fee)
@@ -195,6 +214,7 @@ async function saveFreight() {
         defaultFee: fee,
         freeThresholdFee: free,
         regions,
+        measurement,
         version: freightVersion.value,
       },
     })
@@ -216,6 +236,7 @@ const shopStatus = computed(() =>
 )
 const fee = (value: unknown) =>
   Number.isSafeInteger(value) && Number(value) >= 0 ? Number(value) : null
+const unitLabel = (mode: Measurement['mode']) => (mode === 'WEIGHT' ? 'kg' : 'm³')
 
 async function loadFreight() {
   const session = context.capture()
@@ -245,7 +266,28 @@ async function loadFreight() {
         throw new ApiError('地区运费返回的数据不完整。', 'INVALID_RESPONSE', 502)
       return { provinceIds, fixedFee: amount }
     })
-    freight.value = { defaultFee, freeThresholdFee: fee(raw.freeThresholdFee), regions }
+    let measurement: Measurement | null = null
+    if (raw.measurement != null) {
+      const configured = readMerchantRow(raw.measurement)
+      const stepFee = fee(configured.unitFee)
+      if (
+        (configured.mode !== 'WEIGHT' && configured.mode !== 'VOLUME') ||
+        typeof configured.unitSize !== 'string' ||
+        stepFee === null ||
+        stepFee <= 0
+      )
+        throw new ApiError('计量运费返回的数据不完整。', 'INVALID_RESPONSE', 502)
+      measurement = { mode: configured.mode, unitSize: configured.unitSize, unitFee: stepFee }
+    }
+    freight.value = {
+      defaultFee,
+      freeThresholdFee: fee(raw.freeThresholdFee),
+      regions,
+      measurement,
+    }
+    measurementMode.value = measurement?.mode ?? 'FIXED'
+    unitSize.value = measurement?.unitSize ?? ''
+    unitFee.value = measurement === null ? '' : String(measurement.unitFee / 100)
     freightConfigured.value = raw.configured === true
     regionDrafts.value = regions.map((region) => ({
       provinceIds: [...region.provinceIds],
@@ -429,6 +471,13 @@ watch(context.sessionId, () => {
           <dt>包邮门槛</dt>
           <dd>{{ freight.freeThresholdFee === null ? '—' : money(freight.freeThresholdFee) }}</dd>
         </div>
+        <div v-if="freight.measurement">
+          <dt>计量附加费</dt>
+          <dd>
+            {{ money(freight.measurement.unitFee) }} / {{ freight.measurement.unitSize }}
+            {{ unitLabel(freight.measurement.mode) }}
+          </dd>
+        </div>
         <div v-for="entry in freight.regions" :key="entry.provinceIds.join(',')">
           <dt>适用省份 {{ entry.provinceIds.join('、') }}</dt>
           <dd>{{ money(entry.fixedFee) }}</dd>
@@ -445,6 +494,25 @@ watch(context.sessionId, () => {
             inputmode="decimal"
             placeholder="留空表示不设置"
         /></label>
+        <label class="managed-field">
+          计费方式
+          <select v-model="measurementMode">
+            <option value="FIXED">按地区固定运费</option>
+            <option value="WEIGHT">固定运费加重量计费</option>
+            <option value="VOLUME">固定运费加体积计费</option>
+          </select>
+        </label>
+        <template v-if="measurementMode !== 'FIXED'">
+          <label class="managed-field">
+            计费步长（{{ unitLabel(measurementMode) }}）
+            <input v-model="unitSize" inputmode="decimal" maxlength="16" required />
+          </label>
+          <label class="managed-field">
+            每步附加费（元）
+            <input v-model="unitFee" inputmode="decimal" required />
+          </label>
+          <p class="muted">按商品总重量或总体积计算，不足一步按一步计。达到包邮门槛时免运费。</p>
+        </template>
         <fieldset v-for="(region, index) in regionDrafts" :key="index" :disabled="saving">
           <legend>地区运费 {{ index + 1 }}</legend>
           <label class="managed-field"

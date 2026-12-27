@@ -48,6 +48,9 @@ public interface EsConstant {
     String BRAND_ID = "brandId";
     String BRAND_IMG = "brandImg";
     String BRAND_NAME = "brandName";
+    String COLORS = "colors";
+    String ORIGIN_PLACE = "originPlace";
+    String LAUNCH_DATE = "launchDate";
 
     /**
      * 分类

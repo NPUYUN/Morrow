@@ -36,6 +36,7 @@ import {
 } from '../consumer/icons'
 import PageState from '../components/PageState.vue'
 import ReviewEditForm from '../components/ReviewEditForm.vue'
+import ReviewContentCheck from '../components/ReviewContentCheck.vue'
 const editingReview = ref('')
 import ProductImage from '../components/ProductImage.vue'
 import { displayTime, orderStatus } from '../lib/trade'
@@ -84,6 +85,8 @@ const quantity = ref('1')
 const refundAmount = ref('')
 const description = ref('')
 const rating = ref(5)
+const logisticsRating = ref<number | ''>('')
+const serviceRating = ref<number | ''>('')
 const anonymous = ref(false)
 const content = ref('')
 const returnCarrier = ref('')
@@ -460,6 +463,10 @@ async function load() {
   uploadFailed.value = false
   uploading.value = false
   content.value = ''
+  rating.value = 5
+  logisticsRating.value = ''
+  serviceRating.value = ''
+  anonymous.value = false
   busy.value = false
   associationWarning.value = ''
   pendingAftersaleRecovery.value = false
@@ -561,6 +568,8 @@ async function load() {
               itemId.value,
             )
             rating.value = pending.body.rating
+            logisticsRating.value = pending.body.logisticsRating ?? ''
+            serviceRating.value = pending.body.serviceRating ?? ''
             content.value = pending.body.content
             anonymous.value = pending.body.anonymous
             await restoreFiles(
@@ -914,6 +923,8 @@ async function submitReview() {
   const body: ReviewCreate = {
     orderItemId: item.orderItemId,
     rating: rating.value,
+    logisticsRating: logisticsRating.value || undefined,
+    serviceRating: serviceRating.value || undefined,
     content: content.value.trim(),
     imageFileIds: readyFileIds(),
     anonymous: anonymous.value,
@@ -928,6 +939,10 @@ async function submitReview() {
     }
     itemId.value = reviewableItems.value[0]?.orderItemId || ''
     content.value = ''
+    rating.value = 5
+    logisticsRating.value = ''
+    serviceRating.value = ''
+    anonymous.value = false
     uploaded.value = []
     notice.value = '评价已提交；其他待评价订单明细仍可继续评价。'
   }
@@ -1541,8 +1556,17 @@ const reviewLabels: Record<string, string> = {
         <p v-if="appendReview.images.length" class="uploaded-list">
           原评价图片 {{ appendReview.images.length }} 张
         </p>
-        <label>追加内容<textarea v-model="content" rows="5" maxlength="500" required /></label>
-        <p class="muted">提交时服务端会检查敏感词；若提示命中，请修改后重试，已填写内容会保留。</p>
+        <label>
+          追加内容
+          <textarea
+            v-model="content"
+            rows="5"
+            maxlength="500"
+            :disabled="pendingReviewRecovery"
+            required
+          />
+        </label>
+        <ReviewContentCheck :content="content" :disabled="busy || pendingReviewRecovery" />
         <label
           >追加图片<input
             type="file"
@@ -1592,6 +1616,22 @@ const reviewLabels: Record<string, string> = {
             <StarFilled />
           </button>
         </fieldset>
+        <template v-if="reviewableItems.length || pendingReviewRecovery">
+          <label>
+            物流评分（选填）
+            <select v-model="logisticsRating" :disabled="pendingReviewRecovery">
+              <option value="">暂不评分</option>
+              <option v-for="star in 5" :key="star" :value="star">{{ star }} 星</option>
+            </select>
+          </label>
+          <label>
+            服务评分（选填）
+            <select v-model="serviceRating" :disabled="pendingReviewRecovery">
+              <option value="">暂不评分</option>
+              <option v-for="star in 5" :key="star" :value="star">{{ star }} 星</option>
+            </select>
+          </label>
+        </template>
         <label v-if="reviewableItems.length || pendingReviewRecovery"
           >评价内容<textarea
             v-model="content"
@@ -1601,9 +1641,11 @@ const reviewLabels: Record<string, string> = {
             required
           />
         </label>
-        <p v-if="reviewableItems.length || pendingReviewRecovery" class="muted">
-          提交时服务端会检查敏感词；若提示命中，请修改后重试，已填写内容会保留。
-        </p>
+        <ReviewContentCheck
+          v-if="reviewableItems.length || pendingReviewRecovery"
+          :content="content"
+          :disabled="busy || pendingReviewRecovery"
+        />
         <label v-if="reviewableItems.length || pendingReviewRecovery"
           >评价图片<input
             type="file"
@@ -1673,6 +1715,8 @@ const reviewLabels: Record<string, string> = {
           <span class="order-state">{{ reviewLabels[review.status] || review.status }}</span>
         </div>
         <p>评分 {{ review.rating }} / 5 · {{ displayTime(review.createdAt) }}</p>
+        <p v-if="review.logisticsRating != null">物流评分 {{ review.logisticsRating }} / 5</p>
+        <p v-if="review.serviceRating != null">服务评分 {{ review.serviceRating }} / 5</p>
         <p>{{ review.content }}</p>
         <button
           v-if="review.canEdit"

@@ -8,7 +8,7 @@ import {
   readSessionId,
   saveSessionCredentials,
 } from '../lib/session-credentials'
-import { clearSiteSessionStorage } from '../lib/site'
+import { clearSiteSessionStorage, siteStorageKey } from '../lib/site'
 import type { TokenInfo } from '../lib/session-credentials'
 
 export const useSession = defineStore('session', () => {
@@ -18,6 +18,7 @@ export const useSession = defineStore('session', () => {
   function clear() {
     generation++
     clearSiteSessionStorage(sessionStorage)
+    sessionStorage.removeItem(siteStorageKey('product.guestCartSelection'))
     identity.value = ''
   }
   async function login(

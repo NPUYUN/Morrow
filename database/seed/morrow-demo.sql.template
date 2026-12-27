@@ -166,6 +166,13 @@ ON DUPLICATE KEY UPDATE category_id = VALUES(category_id), shop_category_id = VA
                           review_status = IF(review_status='LEGACY_UNVERIFIED','APPROVED',review_status),
                           seq = VALUES(seq), update_time = CURRENT_TIMESTAMP;
 
+-- These local fixtures opt out when no return policy has been set. Keep an explicit merchant choice.
+UPDATE mall4cloud_product.spu
+SET supports_seven_day = 0
+WHERE supports_seven_day IS NULL
+  AND ((shop_id = __DEMO_SHOP_ID__ AND spu_id IN (__DEMO_SPU_ID__, 9910000000115, 9910000000117))
+       OR (shop_id = __TEST_SHOP_ID__ AND spu_id = 9910000000113));
+
 -- Explicit local-only audit provenance for these synthetic IDs; actor_id=0 is the
 -- seed system sentinel, not a platform employee or a real moderation decision.
 INSERT INTO mall4cloud_product.product_spu_review_history

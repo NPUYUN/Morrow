@@ -23,6 +23,8 @@
     <result column="main_img_file_id" property="mainImgFileId"/>
     <result column="image_file_ids" property="imageFileIds"/>
     <result column="supports_seven_day" property="supportsSevenDay"/>
+    <result column="origin_place" property="originPlace"/>
+    <result column="launch_date" property="launchDate"/>
     <result column="seq" property="seq"/>
     <result column="has_sku_img" property="hasSkuImg"/>
   </resultMap>
@@ -41,6 +43,7 @@
   <sql id="Vo_Column_List">
     s.`spu_id`,s.`shop_id`,s.`create_time`,s.`update_time`,s.`brand_id`,s.`shop_category_id`,s.`category_id`,s.`name`,s.`selling_point`,s.`img_urls`,s.`main_img_url`,s.`price_fee`
     ,s.`market_price_fee`,s.`status`,s.`review_status`,s.`review_reason`,s.`version`,s.`main_img_file_id`,s.`image_file_ids`,s.`supports_seven_day`,s.`has_sku_img`,s.`seq`
+    ,s.`origin_place`,s.`launch_date`
   </sql>
   <select id="list" resultType="com.mall4j.cloud.api.product.vo.SpuVO">
     select distinct <include refid="Vo_Column_List"/> ,se.actual_stock as total_stock,se.sale_num from spu s
@@ -140,8 +143,8 @@
   </select>
 
   <insert id="save" useGeneratedKeys="true" keyProperty="spuId">
-    insert into spu (`brand_id`,`shop_id`,`category_id`,`shop_category_id`,`name`,`selling_point`,`img_urls`,`main_img_url`,`price_fee`,`market_price_fee`,`status`,`review_status`,`review_reason`,`version`,`main_img_file_id`,`image_file_ids`,`supports_seven_day`,`seq`)
-    values (#{spu.brandId},#{spu.shopId},#{spu.categoryId},#{spu.shopCategoryId},#{spu.name},#{spu.sellingPoint},#{spu.imgUrls},#{spu.mainImgUrl},#{spu.priceFee},#{spu.marketPriceFee},#{spu.status},#{spu.reviewStatus},#{spu.reviewReason},#{spu.version},#{spu.mainImgFileId},#{spu.imageFileIds},#{spu.supportsSevenDay},#{spu.seq});
+    insert into spu (`brand_id`,`shop_id`,`category_id`,`shop_category_id`,`name`,`selling_point`,`img_urls`,`main_img_url`,`price_fee`,`market_price_fee`,`status`,`review_status`,`review_reason`,`version`,`main_img_file_id`,`image_file_ids`,`supports_seven_day`,`seq`,`origin_place`,`launch_date`)
+    values (#{spu.brandId},#{spu.shopId},#{spu.categoryId},#{spu.shopCategoryId},#{spu.name},#{spu.sellingPoint},#{spu.imgUrls},#{spu.mainImgUrl},#{spu.priceFee},#{spu.marketPriceFee},#{spu.status},#{spu.reviewStatus},#{spu.reviewReason},#{spu.version},#{spu.mainImgFileId},#{spu.imageFileIds},#{spu.supportsSevenDay},#{spu.seq},#{spu.originPlace},#{spu.launchDate});
   </insert>
   <update id="updateStatusBySpuId">
     update spu set status = -1 where spu_id = #{spuId}
@@ -213,6 +216,8 @@
       <if test="spu.mainImgFileId != null">main_img_file_id=#{spu.mainImgFileId},</if>
       <if test="spu.imageFileIds != null">image_file_ids=#{spu.imageFileIds},</if>
       <if test="spu.supportsSevenDay != null">supports_seven_day=#{spu.supportsSevenDay},</if>
+      <if test="spu.originPlacePresent">origin_place=#{spu.originPlace},</if>
+      <if test="spu.launchDatePresent">launch_date=#{spu.launchDate},</if>
       status=0, review_status='DRAFT', review_reason=NULL, version=version+1
     </set>
     WHERE spu_id=#{spu.spuId} AND shop_id=#{spu.shopId} AND status&lt;&gt;-1
@@ -224,6 +229,7 @@
 
   <select id="loadEsProductBO" resultType="com.mall4j.cloud.api.product.bo.EsProductBO">
     SELECT s.spu_id,s.name AS spu_name,s.shop_id,s.selling_point,s.price_fee,s.market_price_fee,s.img_urls,
+           s.origin_place,s.launch_date,
            CASE WHEN s.review_status = 'APPROVED' THEN s.status ELSE 0 END AS spu_status,
            s.seq, IF(se.stock>0,1,0) AS has_stock,se.sale_num,s.create_time,s.category_id,s.main_img_url,s.category_id,
            s.shop_category_id, se.actual_stock AS stock, s.brand_id,b.name AS brand_name,b.img_url AS brand_img, s.shop_category_id AS  shop_secondary_category_id,

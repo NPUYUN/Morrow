@@ -136,6 +136,7 @@ onUnmounted(() => {
         >请选择地址核算运费<template v-if="hint.differenceFee"
           >，距包邮还差 {{ money(hint.differenceFee) }}</template
         ></span
+      ><span v-else-if="hint.status === 'DIMENSIONS_REQUIRED'">商品配送规格不完整，请联系商家</span
       ><span v-else>{{
         hint.status === 'NOT_CONFIGURED' ? '店铺尚未配置运费' : '配送费用暂不可读取'
       }}</span>

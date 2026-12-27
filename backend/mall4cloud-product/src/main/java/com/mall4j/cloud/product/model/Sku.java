@@ -70,6 +70,8 @@ public class Sku extends BaseModel implements Serializable{
      * 商品体积
      */
     private BigDecimal volume;
+    private boolean weightPresent;
+    private boolean volumePresent;
 
     /**
      * 状态 1:enable, 0:disable, -1:deleted
@@ -166,6 +168,11 @@ public class Sku extends BaseModel implements Serializable{
 	public void setVolume(BigDecimal volume) {
 		this.volume = volume;
 	}
+
+	public boolean isWeightPresent() { return weightPresent; }
+	public void setWeightPresent(boolean weightPresent) { this.weightPresent = weightPresent; }
+	public boolean isVolumePresent() { return volumePresent; }
+	public void setVolumePresent(boolean volumePresent) { this.volumePresent = volumePresent; }
 
 	public Integer getStatus() {
 		return status;

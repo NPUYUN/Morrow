@@ -8,6 +8,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class OrderReceiptAndReviewMapperContractTest {
     @Test
+    void deletingAnOrderRecordOnlyMarksOwnedCompletedOrClosedRows() throws Exception {
+        try (var stream = getClass().getClassLoader().getResourceAsStream("mapper/OrderMapper.xml")) {
+            assertNotNull(stream);
+            String xml = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            int start = xml.indexOf("<update id=\"deleteOrder\">");
+            assertTrue(start >= 0);
+            String update = xml.substring(start, xml.indexOf("</update>", start));
+            assertTrue(update.contains("SET delete_status = 2, version = version + 1"));
+            assertTrue(update.contains("WHERE order_id = #{orderId} AND user_id = #{userId}"));
+            assertTrue(update.contains("status IN (5, 6) AND delete_status IN (0, 1)"));
+        }
+    }
+
+    @Test
     void receiptIsOwnerScopedVersionedAndOnlyAdvancesShippedPaidOrders() throws Exception {
         String xml;
         try (var stream = getClass().getClassLoader().getResourceAsStream("mapper/OrderMapper.xml")) {

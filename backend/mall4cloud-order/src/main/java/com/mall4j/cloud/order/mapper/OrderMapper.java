@@ -106,7 +106,9 @@ public interface OrderMapper {
 	 *
 	 * @param orderId 订单号
 	 */
-	void deleteOrder(@Param("orderId") Long orderId);
+	Order lockOwnedOrderRecord(@Param("orderId") Long orderId, @Param("userId") Long userId);
+
+	int deleteOrder(@Param("orderId") Long orderId, @Param("userId") Long userId);
 
 	/**
 	 * 根据订单号和店铺id获取订单

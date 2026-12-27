@@ -317,7 +317,8 @@ class CheckoutCommitServiceTest {
         when(commercialJdbc.queryForList(startsWith("SELECT order_item_id,sku_id"), eq(101L), eq(7L)))
                 .thenReturn(List.of(Map.of("order_item_id", 701L, "sku_id", 1001L, "count", 1, "price", 500L, "spu_total_amount", 500L)));
         when(pricingService.commercialPrice(7L, 1001L, 1, List.of(701L))).thenReturn(replacement.shops().get(0).items().get(0).commercialPrice());
-        when(freightPricing.require(1L, 61L, 500L)).thenReturn(new FreightPricingService.Result("AVAILABLE", 0L, null, 500L, null, 1, "61"));
+        when(freightPricing.require(eq(1L), eq(61L), eq(500L), any())).thenReturn(
+                new FreightPricingService.Result("AVAILABLE", 0L, null, 500L, null, 1, "61"));
         when(pricingService.replacementTerms(eq(7L), eq("source-group"), same(request), anyList())).thenReturn(replacement);
         when(checkoutMapper.updateUnpaidOrderTotal(101L, 7L, 500L, 500L)).thenReturn(1);
         when(commercialJdbc.update(startsWith("UPDATE order_item SET"), eq(500L), eq(500L), eq(101L), eq(7L), eq(1001L), eq(1))).thenReturn(1);

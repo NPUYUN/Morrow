@@ -16,6 +16,8 @@ import com.mall4j.cloud.product.service.ProductFileService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -91,6 +93,11 @@ public class ProductWriteAdapter {
         dto.setShopCategoryId(parseId(request.getShopCategoryId(), "shopCategoryId"));
         dto.setBrandId(request.getBrandId() == null ? null : parseId(request.getBrandId(), "brandId"));
         dto.setBrandIdPresent(request instanceof ProductUpdateDTO update && update.isBrandIdPresent());
+        var origin = request.getOriginPlace();
+        dto.setOriginPlace(origin == null || origin.isBlank() ? null : origin.strip());
+        dto.setOriginPlacePresent(request.isOriginPlacePresent());
+        dto.setLaunchDate(launchDate(request.getLaunchDate()));
+        dto.setLaunchDatePresent(request.isLaunchDatePresent());
         dto.setMainImgFileId(mainFileId);
         dto.setImageFileIds(imageIds.stream().map(String::valueOf).collect(Collectors.joining(",")));
         dto.setMainImgUrl(files.get(mainFileId).getFileUrl());
@@ -127,6 +134,8 @@ public class ProductWriteAdapter {
             sku.setImgUrl(files.get(imageId).getFileUrl()); sku.setPriceFee(input.getPriceFee());
             sku.setImgFileId(imageId);
             sku.setMemberPrices(input.getMemberPrices());
+            if (input.hasWeightKg()) sku.setWeight(dimension(input.getWeightKg(), "skuList.weightKg"));
+            if (input.hasVolumeM3()) sku.setVolume(dimension(input.getVolumeM3(), "skuList.volumeM3"));
             sku.setMarketPriceFee(input.getMarketPriceFee()); sku.setStock(input.getInitialStock());
             sku.setPartyCode(input.getMerchantCode()); sku.setSpuSkuAttrValues(skuAttrs);
             skuList.add(sku);
@@ -141,6 +150,17 @@ public class ProductWriteAdapter {
         dto.setMarketPriceFee(minimumMarketPriceFee);
         dto.setTotalStock((int) initialStockTotal);
         return dto;
+    }
+
+    private String launchDate(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            LocalDate date = LocalDate.parse(value);
+            if (date.getYear() >= 1000 && date.getYear() <= 9999) return date.toString();
+        } catch (DateTimeParseException invalid) {
+            // Report a field error so the editor can retain the draft.
+        }
+        throw field("launchDate", "请输入有效的上市日期，格式为 YYYY-MM-DD");
     }
 
     private void validateMemberPrices(List<Object> prices) {
@@ -158,6 +178,16 @@ public class ProductWriteAdapter {
         } catch (ApiV1Exception invalid) {
             throw field("skuList.memberPrices", "会员价须包含不重复的memberLevelId字符串和整数分priceFee");
         }
+    }
+
+    private java.math.BigDecimal dimension(String value, String fieldName) {
+        if (value == null) return null;
+        if (!value.matches("^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,3})?$")) {
+            throw field(fieldName, "物流规格须为正数，最多保留三位小数");
+        }
+        var amount = new java.math.BigDecimal(value);
+        if (amount.signum() <= 0) throw field(fieldName, "物流规格须大于零");
+        return amount;
     }
 
     private List<SpuAttrValueDTO> toSpuAttributes(List<ProductAttrWriteDTO> input) {

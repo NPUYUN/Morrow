@@ -63,9 +63,9 @@
   </insert>
 
   <insert id="saveBatch" parameterType="java.util.List" useGeneratedKeys="true" keyProperty="skuId">
-    insert into sku (`spu_id`,`sku_name`,`attrs`,`img_url`,`img_file_id`,`price_fee`,`market_price_fee`,`party_code`,`model_id`,`status`) values
+    insert into sku (`spu_id`,`sku_name`,`attrs`,`img_url`,`img_file_id`,`price_fee`,`market_price_fee`,`party_code`,`model_id`,`status`,`weight`,`volume`) values
     <foreach collection="skuList" item="sku" separator=",">
-      (#{sku.spuId},#{sku.skuName},#{sku.attrs},#{sku.imgUrl},#{sku.imgFileId},#{sku.priceFee},#{sku.marketPriceFee},#{sku.partyCode},#{sku.modelId},#{sku.status})
+      (#{sku.spuId},#{sku.skuName},#{sku.attrs},#{sku.imgUrl},#{sku.imgFileId},#{sku.priceFee},#{sku.marketPriceFee},#{sku.partyCode},#{sku.modelId},#{sku.status},#{sku.weight,jdbcType=DECIMAL},#{sku.volume,jdbcType=DECIMAL})
     </foreach>
   </insert>
 
@@ -98,6 +98,12 @@
       </if>
       <if test="sku.status != null">
         `status` = #{sku.status},
+      </if>
+      <if test="sku.weightPresent">
+        `weight` = #{sku.weight,jdbcType=DECIMAL},
+      </if>
+      <if test="sku.volumePresent">
+        `volume` = #{sku.volume,jdbcType=DECIMAL},
       </if>
     </set>
     where sku_id = #{sku.skuId}

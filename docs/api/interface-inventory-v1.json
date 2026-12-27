@@ -1058,7 +1058,7 @@
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewPublicController.java",
           "line": 20,
           "handler": "page",
-          "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewPublicVO>> page( @PathVariable String spuId, @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(defaultValue = \"LATEST\") String sort, @RequestParam(required = false) Boolean hasImages) {"
+          "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewPublicVO>> page( @PathVariable String spuId, @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(defaultValue = \"LATEST\") String sort, @RequestParam(required = false) Boolean hasImages, @RequestParam(required = false) String ratingGroup) {"
         }
       ],
       "requestSchema": null,
@@ -2851,7 +2851,7 @@
           "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/app/MyOrderController.java",
           "line": 155,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<String> delete(@PathVariable(\"orderId\") Long orderId) {"
+          "signature": "public ServerResponseEntity<String> delete(@PathVariable(\"orderId\") Long orderId, @RequestParam(required = false) Long version) {"
         }
       ],
       "requestSchema": null,
@@ -3482,7 +3482,7 @@
           "method": "POST",
           "path": "/mall4cloud_product/a/reviews",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-          "line": 29,
+          "line": 31,
           "handler": "create",
           "signature": "public ServerResponseEntity<ReviewMineVO> create(@RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody ReviewCreateRequest request) {"
         }
@@ -3518,7 +3518,7 @@
           "method": "GET",
           "path": "/mall4cloud_product/a/reviews/page",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-          "line": 35,
+          "line": 44,
           "handler": "page",
           "signature": "public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"20\") int pageSize, @RequestParam(required = false) String status) {"
         }
@@ -3552,7 +3552,7 @@
           "method": "POST",
           "path": "/mall4cloud_product/a/reviews/{reviewId}/append",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-          "line": 43,
+          "line": 52,
           "handler": "append",
           "signature": "public ServerResponseEntity<ReviewMineVO> append(@PathVariable String reviewId, @RequestHeader(\"Idempotency-Key\") String idempotencyKey, @Valid @RequestBody ReviewAppendRequest request) {"
         }
@@ -3696,7 +3696,7 @@
           "method": "DELETE",
           "path": "/mall4cloud_product/a/reviews/{reviewId}",
           "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
-          "line": 50,
+          "line": 59,
           "handler": "delete",
           "signature": "public ServerResponseEntity<ReviewDeleteResultVO> delete(@PathVariable String reviewId, @Valid @RequestBody ReviewDeleteRequest request) {"
         }
@@ -3706,6 +3706,42 @@
       },
       "responseSchema": {
         "$ref": "#/components/schemas/ReviewDeleted"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "REV-008",
+      "method": "POST",
+      "path": "/mall4cloud_product/a/reviews/content-check",
+      "title": "评价草稿内容提示",
+      "tag": "评价",
+      "priority": "P1",
+      "roles": [
+        "CONSUMER"
+      ],
+      "rules": [
+        "R13"
+      ],
+      "idempotency": false,
+      "permission": null,
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "POST",
+          "path": "/mall4cloud_product/a/reviews/content-check",
+          "source": "backend/mall4cloud-product/src/main/java/com/mall4j/cloud/product/controller/app/ConsumerReviewController.java",
+          "line": 37,
+          "handler": "checkContent",
+          "signature": "public ServerResponseEntity<Map<String, Boolean>> checkContent(@RequestBody ContentCheckRequest request) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/ReviewContentCheck"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/ReviewContentChecked"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_LOCAL_VERIFICATION",

@@ -3,11 +3,21 @@
 <mapper namespace="com.mall4j.cloud.order.mapper.MerchantOrderQueryMapper">
     <sql id="orderFilters">
         o.shop_id = #{criteria.shopId}
-        AND o.delete_status = 0
+        AND o.delete_status IN (0, 2)
         <if test="criteria.status != null">AND o.status = #{criteria.status}</if>
         <if test="criteria.orderId != null">AND o.order_id = #{criteria.orderId}</if>
         <if test="criteria.startsAt != null">AND o.create_time &gt;= #{criteria.startsAt}</if>
         <if test="criteria.endsAt != null">AND o.create_time &lt;= #{criteria.endsAt}</if>
+        <if test="criteria.recipientPhone != null">
+            AND EXISTS (
+                SELECT 1 FROM order_addr oa
+                WHERE oa.order_addr_id = o.order_addr_id
+                <choose>
+                    <when test="criteria.exactPhoneMatch">AND oa.mobile = #{criteria.recipientPhone}</when>
+                    <otherwise>AND oa.mobile LIKE CONCAT('%', #{criteria.recipientPhone}, '%')</otherwise>
+                </choose>
+            )
+        </if>
         <if test="criteria.keyword != null and criteria.keyword != ''">
             AND (
                 <if test="criteria.keywordOrderId != null">o.order_id = #{criteria.keywordOrderId} OR</if>
@@ -32,17 +42,17 @@
 
     <select id="selectOrder" resultMap="com.mall4j.cloud.order.mapper.OrderMapper.orderMap">
         SELECT o.* FROM `order` o
-        WHERE o.order_id = #{orderId} AND o.shop_id = #{shopId} AND o.delete_status = 0
+        WHERE o.order_id = #{orderId} AND o.shop_id = #{shopId} AND o.delete_status IN (0, 2)
         LIMIT 1
     </select>
 
     <select id="existsOrder" resultType="boolean">
-        SELECT EXISTS(SELECT 1 FROM `order` WHERE order_id = #{orderId} AND delete_status = 0)
+        SELECT EXISTS(SELECT 1 FROM `order` WHERE order_id = #{orderId} AND delete_status IN (0, 2))
     </select>
 
     <select id="selectItems" resultMap="com.mall4j.cloud.order.mapper.OrderItemMapper.orderItemMap">
         SELECT oi.* FROM order_item oi
-        JOIN `order` o ON o.order_id = oi.order_id AND o.shop_id = #{shopId} AND o.delete_status = 0
+        JOIN `order` o ON o.order_id = oi.order_id AND o.shop_id = #{shopId} AND o.delete_status IN (0, 2)
         WHERE oi.shop_id = #{shopId} AND oi.order_id IN
         <foreach collection="orderIds" item="orderId" open="(" close=")" separator=",">#{orderId}</foreach>
         ORDER BY oi.order_id, oi.order_item_id
@@ -53,13 +63,13 @@
         WHERE a.order_addr_id = #{orderAddrId}
           AND EXISTS (SELECT 1 FROM `order` o
                       WHERE o.order_addr_id = a.order_addr_id AND o.shop_id = #{shopId}
-                        AND o.delete_status = 0)
+                        AND o.delete_status IN (0, 2))
         LIMIT 1
     </select>
 
     <select id="addressUsedByOtherShop" resultType="boolean">
         SELECT EXISTS(SELECT 1 FROM `order` o
                       WHERE o.order_addr_id = #{orderAddrId} AND o.shop_id &lt;&gt; #{shopId}
-                        AND o.delete_status = 0)
+                        AND o.delete_status IN (0, 2))
     </select>
 </mapper>

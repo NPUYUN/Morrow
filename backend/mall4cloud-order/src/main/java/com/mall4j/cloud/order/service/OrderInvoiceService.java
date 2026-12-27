@@ -5,6 +5,7 @@ import com.mall4j.cloud.api.biz.feign.FileReferenceFeignClient;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.security.BusinessAccess;
 import com.mall4j.cloud.order.mapper.*;
+import com.mall4j.cloud.order.vo.OrderShopVO;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,8 +15,8 @@ import static com.mall4j.cloud.common.util.BusinessInput.*;
 @Service
 public class OrderInvoiceService {
     private final JdbcTemplate jdbc;private final ConsumerOrderQueryMapper consumers;private final MerchantOrderQueryMapper merchants;
-    private final ConsumerOrderDetailService details;private final FileReferenceFeignClient files;private final ObjectMapper json;private final BusinessAccess access;
-    public OrderInvoiceService(JdbcTemplate jdbc,ConsumerOrderQueryMapper consumers,MerchantOrderQueryMapper merchants,ConsumerOrderDetailService details,FileReferenceFeignClient files,ObjectMapper json,BusinessAccess access){this.jdbc=jdbc;this.consumers=consumers;this.merchants=merchants;this.details=details;this.files=files;this.json=json;this.access=access;}
+    private final ConsumerOrderSnapshotService snapshots;private final FileReferenceFeignClient files;private final ObjectMapper json;private final BusinessAccess access;
+    public OrderInvoiceService(JdbcTemplate jdbc,ConsumerOrderQueryMapper consumers,MerchantOrderQueryMapper merchants,ConsumerOrderSnapshotService snapshots,FileReferenceFeignClient files,ObjectMapper json,BusinessAccess access){this.jdbc=jdbc;this.consumers=consumers;this.merchants=merchants;this.snapshots=snapshots;this.files=files;this.json=json;this.access=access;}
     @Transactional(readOnly=true)
     public Map<String,Object> read(long orderId){long user=BusinessAccess.consumer();var order=consumers.selectOwnedOrder(orderId,user);if(order==null)throw ApiV1Exception.rejected("NOT_FOUND");return result(order,false);}
     @Transactional(readOnly=true)
@@ -30,7 +31,7 @@ public class OrderInvoiceService {
         Long file=input.get("documentFileId").isNull()?null:id(text(input,"documentFileId",1,19));
         if("REJECT".equals(decision) && file!=null)throw field("documentFileId","驳回不能附凭证");
         // Serialize even the first processing attempt on the existing order row.
-        var locked=jdbc.queryForList("SELECT order_id FROM `order` WHERE order_id=? AND shop_id=? AND delete_status=0 FOR UPDATE",orderId,actor.getTenantId());if(locked.isEmpty())throw ApiV1Exception.rejected("NOT_FOUND");
+        var locked=jdbc.queryForList("SELECT order_id FROM `order` WHERE order_id=? AND shop_id=? AND delete_status IN (0,2) FOR UPDATE",orderId,actor.getTenantId());if(locked.isEmpty())throw ApiV1Exception.rejected("NOT_FOUND");
         var order=merchants.selectOrder(orderId,actor.getTenantId());var application=application(order);
         if("NONE".equals(application.get("type")) || !Integer.valueOf(1).equals(order.getIsPayed()) || !Set.of(2,3,5).contains(order.getStatus()))throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
         String digest=hash(decision+"|"+file+"|"+reason+"|"+expected);var saved=jdbc.queryForList("SELECT * FROM order_invoice WHERE order_id=? FOR UPDATE",orderId);
@@ -45,8 +46,11 @@ public class OrderInvoiceService {
         return result(order,true);
     }
     private Map<String,Object> application(com.mall4j.cloud.order.model.Order order){
-        var identity=new com.mall4j.cloud.api.auth.bo.UserInfoInTokenBO();identity.setUserId(order.getUserId());identity.setSysType(0);
-        var invoice=details.fromOwnedOrder(identity,order).getInvoice();if(invoice==null)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");return invoice;
+        var snapshot = new OrderShopVO();
+        snapshots.enrich(snapshot, order, order.getUserId());
+        var invoice = snapshot.getInvoice();
+        if (invoice == null) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        return invoice;
     }
     private Map<String,Object> result(com.mall4j.cloud.order.model.Order order,boolean merchant){
         var application=application(order);var saved=jdbc.queryForList("SELECT status,document_file_id,reason,version FROM order_invoice WHERE order_id=? AND user_id=? AND shop_id=?",order.getOrderId(),order.getUserId(),order.getShopId());

@@ -18,6 +18,21 @@ public class ProductSearchDTO {
     @Schema(description = "品牌id,可以多选" )
     private String brandIds;
 
+    @Schema(description = "品牌名称。按完整名称匹配")
+    private String brandName;
+
+    @Schema(description = "颜色。按完整规格值匹配")
+    private String color;
+
+    @Schema(description = "商品产地")
+    private String originPlace;
+
+    @Schema(description = "上市日期下限，含当天，YYYY-MM-DD")
+    private String launchedFrom;
+
+    @Schema(description = "上市日期上限，含当天，YYYY-MM-DD")
+    private String launchedTo;
+
     @Schema(description = "商家一级分类id" )
     private Long shopPrimaryCategoryId;
 
@@ -158,6 +173,17 @@ public class ProductSearchDTO {
     public void setBrandIds(String brandIds) {
         this.brandIds = brandIds;
     }
+
+    public String getBrandName() { return brandName; }
+    public void setBrandName(String brandName) { this.brandName = brandName; }
+    public String getColor() { return color; }
+    public void setColor(String color) { this.color = color; }
+    public String getOriginPlace() { return originPlace; }
+    public void setOriginPlace(String originPlace) { this.originPlace = originPlace; }
+    public String getLaunchedFrom() { return launchedFrom; }
+    public void setLaunchedFrom(String launchedFrom) { this.launchedFrom = launchedFrom; }
+    public String getLaunchedTo() { return launchedTo; }
+    public void setLaunchedTo(String launchedTo) { this.launchedTo = launchedTo; }
 
     public Long getShopPrimaryCategoryId() {
         return shopPrimaryCategoryId;

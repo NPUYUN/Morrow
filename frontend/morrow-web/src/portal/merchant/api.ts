@@ -194,6 +194,10 @@ export interface ProductQuery extends PageQuery {
 
 export interface OrderQuery extends PageQuery {
   status?: 1 | 2 | 3 | 5 | 6
+  recipientPhone?: string
+  recipientPhoneMatch?: 'EXACT' | 'CONTAINS'
+  startsAt?: string
+  endsAt?: string
 }
 
 export interface StockAdjustmentInput {

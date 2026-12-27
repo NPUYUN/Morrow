@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage } from '../../api/client'
 import OrderInvoicePanel from '../../components/OrderInvoicePanel.vue'
 import PageState from '../../components/PageState.vue'
@@ -37,6 +37,12 @@ const carrierError = ref('')
 const actionError = ref('')
 const notice = ref('')
 const keyword = ref('')
+const recipientPhone = ref('')
+const recipientPhoneMatch = ref<'EXACT' | 'CONTAINS'>('CONTAINS')
+const phoneFilter = ref<Pick<OrderQuery, 'recipientPhone' | 'recipientPhoneMatch'>>({})
+const startsOn = ref('')
+const endsOn = ref('')
+const filterError = ref('')
 const status = ref<'' | '1' | '2' | '3' | '5' | '6'>('')
 const pageSize = ref<10 | 20 | 50>(20)
 const page = ref(1)
@@ -86,6 +92,8 @@ function blockReadPermission() {
 
 function syncFromUrl() {
   keyword.value = typeof route.query.keyword === 'string' ? route.query.keyword : ''
+  startsOn.value = dateFromQuery(route.query.startsOn)
+  endsOn.value = dateFromQuery(route.query.endsOn)
   const rawStatus = typeof route.query.status === 'string' ? route.query.status : ''
   status.value = ['1', '2', '3', '5', '6'].includes(rawStatus)
     ? (rawStatus as typeof status.value)
@@ -96,6 +104,12 @@ function syncFromUrl() {
   page.value = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
 }
 
+function dateFromQuery(value: unknown) {
+  if (typeof value !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return ''
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value) ? value : ''
+}
+
 function writeQuery(nextPage = 1) {
   const query: Record<string, string> = {
     pageNum: String(nextPage),
@@ -103,7 +117,11 @@ function writeQuery(nextPage = 1) {
   }
   if (keyword.value.trim()) query.keyword = keyword.value.trim()
   if (status.value) query.status = status.value
-  void router.replace({ path: '/orders', query })
+  if (startsOn.value) query.startsOn = startsOn.value
+  if (endsOn.value) query.endsOn = endsOn.value
+  void router.replace({ path: '/orders', query }).then((failure) => {
+    if (isNavigationFailure(failure, NavigationFailureType.duplicated)) void load()
+  })
 }
 
 async function load() {
@@ -156,6 +174,13 @@ async function load() {
         pageSize: pageSize.value,
         ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
         ...(status.value ? { status: Number(status.value) as OrderQuery['status'] } : {}),
+        ...phoneFilter.value,
+        startsAt: startsOn.value
+          ? new Date(startsOn.value + 'T00:00:00+08:00').toISOString()
+          : undefined,
+        endsAt: endsOn.value
+          ? new Date(endsOn.value + 'T23:59:59.999+08:00').toISOString()
+          : undefined,
       }
       const pageResult = await merchantApi.orderPage(query, {
         sessionId: snapshot.token,
@@ -187,12 +212,26 @@ async function load() {
 }
 
 function submitFilters() {
+  filterError.value = ''
+  if (startsOn.value && endsOn.value && startsOn.value > endsOn.value) {
+    filterError.value = '结束日期不能早于开始日期。'
+    return
+  }
+  phoneFilter.value = recipientPhone.value
+    ? { recipientPhone: recipientPhone.value, recipientPhoneMatch: recipientPhoneMatch.value }
+    : {}
   writeQuery(1)
 }
 
 function clearFilters() {
   keyword.value = ''
   status.value = ''
+  recipientPhone.value = ''
+  recipientPhoneMatch.value = 'CONTAINS'
+  startsOn.value = ''
+  endsOn.value = ''
+  phoneFilter.value = {}
+  filterError.value = ''
   writeQuery(1)
 }
 
@@ -405,6 +444,10 @@ watch(context.sessionId, () => {
   pendingWrites.value = {}
   actionError.value = ''
   notice.value = ''
+  recipientPhone.value = ''
+  recipientPhoneMatch.value = 'CONTAINS'
+  phoneFilter.value = {}
+  filterError.value = ''
   void load()
 })
 watch(context.permissionSession, (permission) => {
@@ -599,6 +642,22 @@ onBeforeUnmount(() => {
         <label
           >关键词<input v-model="keyword" maxlength="100" placeholder="订单号或商品信息"
         /></label>
+        <label>
+          收件人手机号
+          <input
+            v-model.trim="recipientPhone"
+            inputmode="numeric"
+            pattern="[0-9]{1,20}"
+            maxlength="20"
+          />
+        </label>
+        <label>
+          手机号匹配方式
+          <select v-model="recipientPhoneMatch">
+            <option value="CONTAINS">包含</option>
+            <option value="EXACT">精确</option>
+          </select>
+        </label>
         <label
           >状态<select v-model="status">
             <option value="">全部</option>
@@ -609,9 +668,16 @@ onBeforeUnmount(() => {
             <option value="6">已关闭</option>
           </select></label
         >
+        <label
+          >下单开始日期<input v-model="startsOn" type="date" min="1900-01-01" max="9999-12-31"
+        /></label>
+        <label
+          >下单结束日期<input v-model="endsOn" type="date" min="1900-01-01" max="9999-12-31"
+        /></label>
         <button class="button primary">查询</button
         ><button type="button" class="button" @click="clearFilters">重置</button>
       </form>
+      <p v-if="filterError" class="field-error" role="alert">{{ filterError }}</p>
       <PageState v-if="loading" title="正在读取订单" message="请稍候。" />
       <PageState
         v-else-if="error"

@@ -25,9 +25,24 @@ test('search, price filter, pagination and browser back retain URL state', async
   await expect(page).toHaveURL(/sort=2/)
   await page.getByRole('textbox', { name: '最低价' }).fill('10.01')
   await page.getByRole('textbox', { name: '最高价' }).fill('50')
+  await page.getByLabel('品牌', { exact: true }).fill('Morrow')
+  await page.getByLabel('颜色', { exact: true }).fill('蓝色')
+  await page.getByLabel('产地', { exact: true }).fill('陕西')
+  await page.getByLabel('上市起始日期').fill('2026-01-01')
+  await page.getByLabel('上市结束日期').fill('2026-12-31')
   const searchRequest = page.waitForRequest((request) => request.url().includes('minPrice=1001'))
   await page.getByRole('button', { name: '确定', exact: true }).click()
-  await searchRequest
+  const searchParams = new URL((await searchRequest).url()).searchParams
+  expect(Object.fromEntries(searchParams)).toMatchObject({
+    keyword: '保温杯',
+    minPrice: '1001',
+    maxPrice: '5000',
+    brandName: 'Morrow',
+    color: '蓝色',
+    originPlace: '陕西',
+    launchedFrom: '2026-01-01',
+    launchedTo: '2026-12-31',
+  })
   await page.getByRole('button', { name: '下一页' }).click()
   await expect(page).toHaveURL(/page=2/)
   await page.getByRole('button', { name: '最新', exact: true }).click()
@@ -35,6 +50,7 @@ test('search, price filter, pagination and browser back retain URL state', async
   await page.goBack()
   await expect(page).toHaveURL(/page=2/)
   await expect(page.getByRole('textbox', { name: '最低价' })).toHaveValue('10.01')
+  await expect(page.getByLabel('产地', { exact: true })).toHaveValue('陕西')
 })
 
 test('SKU choice, login return and add-to-cart preserve intent without automatic purchase', async ({
@@ -43,7 +59,7 @@ test('SKU choice, login return and add-to-cart preserve intent without automatic
   const changes = await fixtures(page)
   await page.goto('/products/100')
   await page.getByRole('button', { name: '加入购物车', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('请先选择商品规格')
+  await expect(page.getByRole('alert').filter({ hasText: '请先选择商品规格' })).toBeVisible()
   await expect(page.getByRole('button', { name: '浅绿色', exact: false })).toBeDisabled()
   await page.getByRole('button', { name: '深蓝色 · 500ml', exact: true }).click()
   await expect(page.locator('.detail-price')).toContainText('¥39.90')
@@ -119,7 +135,7 @@ test('nested category tree uses all three upstream fields and keeps products vis
   )
   await page.getByRole('button', { name: '杯具', exact: true }).click()
   await secondary
-  await expect(page.locator('.product-card').first()).toBeVisible()
+  await expect(page.locator('.consumer-product-card').first()).toBeVisible()
   const leaf = page.waitForRequest((request) => request.url().includes('categoryId=4'))
   await page.getByRole('button', { name: '保温杯', exact: true }).click()
   await leaf
@@ -144,9 +160,18 @@ test('capture desktop and narrow-screen contract states', async ({ page }) => {
     await page.goto(capture.route)
     await expect(page.getByRole('heading').first()).toBeVisible()
     if (capture.route === '/' || capture.route === '/search')
-      await expect(page.locator('.product-card').first()).toBeVisible()
-    if (capture.route.startsWith('/products'))
-      await page.getByRole('button', { name: '米白色 · 500ml', exact: true }).click()
+      await expect(page.locator('.consumer-product-card').first()).toBeVisible()
+    if (capture.route.startsWith('/products')) {
+      const sku = { name: '米白色 · 500ml', exact: true }
+      if (capture.width < 760) {
+        await page.getByRole('button', { name: /请选择规格/ }).click()
+        const picker = page.getByRole('dialog', { name: '选择规格' })
+        await picker.getByRole('button', sku).click()
+        await picker.getByRole('button', { name: '确定', exact: true }).click()
+      } else {
+        await page.getByRole('button', sku).click()
+      }
+    }
     await page.screenshot({
       path: resolve('test-results/visual/e2e', `${capture.name}.png`),
       fullPage: true,
@@ -157,7 +182,8 @@ test('capture desktop and narrow-screen contract states', async ({ page }) => {
       await cdp.send('CSS.enable')
       const document = await cdp.send('DOM.getDocument')
       const evidence: Record<string, unknown> = {}
-      for (const selector of ['.brand', '.price', 'h1']) {
+      for (const selector of ['.brand span', '.consumer-product-card .price', 'main :is(h1, h2)']) {
+        await expect(page.locator(selector).first()).toBeVisible()
         const node = await cdp.send('DOM.querySelector', { nodeId: document.root.nodeId, selector })
         evidence[selector] = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId })
       }
@@ -169,7 +195,7 @@ test('capture desktop and narrow-screen contract states', async ({ page }) => {
     }
   }
   await page.goto('/search')
-  await page.getByRole('button', { name: '筛选', exact: true }).click()
+  await page.getByRole('button', { name: '商品筛选', exact: true }).click()
   await page.screenshot({
     path: resolve('test-results/visual/e2e/filters-mobile.png'),
     fullPage: true,

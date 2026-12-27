@@ -111,6 +111,7 @@ test('public reviews paginate and filter with literal text, followups and mercha
     const url = new URL(route.request().url())
     calls.push(url)
     const pageNum = Number(url.searchParams.get('pageNum'))
+    const negative = url.searchParams.get('ratingGroup') === 'NEGATIVE'
     return route.fulfill({
       json: success({
         list: [
@@ -118,18 +119,20 @@ test('public reviews paginate and filter with literal text, followups and mercha
             reviewId: String(pageNum),
             spuId: '100',
             nickname: '买家',
-            rating: 5,
-            content: pageNum === 1 ? '<b>真实评价</b>' : '第二页评价',
+            rating: negative ? 2 : 5,
+            content: negative ? '带图差评' : pageNum === 1 ? '<b>真实评价</b>' : '第二页评价',
             images: [],
             createdAt: null,
             merchantReply: '感谢支持',
             appendContent: '使用后的补充',
             appendImages: [],
             appendCreatedAt: null,
+            likeCount: 0,
+            liked: false,
           },
         ],
-        total: 11,
-        pages: 2,
+        total: negative ? 1 : 11,
+        pages: negative ? 1 : 2,
         pageNum,
         pageSize: 10,
       }),
@@ -148,6 +151,12 @@ test('public reviews paginate and filter with literal text, followups and mercha
   await expect.poll(() => calls.at(-1)?.searchParams.get('sort')).toBe('RATING_ASC')
   expect(calls.at(-1)?.searchParams.get('pageNum')).toBe('1')
   expect(calls.at(-1)?.searchParams.get('hasImages')).toBe('true')
+  await page.getByLabel('评价类型').selectOption('NEGATIVE')
+  await expect(page.getByText('带图差评')).toBeVisible()
+  expect(calls.at(-1)?.searchParams.get('ratingGroup')).toBe('NEGATIVE')
+  expect(calls.at(-1)?.searchParams.get('pageNum')).toBe('1')
+  expect(calls.at(-1)?.searchParams.get('hasImages')).toBe('true')
+  await expect(page.getByRole('button', { name: '下一页', exact: true })).toHaveCount(0)
 })
 
 test('late reviews cannot replace a different product and errors can retry', async ({ page }) => {
@@ -182,9 +191,10 @@ test('late reviews cannot replace a different product and errors can retry', asy
   await expect.poll(() => seen).toBe(true)
   await page.goto('/products/101')
   await page.getByRole('button', { name: '买家评价', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('评价暂时无法加载')
+  const reviewAlert = page.getByRole('region', { name: '买家公开评价' }).getByRole('alert')
+  await expect(reviewAlert).toContainText('评价暂时无法加载')
   release()
-  await expect(page.getByRole('alert')).toContainText('评价暂时无法加载')
+  await expect(reviewAlert).toContainText('评价暂时无法加载')
   failed = false
   await page.getByRole('button', { name: '重新加载', exact: true }).click()
   await expect(page.getByText('暂无买家评价', { exact: true })).toBeVisible()

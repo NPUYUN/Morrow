@@ -43,13 +43,17 @@ public class CartPromotionHintsController {
         if(fetched==null || !fetched.isSuccess() || fetched.getData()==null)throw new CheckoutException("SERVICE_UNAVAILABLE","购物车暂不可用");
         Map<Long,ShopCartItemVO> items=fetched.getData().stream().filter(item->item.getCartItemId()!=null).collect(Collectors.toMap(ShopCartItemVO::getCartItemId,item->item,(a,b)->a));
         Map<Long,Long> totals=new LinkedHashMap<>();
+        Map<Long, FreightPricingService.Dimensions> dimensionsByShop = new HashMap<>();
         for(Long id:ids){var item=items.get(id);if(item==null || !Objects.equals(item.getIsChecked(),1) || item.getShopId()==null || item.getCount()==null || item.getCount()<=0)throw new CheckoutException("CART_ITEM_INVALID","购物车选择已变化");
             var response=products.getAvailability(item.getSpuId(),item.getSkuId(),item.getCount());var product=response!=null&&response.isSuccess()?response.getData():null;
             if(product==null || !Boolean.TRUE.equals(product.getAvailable()) || !Objects.equals(product.getShopId(),item.getShopId()) || product.getSkuPriceFee()==null || product.getSkuPriceFee()<0)throw new CheckoutException("PRODUCT_UNAVAILABLE","商品价格或可售状态无法确认");
             totals.merge(item.getShopId(),Math.multiplyExact(product.getSkuPriceFee(),item.getCount().longValue()),Math::addExact);
+            dimensionsByShop.merge(item.getShopId(),
+                    FreightPricingService.Dimensions.forSku(product.getWeightKg(), product.getVolumeM3(), item.getCount()),
+                    FreightPricingService.Dimensions::plus);
         }
         List<Map<String,Object>> result=new ArrayList<>();
-        for(var entry:totals.entrySet()){var value=freight.evaluate(entry.getKey(),province,entry.getValue());Map<String,Object> row=new LinkedHashMap<>();row.put("shopId",entry.getKey().toString());row.put("status",value.status());row.put("basisFee",value.basisFee());row.put("thresholdFee",value.thresholdFee());row.put("differenceFee",value.differenceFee());row.put("freightFee",value.fee());row.put("ruleVersion",value.ruleVersion());result.add(row);}
+        for(var entry:totals.entrySet()){var value=freight.evaluate(entry.getKey(),province,entry.getValue(),()->dimensionsByShop.get(entry.getKey()));Map<String,Object> row=new LinkedHashMap<>();row.put("shopId",entry.getKey().toString());row.put("status",value.status());row.put("basisFee",value.basisFee());row.put("thresholdFee",value.thresholdFee());row.put("differenceFee",value.differenceFee());row.put("freightFee",value.fee());row.put("ruleVersion",value.ruleVersion());result.add(row);}
         return ServerResponseEntity.success(Map.of("shops",result));
     }
 }

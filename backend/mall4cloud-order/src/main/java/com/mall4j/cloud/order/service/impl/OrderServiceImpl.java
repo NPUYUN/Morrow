@@ -13,6 +13,7 @@ import com.mall4j.cloud.api.order.vo.OrderAmountVO;
 import com.mall4j.cloud.api.product.dto.SkuStockLockDTO;
 import com.mall4j.cloud.api.product.feign.ShopCartFeignClient;
 import com.mall4j.cloud.api.product.feign.SkuStockLockFeignClient;
+import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.order.vo.ShopCartItemVO;
 import com.mall4j.cloud.common.order.vo.ShopCartOrderMergerVO;
@@ -22,6 +23,7 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.common.rocketmq.config.RocketMqConstant;
 import com.mall4j.cloud.common.security.AuthUserContext;
 import com.mall4j.cloud.order.bo.SubmitOrderPayAmountInfoBO;
+import com.mall4j.cloud.order.mapper.AftersaleMapper;
 import com.mall4j.cloud.order.mapper.OrderMapper;
 import com.mall4j.cloud.order.model.Order;
 import com.mall4j.cloud.order.model.OrderAddr;
@@ -68,6 +70,8 @@ public class OrderServiceImpl implements OrderService {
 
     @Autowired
     private OrderMapper orderMapper;
+    @Autowired
+    private AftersaleMapper aftersaleMapper;
     @Autowired
     private OrderItemService orderItemService;
     @Autowired
@@ -289,8 +293,33 @@ public class OrderServiceImpl implements OrderService {
 
 
     @Override
-    public void deleteOrder(Long orderId) {
-        orderMapper.deleteOrder(orderId);
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteOrder(Long orderId, Long userId, Long version) {
+        if (version != null && (version < 1 || version > Integer.MAX_VALUE)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "version", "版本必须是有效的正整数");
+        }
+        // Establish ownership before touching the guard used by aftersale and shipment writes.
+        getOrderByOrderIdAndUserId(orderId, userId);
+        aftersaleMapper.insertFulfillmentGuard(orderId);
+        if (!orderId.equals(aftersaleMapper.lockFulfillmentGuard(orderId))) {
+            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+        }
+        Order order = orderMapper.lockOwnedOrderRecord(orderId, userId);
+        if (order == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        if (!Objects.equals(order.getStatus(), OrderStatus.SUCCESS.value())
+                && !Objects.equals(order.getStatus(), OrderStatus.CLOSE.value())) {
+            throw new Mall4cloudException(ResponseEnum.ORDER_NOT_FINISH_OR_CLOSE);
+        }
+        if (Integer.valueOf(2).equals(order.getDeleteStatus())) return;
+        if (version != null && !version.equals(order.getVersion())) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
+        if (aftersaleMapper.hasBlockingAftersale(orderId)) {
+            throw ApiV1Exception.fieldError("ORDER_STATE_CONFLICT", "orderId", "请在售后处理结束后删除订单记录");
+        }
+        if (orderMapper.deleteOrder(orderId, userId) != 1) {
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
+        }
     }
 
     @Override

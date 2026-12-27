@@ -109,8 +109,10 @@ public interface OrderService {
 	/**
 	 * 根据订单号删除订单
 	 * @param orderId 订单号
+	 * @param userId 消费者 ID
+	 * @param version 可选的订单版本
 	 */
-	void deleteOrder(Long orderId);
+	void deleteOrder(Long orderId, Long userId, Long version);
 
 	/**
 	 * 订单物流发货

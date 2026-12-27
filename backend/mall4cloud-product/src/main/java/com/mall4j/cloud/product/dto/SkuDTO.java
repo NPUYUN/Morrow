@@ -3,6 +3,7 @@ package com.mall4j.cloud.product.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 /**
  * sku信息DTO
@@ -54,11 +55,14 @@ public class SkuDTO{
 	@Schema(description = "商品条形码" )
 	private String modelId;
 
-	@Schema(description = "商品重量" )
-	private Double weight;
+	@Schema(description = "商品重量（kg）" )
+	private BigDecimal weight;
 
-	@Schema(description = "商品体积" )
-	private Double volume;
+	@Schema(description = "商品体积（m³）" )
+	private BigDecimal volume;
+
+	private boolean weightPresent;
+	private boolean volumePresent;
 
 	@Schema(description = "规格列表" )
 	private List<SpuSkuAttrValueDTO> spuSkuAttrValues;
@@ -79,21 +83,26 @@ public class SkuDTO{
 		this.modelId = modelId;
 	}
 
-	public Double getWeight() {
+	public BigDecimal getWeight() {
 		return weight;
 	}
 
-	public void setWeight(Double weight) {
+	public void setWeight(BigDecimal weight) {
 		this.weight = weight;
+		weightPresent = true;
 	}
 
-	public Double getVolume() {
+	public BigDecimal getVolume() {
 		return volume;
 	}
 
-	public void setVolume(Double volume) {
+	public void setVolume(BigDecimal volume) {
 		this.volume = volume;
+		volumePresent = true;
 	}
+
+	public boolean weightPresent() { return weightPresent; }
+	public boolean volumePresent() { return volumePresent; }
 
 	public List<SpuSkuAttrValueDTO> getSpuSkuAttrValues() {
 		return spuSkuAttrValues;

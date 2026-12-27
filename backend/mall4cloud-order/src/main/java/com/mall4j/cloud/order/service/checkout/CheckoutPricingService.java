@@ -150,7 +150,8 @@ public class CheckoutPricingService {
                 priceFee, itemTotal, product.getAvailableStock(), commercial.priceSource(),commercial);
         CheckoutQuoteSnapshot.Shop shop = new CheckoutQuoteSnapshot.Shop(String.valueOf(product.getShopId()),
                 detail.getShopName(), List.of(item), itemTotal, 0, 0, 0, itemTotal);
-        shop=withFreight(shop,addressResult.getData().getProvinceId());
+        shop = withFreight(shop, addressResult.getData().getProvinceId(),
+                FreightPricingService.Dimensions.forSku(sku.getWeight(), sku.getVolume(), count));
         CouponQuote couponQuote=applyCoupons(userId,options,List.of(shop));
         PointsQuote pointsQuote=applyPoints(userId,options.getPoints(),couponQuote,List.of(shopOrder));
         shopOrder.setTotal(pointsQuote.shops().get(0).payableFee());
@@ -189,6 +190,7 @@ public class CheckoutPricingService {
 
         List<ShopCartItemVO> currentItems = new ArrayList<>();
         List<CheckoutQuoteSnapshot.Item> snapshotItems = new ArrayList<>();
+        Map<Long, FreightPricingService.Dimensions> dimensionsByShop = new HashMap<>();
         long goodsFee = 0;
         int itemCount = 0;
         for (Long cartItemId : cartItemIds) {
@@ -237,6 +239,9 @@ public class CheckoutPricingService {
             item.setSkuPriceFee(priceFee);
             item.setTotalAmount(itemTotal);
             currentItems.add(item);
+            dimensionsByShop.merge(product.getShopId(),
+                    FreightPricingService.Dimensions.forSku(product.getWeightKg(), product.getVolumeM3(), item.getCount()),
+                    FreightPricingService.Dimensions::plus);
             snapshotItems.add(new CheckoutQuoteSnapshot.Item(String.valueOf(cartItemId), String.valueOf(item.getSpuId()),
                     String.valueOf(item.getSkuId()), item.getSpuName(), item.getSkuName(), item.getImgUrl(), item.getCount(),
                     priceFee, itemTotal, product.getAvailableStock(), commercial.priceSource(),commercial));
@@ -262,7 +267,8 @@ public class CheckoutPricingService {
             shopOrders.add(orderShop);
         }
 
-        shopSnapshots=shopSnapshots.stream().map(shop -> withFreight(shop,addressResult.getData().getProvinceId())).toList();
+        shopSnapshots = shopSnapshots.stream().map(shop -> withFreight(shop, addressResult.getData().getProvinceId(),
+                dimensionsByShop.get(Long.valueOf(shop.shopId())))).toList();
         CouponQuote couponQuote=applyCoupons(userId,request,shopSnapshots);
         shopSnapshots=new ArrayList<>(couponQuote.shops());
         PointsQuote pointsQuote=applyPoints(userId,request.getPoints(),couponQuote,shopOrders);
@@ -282,10 +288,36 @@ public class CheckoutPricingService {
         return new CheckoutPricingResult(snapshot, merger);
     }
 
-    private CheckoutQuoteSnapshot.Shop withFreight(CheckoutQuoteSnapshot.Shop shop,Long provinceId) {
-        var result=freightPricing.require(parsePositiveId(shop.shopId(),"shopId"),provinceId,shop.goodsFee());
-        var basis=new CheckoutQuoteSnapshot.FreightBasis(result.ruleVersion(),result.provinceId(),result.basisFee(),result.thresholdFee(),result.fee());
-        return new CheckoutQuoteSnapshot.Shop(shop.shopId(),shop.shopName(),shop.items(),shop.goodsFee(),shop.discountFee(),shop.pointsFee(),result.fee(),Math.addExact(shop.payableFee(),result.fee()),shop.shopCouponFee(),shop.platformCouponFee(),basis);
+    private CheckoutQuoteSnapshot.Shop withFreight(CheckoutQuoteSnapshot.Shop shop, Long provinceId,
+                                                    FreightPricingService.Dimensions dimensions) {
+        var result = freightPricing.require(parsePositiveId(shop.shopId(), "shopId"), provinceId, shop.goodsFee(), () -> dimensions);
+        return new CheckoutQuoteSnapshot.Shop(shop.shopId(), shop.shopName(), shop.items(), shop.goodsFee(),
+                shop.discountFee(), shop.pointsFee(), result.fee(), Math.addExact(shop.payableFee(), result.fee()),
+                shop.shopCouponFee(), shop.platformCouponFee(), result.snapshot());
+    }
+
+    FreightPricingService.Dimensions storedDimensions(List<CheckoutQuoteSnapshot.Item> items) {
+        FreightPricingService.Dimensions dimensions = null;
+        for (CheckoutQuoteSnapshot.Item item : items) {
+            long skuId = parsePositiveId(item.skuId(), "skuId");
+            long spuId = parsePositiveId(item.spuId(), "spuId");
+            ServerResponseEntity<SkuVO> response;
+            try {
+                response = skuFeignClient.getById(skuId);
+            } catch (RuntimeException unavailable) {
+                throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法确认商品配送规格，请稍后重试");
+            }
+            if (response == null || !response.isSuccess()) {
+                throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法确认商品配送规格，请稍后重试");
+            }
+            SkuVO sku = response.getData();
+            if (sku == null || !Objects.equals(sku.getSpuId(), spuId) || !Objects.equals(sku.getSkuId(), skuId)) {
+                throw new CheckoutException("PRODUCT_UNAVAILABLE", "原商品配送规格已无法确认，请重新选择商品");
+            }
+            var line = FreightPricingService.Dimensions.forSku(sku.getWeight(), sku.getVolume(), item.count());
+            dimensions = dimensions == null ? line : dimensions.plus(line);
+        }
+        return dimensions;
     }
 
     private final ThreadLocal<String> replacementSource=new ThreadLocal<>();

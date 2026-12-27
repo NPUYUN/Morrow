@@ -14,6 +14,7 @@ import {
   publicCommerceApi,
   validPublicId,
   type ReviewPage,
+  type ReviewRatingGroup,
   type ReviewSort,
 } from '../api/public-commerce'
 import { displayTime } from '../lib/trade'
@@ -118,6 +119,7 @@ const result = ref<ReviewPage>(),
   error = ref('')
 const page = ref(1),
   sort = ref<ReviewSort>('LATEST'),
+  ratingGroup = ref<ReviewRatingGroup | ''>(''),
   hasImages = ref(false)
 let controller: AbortController | undefined
 async function load() {
@@ -134,6 +136,7 @@ async function load() {
       page.value,
       sort.value,
       hasImages.value,
+      ratingGroup.value || undefined,
       current.signal,
     )
     if (!current.signal.aborted) result.value = value
@@ -156,6 +159,7 @@ watch(
   () => {
     page.value = 1
     sort.value = 'LATEST'
+    ratingGroup.value = ''
     hasImages.value = false
     busy.value = false
     reportId.value = ''
@@ -174,6 +178,15 @@ onUnmounted(() => {
 <template>
   <section aria-label="买家公开评价" class="public-reviews">
     <div class="public-filters">
+      <label>
+        评价类型
+        <select v-model="ratingGroup" @change="filter">
+          <option value="">全部评价</option>
+          <option value="POSITIVE">好评（4–5 星）</option>
+          <option value="NEUTRAL">中评（3 星）</option>
+          <option value="NEGATIVE">差评（1–2 星）</option>
+        </select>
+      </label>
       <label
         >评价排序
         <select v-model="sort" @change="filter">
@@ -248,7 +261,10 @@ onUnmounted(() => {
           <p class="public-content">{{ review.merchantReply }}</p>
         </div>
       </article>
-      <PageState v-if="!result.list.length" :title="hasImages ? '暂无带图评价' : '暂无买家评价'" />
+      <PageState
+        v-if="!result.list.length"
+        :title="ratingGroup ? '暂无符合条件的评价' : hasImages ? '暂无带图评价' : '暂无买家评价'"
+      />
       <nav v-if="result.pages > 1" class="public-pagination" aria-label="评价翻页">
         <button class="button" :disabled="page <= 1" @click="move(page - 1)">上一页</button
         ><span>{{ page }} / {{ result.pages }}</span

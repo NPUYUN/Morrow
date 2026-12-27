@@ -56,6 +56,10 @@ class MerchantOrderQueryServiceTest {
         MerchantOrderQueryRequest request = new MerchantOrderQueryRequest();
         request.setPageNum("2"); request.setPageSize("10"); request.setStatus("2");
         request.setKeyword("  耳机 "); request.setOrderId("1001");
+        request.setRecipientPhone(" 01012345678 ");
+        request.setRecipientPhoneMatch("EXACT");
+        request.setStartsAt("2026-12-20T16:00:00Z");
+        request.setEndsAt("2026-12-21T15:59:59.999Z");
 
         ConsumerOrderPageVO<MerchantOrderSummaryVO> result = service.search(identity(80L, 1, 77L), request);
 
@@ -72,6 +76,9 @@ class MerchantOrderQueryServiceTest {
         assertEquals(2, count.getValue().status());
         assertEquals(1001L, count.getValue().orderId());
         assertEquals("耳机", count.getValue().keyword());
+        assertEquals("01012345678", count.getValue().recipientPhone());
+        assertTrue(count.getValue().exactPhoneMatch());
+        assertTrue(count.getValue().startsAt().before(count.getValue().endsAt()));
         assertEquals(10L, count.getValue().offset());
         verifyNoInteractions(shippingMapper, projection);
     }

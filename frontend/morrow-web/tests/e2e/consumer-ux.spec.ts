@@ -200,15 +200,17 @@ for (const width of [320, 390, 1440]) {
     await fixtures(page)
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/products/100')
-    await expect(page.getByRole('heading', { name: detail.name })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: detail.name })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     if (width < 760) {
-      const summary = page.locator('.mobile-account summary')
-      await summary.click()
-      await expect(page.locator('.mobile-account nav')).toBeVisible()
-      await page.keyboard.press('Escape')
-      await expect(page.locator('.mobile-account nav')).toBeHidden()
-      await expect(summary).toBeFocused()
+      await page.goto('/search')
+      const account = page.getByRole('navigation', { name: '手机导航' }).getByRole('link', {
+        name: '我的',
+      })
+      await expect(account).toBeVisible()
+      await account.focus()
+      await page.keyboard.press('Enter')
+      await expect(page).toHaveURL(/\/login\?redirect=.*account/)
     }
   })
 }
@@ -226,7 +228,7 @@ test('a lost add-to-cart response requires reading the cart before another incre
   await page.goto('/products/100')
   await page.getByRole('button', { name: '米白色 · 500ml', exact: true }).click()
   await page.getByRole('button', { name: '加入购物车', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('加购结果暂未确认')
+  await expect(page.getByRole('alert').filter({ hasText: '加购结果暂未确认' })).toBeVisible()
   await expect(page.getByRole('button', { name: '加入购物车', exact: true })).toBeDisabled()
   await page.reload()
   await expect(page.getByRole('button', { name: '加入购物车', exact: true })).toBeDisabled()

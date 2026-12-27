@@ -92,6 +92,16 @@ public class EsProductBO {
      * 品牌名称
      */
     private String brandName;
+    private String originPlace;
+    private String launchDate;
+    private List<String> colors;
+
+    public String getOriginPlace() { return originPlace; }
+    public void setOriginPlace(String originPlace) { this.originPlace = originPlace; }
+    public String getLaunchDate() { return launchDate; }
+    public void setLaunchDate(String launchDate) { this.launchDate = launchDate; }
+    public List<String> getColors() { return colors; }
+    public void setColors(List<String> colors) { this.colors = colors; }
 
     /**
      * 品牌id

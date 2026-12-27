@@ -309,6 +309,12 @@ public class ProductReviewServiceImpl implements ProductReviewService {
             edit.put("skuName", sku.getSkuName()); edit.put("properties", properties(sku));
             edit.put("priceFee", sku.getPriceFee()); edit.put("marketPriceFee", sku.getMarketPriceFee());
             edit.put("initialStock", 0); edit.put("merchantCode", sku.getPartyCode());
+            if (sku.getWeight() != null && sku.getWeight().signum() > 0) {
+                edit.put("weightKg", sku.getWeight().stripTrailingZeros().toPlainString());
+            }
+            if (sku.getVolume() != null && sku.getVolume().signum() > 0) {
+                edit.put("volumeM3", sku.getVolume().stripTrailingZeros().toPlainString());
+            }
             edit.put("skuId", String.valueOf(sku.getSkuId())); edit.put("memberPrices", memberPrices.configured(sku.getSkuId()));
             if (sku.getImgFileId() != null) edit.put("imgFileId", String.valueOf(sku.getImgFileId()));
             editableSkus.add(edit);
@@ -338,6 +344,8 @@ public class ProductReviewServiceImpl implements ProductReviewService {
         editable.put("categoryId", String.valueOf(spu.getCategoryId()));
         editable.put("shopCategoryId", String.valueOf(spu.getShopCategoryId()));
         editable.put("brandId", spu.getBrandId() == null || spu.getBrandId() == 0 ? null : String.valueOf(spu.getBrandId()));
+        editable.put("originPlace", spu.getOriginPlace());
+        editable.put("launchDate", spu.getLaunchDate());
         editable.put("mainImgFileId", spu.getMainImgFileId() == null ? null : String.valueOf(spu.getMainImgFileId()));
         editable.put("imageFileIds", parseFileIds(spu.getImageFileIds()));
         editable.put("detail", spu.getDetail() == null ? "" : spu.getDetail());
@@ -359,7 +367,12 @@ public class ProductReviewServiceImpl implements ProductReviewService {
 
     private List<Map<String, Object>> attributeViews(SpuVO spu) {
         List<Map<String, Object>> out = new ArrayList<>();
+        if (spu.getOriginPlace() != null) out.add(Map.of("name", "产地", "value", spu.getOriginPlace()));
+        if (spu.getLaunchDate() != null) out.add(Map.of("name", "上市日期", "value", spu.getLaunchDate()));
         if (spu.getSpuAttrValues() != null) for (SpuAttrValueVO attr : spu.getSpuAttrValues()) {
+            if (spu.getOriginPlace() != null
+                    && com.mall4j.cloud.api.product.constant.CatalogFacetProperties.isOrigin(attr.getAttrName()))
+                continue;
             Map<String, Object> item = new LinkedHashMap<>(); item.put("name", attr.getAttrName());
             item.put("value", attr.getAttrValueName() == null ? "" : attr.getAttrValueName()); out.add(item);
         }

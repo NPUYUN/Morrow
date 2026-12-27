@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
 @RestController("consumerReviewController")
 @RequestMapping("/a/reviews")
 public class ConsumerReviewController {
@@ -31,6 +33,13 @@ public class ConsumerReviewController {
                                                     @Valid @RequestBody ReviewCreateRequest request) {
         return ServerResponseEntity.success(reviewService.create(idempotencyKey, request));
     }
+
+    @PostMapping("/content-check")
+    public ServerResponseEntity<Map<String, Boolean>> checkContent(@RequestBody ContentCheckRequest request) {
+        return ServerResponseEntity.success(Map.of("blocked", reviewService.checkContent(request.content())));
+    }
+
+    public record ContentCheckRequest(String content) {}
 
     @GetMapping("/page")
     public ServerResponseEntity<ProductReviewPageVO<ReviewMineVO>> page(

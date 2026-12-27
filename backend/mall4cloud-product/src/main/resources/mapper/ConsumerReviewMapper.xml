@@ -76,6 +76,11 @@
     </select>
     <sql id="publicReviewFilter">
         from consumer_review r where r.spu_id=#{spuId} and r.status='APPROVED' and r.deleted_at is null
+        <choose>
+            <when test="ratingGroup == 'POSITIVE'">and r.rating &gt;= 4</when>
+            <when test="ratingGroup == 'NEUTRAL'">and r.rating = 3</when>
+            <when test="ratingGroup == 'NEGATIVE'">and r.rating &lt;= 2</when>
+        </choose>
         <if test="hasImages != null and hasImages">
             and exists(select 1 from consumer_review_image i where i.review_id=r.review_id)
         </if>

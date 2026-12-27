@@ -220,12 +220,12 @@ public class CheckoutReplacementService {
                 throw new CheckoutException("SERVICE_UNAVAILABLE","原订单结算依据不完整，暂不能重报价");
             if (!marketingTransactionsEnabled && (settled.getDiscountFee()!=0 || settled.getPointsFee()!=0))
                 throw new CheckoutException("COUPON_UNAVAILABLE","营销交易尚未开放");
-            var delivery=freightPricing.require(order.getShopId(),address.getData().getProvinceId(),itemTotal);
+            var delivery = freightPricing.require(order.getShopId(), address.getData().getProvinceId(), itemTotal,
+                    () -> pricing.storedDimensions(items));
             long shopAmount=Math.addExact(itemTotal,delivery.fee());
-            var basis=new CheckoutQuoteSnapshot.FreightBasis(delivery.ruleVersion(),delivery.provinceId(),delivery.basisFee(),delivery.thresholdFee(),delivery.fee());
             amount = Math.addExact(amount, shopAmount); goodsTotal=Math.addExact(goodsTotal,itemTotal); freightTotal=Math.addExact(freightTotal,delivery.fee());
             shops.add(new CheckoutQuoteSnapshot.Shop(String.valueOf(order.getShopId()), order.getShopName(), items,
-                    itemTotal, 0, 0, delivery.fee(), shopAmount,0,0,basis));
+                    itemTotal, 0, 0, delivery.fee(), shopAmount,0,0,delivery.snapshot()));
         }
 
         CheckoutQuoteRequest storedRequest = new CheckoutQuoteRequest();

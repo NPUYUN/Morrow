@@ -41,6 +41,41 @@ async function setup(page: Page) {
   await page.addInitScript(() => sessionStorage.setItem('morrow.accessToken', 'account-a'))
 }
 
+test('deleting a completed order uses its version and refreshes only the customer order list', async ({
+  page,
+}) => {
+  await setup(page)
+  const completed = { ...order('701', 5), availableActions: ['DELETE_RECORD'] }
+  const active = order('702', 3)
+  const writes: Array<{ method: string; version: string | null }> = []
+  await page.route('**/api/mall4cloud_order/p/myOrder/search_order*', (route) => {
+    const list = writes.length ? [active] : [completed, active]
+    return route.fulfill({
+      json: success({ list, total: list.length, pages: 1, pageNum: 1, pageSize: 10 }),
+    })
+  })
+  await page.route('**/api/mall4cloud_order/p/myOrder/701*', (route) => {
+    writes.push({
+      method: route.request().method(),
+      version: new URL(route.request().url()).searchParams.get('version'),
+    })
+    return route.fulfill({ json: success(null) })
+  })
+
+  await page.goto('/orders')
+  const remove = page.getByRole('button', { name: '删除订单记录', exact: true })
+  await expect(remove).toHaveCount(1)
+  await remove.click()
+  await page.getByRole('dialog').getByRole('button', { name: '返回', exact: true }).click()
+  expect(writes).toEqual([])
+  await remove.click()
+  await page.getByRole('dialog').getByRole('button', { name: '删除', exact: true }).click()
+  await expect(page.getByText('订单记录已删除。')).toBeVisible()
+  await expect(page.getByText('商品701', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('商品702', { exact: true })).toBeVisible()
+  expect(writes).toEqual([{ method: 'DELETE', version: '4' }])
+})
+
 test('detail receipt requires confirmation and renders only the returned completed order', async ({
   page,
 }) => {
@@ -215,10 +250,14 @@ test('order detail renders immutable snapshots and preserves unknown allocation 
           ? {
               consignee: '合成收货人',
               mobile: '19900000001',
+              provinceId: '610000',
+              cityId: '610100',
+              areaId: '610116',
               province: '陕西省',
               city: '西安市',
               area: '长安区',
               addr: '下单时的地址快照',
+              postCode: null,
               unavailableReason: null,
             }
           : null,
@@ -253,7 +292,7 @@ test('order detail renders immutable snapshots and preserves unknown allocation 
   await page.getByText('查看费用分摊', { exact: true }).click()
   await expect(page.getByText('暂无明细', { exact: true })).toHaveCount(3)
   const fees = page
-    .locator('section')
+    .locator('section.trade-section')
     .filter({ has: page.getByRole('heading', { name: '费用明细', exact: true }) })
   await expect(fees).toContainText('¥12.00')
   snapshots = false

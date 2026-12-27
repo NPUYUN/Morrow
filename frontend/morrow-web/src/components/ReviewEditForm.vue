@@ -5,6 +5,7 @@ import { errorMessage, operationState } from '../api/client'
 import { fileApi, uploadFile, type FileInfo } from '../api/files'
 import { useSession } from '../stores/session'
 import ProductImage from './ProductImage.vue'
+import ReviewContentCheck from './ReviewContentCheck.vue'
 const props = defineProps<{ review: ReviewMine }>(),
   emit = defineEmits<{ close: []; refresh: [] }>()
 const session = useSession(),
@@ -95,7 +96,7 @@ onUnmounted(() => {
     <label
       >内容<textarea v-model="content" maxlength="500" :disabled="busy || unknown" required />
     </label>
-    <p class="muted">保存时服务端会检查敏感词；若提示命中，请修改后重试，已填写内容会保留。</p>
+    <ReviewContentCheck :content="content" :disabled="busy || unknown" />
     <div v-for="file in original" :key="file.id">
       <ProductImage :src="file.url || undefined" alt="原评价图片" /><button
         type="button"

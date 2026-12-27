@@ -67,6 +67,8 @@ async function installConsumerApi(page: Page) {
         data = { list: [{ ...orderDetail }], total: 1, pages: 1, pageNum: 1, pageSize: 100 }
       else if (path.endsWith('/a/reviews/page'))
         data = { list: [], total: 0, pages: 0, pageNum: 1, pageSize: 20 }
+      else if (path.endsWith('/a/reviews/content-check'))
+        data = { blocked: route.request().postDataJSON().content === '含模拟拦截内容' }
       else if (path.endsWith('/a/reviews') && route.request().method() === 'POST') {
         reviewSubmitted = route.request().postDataJSON()
         data = { reviewId: '9001', ...reviewSubmitted }
@@ -114,9 +116,20 @@ test('real service routes use ORD/AFTER endpoints and keep a second reviewable l
   const api = await installConsumerApi(page)
   await page.goto('/orders/7001/review')
   await expect(page.getByRole('heading', { name: '商品 A' })).toBeVisible()
+  await page.getByLabel('评价内容').fill('含模拟拦截内容')
+  await expect(page.getByText('评价内容包含敏感词，请修改相关表述。')).toBeVisible()
   await page.getByLabel('评价内容').fill('A 行的实际评价')
+  await expect(page.getByText('评价内容包含敏感词，请修改相关表述。')).toBeHidden()
+  await page.getByLabel('物流评分（选填）').selectOption('4')
+  await page.getByLabel('服务评分（选填）').selectOption('3')
   await page.getByRole('button', { name: '提交评价' }).click()
-  await expect.poll(() => api.getReviewBody()?.orderItemId).toBe('8101')
+  await expect
+    .poll(() => api.getReviewBody())
+    .toMatchObject({
+      orderItemId: '8101',
+      logisticsRating: 4,
+      serviceRating: 3,
+    })
   await expect(page.getByRole('option', { name: /商品 B/ })).toBeAttached()
   await page.goto('/aftersales')
   await expect(page.getByText('售后单 9301')).toBeVisible()
@@ -126,6 +139,7 @@ test('real service routes use ORD/AFTER endpoints and keep a second reviewable l
 test('my reviews only offers append when server eligibility and a real order-line association exist', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T00:00:00Z'))
   let appended = false
   let appendBody: Record<string, unknown> | null = null
   await page.route('https://cdn.example.test/review.jpg', (route) =>
@@ -141,6 +155,7 @@ test('my reviews only offers append when server eligibility and a real order-lin
       const path = new URL(route.request().url()).pathname
       let data: unknown = null
       if (path.endsWith('/shop_cart/info')) data = { shopCarts: [], totalMoney: 0 }
+      else if (path.endsWith('/a/reviews/content-check')) data = { blocked: false }
       else if (path.endsWith('/a/reviews/page'))
         data = {
           list: [

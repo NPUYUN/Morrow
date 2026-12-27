@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.mall4j.cloud.product.util.StrictIdStringDeserializer;
 import com.mall4j.cloud.product.util.StrictStringDeserializer;
@@ -21,6 +22,12 @@ public class ProductWriteDTO extends StrictProductRequest {
     @NotBlank @Pattern(regexp="^[1-9][0-9]{0,18}$") @Size(max=19) @JsonDeserialize(using=StrictIdStringDeserializer.class) private String categoryId;
     @NotBlank @Pattern(regexp="^[1-9][0-9]{0,18}$") @Size(max=19) @JsonDeserialize(using=StrictIdStringDeserializer.class) private String shopCategoryId;
     @Pattern(regexp="^[1-9][0-9]{0,18}$") @Size(max=19) @JsonDeserialize(using=StrictIdStringDeserializer.class) private String brandId;
+    @Size(max=80) @JsonDeserialize(using=StrictStringDeserializer.class)
+    private String originPlace;
+    @Size(max=10) @JsonDeserialize(using=StrictStringDeserializer.class)
+    private String launchDate;
+    private boolean originPlacePresent;
+    private boolean launchDatePresent;
     @NotBlank @Pattern(regexp="^[1-9][0-9]{0,18}$") @Size(max=19) @JsonDeserialize(using=StrictIdStringDeserializer.class) private String mainImgFileId;
     @NotEmpty @Size(max=9) @JsonDeserialize(contentUsing=StrictIdStringDeserializer.class) private List<@NotBlank @Pattern(regexp="^[1-9][0-9]{0,18}$") String> imageFileIds;
     @NotNull @Size(max=100000) @JsonDeserialize(using=StrictStringDeserializer.class) private String detail;
@@ -38,6 +45,20 @@ public class ProductWriteDTO extends StrictProductRequest {
     public void setShopCategoryId(String shopCategoryId) { this.shopCategoryId = shopCategoryId; }
     public String getBrandId() { return brandId; }
     public void setBrandId(String brandId) { this.brandId = brandId; }
+    public String getOriginPlace() { return originPlace; }
+    public void setOriginPlace(String originPlace) {
+        this.originPlace = originPlace;
+        originPlacePresent = true;
+    }
+    @JsonIgnore
+    public boolean isOriginPlacePresent() { return originPlacePresent; }
+    public String getLaunchDate() { return launchDate; }
+    public void setLaunchDate(String launchDate) {
+        this.launchDate = launchDate;
+        launchDatePresent = true;
+    }
+    @JsonIgnore
+    public boolean isLaunchDatePresent() { return launchDatePresent; }
     public String getMainImgFileId() { return mainImgFileId; }
     public void setMainImgFileId(String mainImgFileId) { this.mainImgFileId = mainImgFileId; }
     public List<String> getImageFileIds() { return imageFileIds; }

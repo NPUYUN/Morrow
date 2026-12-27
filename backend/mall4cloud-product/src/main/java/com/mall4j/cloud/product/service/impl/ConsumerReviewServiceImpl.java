@@ -457,16 +457,19 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
     // submitted append can add unreviewed images after the approved row has been selected.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ProductReviewPageVO<ReviewPublicVO> pagePublic(String rawSpuId, int pageNum, int pageSize,
-                                                           String sort, Boolean hasImages) {
+                                                           String sort, Boolean hasImages, String ratingGroup) {
         Long spuId = parseId(rawSpuId, "spuId");
         validatePage(pageNum, pageSize);
         String order = sort == null || sort.isBlank() ? "LATEST" : sort;
         if (!List.of("LATEST", "RATING_DESC", "RATING_ASC").contains(order)) {
             throw ApiV1Exception.fieldError("VALIDATION_FAILED", "sort", "评价排序方式不合法");
         }
+        if (ratingGroup != null && !Set.of("POSITIVE", "NEUTRAL", "NEGATIVE").contains(ratingGroup)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "ratingGroup", "评价类型不合法");
+        }
         long offset = (long) (pageNum - 1) * pageSize;
-        List<ConsumerReview> rows = mapper.listPublic(spuId, order, hasImages, pageSize, offset);
-        long total = mapper.countPublic(spuId, hasImages);
+        List<ConsumerReview> rows = mapper.listPublic(spuId, order, hasImages, ratingGroup, pageSize, offset);
+        long total = mapper.countPublic(spuId, hasImages, ratingGroup);
         List<Long> ids = rows == null ? List.of() : rows.stream().map(ConsumerReview::getReviewId).toList();
         Map<Long, List<String>> main = mainImages(ids);
         Map<Long, List<String>> appended = appendImages(ids);
@@ -821,6 +824,8 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         result.setNickname(Boolean.TRUE.equals(review.getAnonymous()) ? "匿名用户" : review.getNickname());
         result.setAvatarUrl(Boolean.TRUE.equals(review.getAnonymous()) ? null : review.getAvatarUrl());
         result.setRating(review.getRating()); result.setContent(review.getContent());
+        result.setLogisticsRating(review.getLogisticsRating());
+        result.setServiceRating(review.getServiceRating());
         result.setImages(main.getOrDefault(review.getReviewId(), List.of())); result.setCreatedAt(iso(review.getCreatedAt()));
         result.setMerchantReply(review.getMerchantReply()); result.setAppendContent(review.getAppendContent());
         if(review.getLikeCount()==null)enrichLikes(List.of(review));
@@ -896,10 +901,21 @@ public class ConsumerReviewServiceImpl implements ConsumerReviewService {
         }
     }
 
-    private void validateContent(String content, String field) {
+    @Override
+    public boolean checkContent(String content) {
+        requireConsumer();
+        validateContentLength(content, "content");
+        return containsSensitiveWord(content);
+    }
+
+    private void validateContentLength(String content, String field) {
         if (content == null || content.isBlank()) throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "内容必填");
         int length = content.codePointCount(0, content.length());
         if (length < 1 || length > 500) throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "内容长度必须为1至500字");
+    }
+
+    private void validateContent(String content, String field) {
+        validateContentLength(content, field);
         if (containsSensitiveWord(content)) {
             throw ApiV1Exception.fieldError("VALIDATION_FAILED", field, "评价内容包含敏感词，请修改相关表述后重试");
         }

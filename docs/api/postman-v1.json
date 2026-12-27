@@ -814,7 +814,7 @@
       "name": "CAT-001 搜索商品和三级分类后代",
       "request": {
         "method": "GET",
-        "description": "多个分类条件需属于同一祖先链，否则422；价格含边界，keyword trim，排序同值按spuId稳定次序。",
+        "description": "多个分类条件需属于同一祖先链，否则422；价格和上市日期含边界，筛选条件取的交集只包含匹配商品。",
         "header": [
           {
             "key": "locale",
@@ -898,6 +898,36 @@
               "value": "1",
               "disabled": true,
               "description": "1仅有货"
+            },
+            {
+              "key": "brandName",
+              "value": "Morrow",
+              "disabled": true,
+              "description": "品牌完整名称"
+            },
+            {
+              "key": "color",
+              "value": "蓝色",
+              "disabled": true,
+              "description": "颜色规格完整值"
+            },
+            {
+              "key": "originPlace",
+              "value": "陕西",
+              "disabled": true,
+              "description": "商品产地"
+            },
+            {
+              "key": "launchedFrom",
+              "value": "2026-11-29",
+              "disabled": true,
+              "description": "公历日期YYYY-MM-DD"
+            },
+            {
+              "key": "launchedTo",
+              "value": "2026-11-29",
+              "disabled": true,
+              "description": "公历日期YYYY-MM-DD"
             }
           ]
         }
@@ -1143,7 +1173,7 @@
       "name": "CAT-008 商品公开评价分页",
       "request": {
         "method": "GET",
-        "description": "公开只返回APPROVED，匿名用户脱敏；不要暴露订单明细/手机号/待审内容。",
+        "description": "公开评价按评分与图片条件组合筛选，分页总数使用相同条件。仅返回已审核评价，匿名用户脱敏。",
         "header": [
           {
             "key": "locale",
@@ -1186,6 +1216,12 @@
               "value": "True",
               "disabled": true,
               "description": "仅带图"
+            },
+            {
+              "key": "ratingGroup",
+              "value": "POSITIVE",
+              "disabled": true,
+              "description": "好评4–5星、中评3星、差评1–2星"
             }
           ]
         }
@@ -3153,7 +3189,7 @@
       "name": "ORD-006 隐藏本人已结束订单记录",
       "request": {
         "method": "DELETE",
-        "description": "仅完成/关闭且无进行中售后；软删除用户可见记录，交易账本和审计不得删。",
+        "description": "网页传当前版本，兼容旧客户端省略版本。完成或关闭且无进行中售后时隐藏本人记录。重复请求只更新一次，交易账本与商家历史继续保留。",
         "header": [
           {
             "key": "locale",
@@ -3179,7 +3215,7 @@
             {
               "key": "version",
               "value": "1",
-              "disabled": false,
+              "disabled": true,
               "description": "乐观锁版本；更新/动作回传"
             }
           ]
@@ -4152,6 +4188,50 @@
       "response": []
     },
     {
+      "name": "REV-008 评价草稿内容提示",
+      "request": {
+        "method": "POST",
+        "description": "登录消费者在输入时查询是否命中审核规则。提交评价时重新校验并进入审核。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_product/a/reviews/content-check",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_product",
+            "a",
+            "reviews",
+            "content-check"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"content\": \"商品与描述一致，包装完整。\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
       "name": "SHOP-001 读取本人申请或空",
       "request": {
         "method": "GET",
@@ -4616,7 +4696,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"无线头戴式耳机\",\n  \"sellingPoint\": \"适合日常通勤\",\n  \"categoryId\": \"3001\",\n  \"shopCategoryId\": \"3101\",\n  \"brandId\": \"3201\",\n  \"mainImgFileId\": \"1001\",\n  \"imageFileIds\": [\n    \"1001\"\n  ],\n  \"detail\": \"商品使用说明\",\n  \"spuAttrValues\": [\n    {\n      \"attrId\": \"1001\",\n      \"name\": \"数码生活\",\n      \"value\": \"黑色\",\n      \"saleAttribute\": true\n    }\n  ],\n  \"skuList\": [\n    {\n      \"skuName\": \"数码生活\",\n      \"properties\": \"颜色:黑色;款式:标准款\",\n      \"priceFee\": 29900,\n      \"marketPriceFee\": 39900,\n      \"initialStock\": 10,\n      \"merchantCode\": \"MR-001\"\n    }\n  ],\n  \"seq\": 1,\n  \"supportsSevenDay\": true,\n  \"spuId\": \"4001\",\n  \"version\": 1\n}",
+          "raw": "{\n  \"name\": \"无线头戴式耳机\",\n  \"sellingPoint\": \"适合日常通勤\",\n  \"categoryId\": \"3001\",\n  \"shopCategoryId\": \"3101\",\n  \"mainImgFileId\": \"1001\",\n  \"imageFileIds\": [\n    \"1001\"\n  ],\n  \"detail\": \"商品使用说明\",\n  \"spuAttrValues\": [\n    {\n      \"attrId\": \"1001\",\n      \"name\": \"数码生活\",\n      \"value\": \"黑色\",\n      \"saleAttribute\": true\n    }\n  ],\n  \"skuList\": [\n    {\n      \"skuName\": \"数码生活\",\n      \"properties\": \"颜色:黑色;款式:标准款\",\n      \"priceFee\": 29900,\n      \"marketPriceFee\": 39900,\n      \"initialStock\": 10,\n      \"merchantCode\": \"MR-001\"\n    }\n  ],\n  \"seq\": 1,\n  \"supportsSevenDay\": true,\n  \"spuId\": \"4001\",\n  \"version\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -5981,7 +6061,7 @@
       "name": "M-ORD-01 本店订单查询",
       "request": {
         "method": "GET",
-        "description": "availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。",
+        "description": "按当前店铺的订单收货快照过滤，手机号、状态和时间条件可组合。availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。",
         "header": [
           {
             "key": "locale",
@@ -6045,6 +6125,18 @@
               "value": "2026-12-29T02:00:00Z",
               "disabled": true,
               "description": "UTC ISO8601，带Z或明确偏移"
+            },
+            {
+              "key": "recipientPhone",
+              "value": "0000",
+              "disabled": true,
+              "description": "收件人手机号数字或片段"
+            },
+            {
+              "key": "recipientPhoneMatch",
+              "value": "CONTAINS",
+              "disabled": true,
+              "description": "收件人手机号匹配方式，默认包含"
             }
           ]
         }

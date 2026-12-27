@@ -92,17 +92,22 @@ function change(values: Record<string, string | undefined>) {
   router.push({ name: 'orders', query: { ...route.query, page: undefined, ...values } })
 }
 
-async function mutate(item: Order, action: 'cancel' | 'receipt') {
+async function mutate(item: Order, action: 'cancel' | 'receipt' | 'delete') {
   if (busy.value) return
   const owner = context()
   busy.value = true
   confirming = true
   try {
-    await ElMessageBox.confirm(
-      action === 'cancel' ? '取消此未付款订单？' : '确认已收到该订单的全部商品？',
-      action === 'cancel' ? '取消订单' : '确认收货',
-      { confirmButtonText: '确认', cancelButtonText: '返回' },
-    )
+    const prompts = {
+      cancel: ['取消此未付款订单？', '取消订单'],
+      receipt: ['确认已收到该订单的全部商品？', '确认收货'],
+      delete: ['从我的订单中移除这条记录？交易和售后记录会继续保存。', '删除订单记录'],
+    } as const
+    const [prompt, title] = prompts[action]
+    await ElMessageBox.confirm(prompt, title, {
+      confirmButtonText: action === 'delete' ? '删除' : '确认',
+      cancelButtonText: '返回',
+    })
   } catch {
     if (isCurrent(owner)) busy.value = false
     return
@@ -113,6 +118,21 @@ async function mutate(item: Order, action: 'cancel' | 'receipt') {
   actionMessage.value = ''
   const scope = `order-${action}-${item.orderId}`
   try {
+    if (action === 'delete') {
+      await tradeApi.deleteOrderRecord(item.orderId, item.version)
+      if (!isCurrent(owner)) return
+      list.value = list.value.filter((order) => order.orderId !== item.orderId)
+      actionMessage.value = '订单记录已删除。'
+      await load()
+      if (isCurrent(owner) && !error.value && page() > Math.max(pages.value, 1)) {
+        const lastPage = Math.max(pages.value, 1)
+        await router.replace({
+          name: 'orders',
+          query: { ...route.query, page: lastPage > 1 ? String(lastPage) : undefined },
+        })
+      }
+      return
+    }
     if (action === 'cancel') {
       const input = { version: item.version, reason: '消费者取消未付款订单' }
       const key = idempotencyKey(scope, input)
@@ -139,7 +159,7 @@ async function mutate(item: Order, action: 'cancel' | 'receipt') {
     if (action === 'cancel') await load()
   } catch (reason) {
     if (!isCurrent(owner)) return
-    markIntentState(scope, operationState(reason) || 'UNKNOWN')
+    if (action !== 'delete') markIntentState(scope, operationState(reason) || 'UNKNOWN')
     if (
       action === 'receipt' &&
       (operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING')
@@ -167,7 +187,6 @@ function unavailableReason(order: Order, action: string) {
 const actionLabels: Record<string, string> = {
   CANCEL_PAID: '已付款取消/退款',
   CHANGE_ADDRESS: '修改收货地址',
-  DELETE_RECORD: '删除订单记录',
 }
 function unsupportedActions(order: Order) {
   const known = Object.keys(actionLabels)
@@ -349,6 +368,14 @@ onUnmounted(() => {
             title="收货请求已发出但结果未知；请查询订单状态，不要重复操作。"
           >
             收货结果待核对
+          </button>
+          <button
+            v-if="hasOrderAction(order, 'DELETE_RECORD')"
+            class="button"
+            :disabled="busy"
+            @click="mutate(order, 'delete')"
+          >
+            删除订单记录
           </button>
           <button
             v-for="action in unsupportedActions(order)"

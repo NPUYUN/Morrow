@@ -34,6 +34,7 @@ public class MerchantOrderQueryService {
     private static final Set<Integer> STATUSES = Set.of(1, 2, 3, 5, 6);
     private static final Pattern POSITIVE_ID = Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final Pattern NUMERIC_KEYWORD = Pattern.compile("^[0-9]{1,19}$");
+    private static final Pattern RECIPIENT_PHONE = Pattern.compile("^[0-9]{1,20}$");
 
     private final MerchantOrderQueryMapper mapper;
     private final OrderShippingMapper shippingMapper;
@@ -56,7 +57,7 @@ public class MerchantOrderQueryService {
         long shopId = requireMerchantShop(identity);
         Query q = normalize(request);
         MerchantOrderQueryCriteria criteria = new MerchantOrderQueryCriteria(shopId, q.status(), q.orderId(),
-                q.keywordOrderId(), q.keyword(), q.startsAt(), q.endsAt(),
+                q.keywordOrderId(), q.keyword(), q.recipientPhone(), q.exactPhoneMatch(), q.startsAt(), q.endsAt(),
                 (long) (q.pageNum() - 1) * q.pageSize(), q.pageSize());
         long total = mapper.countOrders(criteria);
         List<Order> orders = mapper.selectOrderPage(criteria);
@@ -211,12 +212,21 @@ public class MerchantOrderQueryService {
         if (keyword != null && NUMERIC_KEYWORD.matcher(keyword).matches()) {
             try { keywordOrderId = Long.parseLong(keyword); } catch (NumberFormatException ignored) { /* name search remains available */ }
         }
+        String recipientPhone = trim(input.getRecipientPhone());
+        if (recipientPhone != null && !RECIPIENT_PHONE.matcher(recipientPhone).matches()) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "recipientPhone", "收件人手机号应为 1 至 20 位数字");
+        }
+        String recipientPhoneMatch = trim(input.getRecipientPhoneMatch());
+        if (recipientPhoneMatch != null && !Set.of("EXACT", "CONTAINS").contains(recipientPhoneMatch)) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "recipientPhoneMatch", "请选择精确匹配或包含匹配");
+        }
         Date startsAt = parseInstant("startsAt", input.getStartsAt());
         Date endsAt = parseInstant("endsAt", input.getEndsAt());
         if (startsAt != null && endsAt != null && startsAt.after(endsAt)) {
             throw ApiV1Exception.fieldError("VALIDATION_FAILED", "endsAt", "结束时间不能早于开始时间");
         }
-        return new Query(pageNum, pageSize, status, orderId, keywordOrderId, keyword, startsAt, endsAt);
+        return new Query(pageNum, pageSize, status, orderId, keywordOrderId, keyword, recipientPhone,
+                "EXACT".equals(recipientPhoneMatch), startsAt, endsAt);
     }
 
     private int parseInt(String field, String raw, int defaultValue, int min, int max) {
@@ -251,5 +261,5 @@ public class MerchantOrderQueryService {
     }
 
     private record Query(int pageNum, int pageSize, Integer status, Long orderId, Long keywordOrderId,
-                         String keyword, Date startsAt, Date endsAt) { }
+                         String keyword, String recipientPhone, boolean exactPhoneMatch, Date startsAt, Date endsAt) { }
 }

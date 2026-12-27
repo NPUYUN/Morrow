@@ -485,12 +485,12 @@ class ConsumerReviewManagementServiceTest {
     void approvedPublicProjectionSharesPersistedReplyAndReadyImagesWithoutOrderIdentity() throws Exception {
         ConsumerReview row = review("APPROVED", 8);
         row.setMerchantReply("感谢反馈"); row.setAnonymous(true);
-        when(mapper.listPublic(2001L, "LATEST", true, 20, 0L)).thenReturn(List.of(row));
-        when(mapper.countPublic(2001L, true)).thenReturn(1L);
+        when(mapper.listPublic(2001L, "LATEST", true, "POSITIVE", 20, 0L)).thenReturn(List.of(row));
+        when(mapper.countPublic(2001L, true, "POSITIVE")).thenReturn(1L);
         when(mapper.listImages(eq(List.of(9001L)), eq("MAIN"))).thenReturn(List.of(image("9401")));
         when(mapper.listImages(eq(List.of(9001L)), eq("APPEND"))).thenReturn(List.of());
 
-        var page = service.pagePublic("2001", 1, 20, "LATEST", true);
+        var page = service.pagePublic("2001", 1, 20, "LATEST", true, "POSITIVE");
         ReviewPublicVO result = page.getList().get(0);
 
         assertEquals(1L, page.getTotal());

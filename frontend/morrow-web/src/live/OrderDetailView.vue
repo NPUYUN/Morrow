@@ -3,7 +3,7 @@ import OrderProgress from '../components/OrderProgress.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/message-box/style/css'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage, operationState } from '../api/client'
 import { tradeApi, type OrderDetail } from '../api/trade'
 import {
@@ -25,6 +25,7 @@ import { orderAllocation, orderFees } from '../lib/order-snapshots'
 import { needsPostPaymentProjectionRefresh } from '../lib/order-refresh'
 
 const route = useRoute(),
+  router = useRouter(),
   session = useSession(),
   order = ref<OrderDetail>(),
   loading = ref(true),
@@ -117,12 +118,22 @@ function stopPostPaymentRefresh() {
   controller?.abort()
   loading.value = false
 }
-async function mutate(action: 'cancel' | 'receipt') {
+async function mutate(action: 'cancel' | 'receipt' | 'delete') {
   const current = order.value
+  const actionMeta = {
+    cancel: ['CANCEL_UNPAID', '取消此未付款订单？', '取消订单'],
+    receipt: ['CONFIRM_RECEIPT', '确认已收到该订单的全部商品？', '确认收货'],
+    delete: [
+      'DELETE_RECORD',
+      '从我的订单中移除这条记录？交易和售后记录会继续保存。',
+      '删除订单记录',
+    ],
+  } as const
+  const [permission, prompt, title] = actionMeta[action]
   if (
     !current ||
     busy.value ||
-    !hasOrderAction(current, action === 'cancel' ? 'CANCEL_UNPAID' : 'CONFIRM_RECEIPT') ||
+    !hasOrderAction(current, permission) ||
     (action === 'receipt' && receiptUnknown.value)
   )
     return
@@ -130,11 +141,10 @@ async function mutate(action: 'cancel' | 'receipt') {
   busy.value = true
   confirming = true
   try {
-    await ElMessageBox.confirm(
-      action === 'cancel' ? '取消此未付款订单？' : '确认已收到该订单的全部商品？',
-      action === 'cancel' ? '取消订单' : '确认收货',
-      { confirmButtonText: '确认', cancelButtonText: '返回' },
-    )
+    await ElMessageBox.confirm(prompt, title, {
+      confirmButtonText: action === 'delete' ? '删除' : '确认',
+      cancelButtonText: '返回',
+    })
   } catch {
     if (isCurrent(owner)) busy.value = false
     return
@@ -146,6 +156,11 @@ async function mutate(action: 'cancel' | 'receipt') {
   message.value = ''
   const scope = `order-${action}-${current.orderId}`
   try {
+    if (action === 'delete') {
+      await tradeApi.deleteOrderRecord(current.orderId, current.version)
+      if (isCurrent(owner)) await router.replace({ name: 'orders' })
+      return
+    }
     if (action === 'cancel') {
       const input = { version: current.version, reason: '消费者取消未付款订单' }
       const key = idempotencyKey(scope, input)
@@ -174,7 +189,7 @@ async function mutate(action: 'cancel' | 'receipt') {
     if (action === 'cancel') await load()
   } catch (reason) {
     if (!isCurrent(owner)) return
-    markIntentState(scope, operationState(reason) || 'UNKNOWN')
+    if (action !== 'delete') markIntentState(scope, operationState(reason) || 'UNKNOWN')
     if (
       action === 'receipt' &&
       (operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING')
@@ -361,6 +376,14 @@ onUnmounted(() => {
           title="收货请求已发出但结果未知；请查询订单状态，不要重复操作。"
         >
           收货结果待核对
+        </button>
+        <button
+          v-if="hasOrderAction(order, 'DELETE_RECORD')"
+          class="button"
+          :disabled="busy"
+          @click="mutate('delete')"
+        >
+          删除订单记录
         </button>
         <RouterLink
           v-if="hasOrderAction(order, 'VIEW_LOGISTICS')"

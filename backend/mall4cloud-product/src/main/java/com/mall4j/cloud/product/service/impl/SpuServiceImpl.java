@@ -6,7 +6,9 @@ import com.mall4j.cloud.api.multishop.feign.ShopDetailFeignClient;
 import com.mall4j.cloud.api.multishop.vo.ShopDetailVO;
 import com.mall4j.cloud.api.product.bo.EsAttrBO;
 import com.mall4j.cloud.api.product.bo.EsProductBO;
+import com.mall4j.cloud.api.product.constant.CatalogFacetProperties;
 import com.mall4j.cloud.api.product.vo.CategoryVO;
+import com.mall4j.cloud.api.product.vo.SkuVO;
 import com.mall4j.cloud.api.product.vo.SpuAttrValueVO;
 import com.mall4j.cloud.common.cache.constant.CacheNames;
 import com.mall4j.cloud.common.cache.util.RedisUtil;
@@ -196,6 +198,8 @@ public class SpuServiceImpl implements SpuService {
         spu.setShopId(shopId);
         spu.setBrandIdPresent(spuDTO.isBrandIdPresent());
         SpuServiceImpl spuService = (SpuServiceImpl) AopContext.currentProxy();
+        spu.setOriginPlacePresent(spuDTO.isOriginPlacePresent());
+        spu.setLaunchDatePresent(spuDTO.isLaunchDatePresent());
         SpuVO dbSpu = spuService.getBySpuId(spu.getSpuId());
         assertSpuWriteAccess(dbSpu);
         if (dbSpu.getVersion() == null || !Objects.equals(dbSpu.getVersion(), spuDTO.getVersion())) {
@@ -347,9 +351,43 @@ public class SpuServiceImpl implements SpuService {
         }
         // 获取属性
         List<SpuAttrValueVO> spuAttrsBySpuId = spuAttrValueService.getSpuAttrsBySpuId(spuId);
-        List<SpuAttrValueVO> attrs = spuAttrsBySpuId.stream().filter(spuAttrValueVO -> spuAttrValueVO.getSearchType().equals(1)).collect(Collectors.toList());
+        List<SpuAttrValueVO> attrs = spuAttrsBySpuId.stream()
+                .filter(value -> Objects.equals(value.getSearchType(), 1) || CatalogFacetProperties.isColor(value.getAttrName())
+                        || CatalogFacetProperties.isOrigin(value.getAttrName()))
+                .toList();
         esProductBO.setAttrs(BeanUtil.mapAsList(attrs, EsAttrBO.class));
+        esProductBO.setColors(indexedColors(spuId, spuAttrsBySpuId));
         return esProductBO;
+    }
+
+    private List<String> indexedColors(Long spuId, List<SpuAttrValueVO> values) {
+        Set<String> colors = new LinkedHashSet<>();
+        for (SkuVO sku : skuService.listBySpuIdAndExtendInfo(spuId)) {
+            if (!Objects.equals(sku.getStatus(), StatusEnum.ENABLE.value())) continue;
+            if (sku.getSpuSkuAttrValues() != null) {
+                for (var attribute : sku.getSpuSkuAttrValues()) {
+                    addColors(colors, attribute.getAttrName(), attribute.getAttrValueName());
+                }
+            }
+            if (sku.getAttrs() != null) {
+                for (String property : sku.getAttrs().split(";")) {
+                    String[] pair = property.split("[:：]", 2);
+                    if (pair.length == 2) addColors(colors, pair[0], pair[1]);
+                }
+            }
+        }
+        if (colors.isEmpty()) {
+            for (var value : values) addColors(colors, value.getAttrName(), value.getAttrValueName());
+        }
+        return List.copyOf(colors);
+    }
+
+    private void addColors(Set<String> colors, String property, String value) {
+        if (CatalogFacetProperties.isColor(property) && value != null) {
+            for (String part : value.split("[,，、|\n]")) {
+                if (!part.isBlank()) colors.add(part.strip());
+            }
+        }
     }
 
     @Override

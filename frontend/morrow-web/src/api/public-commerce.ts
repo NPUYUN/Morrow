@@ -33,6 +33,7 @@ export interface ReviewPage {
   pageSize: number
 }
 export type ReviewSort = 'LATEST' | 'RATING_DESC' | 'RATING_ASC'
+export type ReviewRatingGroup = 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'
 export function validPublicId(value: string): boolean {
   return /^[1-9]\d{0,18}$/.test(value) && BigInt(value) <= 9223372036854775807n
 }
@@ -173,6 +174,7 @@ export const publicCommerceApi = {
     pageNum: number,
     sort: ReviewSort,
     hasImages: boolean,
+    ratingGroup: ReviewRatingGroup | undefined,
     signal?: AbortSignal,
   ) =>
     parseReviewPage(
@@ -180,7 +182,13 @@ export const publicCommerceApi = {
         'GET',
         `/mall4cloud_product/ua/spu/${encodeURIComponent(spuId)}/reviews`,
         {
-          params: { pageNum, pageSize: 10, sort, hasImages: hasImages ? true : undefined },
+          params: {
+            pageNum,
+            pageSize: 10,
+            sort,
+            hasImages: hasImages ? true : undefined,
+            ratingGroup,
+          },
           signal,
         },
       ),

@@ -64,7 +64,7 @@ class CheckoutPricingServiceTest {
                     request.skuId().toString(), fact.getShopId().toString(), fact.getSkuPriceFee(), null,
                     null, null, null, null, null, fact.getSkuPriceFee(), "BASE"));
         });
-        lenient().when(freightPricing.require(anyLong(), eq(61L), anyLong())).thenAnswer(invocation ->
+        lenient().when(freightPricing.require(anyLong(), eq(61L), anyLong(), any())).thenAnswer(invocation ->
                 new FreightPricingService.Result("AVAILABLE", 0L, null, invocation.getArgument(2), null, 1, "61"));
         lenient().when(pointsFeignClient.preview(any())).thenReturn(ServerResponseEntity.success(
                 Map.of("pointsFee",0L,"availablePoints",0L)));

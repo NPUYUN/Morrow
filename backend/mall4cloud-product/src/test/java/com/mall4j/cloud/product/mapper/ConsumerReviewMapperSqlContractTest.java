@@ -41,6 +41,17 @@ class ConsumerReviewMapperSqlContractTest {
         assertTrue(sorted.getSql().contains("order by r.rating desc,r.created_at desc,r.review_id desc"));
         assertTrue(sortedCount.getSql().contains("not exists(select 1 from consumer_review_image"));
         assertTrue(sortedCount.getSql().contains("r.status='APPROVED' and r.deleted_at is null"));
+        Map.of("POSITIVE", "r.rating >= 4", "NEUTRAL", "r.rating = 3", "NEGATIVE", "r.rating <= 2")
+                .forEach((ratingGroup, predicate) -> {
+                    Map<String, Object> filtered = Map.of("spuId", 2001L, "sort", "LATEST", "hasImages", true,
+                            "ratingGroup", ratingGroup, "limit", 10, "offset", 20L);
+                    for (String mapperMethod : java.util.List.of("listPublic", "countPublic")) {
+                        String sql = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + "." + mapperMethod)
+                                .getBoundSql(filtered).getSql();
+                        assertTrue(sql.contains(predicate));
+                        assertTrue(sql.contains("exists(select 1 from consumer_review_image"));
+                    }
+                });
         String aggregate = configuration.getMappedStatement(ConsumerReviewMapper.class.getName() + ".aggregateApproved")
                 .getBoundSql(Map.of("spuId", 2001L)).getSql();
         assertTrue(aggregate.contains("from consumer_review where spu_id=? and status='APPROVED' and deleted_at is null"));

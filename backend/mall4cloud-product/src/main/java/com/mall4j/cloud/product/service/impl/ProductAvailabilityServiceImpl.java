@@ -108,6 +108,8 @@ public class ProductAvailabilityServiceImpl implements ProductAvailabilityServic
             return result;
         }
 
+        result.setWeightKg(sku.getWeight());
+        result.setVolumeM3(sku.getVolume());
         result.setAvailable(true);
         return result;
     }

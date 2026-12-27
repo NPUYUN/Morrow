@@ -337,6 +337,16 @@
       "order": 710,
       "id": "20261221_merchant_messages.sql",
       "phase": "features"
+    },
+    {
+      "order": 720,
+      "id": "20261222_catalog_facets.sql",
+      "phase": "features"
+    },
+    {
+      "order": 730,
+      "id": "20261222_freight_dimensions.sql",
+      "phase": "features"
     }
   ]
 }

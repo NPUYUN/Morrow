@@ -58,7 +58,7 @@ public class OrderTransactionProjectionService {
         target.setActualTotalUnavailableReason(projection.actualTotalUnavailableReason());
         enrichConsumerItems(target.getOrderItems(), order, userId, group);
         summarizeAfterSale(target, target.getOrderItems());
-        target.setAvailableActions(consumerActions(projection.availableActions(), target.getOrderItems()));
+        target.setAvailableActions(consumerActions(order, projection.availableActions(), target.getOrderItems()));
     }
 
     public void enrich(ConsumerOrderSummaryVO target, Order order, Long userId) {
@@ -72,7 +72,7 @@ public class OrderTransactionProjectionService {
         target.setPaymentUnavailableReason(projection.paymentUnavailableReason());
         enrichConsumerItems(target.getOrderItems(), order, userId, group);
         summarizeAfterSale(target, target.getOrderItems());
-        target.setAvailableActions(consumerActions(projection.availableActions(), target.getOrderItems()));
+        target.setAvailableActions(consumerActions(order, projection.availableActions(), target.getOrderItems()));
     }
 
     public void enrich(MerchantOrderSummaryVO target, Order order, Long userId) {
@@ -397,8 +397,11 @@ public class OrderTransactionProjectionService {
         target.reason(eligible ? null : "订单状态或明细没有可申请售后的剩余金额与数量");
     }
 
-    private List<String> consumerActions(List<String> projected, List<OrderItemVO> items) {
+    private List<String> consumerActions(Order order, List<String> projected, List<OrderItemVO> items) {
         List<String> actions = new ArrayList<>(projected == null ? List.of() : projected);
+        boolean terminal = Objects.equals(order.getStatus(), OrderStatus.SUCCESS.value())
+                || Objects.equals(order.getStatus(), OrderStatus.CLOSE.value());
+        if (terminal && !aftersaleMapper.hasBlockingAftersaleSnapshot(order.getOrderId())) actions.add("DELETE_RECORD");
         if (items == null || items.isEmpty()) return List.copyOf(actions);
         if (items.stream().anyMatch(item -> Boolean.TRUE.equals(item.getAfterSaleEligible()))) {
             actions.add("APPLY_AFTERSALE");

@@ -113,6 +113,11 @@ export const shopApi = {
     }),
   search: (params: object, signal?: AbortSignal) =>
     request<SearchResult>('GET', '/mall4cloud_search/ua/search/simple_page', { params, signal }),
+  brands: (signal?: AbortSignal) =>
+    request<{ list: { brandId: Id; name: string }[] }>('GET', `${product}/ua/brand/page`, {
+      params: { pageNum: 1, pageSize: 100 },
+      signal,
+    }),
   categories: async () => {
     const tree = await request<Category[]>('GET', `${product}/ua/category/shop_category_list`, {
       params: { shopId: 0 },

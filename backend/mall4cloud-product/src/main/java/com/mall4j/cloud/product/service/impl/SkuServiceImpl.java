@@ -130,8 +130,10 @@ public class SkuServiceImpl implements SkuService {
         }
         // 已有的sku--更新
         if(CollUtil.isNotEmpty(updateSkus)){
-            List<Sku> skus = BeanUtil.mapAsList(updateSkus, Sku.class);
-            for (Sku sku : skus) {
+            for (SkuDTO input : updateSkus) {
+                Sku sku = BeanUtil.map(input, Sku.class);
+                sku.setWeightPresent(input.weightPresent());
+                sku.setVolumePresent(input.volumePresent());
                 if (skuMapper.update(sku) != 1) {
                     throw ApiV1Exception.rejected("VERSION_CONFLICT");
                 }

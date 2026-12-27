@@ -20,11 +20,12 @@ public interface ConsumerReviewService {
     ReviewPublicVO publicOne(String reviewId);
     ReviewMineVO edit(String reviewId,com.fasterxml.jackson.databind.JsonNode body);
     ReviewMineVO create(String idempotencyKey, ReviewCreateRequest request);
+    boolean checkContent(String content);
     ReviewMineVO append(String reviewId, String idempotencyKey, ReviewAppendRequest request);
     ReviewDeleteResultVO delete(String reviewId, ReviewDeleteRequest request);
     ProductReviewPageVO<ReviewMineVO> pageMine(int pageNum, int pageSize, String status);
     ProductReviewPageVO<ReviewPublicVO> pagePublic(String spuId, int pageNum, int pageSize,
-                                                    String sort, Boolean hasImages);
+                                                    String sort, Boolean hasImages, String ratingGroup);
     ProductReviewPageVO<ReviewMineVO> pageMerchant(int pageNum, int pageSize, String keyword, Boolean replied);
     ReviewMineVO getMerchant(String reviewId);
     ReviewMineVO replyMerchant(String reviewId, String idempotencyKey, ReviewReplyRequest request);

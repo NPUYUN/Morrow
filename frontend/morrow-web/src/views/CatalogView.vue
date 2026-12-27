@@ -24,8 +24,14 @@ const loading = ref(true),
   pages = ref(0)
 const minimum = ref(''),
   maximum = ref(''),
-  priceError = ref(''),
+  brandName = ref(''),
+  color = ref(''),
+  originPlace = ref(''),
+  launchedFrom = ref(''),
+  launchedTo = ref(''),
+  filterError = ref(''),
   showFilters = ref(false)
+const brandOptions = ref<{ brandId: string; name: string }[]>([])
 const shopSearch = computed(
   () =>
     !prototypeMode &&
@@ -81,6 +87,7 @@ const heading = computed(() =>
 let controller: AbortController | undefined
 let categoryRequest: Promise<void> | undefined
 let categoriesLoaded = false
+let brandRequest: AbortController | undefined
 
 function change(values: Record<string, string | undefined>) {
   router.push({ name: 'search', query: { ...route.query, page: undefined, ...values } })
@@ -91,26 +98,63 @@ function category(item: Category) {
 }
 function resetFilters() {
   showFilters.value = false
-  change({ min: undefined, max: undefined, stock: undefined, category: undefined, sort: undefined })
+  change({
+    min: undefined,
+    max: undefined,
+    stock: undefined,
+    category: undefined,
+    sort: undefined,
+    brandName: undefined,
+    color: undefined,
+    originPlace: undefined,
+    launchedFrom: undefined,
+    launchedTo: undefined,
+  })
 }
-function filterPrice() {
+function filterProducts() {
   const min = minimum.value ? toCents(minimum.value) : undefined
   const max = maximum.value ? toCents(maximum.value) : undefined
   if ((minimum.value && min === undefined) || (maximum.value && max === undefined)) {
-    priceError.value = '请输入最多两位小数的非负金额。'
+    filterError.value = '请输入最多两位小数的非负金额。'
     return
   }
   if (min !== undefined && max !== undefined && min > max) {
-    priceError.value = '最低价不能高于最高价。'
+    filterError.value = '最低价不能高于最高价。'
     return
   }
-  priceError.value = ''
+  if (launchedFrom.value && launchedTo.value && launchedFrom.value > launchedTo.value) {
+    filterError.value = '上市结束日期不能早于开始日期。'
+    return
+  }
+  filterError.value = ''
   showFilters.value = false
   change({
     min: min === undefined ? undefined : String(min),
     max: max === undefined ? undefined : String(max),
+    brandName: brandName.value.trim() || undefined,
+    color: color.value.trim() || undefined,
+    originPlace: originPlace.value.trim() || undefined,
+    launchedFrom: launchedFrom.value || undefined,
+    launchedTo: launchedTo.value || undefined,
   })
 }
+
+async function loadBrands() {
+  if (brandRequest) return
+  const current = new AbortController()
+  brandRequest = current
+  try {
+    const result = await shopApi.brands(current.signal)
+    if (!current.signal.aborted) brandOptions.value = result.list || []
+  } catch {
+    if (brandRequest === current) brandRequest = undefined
+  }
+}
+
+function filterValue(value: unknown) {
+  return typeof value === 'string' ? value : ''
+}
+
 async function load() {
   controller?.abort()
   if (shopSearch.value) return
@@ -146,6 +190,11 @@ async function load() {
         minPrice: route.query.min || undefined,
         maxPrice: route.query.max || undefined,
         hasStock: route.query.stock ? 1 : undefined,
+        brandName: filterValue(route.query.brandName) || undefined,
+        color: filterValue(route.query.color) || undefined,
+        originPlace: filterValue(route.query.originPlace) || undefined,
+        launchedFrom: filterValue(route.query.launchedFrom) || undefined,
+        launchedTo: filterValue(route.query.launchedTo) || undefined,
       },
       current.signal,
     )
@@ -185,7 +234,12 @@ watch(
   () => {
     minimum.value = route.query.min ? String(Number(route.query.min) / 100) : ''
     maximum.value = route.query.max ? String(Number(route.query.max) / 100) : ''
-    priceError.value = ''
+    brandName.value = filterValue(route.query.brandName)
+    color.value = filterValue(route.query.color)
+    originPlace.value = filterValue(route.query.originPlace)
+    launchedFrom.value = filterValue(route.query.launchedFrom)
+    launchedTo.value = filterValue(route.query.launchedTo)
+    filterError.value = ''
     load()
   },
   { immediate: true },
@@ -198,7 +252,10 @@ onMounted(async () => {
     hot.value = []
   }
 })
-onUnmounted(() => controller?.abort())
+onUnmounted(() => {
+  controller?.abort()
+  brandRequest?.abort()
+})
 </script>
 <template>
   <nav
@@ -351,9 +408,9 @@ onUnmounted(() => controller?.abort())
           :aria-expanded="showFilters"
           @click="showFilters = !showFilters"
         >
-          <Filter aria-hidden="true" /> {{ showFilters ? '收起筛选' : '价格与库存' }}
+          <Filter aria-hidden="true" /> {{ showFilters ? '收起筛选' : '商品筛选' }}
         </button>
-        <form @submit.prevent="filterPrice">
+        <form @submit.prevent="filterProducts">
           <h3>价格区间</h3>
           <div class="price-inputs">
             <label
@@ -365,7 +422,31 @@ onUnmounted(() => controller?.abort())
               ><input v-model="maximum" inputmode="decimal" placeholder="¥ 最高价"
             /></label>
           </div>
-          <p v-if="priceError" class="field-error" role="alert">{{ priceError }}</p>
+          <div v-if="!prototypeMode" class="catalog-facet-fields">
+            <label>
+              品牌
+              <input
+                v-model.trim="brandName"
+                list="catalog-brands"
+                maxlength="80"
+                @focus="loadBrands"
+              />
+            </label>
+            <datalist id="catalog-brands">
+              <option v-for="brand in brandOptions" :key="brand.brandId" :value="brand.name" />
+            </datalist>
+            <label>颜色<input v-model.trim="color" maxlength="80" /></label>
+            <label>产地<input v-model.trim="originPlace" maxlength="80" /></label>
+            <label>
+              上市起始日期
+              <input v-model="launchedFrom" type="date" min="1000-01-01" max="9999-12-31" />
+            </label>
+            <label>
+              上市结束日期
+              <input v-model="launchedTo" type="date" min="1000-01-01" max="9999-12-31" />
+            </label>
+          </div>
+          <p v-if="filterError" class="field-error" role="alert">{{ filterError }}</p>
           <button class="button subtle" type="submit">确定</button>
         </form>
         <section>
@@ -450,6 +531,25 @@ onUnmounted(() => controller?.abort())
 </template>
 
 <style scoped>
+.catalog-facet-fields {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.catalog-facet-fields label {
+  display: grid;
+  flex: 1 1 110px;
+  gap: 4px;
+  max-width: 180px;
+  font-size: 13px;
+}
+.catalog-facet-fields input {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+}
 .search-kind {
   display: flex;
   gap: 20px;

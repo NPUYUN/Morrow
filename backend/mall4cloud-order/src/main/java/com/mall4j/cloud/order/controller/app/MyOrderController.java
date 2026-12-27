@@ -153,17 +153,11 @@ public class MyOrderController {
      * 删除订单
      */
     @DeleteMapping("/{orderId}")
-    @Operation(summary = "根据订单号删除订单" , description = "根据订单号删除订单")
+    @Operation(summary = "从我的订单移除已完成或关闭的记录")
     @Parameter(name = "orderId", description = "订单号" , required = true)
-    public ServerResponseEntity<String> delete(@PathVariable("orderId") Long orderId) {
-        Long userId = consumerUserId();
-        Order order = orderService.getOrderByOrderIdAndUserId(orderId, userId);
-        if (!Objects.equals(order.getStatus(), OrderStatus.SUCCESS.value()) && !Objects.equals(order.getStatus(), OrderStatus.CLOSE.value()) ) {
-            // 订单未完成或未关闭，无法删除订单
-            return ServerResponseEntity.fail(ResponseEnum.ORDER_NOT_FINISH_OR_CLOSE);
-        }
-        // 删除订单
-        orderService.deleteOrder(order.getOrderId());
+    public ServerResponseEntity<String> delete(@PathVariable("orderId") Long orderId,
+                                                @RequestParam(required = false) Long version) {
+        orderService.deleteOrder(orderId, consumerUserId(), version);
         return ServerResponseEntity.success();
     }
 
