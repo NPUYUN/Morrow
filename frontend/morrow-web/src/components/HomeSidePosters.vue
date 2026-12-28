@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import poster from '../consumer/xton-side-poster.webp'
+import { vLoadingImage } from '../lib/loadingImage'
 
 const sides = ['left', 'right'] as const
 type Side = (typeof sides)[number]
 const labels = { left: '左侧', right: '右侧' }
-const storageKey = (side: Side) => 'morrow.consumer.xton-poster.v1.' + side
 const wide = ref(false)
 const dismissed = ref({ left: false, right: false })
 const jumps = ref({ left: 0, right: 0 })
@@ -18,30 +18,29 @@ function syncViewport() {
 onMounted(() => {
   viewport = window.matchMedia('(min-width: 1280px) and (min-height: 650px)')
   viewport.addEventListener('change', syncViewport)
-  try {
-    for (const side of sides)
-      dismissed.value[side] = sessionStorage.getItem(storageKey(side)) === 'off'
-  } catch {}
   syncViewport()
 })
 onUnmounted(() => viewport?.removeEventListener('change', syncViewport))
 
-function dodge(side: Side, variant: 'jump' | 'wink') {
+function dodge(side: Side, variant: 'jump' | 'wink' | 'footer') {
   jumps.value[side] = (jumps.value[side] + 1) % 3
-  decoyMessage.value = labels[side] + (variant === 'jump' ? '关闭键跑掉了' : '鑫桐眨了眨眼')
+  decoyMessage.value =
+    labels[side] +
+    {
+      jump: '关闭键跑掉了',
+      wink: '鑫桐眨了眨眼',
+      footer: '试试海报里的 X',
+    }[variant]
 }
 function dismiss(side: Side, event: MouseEvent) {
   const focused = document.activeElement === event.currentTarget
   dismissed.value[side] = true
-  try {
-    sessionStorage.setItem(storageKey(side), 'off')
-  } catch {}
   if (focused) document.getElementById('main')?.focus({ preventScroll: true })
 }
 </script>
 
 <template>
-  <template v-if="wide">
+  <TransitionGroup v-if="wide" name="xton-poster">
     <aside
       v-for="side in sides.filter((side) => !dismissed[side])"
       :key="side"
@@ -52,6 +51,7 @@ function dismiss(side: Side, event: MouseEvent) {
       <div class="xton-poster-art">
         <RouterLink to="/search" :aria-label="labels[side] + '海报，浏览商城商品'">
           <img
+            v-loading-image
             :src="poster"
             width="384"
             height="1536"
@@ -60,6 +60,13 @@ function dismiss(side: Side, event: MouseEvent) {
           />
         </RouterLink>
         <span class="xton-ad-label">广告</span>
+        <button
+          class="xton-dismiss"
+          type="button"
+          :aria-label="'关闭' + labels[side] + '海报（Xton 的 X）'"
+          title="关闭海报"
+          @click="dismiss(side, $event)"
+        />
         <button
           type="button"
           class="xton-decoy xton-decoy-jump"
@@ -80,16 +87,16 @@ function dismiss(side: Side, event: MouseEvent) {
         </button>
       </div>
       <button
-        class="xton-dismiss"
+        class="xton-decoy-footer"
         type="button"
-        :aria-label="'关闭' + labels[side] + '海报'"
-        @click="dismiss(side, $event)"
+        :aria-label="labels[side] + '海报底部彩蛋'"
+        @click="dodge(side, 'footer')"
       >
         关闭海报
       </button>
     </aside>
-    <p class="sr-only" role="status">{{ decoyMessage }}</p>
-  </template>
+  </TransitionGroup>
+  <p v-if="wide" class="sr-only" role="status">{{ decoyMessage }}</p>
 </template>
 
 <style scoped>
@@ -101,9 +108,30 @@ function dismiss(side: Side, event: MouseEvent) {
 }
 .xton-left {
   left: var(--xton-edge);
+  --xton-offscreen: -20px;
 }
 .xton-right {
   right: var(--xton-edge);
+  --xton-offscreen: 20px;
+}
+.xton-poster-enter-active {
+  transition:
+    opacity 220ms ease-out,
+    transform 320ms var(--motion-settle, ease-out);
+}
+.xton-right.xton-poster-enter-active {
+  transition-delay: 60ms;
+}
+.xton-poster-leave-active {
+  pointer-events: none;
+  transition:
+    opacity 150ms ease-in,
+    transform 200ms ease-in;
+}
+.xton-poster-enter-from,
+.xton-poster-leave-to {
+  transform: translateX(var(--xton-offscreen)) scale(0.96);
+  opacity: 0;
 }
 .xton-poster-art {
   position: relative;
@@ -120,6 +148,25 @@ function dismiss(side: Side, event: MouseEvent) {
 }
 .xton-poster-art img {
   height: auto;
+  aspect-ratio: 1 / 4;
+}
+.xton-poster-art:has(img.thumbnail-loading) {
+  background: linear-gradient(110deg, #fff0e7 30%, #fff9f4 48%, #fff0e7 66%) 100% 0 / 230% 100%;
+  animation: xd-loading 1.45s linear infinite;
+}
+.xton-poster-art:has(img.thumbnail-failed)::after {
+  content: '海报加载失败';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xton-poster-art:has(img.thumbnail-loading) {
+    animation: none;
+  }
 }
 .xton-ad-label {
   position: absolute;
@@ -142,6 +189,14 @@ function dismiss(side: Side, event: MouseEvent) {
   font-size: 21px;
   line-height: 1;
   cursor: pointer;
+  transition:
+    top 280ms var(--motion-settle, ease-out),
+    right 280ms var(--motion-settle, ease-out),
+    left 280ms var(--motion-settle, ease-out),
+    transform 170ms var(--motion-settle, ease-out);
+}
+.xton-decoy:active {
+  transform: scale(0.78) rotate(-10deg);
 }
 .xton-decoy-jump {
   top: 5px;
@@ -168,6 +223,26 @@ function dismiss(side: Side, event: MouseEvent) {
   left: calc(100% - 32px);
 }
 .xton-dismiss {
+  position: absolute;
+  top: 7.74%;
+  left: 56.45%;
+  width: max(22px, 13%);
+  height: max(24px, 5%);
+  transform: translate(-50%, -50%);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  z-index: 1;
+}
+.xton-dismiss:hover {
+  box-shadow: 0 0 0 1px #bf4909;
+}
+.xton-poster-art:has(img.thumbnail-failed) .xton-dismiss::after {
+  content: '×';
+  color: #963000;
+  font-size: 20px;
+}
+.xton-decoy-footer {
   display: block;
   width: 100%;
   min-height: 32px;
@@ -179,12 +254,32 @@ function dismiss(side: Side, event: MouseEvent) {
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    transform 160ms var(--motion-settle, ease-out);
 }
-.xton-dismiss:hover {
+.xton-decoy-footer:active {
+  transform: scale(0.97);
+}
+.xton-decoy-footer:hover {
   background: #ffe9da;
 }
 .xton-side-poster :focus-visible {
   outline: 2px solid #8a2b00;
   outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xton-poster-enter-active,
+  .xton-poster-leave-active,
+  .xton-decoy,
+  .xton-decoy-footer {
+    transition: none;
+  }
+  .xton-poster-enter-from,
+  .xton-poster-leave-to,
+  .xton-decoy:active,
+  .xton-decoy-footer:active {
+    transform: none;
+  }
 }
 </style>

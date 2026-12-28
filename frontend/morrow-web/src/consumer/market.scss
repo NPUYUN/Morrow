@@ -445,8 +445,31 @@
   .xd-ad img {
     object-fit: fill;
   }
-  .xd-ad .storefront-banner span {
+  .xd-ad .storefront-banner span:not(.image-fallback) {
     display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .home-banner-enter-active {
+      transition:
+        opacity 240ms ease-out,
+        transform 280ms var(--motion-settle);
+    }
+    .home-banner-enter-from {
+      opacity: 0;
+      transform: translateX(9px);
+    }
+    .home-banner-leave-active {
+      pointer-events: none;
+      transition: opacity 200ms ease-out;
+    }
+    .home-banner-leave-to {
+      opacity: 0;
+    }
+    .xd-dots button {
+      transition:
+        width 220ms var(--motion-settle),
+        background-color 160ms ease-out;
+    }
   }
   .xd-arrow {
     position: absolute;

@@ -42,6 +42,9 @@ function settle(event: Event) {
   background-color: #f6f6f6;
   overflow: hidden;
 }
+.product-image > img {
+  transition: opacity 180ms ease-out;
+}
 .media-pending > img {
   opacity: 0;
 }
@@ -72,6 +75,9 @@ function settle(event: Event) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .product-image > img {
+    transition: none;
+  }
   .media-pending::after {
     animation: none;
   }

@@ -36,6 +36,7 @@ import {
 } from '../consumer/icons'
 import { errorMessage } from '../api/client'
 import ProductImage from '../components/ProductImage.vue'
+import LoadingDots from '../components/LoadingDots.vue'
 
 import ShopIcon from '../components/ShopIcon.vue'
 import ConsumerProductCard from '../components/ConsumerProductCard.vue'
@@ -59,7 +60,8 @@ const sectionsConfigured = ref(false)
 const sectionsError = ref('')
 const floors = ref<{ category: Category; products: Product[]; unavailable: boolean }[]>([])
 const loading = ref(true),
-  homePending = ref(true)
+  homePending = ref(true),
+  categoriesPending = ref(true)
 const error = ref('')
 const categoryError = ref('')
 const floorLoading = ref(true)
@@ -231,6 +233,8 @@ async function load() {
   floors.value = []
   products.value = []
   homePending.value = true
+  categoriesPending.value = true
+  floorLoading.value = true
   selected.value = ''
   page.value = 1
   const home = shopApi
@@ -257,6 +261,9 @@ async function load() {
       if (era !== generation) return
       categories.value = []
       categoryError.value = '分类暂时无法加载'
+    })
+    .finally(() => {
+      if (era === generation) categoriesPending.value = false
     })
   void Promise.all([directory, home]).then(() => {
     if (era !== generation) return
@@ -368,6 +375,14 @@ onBeforeUnmount(() => {
           ><Grid /> 全部分类 <span>全部 ›</span></RouterLink
         >
         <div
+          v-if="categoriesPending && !families.length"
+          class="xd-category-loading"
+          role="status"
+          aria-label="正在加载分类"
+        >
+          <i v-for="n in 12" :key="n" class="home-shimmer" aria-hidden="true" />
+        </div>
+        <div
           class="xd-row"
           v-for="(c, i) in families.slice(0, 12)"
           :key="c.categoryId"
@@ -401,7 +416,9 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
-        <p v-if="categoryError" role="alert">{{ categoryError }}</p>
+        <p v-if="categoryError" role="alert">
+          {{ categoryError }} <button class="text-button" @click="load">重试</button>
+        </p>
       </nav>
       <div class="xd-stage">
         <div
@@ -413,18 +430,17 @@ onBeforeUnmount(() => {
           @touchstart.passive="startSwipe"
           @touchend.passive="swipe"
         >
-          <StorefrontBanner
-            v-if="currentBanner"
-            :key="currentBanner.imgUrl"
-            :banner="currentBanner"
-            eager
-          />
+          <Transition v-if="currentBanner" name="home-banner">
+            <StorefrontBanner :key="currentBanner.imgUrl" :banner="currentBanner" eager />
+          </Transition>
           <div
             v-else-if="homePending || loading"
             class="hero-pending"
             role="status"
             aria-label="正在加载推荐"
-          />
+          >
+            <LoadingDots />正在加载推荐
+          </div>
           <RouterLink v-else-if="highlights?.mainImgUrl" :to="'/products/' + highlights.spuId">
             <ProductImage :src="highlights.mainImgUrl" :alt="highlights.spuName" eager />
           </RouterLink>
@@ -454,9 +470,23 @@ onBeforeUnmount(() => {
             <RouterLink v-else-if="products[i]" :to="'/products/' + products[i].spuId"
               ><ProductImage :src="products[i].mainImgUrl" :alt="products[i].spuName"
             /></RouterLink>
+            <div
+              v-else-if="homePending || loading"
+              class="product-image home-shimmer"
+              role="status"
+              aria-label="正在加载本周精选"
+            />
           </div>
         </div>
         <nav class="xd-icons">
+          <div
+            v-if="categoriesPending && !families.length"
+            class="xd-icons-loading"
+            role="status"
+            aria-label="正在加载分类"
+          >
+            <i v-for="n in 9" :key="n" class="home-shimmer" aria-hidden="true" />
+          </div>
           <RouterLink v-for="(c, i) in families.slice(0, 9)" :key="c.categoryId" :to="link(c)"
             ><component :is="categoryIcon(c.name, i)" />{{ c.name }}</RouterLink
           >
@@ -474,6 +504,11 @@ onBeforeUnmount(() => {
               v-else-if="i === 1 && highlights"
               :src="highlights.mainImgUrl"
               :alt="highlights.spuName"
+            />
+            <div
+              v-else-if="(i === 1 || i === 3) && (homePending || loading)"
+              class="product-image home-shimmer"
+              aria-hidden="true"
             />
             <ShopIcon v-else :name="icon" />
           </RouterLink>
@@ -531,7 +566,7 @@ onBeforeUnmount(() => {
       {{ sectionsError || error }} <button class="text-button" @click="load">重新加载</button>
     </p>
     <div
-      v-if="loading && !display.length"
+      v-if="(loading || homePending) && !display.length"
       class="product-grid pending-grid"
       role="status"
       aria-label="正在加载商品"
@@ -548,12 +583,20 @@ onBeforeUnmount(() => {
         {{ group.state === 'EMPTY' ? '暂时没有可展示的商品' : '商品暂不可读取' }}
       </p></template
     >
-    <div class="product-grid">
+    <div v-if="display.length" class="product-grid">
       <ConsumerProductCard v-for="item in display.slice(0, 20)" :key="item.spuId" :product="item" />
     </div>
     <RouterLink class="xd-more" to="/search">浏览全部商品 ›</RouterLink>
     <PublicNotices />
     <StorefrontBanner v-for="banner in floorPromos" :key="banner.imgUrl" :banner="banner" />
+    <div
+      v-if="!homePending && floorLoading && !sectionsConfigured && !sectionsError"
+      class="product-grid pending-grid"
+      role="status"
+      aria-label="正在加载分类推荐"
+    >
+      <i v-for="n in 5" :key="n" aria-hidden="true" />
+    </div>
     <section v-for="floor in floors" :key="floor.category.categoryId" class="cx-floor">
       <header class="cx-floor__head">
         <h2>{{ floor.category.name }}</h2>

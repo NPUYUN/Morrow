@@ -10,6 +10,7 @@ import { useCart } from './stores/cart'
 import MemberNav from './components/MemberNav.vue'
 import ConsumerNav from './components/ConsumerNav.vue'
 import HomeSidePosters from './components/HomeSidePosters.vue'
+import { vLoadingImage } from './lib/loadingImage'
 import { prototypeMode } from './lib/mode'
 import './consumer.scss'
 import './consumer/consumer.scss'
@@ -179,7 +180,14 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
       </div>
       <div class="header-main container">
         <RouterLink to="/" class="brand" aria-label="鑫动商城首页">
-          <img class="morrow-mark" :src="morrowMark" width="42" height="42" alt="" />
+          <img
+            v-loading-image
+            class="morrow-mark"
+            :src="morrowMark"
+            width="42"
+            height="42"
+            alt=""
+          />
           <span>鑫动商城</span>
         </RouterLink>
         <ProductSearch v-if="!authPage" /><RouterLink v-else to="/" class="xd-back"
@@ -238,7 +246,7 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
           >
             <div v-if="authPage && !prototypeMode" class="access-panel">
               <div class="access-art" aria-hidden="true">
-                <strong>好物在手，怦然鑫动</strong><img :src="parcelArt" alt="" />
+                <strong>好物在手，怦然鑫动</strong><img v-loading-image :src="parcelArt" alt="" />
               </div>
               <div class="access-body"><component :is="Component" /></div>
             </div>
@@ -284,7 +292,14 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
     <footer class="site-footer" v-if="!authPage">
       <div class="container">
         <RouterLink to="/" class="footer-brand">
-          <img class="morrow-mark" :src="morrowMark" width="34" height="34" alt="" />
+          <img
+            v-loading-image
+            class="morrow-mark"
+            :src="morrowMark"
+            width="34"
+            height="34"
+            alt=""
+          />
           鑫动商城
         </RouterLink>
         <nav aria-label="商品与发现">
