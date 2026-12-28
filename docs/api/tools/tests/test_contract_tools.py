@@ -12,6 +12,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
 from build_contract import build, source_fingerprint, write_stable  # noqa: E402
+from contract_operations import OPS  # noqa: E402
 from probe_http_contract import probe  # noqa: E402
 from summarize_surefire import exit_code, summarize  # noqa: E402
 from validate_contract import run as validate_contract  # noqa: E402
@@ -55,6 +56,48 @@ GENERATED = [
 
 
 class ContractToolTests(unittest.TestCase):
+    def test_pagination_defaults_follow_the_specific_endpoint(self):
+        operations = {row['id']: row for row in OPS}
+        catalog = {p['name']: p for p in operations['CAT-001']['parameters']}
+        for name in ['pageNum', 'pageSize']:
+            self.assertTrue(catalog[name]['required'])
+            self.assertNotIn('default', catalog[name]['schema'])
+        self.assertEqual(catalog['pageSize']['schema']['examples'], [10])
+        exchange = {p['name']: p for p in operations['PROMO-008']['parameters']}
+        self.assertEqual(exchange['pageSize']['schema']['default'], 20)
+
+    def test_activity_management_filters_are_optional_and_scoped_to_management(self):
+        operations = {row['id']: row for row in OPS}
+        for operation_id, role in [('M-ACT-01', 'm'), ('P-ACT-01', 'p')]:
+            operation = operations[operation_id]
+            self.assertEqual(operation['path'], f'/mall4cloud_multishop/{role}/activities/page')
+            params = {param['name']: param for param in operation['parameters']}
+            self.assertEqual(set(params), {'pageNum', 'pageSize', 'keyword'})
+            self.assertFalse(params['keyword']['required'])
+            self.assertEqual(params['keyword']['in'], 'query')
+            self.assertEqual(params['keyword']['schema']['maxLength'], 100)
+        self.assertNotIn('keyword', [item['name'] for item in operations['PROMO-004']['parameters']])
+
+    def test_hot_search_contract_has_distinct_write_fields_and_and_filters(self):
+        write = S['HotSearchWrite']
+        self.assertEqual(write['properties']['title']['maxLength'], 100)
+        self.assertEqual(write['properties']['content']['maxLength'], 30)
+        self.assertEqual(write['required'], ['title', 'content', 'seq', 'status'])
+
+        operation = next(row for row in OPS if row['id'] == 'ADM-HOT-01')
+        parameters = {row['name']: row for row in operation['parameters']}
+        self.assertEqual(parameters['pageSize']['schema']['default'], 10)
+        self.assertEqual(set(parameters), {'pageNum', 'pageSize', 'title', 'content', 'status', 'keyword'})
+        self.assertTrue(parameters['keyword']['deprecated'])
+        self.assertIn('AND', operation['note'])
+
+        schema = {**ref('HotSearchWrite'), 'components': {'schemas': S}}
+        validator = Draft202012Validator(schema)
+        value = {'title': '课程页面标题', 'content': 'Java热搜', 'seq': 2, 'status': 1}
+        self.assertTrue(validator.is_valid(value))
+        self.assertFalse(validator.is_valid({**value, 'title': ''}))
+        self.assertFalse(validator.is_valid({**value, 'content': '热搜' * 16}))
+
     def test_inspection_upload_context_is_required_only_for_merchant_inspection(self):
         schema = {**ref('FileCreate'), 'components': {'schemas': S}}
         validator = Draft202012Validator(schema)

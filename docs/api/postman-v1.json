@@ -836,14 +836,14 @@
             {
               "key": "pageNum",
               "value": "1",
-              "disabled": true,
-              "description": "页码，从1开始"
+              "disabled": false,
+              "description": "页码，从1开始，接口必填"
             },
             {
               "key": "pageSize",
-              "value": "20",
-              "disabled": true,
-              "description": "每页数量，默认20，最大100"
+              "value": "10",
+              "disabled": false,
+              "description": "接口必填；消费者Web默认显式请求10条，兼容其他合法值"
             },
             {
               "key": "keyword",
@@ -7025,7 +7025,7 @@
       "name": "ADM-HOT-01 热搜词分页",
       "request": {
         "method": "GET",
-        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
+        "description": " 标题、内容、状态筛选采用AND；旧keyword仅在content未提供时作为content别名；默认每页10条，显式1—100仍可用。 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "header": [
           {
             "key": "locale",
@@ -7056,21 +7056,33 @@
             },
             {
               "key": "pageSize",
-              "value": "20",
+              "value": "10",
               "disabled": true,
-              "description": "每页数量，默认20，最大100"
+              "description": "每页数量，默认10，最大100；兼容显式20/50等合法值"
             },
             {
-              "key": "keyword",
-              "value": "耳机",
+              "key": "title",
+              "value": "课程热搜",
               "disabled": true,
-              "description": "关键词，精确字段过滤优先"
+              "description": "标题包含筛选"
+            },
+            {
+              "key": "content",
+              "value": "无线耳机",
+              "disabled": true,
+              "description": "内容包含筛选"
             },
             {
               "key": "status",
               "value": "1",
               "disabled": true,
               "description": "1启用，0停用"
+            },
+            {
+              "key": "keyword",
+              "value": "无线耳机",
+              "disabled": true,
+              "description": "旧版内容筛选别名；content未提供时生效"
             }
           ]
         }
@@ -7147,7 +7159,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"content\": \"无线耳机\",\n  \"seq\": 1,\n  \"status\": 1\n}",
+          "raw": "{\n  \"title\": \"课程热搜\",\n  \"content\": \"无线耳机\",\n  \"seq\": 1,\n  \"status\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -7190,7 +7202,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"content\": \"无线耳机\",\n  \"seq\": 1,\n  \"status\": 1,\n  \"hotSearchId\": \"1001\",\n  \"version\": 1\n}",
+          "raw": "{\n  \"title\": \"课程热搜\",\n  \"content\": \"无线耳机\",\n  \"seq\": 1,\n  \"status\": 1,\n  \"hotSearchId\": \"1001\",\n  \"version\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -7947,6 +7959,12 @@
               "value": "20",
               "disabled": true,
               "description": "每页数量，默认20，最大100"
+            },
+            {
+              "key": "keyword",
+              "value": "课程",
+              "disabled": true,
+              "description": "按活动名称模糊匹配，留空时不筛选"
             }
           ]
         }
@@ -8157,6 +8175,12 @@
               "value": "20",
               "disabled": true,
               "description": "每页数量，默认20，最大100"
+            },
+            {
+              "key": "keyword",
+              "value": "课程",
+              "disabled": true,
+              "description": "按活动名称模糊匹配，留空时不筛选"
             }
           ]
         }

@@ -36,6 +36,13 @@ const postPaymentSyncing = ref(false)
 const receiptKey = () => siteStorageKey(`receipt.unknown.${String(route.params.id)}`)
 const receiptUnknown = ref(sessionStorage.getItem(receiptKey()) === '1')
 const fees = computed(() => orderFees(order.value))
+const goodsAmount = computed(() => {
+  const current = order.value
+  if (!current) return null
+  if (fees.value) return fees.value.goodsFee
+  const amount = current.orderItems.reduce((sum, item) => sum + item.spuTotalAmount, 0)
+  return Number.isSafeInteger(amount) ? amount : null
+})
 let disposed = false
 let controller: AbortController | undefined
 let confirming = false
@@ -293,8 +300,9 @@ onUnmounted(() => {
       <div class="payment-heading">
         <h2 class="cx-order-status">{{ orderStatus(order.status) }}</h2>
         <div class="order-amounts">
-          <span
-            >商品金额 <strong>{{ money(order.total) }}</strong></span
+          <span v-if="goodsAmount !== null"
+            >商品金额 <strong>{{ money(goodsAmount) }}</strong></span
+          ><span v-else class="muted">商品金额暂不可用</span
           ><span v-if="actualPaidTotal(order.actualTotal) !== null"
             >实付金额 <strong class="price">{{ money(order.actualTotal!) }}</strong></span
           ><span v-else class="muted">实付金额暂不可用</span>

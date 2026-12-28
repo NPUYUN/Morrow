@@ -27,6 +27,115 @@ function session(sysType: 1 | 2, values: string[]) {
   })
 }
 
+test('platform activity management distinguishes loading, empty, filtered empty and data', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'platform-production', 'platform production site only')
+  await asRole(page, 'morrow.platform.accessToken', 'platform-activity-management-token')
+  let permissions = ['p-act:read', 'p-act:write']
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({ json: session(2, permissions) }),
+  )
+  const requests: URL[] = []
+  let mode: 'empty' | 'data' | 'failure' = 'empty'
+  await page.route('**/api/mall4cloud_multishop/p/activities/page**', async (route) => {
+    const url = new URL(route.request().url())
+    requests.push(url)
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    if (mode === 'failure') {
+      await route.fulfill({
+        status: 503,
+        json: {
+          code: 'SERVICE_UNAVAILABLE',
+          data: null,
+          msg: '活动读取暂不可用。',
+          requestId: 'REQ_activity_fixture',
+          serverTime: time,
+        },
+      })
+      return
+    }
+    const list =
+      mode === 'data'
+        ? [
+            {
+              activityId: '8801',
+              name: '平台课程活动',
+              bannerFileId: '8802',
+              startsAt: time,
+              endsAt: '2027-01-01T00:00:00Z',
+              status: 'DRAFT',
+              version: 1,
+              skus: [],
+            },
+          ]
+        : []
+    await route.fulfill({
+      json: envelope({
+        list,
+        total: list.length,
+        pages: list.length ? 1 : 0,
+        pageNum: 1,
+        pageSize: 20,
+      }),
+    })
+  })
+  await page.goto('/activities')
+  await expect(page.getByRole('status').filter({ hasText: '正在读取活动' })).toBeVisible()
+  await expect(page.getByText('暂无活动，您可以创建活动草稿。')).toBeVisible()
+  await expect(page.getByRole('button', { name: '新建活动' })).toBeVisible()
+  await page.getByLabel('搜索活动').fill('DF28-P-NO-MATCH-9999')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
+  await expect.poll(() => requests.at(-1)?.searchParams.get('keyword')).toBe('DF28-P-NO-MATCH-9999')
+  await expect(page.getByText('没有找到与“DF28-P-NO-MATCH-9999”匹配的活动。')).toBeVisible()
+  mode = 'data'
+  await page.getByLabel('搜索活动').fill('课程')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '平台课程活动' })).toBeVisible()
+  mode = 'failure'
+  await page.getByLabel('搜索活动').fill('暂不可用')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('活动读取暂不可用。')
+  await expect(page.getByRole('button', { name: '新建活动' })).toBeVisible()
+  mode = 'empty'
+  permissions = ['p-act:read']
+  await page.getByRole('button', { name: '清除', exact: true }).click()
+  await expect(page.getByText('暂无活动。', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '新建活动' })).toHaveCount(0)
+})
+
+test('platform role search sends the frozen keyword field and displays server zero totals', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'platform-production', 'platform production site only')
+  await asRole(page, 'morrow.platform.accessToken', 'platform-role-search-token')
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({ json: session(2, ['adm-role:read']) }),
+  )
+  const queries: URL[] = []
+  await page.route('**/api/mall4cloud_rbac/role/page**', (route) => {
+    const url = new URL(route.request().url())
+    queries.push(url)
+    return route.fulfill({
+      json: envelope({
+        list: [],
+        total: 0,
+        pages: 0,
+        pageNum: Number(url.searchParams.get('pageNum') || 1),
+        pageSize: Number(url.searchParams.get('pageSize') || 10),
+      }),
+    })
+  })
+  await page.goto('/roles')
+  await expect(page.getByText('暂无记录。')).toBeVisible()
+  await page.getByLabel('搜索').fill('DF28-P-NO-MATCH-9999')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
+  await expect.poll(() => queries.at(-1)?.searchParams.get('keyword')).toBe('DF28-P-NO-MATCH-9999')
+  expect(queries.at(-1)?.searchParams.has('roleName')).toBe(false)
+  await expect(page.getByText('没有符合条件的记录。')).toBeVisible()
+  await expect(page.getByText('共 0 条')).toBeVisible()
+})
+
 function aftersale(overrides: Record<string, unknown> = {}) {
   return {
     aftersaleId: '9101',
@@ -968,5 +1077,186 @@ for (const mismatch of [false, true]) {
     else await expect(page.getByText(/退款状态：FAILED/)).toBeVisible()
     await expect(page.getByRole('button', { name: '重试原退款单', exact: true })).toHaveCount(0)
     expect(writes).toBe(0)
+  })
+}
+
+for (const role of ['merchant', 'platform'] as const) {
+  test(`${role} hot-search filters, pagination, and writes keep title separate from content`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== `${role}-production`, `${role} production site only`)
+    const sysType = role === 'merchant' ? 1 : 2
+    await asRole(
+      page,
+      role === 'merchant' ? 'morrow.merchant.accessToken' : 'morrow.platform.accessToken',
+      `${role}-hot-search-token`,
+    )
+    await page.route('**/api/mall4cloud_rbac/session', (route) =>
+      route.fulfill({ json: session(sysType, ['adm-hot:read', 'adm-hot:write']) }),
+    )
+
+    const scopedShopId = role === 'merchant' ? '2001' : '0'
+    const pageReads: Array<Record<string, string | null>> = []
+    let createdBody: Record<string, unknown> | undefined
+    let updatedBody: Record<string, unknown> | undefined
+    await page.route('**/api/mall4cloud_multishop/admin/hot_search/page**', async (route) => {
+      const params = new URL(route.request().url()).searchParams
+      const pageNum = Number(params.get('pageNum') || 1)
+      const pageSize = Number(params.get('pageSize') || 10)
+      pageReads.push({
+        pageNum: params.get('pageNum'),
+        pageSize: params.get('pageSize'),
+        title: params.get('title'),
+        content: params.get('content'),
+        status: params.get('status'),
+        keyword: params.get('keyword'),
+      })
+      await route.fulfill({
+        json: envelope({
+          list: [
+            {
+              hotSearchId: '9822',
+              shopId: scopedShopId,
+              title: '课程页标题',
+              content: '不同的搜索词',
+              seq: 8,
+              status: 1,
+              version: 1,
+            },
+          ],
+          total: 25,
+          pages: Math.ceil(25 / pageSize),
+          pageNum,
+          pageSize,
+        }),
+      })
+    })
+    await page.route(/\/api\/mall4cloud_multishop\/admin\/hot_search(?:\?.*)?$/, async (route) => {
+      if (route.request().method() === 'PUT') {
+        updatedBody = route.request().postDataJSON() as Record<string, unknown>
+        await route.fulfill({
+          json: envelope({
+            hotSearchId: '9822',
+            shopId: scopedShopId,
+            ...(updatedBody || {}),
+            version: 2,
+          }),
+        })
+        return
+      }
+      if (route.request().method() !== 'POST') {
+        await route.fulfill({
+          json: envelope({
+            hotSearchId: '9822',
+            shopId: scopedShopId,
+            title: '课程页标题',
+            content: '不同的搜索词',
+            seq: 8,
+            status: 1,
+            version: 1,
+          }),
+        })
+        return
+      }
+      createdBody = route.request().postDataJSON() as Record<string, unknown>
+      await route.fulfill({
+        json: envelope({
+          hotSearchId: '9822',
+          shopId: scopedShopId,
+          ...(createdBody || {}),
+          version: 1,
+        }),
+      })
+    })
+
+    await page.goto('/hot-search')
+    await expect.poll(() => pageReads.length).toBe(1)
+    expect(pageReads[0]).toMatchObject({ pageNum: '1', pageSize: '10' })
+
+    await page.getByLabel('标题', { exact: true }).fill('课程')
+    await page.getByLabel('内容', { exact: true }).fill('Java')
+    await page.getByRole('combobox', { name: '状态', exact: true }).selectOption('1')
+    await page.getByRole('button', { name: '查询', exact: true }).click()
+    await expect
+      .poll(() => pageReads.at(-1))
+      .toMatchObject({
+        pageNum: '1',
+        pageSize: '10',
+        title: '课程',
+        content: 'Java',
+        status: '1',
+        keyword: null,
+      })
+
+    await page.getByRole('button', { name: '下一页', exact: true }).click()
+    await expect
+      .poll(() => pageReads.at(-1))
+      .toMatchObject({
+        pageNum: '2',
+        title: '课程',
+        content: 'Java',
+        status: '1',
+        pageSize: '10',
+      })
+    await page.getByRole('combobox', { name: '每页', exact: true }).selectOption('20')
+    await expect
+      .poll(() => pageReads.at(-1))
+      .toMatchObject({
+        pageNum: '1',
+        pageSize: '20',
+        title: '课程',
+        content: 'Java',
+        status: '1',
+      })
+    await page.getByRole('combobox', { name: '每页', exact: true }).selectOption('50')
+    await expect
+      .poll(() => pageReads.at(-1))
+      .toMatchObject({
+        pageNum: '1',
+        pageSize: '50',
+        title: '课程',
+        content: 'Java',
+        status: '1',
+      })
+    await page.getByRole('button', { name: '重置', exact: true }).click()
+    await expect
+      .poll(() => pageReads.at(-1))
+      .toMatchObject({
+        pageNum: '1',
+        pageSize: '50',
+        title: null,
+        content: null,
+        status: null,
+      })
+
+    await page.getByRole('button', { name: '新增', exact: true }).click()
+    await page.getByLabel('标题', { exact: true }).last().fill('课程页标题')
+    await page.getByLabel('热搜词', { exact: true }).fill('不同的搜索词')
+    await page.getByLabel('排序', { exact: true }).fill('8')
+    await page.getByRole('button', { name: '保存', exact: true }).click()
+    await expect
+      .poll(() => createdBody)
+      .toEqual({
+        title: '课程页标题',
+        content: '不同的搜索词',
+        seq: 8,
+        status: 1,
+      })
+    await expect(page.getByRole('row').filter({ hasText: '课程页标题' })).toBeVisible()
+    await expect(page.getByText('搜索词 不同的搜索词', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '编辑', exact: true }).first().click()
+    await page.getByLabel('标题', { exact: true }).last().fill('更新后的标题')
+    await page.getByLabel('热搜词', { exact: true }).fill('更新后的内容')
+    await page.getByRole('button', { name: '保存', exact: true }).click()
+    await expect
+      .poll(() => updatedBody)
+      .toMatchObject({
+        hotSearchId: '9822',
+        title: '更新后的标题',
+        content: '更新后的内容',
+        seq: 8,
+        status: 1,
+        version: 1,
+      })
   })
 }

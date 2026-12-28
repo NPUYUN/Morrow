@@ -9,7 +9,7 @@ import java.util.Map;
 public class ActivityManagementController {
  private final ActivityManagementService service;
  public ActivityManagementController(ActivityManagementService service){this.service=service;}
- @GetMapping("/page") public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue="1") int pageNum,@RequestParam(defaultValue="20") int pageSize){return ServerResponseEntity.success(service.page(role,pageNum,pageSize));}
+ @GetMapping("/page") public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue="1") int pageNum,@RequestParam(defaultValue="20") int pageSize,@RequestParam(required=false) String keyword){return ServerResponseEntity.success(service.page(role,pageNum,pageSize,keyword));}
  @GetMapping public ServerResponseEntity<Map<String,Object>> detail(@PathVariable String role,@RequestParam String activityId){return ServerResponseEntity.success(service.detail(role,activityId));}
  @PostMapping public ServerResponseEntity<Map<String,Object>> create(@PathVariable String role,@RequestBody JsonNode body){return ServerResponseEntity.success(service.save(role,body,false));}
  @PutMapping public ServerResponseEntity<Map<String,Object>> update(@PathVariable String role,@RequestBody JsonNode body){return ServerResponseEntity.success(service.save(role,body,true));}

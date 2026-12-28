@@ -8276,34 +8276,32 @@
           {
             "name": "pageNum",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "integer",
-              "description": "页码，从1开始",
+              "description": "页码，从1开始，接口必填",
               "minimum": 1,
               "maximum": 500,
               "examples": [
                 1
-              ],
-              "default": 1
+              ]
             },
-            "description": "页码，从1开始"
+            "description": "页码，从1开始，接口必填"
           },
           {
             "name": "pageSize",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "integer",
-              "description": "每页数量，默认20，最大100",
+              "description": "接口必填；消费者Web默认显式请求10条，兼容其他合法值",
               "minimum": 1,
               "maximum": 100,
               "examples": [
-                20
-              ],
-              "default": 20
+                10
+              ]
             },
-            "description": "每页数量，默认20，最大100"
+            "description": "接口必填；消费者Web默认显式请求10条，兼容其他合法值"
           },
           {
             "name": "keyword",
@@ -73594,7 +73592,7 @@
       "get": {
         "operationId": "ADM-HOT-01",
         "summary": "热搜词分页",
-        "description": " 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
+        "description": " 标题、内容、状态筛选采用AND；旧keyword仅在content未提供时作为content别名；默认每页10条，显式1—100仍可用。 当前实现固定平台shopId=0、商家Token租户；编辑/删除必须version CAS，GET详情也按同一作用域。新建保持未知结果读取核对；公开列表仅status=1且按seq排序。迁移550，权限adm-hot:read/write/delete。",
         "tags": [
           "运营内容"
         ],
@@ -73626,30 +73624,45 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "description": "每页数量，默认20，最大100",
+              "description": "每页数量，默认10，最大100；兼容显式20/50等合法值",
               "minimum": 1,
               "maximum": 100,
               "examples": [
-                20
+                10
               ],
-              "default": 20
+              "default": 10
             },
-            "description": "每页数量，默认20，最大100"
+            "description": "每页数量，默认10，最大100；兼容显式20/50等合法值"
           },
           {
-            "name": "keyword",
+            "name": "title",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
-              "description": "关键词，精确字段过滤优先",
+              "description": "标题包含筛选",
               "minLength": 0,
               "maxLength": 100,
               "examples": [
-                "耳机"
+                "课程热搜"
               ]
             },
-            "description": "关键词，精确字段过滤优先"
+            "description": "标题包含筛选"
+          },
+          {
+            "name": "content",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "内容包含筛选",
+              "minLength": 0,
+              "maxLength": 100,
+              "examples": [
+                "无线耳机"
+              ]
+            },
+            "description": "内容包含筛选"
           },
           {
             "name": "status",
@@ -73665,6 +73678,22 @@
               ]
             },
             "description": "1启用，0停用"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "旧版内容筛选别名；content未提供时生效",
+              "minLength": 0,
+              "maxLength": 100,
+              "examples": [
+                "无线耳机"
+              ]
+            },
+            "description": "旧版内容筛选别名；content未提供时生效",
+            "deprecated": true
           }
         ],
         "responses": {
@@ -73725,6 +73754,7 @@
                         "list": [
                           {
                             "hotSearchId": "1001",
+                            "title": "课程热搜",
                             "content": "无线耳机",
                             "seq": 1,
                             "status": 1,
@@ -74018,9 +74048,9 @@
             "method": "GET",
             "path": "/mall4cloud_multishop/admin/hot_search/page",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-            "line": 12,
+            "line": 26,
             "handler": "page",
-            "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\")int pageNum,@RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String keyword,@RequestParam(required=false)Integer status){"
+            "signature": "public ServerResponseEntity<Map<String, Object>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"10\") int pageSize, @RequestParam(required = false) String title, @RequestParam(required = false) String content, @RequestParam(required = false) Integer status, @RequestParam(required = false) String keyword) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -74113,6 +74143,7 @@
                       "code": "00000",
                       "data": {
                         "hotSearchId": "1001",
+                        "title": "课程热搜",
                         "content": "无线耳机",
                         "seq": 1,
                         "status": 1,
@@ -74400,9 +74431,9 @@
             "method": "GET",
             "path": "/mall4cloud_multishop/admin/hot_search",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-            "line": 13,
+            "line": 38,
             "handler": "detail",
-            "signature": "public ServerResponseEntity<Map<String,Object>> detail(@RequestParam long hotSearchId){"
+            "signature": "public ServerResponseEntity<Map<String, Object>> detail(@RequestParam long hotSearchId) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -74476,6 +74507,7 @@
                       "code": "00000",
                       "data": {
                         "hotSearchId": "1001",
+                        "title": "课程热搜",
                         "content": "无线耳机",
                         "seq": 1,
                         "status": 1,
@@ -74799,9 +74831,9 @@
             "method": "POST",
             "path": "/mall4cloud_multishop/admin/hot_search",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-            "line": 14,
+            "line": 43,
             "handler": "create",
-            "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
+            "signature": "public ServerResponseEntity<Map<String, Object>> create(@RequestBody JsonNode body) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -74813,6 +74845,7 @@
                 "$ref": "#/components/schemas/HotSearchWrite"
               },
               "example": {
+                "title": "课程热搜",
                 "content": "无线耳机",
                 "seq": 1,
                 "status": 1
@@ -74890,6 +74923,7 @@
                       "code": "00000",
                       "data": {
                         "hotSearchId": "1001",
+                        "title": "课程热搜",
                         "content": "无线耳机",
                         "seq": 1,
                         "status": 1,
@@ -75215,9 +75249,9 @@
             "method": "PUT",
             "path": "/mall4cloud_multishop/admin/hot_search",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-            "line": 15,
+            "line": 48,
             "handler": "update",
-            "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
+            "signature": "public ServerResponseEntity<Map<String, Object>> update(@RequestBody JsonNode body) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -75229,6 +75263,7 @@
                 "$ref": "#/components/schemas/ADMHOTUpdate"
               },
               "example": {
+                "title": "课程热搜",
                 "content": "无线耳机",
                 "seq": 1,
                 "status": 1,
@@ -75660,9 +75695,9 @@
             "method": "DELETE",
             "path": "/mall4cloud_multishop/admin/hot_search",
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-            "line": 16,
+            "line": 53,
             "handler": "delete",
-            "signature": "public ServerResponseEntity<Void> delete(@RequestParam long hotSearchId,@RequestParam long version){"
+            "signature": "public ServerResponseEntity<Void> delete( @RequestParam long hotSearchId, @RequestParam long version) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -82098,6 +82133,21 @@
               "default": 20
             },
             "description": "每页数量，默认20，最大100"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "按活动名称模糊匹配，留空时不筛选",
+              "minLength": 0,
+              "maxLength": 100,
+              "examples": [
+                "课程"
+              ]
+            },
+            "description": "按活动名称模糊匹配，留空时不筛选"
           }
         ],
         "responses": {
@@ -82484,7 +82534,7 @@
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
             "line": 12,
             "handler": "page",
-            "signature": "public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize){"
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -84291,6 +84341,21 @@
               "default": 20
             },
             "description": "每页数量，默认20，最大100"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "按活动名称模糊匹配，留空时不筛选",
+              "minLength": 0,
+              "maxLength": 100,
+              "examples": [
+                "课程"
+              ]
+            },
+            "description": "按活动名称模糊匹配，留空时不筛选"
           }
         ],
         "responses": {
@@ -84677,7 +84742,7 @@
             "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
             "line": 12,
             "handler": "page",
-            "signature": "public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize){"
+            "signature": "public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword){"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -102622,7 +102687,7 @@
             "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
             "line": 77,
             "handler": "pagePermissions",
-            "signature": "public ServerResponseEntity<java.util.Map<String,Object>> pagePermissions(PageDTO pageDTO) {"
+            "signature": "public ServerResponseEntity<java.util.Map<String,Object>> pagePermissions(PageDTO pageDTO,@RequestParam(required=false) String keyword) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
@@ -143817,9 +143882,18 @@
             ],
             "pattern": "^[1-9][0-9]{0,18}$"
           },
+          "title": {
+            "type": "string",
+            "description": "热搜标题",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "课程热搜"
+            ]
+          },
           "content": {
             "type": "string",
-            "description": "搜索词",
+            "description": "热搜词/内容",
             "minLength": 1,
             "maxLength": 30,
             "examples": [
@@ -143866,6 +143940,7 @@
         },
         "required": [
           "hotSearchId",
+          "title",
           "content",
           "seq",
           "status",
@@ -158113,11 +158188,20 @@
       },
       "HotSearchWrite": {
         "type": "object",
-        "description": "HotSearchWrite",
+        "description": "title和content分别必填、trim后非空；标题最多100字，热搜词/内容最多30字。",
         "properties": {
+          "title": {
+            "type": "string",
+            "description": "独立热搜标题",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "课程热搜"
+            ]
+          },
           "content": {
             "type": "string",
-            "description": "热搜词",
+            "description": "独立热搜词/内容",
             "minLength": 1,
             "maxLength": 30,
             "examples": [
@@ -158144,6 +158228,7 @@
           }
         },
         "required": [
+          "title",
           "content",
           "seq",
           "status"
@@ -158154,9 +158239,18 @@
         "type": "object",
         "description": "HotSearchUpdate",
         "properties": {
+          "title": {
+            "type": "string",
+            "description": "独立热搜标题",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "课程热搜"
+            ]
+          },
           "content": {
             "type": "string",
-            "description": "热搜词",
+            "description": "独立热搜词/内容",
             "minLength": 1,
             "maxLength": 30,
             "examples": [
@@ -158202,6 +158296,7 @@
           }
         },
         "required": [
+          "title",
           "content",
           "seq",
           "status",
@@ -164196,9 +164291,18 @@
         "type": "object",
         "description": "ADMHOTUpdate",
         "properties": {
+          "title": {
+            "type": "string",
+            "description": "独立热搜标题",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "课程热搜"
+            ]
+          },
           "content": {
             "type": "string",
-            "description": "热搜词",
+            "description": "独立热搜词/内容",
             "minLength": 1,
             "maxLength": 30,
             "examples": [
@@ -164244,6 +164348,7 @@
           }
         },
         "required": [
+          "title",
           "content",
           "seq",
           "status",
@@ -166839,7 +166944,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -166898,7 +167003,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -166957,7 +167062,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167016,7 +167121,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167075,7 +167180,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167134,7 +167239,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167193,7 +167298,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167252,7 +167357,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167311,7 +167416,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167370,7 +167475,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167429,7 +167534,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167488,7 +167593,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167547,7 +167652,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167606,7 +167711,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167665,7 +167770,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167724,7 +167829,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167783,7 +167888,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167842,7 +167947,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167901,7 +168006,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -167960,7 +168065,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168019,7 +168124,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168078,7 +168183,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168137,7 +168242,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168196,7 +168301,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168255,7 +168360,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168314,7 +168419,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168373,7 +168478,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168432,7 +168537,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168491,7 +168596,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168550,7 +168655,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168609,7 +168714,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168668,7 +168773,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168727,7 +168832,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168786,7 +168891,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168845,7 +168950,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168904,7 +169009,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168963,7 +169068,7 @@
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量",
+            "description": "实际每页数量，与请求一致",
             "minimum": 1,
             "maximum": 100,
             "examples": [
@@ -168982,6 +169087,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "bda86339a53620736702e2b117fc60dc8081debbf89614050bdba462842092ab",
+  "x-source-backend-fingerprint": "c0dfaae91f0f8c943fed19237a5077ac39e4bbab885fc789613f923a31d65613",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

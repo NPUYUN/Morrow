@@ -29,8 +29,41 @@ export interface LegalDocument {
   effectiveAt: string
 }
 
-interface SiteConfig {
-  agreementVersion: string
+function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function nonBlankVersion(value: unknown): value is string {
+  return typeof value === 'string' && !!value.trim() && value === value.trim()
+}
+
+function validEffectiveAt(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+    Number.isFinite(Date.parse(value))
+  )
+}
+
+function parseLegalDocument(
+  value: unknown,
+  expectedType: LegalDocument['type'],
+  expectedVersion: unknown,
+): LegalDocument | undefined {
+  if (
+    !record(value) ||
+    value.type !== expectedType ||
+    !nonBlankVersion(expectedVersion) ||
+    !nonBlankVersion(value.version) ||
+    value.version !== expectedVersion ||
+    typeof value.title !== 'string' ||
+    !value.title.trim() ||
+    typeof value.content !== 'string' ||
+    !value.content.trim() ||
+    !validEffectiveAt(value.effectiveAt)
+  )
+    return
+  return value as unknown as LegalDocument
 }
 
 export function allowsLocalSmsTestLink(hostname: string): boolean {
@@ -146,50 +179,34 @@ export const authApi = {
     }
   },
   async privacy() {
-    const [site, doc] = await Promise.all([
-      request<SiteConfig & { privacyVersion: string }>(
-        'GET',
-        '/mall4cloud_platform/ua/site-config',
-      ),
-      request<LegalDocument>('GET', '/mall4cloud_platform/ua/documents/PRIVACY'),
-    ])
-    if (
-      doc.type !== 'PRIVACY' ||
-      !doc.version ||
-      doc.version !== site.privacyVersion ||
-      !doc.content?.trim()
-    )
-      throw new Error('隐私政策暂不可用，请重试。')
-    return doc
+    try {
+      const [site, rawDocument] = await Promise.all([
+        request<unknown>('GET', '/mall4cloud_platform/ua/site-config'),
+        request<unknown>('GET', '/mall4cloud_platform/ua/documents/PRIVACY'),
+      ])
+      const document = record(site)
+        ? parseLegalDocument(rawDocument, 'PRIVACY', site.privacyVersion)
+        : undefined
+      if (!document) throw new Error()
+      return document
+    } catch {
+      throw new Error('当前隐私政策暂不可用，请检查网络后重试。')
+    }
   },
   async registrationAgreement() {
-    const [site, terms] = await Promise.all([
-      request<SiteConfig>('GET', '/mall4cloud_platform/ua/site-config'),
-      request<LegalDocument>('GET', '/mall4cloud_platform/ua/documents/TERMS'),
-    ])
-    if (
-      !site ||
-      !terms ||
-      typeof site.agreementVersion !== 'string' ||
-      !site.agreementVersion.trim() ||
-      typeof terms.version !== 'string' ||
-      !terms.version.trim() ||
-      site.agreementVersion !== site.agreementVersion.trim() ||
-      terms.version !== terms.version.trim() ||
-      site.agreementVersion !== terms.version ||
-      terms.type !== 'TERMS' ||
-      typeof terms.title !== 'string' ||
-      !terms.title.trim() ||
-      typeof terms.content !== 'string' ||
-      !terms.content.trim() ||
-      typeof terms.effectiveAt !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(
-        terms.effectiveAt,
-      ) ||
-      !Number.isFinite(Date.parse(terms.effectiveAt))
-    )
-      throw new Error('当前用户协议版本暂不可确认，请稍后再试。')
-    return terms
+    try {
+      const [site, rawDocument] = await Promise.all([
+        request<unknown>('GET', '/mall4cloud_platform/ua/site-config'),
+        request<unknown>('GET', '/mall4cloud_platform/ua/documents/TERMS'),
+      ])
+      const document = record(site)
+        ? parseLegalDocument(rawDocument, 'TERMS', site.agreementVersion)
+        : undefined
+      if (!document) throw new Error()
+      return document
+    } catch {
+      throw new Error('当前用户协议暂不可用，请检查网络后重试。')
+    }
   },
   register: (input: {
     userName: string

@@ -22,7 +22,22 @@ public class ManagementPermissionService {
     public ManagementPermissionService(JdbcTemplate jdbc,CacheManager caches){this.jdbc=jdbc;this.caches=caches;}
     private void authorize(){var a=AuthUserContext.get();if(a==null||a.getUserId()==null||a.getUserId()<=0||!Integer.valueOf(2).equals(a.getSysType())||a.getTenantId()!=null&&a.getTenantId()!=0)throw ApiV1Exception.rejected("FORBIDDEN");}
     private int scope(int value){if(value!=1&&value!=2)throw field("sysType","目录身份无效");return value;}
-    public Map<String,Object> page(int pageNum,int pageSize,Integer type){authorize();com.mall4j.cloud.common.util.BusinessInput.page(pageNum,pageSize);String where=type==null?"":" WHERE biz_type="+scope(type);long total=Objects.requireNonNull(jdbc.queryForObject("SELECT COUNT(*) FROM menu_permission"+where,Long.class));var list=jdbc.queryForList("SELECT * FROM menu_permission"+where+" ORDER BY menu_permission_id DESC LIMIT ? OFFSET ?",pageSize,(pageNum-1)*pageSize).stream().map(this::view).toList();return Map.of("list",list,"total",total,"pages",(total+pageSize-1)/pageSize,"pageNum",pageNum,"pageSize",pageSize);}
+    public Map<String,Object> page(int pageNum,int pageSize,Integer type){return page(pageNum,pageSize,type,null);}
+    public Map<String,Object> page(int pageNum,int pageSize,Integer type,String keyword){
+        authorize();com.mall4j.cloud.common.util.BusinessInput.page(pageNum,pageSize);
+        if(keyword!=null&&keyword.length()>100)throw field("keyword","关键词过长");
+        List<String> clauses=new ArrayList<>();List<Object> args=new ArrayList<>();
+        if(type!=null){clauses.add("biz_type=?");args.add(scope(type));}
+        if(keyword!=null&&!keyword.isBlank()){
+            clauses.add("(LOCATE(?,name)>0 OR LOCATE(?,uri)>0 OR LOCATE(?,permission)>0)");
+            args.add(keyword);args.add(keyword);args.add(keyword);
+        }
+        String where=clauses.isEmpty()?"":" WHERE "+String.join(" AND ",clauses);
+        long total=Objects.requireNonNull(jdbc.queryForObject("SELECT COUNT(*) FROM menu_permission"+where,Long.class,args.toArray()));
+        List<Object> pageArgs=new ArrayList<>(args);pageArgs.add(pageSize);pageArgs.add((pageNum-1)*pageSize);
+        var list=jdbc.queryForList("SELECT * FROM menu_permission"+where+" ORDER BY menu_permission_id DESC LIMIT ? OFFSET ?",pageArgs.toArray()).stream().map(this::view).toList();
+        return Map.of("list",list,"total",total,"pages",(total+pageSize-1)/pageSize,"pageNum",pageNum,"pageSize",pageSize);
+    }
     public Map<String,Object> get(long id){authorize();return view(row(id,false));}
     @Transactional(rollbackFor=Exception.class)
     public long save(JsonNode body,boolean update){

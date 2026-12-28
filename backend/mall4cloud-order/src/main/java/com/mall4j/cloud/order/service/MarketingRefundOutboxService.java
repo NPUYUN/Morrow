@@ -116,6 +116,40 @@ public class MarketingRefundOutboxService {
         return jdbc.queryForList("SELECT outbox_id FROM order_marketing_refund_outbox WHERE status IN ('PENDING','UNKNOWN') AND next_attempt_at<=UTC_TIMESTAMP(3) ORDER BY outbox_id LIMIT 50",Long.class);
     }
 
+    /**
+     * Rebuilds an omitted rights intention only from an aftersale already committed as completed
+     * with a trusted successful refund event (or the internal zero-cash settlement event). This
+     * closes the race where the refund completed before its paid-marketing marker became READY,
+     * and also repairs old missing outbox rows without creating another cash refund.
+     */
+    @Transactional(rollbackFor=Exception.class)
+    public int recoverOneMissingCompletedRefund() {
+        List<Map<String,Object>> rows=jdbc.queryForList("""
+                SELECT a.refund_id AS refund_id,r.user_id AS user_id,r.payment_group_id AS payment_group_id
+                FROM order_aftersale_refund_authorization r
+                JOIN order_aftersale a ON a.aftersale_id=r.aftersale_id
+                  AND a.order_id=r.order_id AND a.user_id=r.user_id AND a.shop_id=r.shop_id
+                  AND a.refund_authorization_id=r.authorization_id
+                JOIN order_marketing_paid_state p ON p.payment_group_id=r.payment_group_id
+                  AND p.user_id=r.user_id AND p.status='READY'
+                WHERE a.status='COMPLETED' AND a.refund_id IS NOT NULL
+                  AND (EXISTS(SELECT 1 FROM order_aftersale_refund_result_event e
+                        WHERE e.authorization_id=r.authorization_id AND e.refund_id=a.refund_id AND e.status='SUCCEEDED')
+                    OR (r.amount_fee=0 AND a.refund_id=CONCAT('zero-',r.authorization_id)
+                        AND EXISTS(SELECT 1 FROM order_aftersale_event e
+                          WHERE e.aftersale_id=a.aftersale_id AND e.code='ZERO_RIGHTS_SETTLED' AND e.actor_type='SYSTEM')))
+                  AND NOT EXISTS(SELECT 1 FROM order_marketing_refund_outbox o WHERE o.refund_id=a.refund_id)
+                ORDER BY r.authorized_at,r.authorization_id LIMIT 1
+                """);
+        if(rows.isEmpty())return 0;
+        Map<String,Object> row=rows.get(0);
+        AftersaleRefundAuthorization auth=new AftersaleRefundAuthorization();
+        auth.setPaymentGroupId(Objects.toString(row.get("payment_group_id"),null));
+        auth.setUserId(number(row,"user_id"));
+        enqueue(auth,Objects.toString(row.get("refund_id"),null));
+        return 1;
+    }
+
     public List<String> pendingPaidGroups() {
         return jdbc.queryForList("SELECT payment_group_id FROM order_marketing_paid_state WHERE status='PENDING' ORDER BY created_at LIMIT 20",String.class);
     }

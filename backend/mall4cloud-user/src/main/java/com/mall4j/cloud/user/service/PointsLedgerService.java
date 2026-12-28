@@ -529,8 +529,15 @@ public class PointsLedgerService {
 
     private long[] returnRefundedBatches(long userId,String groupId,String key,SortedMap<Long,Long> targets) {
         Map<String,Object> reservation=reservationByGroup(userId,groupId);
-        if (reservation==null) {
+        // A replacement payment group persists a NOT_REQUIRED marker even when no points
+        // were spent. Skip only the batch return; applyRefund must still reverse its reward.
+        if (reservation==null || "NOT_REQUIRED".equals(reservation.get("status"))) {
             if (targets.values().stream().anyMatch(v->v>0)) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            if (reservation!=null && (!"PURCHASE".equals(reservation.get("purpose"))
+                    || number(reservation.get("points"))!=0 || number(reservation.get("points_fee"))!=0
+                    || !jdbc.queryForList("SELECT batch_id FROM morrow_points_reservation_batch WHERE reservation_id=? LIMIT 1 FOR UPDATE",
+                            number(reservation.get("reservation_id"))).isEmpty()))
+                throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
             return new long[]{0,0};
         }
         if (!"CONSUMED".equals(reservation.get("status"))) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");

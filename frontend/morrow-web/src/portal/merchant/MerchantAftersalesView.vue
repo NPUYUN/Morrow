@@ -127,6 +127,10 @@ function current(snapshot: ReturnType<typeof context.capture>, version: number) 
   return mounted && context.isCurrent(snapshot) && version === requestVersion
 }
 
+function hasProviderRefund(refundId: string | null | undefined): refundId is string {
+  return Boolean(refundId && !refundId.startsWith('zero-'))
+}
+
 function clearData(message = '') {
   pageData.value = null
   confirming.value = null
@@ -527,12 +531,15 @@ async function load() {
         ]),
       )
     }
-    await loadAddress(snapshot, version)
-    if (selected.value?.refundId) await loadRefund(snapshot, version)
   } catch (caught) {
     if (current(snapshot, version) && !controller.signal.aborted) clearData(errorMessage(caught))
   } finally {
-    if (current(snapshot, version)) loading.value = false
+    if (current(snapshot, version)) {
+      await loadAddress(snapshot, version)
+      if (current(snapshot, version) && hasProviderRefund(selected.value?.refundId))
+        await loadRefund(snapshot, version)
+      if (current(snapshot, version)) loading.value = false
+    }
   }
 }
 
@@ -705,7 +712,7 @@ function validateRefund(result: RefundProjection, detail: Aftersale) {
 
 async function loadRefund(snapshot = context.capture(), version = requestVersion) {
   const detail = selected.value
-  if (!detail?.refundId || !context.can('aftersale:read')) return
+  if (!hasProviderRefund(detail?.refundId) || !context.can('aftersale:read')) return
   const sequence = ++refundRequestVersion
   refundLoading.value = true
   refundError.value = ''
@@ -1217,7 +1224,9 @@ onBeforeUnmount(() => {
             申请金额 {{ formatCnyFee(row.refundTotalFee) }} · {{ formatChinaTime(row.createdAt) }}
           </p>
           <p v-if="row.refundId">
-            退款编号 {{ row.refundId }} · 售后状态：{{ statusLabel(row.status) }}
+            <template v-if="row.refundId.startsWith('zero-')">零金额权益结算</template>
+            <template v-else>退款编号 {{ row.refundId }}</template>
+            · 售后状态：{{ statusLabel(row.status) }}
           </p>
           <p
             v-if="pending[`review:${row.aftersaleId}`] || pending[`inspect:${row.aftersaleId}`]"
@@ -1366,11 +1375,17 @@ onBeforeUnmount(() => {
         </section>
         <section class="management-section">
           <h3>退款与库存结果</h3>
-          <p v-if="selected.refundId">退款编号 {{ selected.refundId }}</p>
+          <p v-if="selected.refundId">
+            <template v-if="selected.refundId.startsWith('zero-')">零金额权益结算</template>
+            <template v-else>退款编号 {{ selected.refundId }}</template>
+          </p>
+          <p v-if="selected.refundId?.startsWith('zero-')" class="muted">
+            该记录为零现金权益结算，不会创建渠道退款单。
+          </p>
           <p>售后状态：{{ statusLabel(selected.status) }}。退款处理中不表示退款已成功。</p>
           <p v-if="selected.status === 'COMPLETED'">后端已将该售后记录置为完成。</p>
           <button
-            v-if="selected.refundId"
+            v-if="hasProviderRefund(selected.refundId)"
             class="button"
             :disabled="refundLoading || refundSaving"
             @click="loadRefund()"
@@ -1614,14 +1629,14 @@ onBeforeUnmount(() => {
           <button class="button" :disabled="addressLoading" @click="load">刷新地址</button>
         </div>
         <p v-if="addressError" class="field-error" role="alert">{{ addressError }}</p>
-        <p v-else-if="addressLoading" role="status">正在读取店铺地址…</p>
+        <p v-else-if="addressLoading || (loading && !address)" role="status">正在读取店铺地址…</p>
         <p v-else-if="address" class="muted">
           当前地址 {{ address.consignee }} · {{ address.mobile }} · {{ address.province }}
           {{ address.city }} {{ address.area }} {{ address.addr }} · 版本 {{ address.version }}
         </p>
         <p v-else-if="!addressError" class="muted">本店尚未设置退货地址。</p>
         <form
-          v-if="!addressLoading && !addressError && context.can('shop:write')"
+          v-if="!loading && !addressLoading && !addressError && context.can('shop:write')"
           class="management-address-form"
           @submit.prevent="saveAddress"
         >

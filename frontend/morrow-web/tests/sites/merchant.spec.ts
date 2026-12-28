@@ -907,3 +907,46 @@ test('permission revocation before status submission prevents the write', async 
   expect(statusWrites).toBe(0)
   await expect(page.getByRole('button', { name: '上架商品' })).toBeDisabled()
 })
+
+test('merchant order detail labels merchandise sum separately from order total', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
+  await asMerchant(page)
+  const paidDetail = {
+    ...orderDetail(3),
+    total: 25400,
+    actualTotal: 25400,
+    actualTotalUnavailableReason: null,
+    orderItems: [
+      { ...orderItem(), price: 19900, spuTotalAmount: 19900 },
+      {
+        ...orderItem(),
+        orderItemId: '6002',
+        skuId: '4002',
+        spuName: '配套教材',
+        price: 5000,
+        spuTotalAmount: 5000,
+      },
+    ],
+  }
+  await page.route('**/mall4cloud_rbac/session**', (route) =>
+    route.fulfill({ json: permissions(['order:read']) }),
+  )
+  await page.route('**/mall4cloud_order/m/messages/unread-count**', (route) =>
+    route.fulfill({ json: envelope({ orders: 0, aftersales: 0, total: 0 }) }),
+  )
+  await page.route('**/mall4cloud_order/m/order/order_info/5001**', (route) =>
+    route.fulfill({ json: envelope(paidDetail) }),
+  )
+  await page.route('**/mall4cloud_order/ua/logistics/carriers**', (route) =>
+    route.fulfill({ json: envelope([]) }),
+  )
+
+  await page.goto('/orders/5001')
+  await expect(page.getByRole('heading', { name: '订单 5001' })).toBeVisible()
+  const facts = page.locator('.merchant-facts')
+  await expect(facts).toContainText('商品金额')
+  await expect(facts).toContainText('¥249.00')
+  await expect(facts).toContainText('实付 ¥254.00')
+})

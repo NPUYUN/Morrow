@@ -2,7 +2,12 @@ import { expect, test, type Page } from '@playwright/test'
 import type { Quote, QuoteInput, QuoteRecoveryStatus } from '../../src/api/trade'
 import { fixtures, success } from './fixtures'
 
-async function checkoutFixtures(page: Page) {
+async function checkoutFixtures(
+  page: Page,
+  options: { availablePoints?: number; shopCount?: 1 | 2 } = {},
+) {
+  const availablePoints = options.availablePoints ?? 0
+  const shopCount = options.shopCount ?? 1
   await fixtures(page)
   await page.addInitScript(() => sessionStorage.setItem('morrow.accessToken', 'test-session'))
   const quotes: QuoteInput[] = []
@@ -52,6 +57,35 @@ async function checkoutFixtures(page: Page) {
       ]),
     }),
   )
+  await page.route('**/api/mall4cloud_product/a/shop_cart/info', (route) =>
+    route.fulfill({
+      status: 200,
+      json: success({
+        shopCarts: Array.from({ length: shopCount }, (_, index) => ({
+          shopId: String(index + 1),
+          shopName: `结算店铺${index + 1}`,
+          shopCartItem: [
+            {
+              cartItemId: String(401 + index),
+              spuId: '100',
+              skuId: '201',
+              spuName: '轻量保温杯',
+              skuName: '米白色 · 500ml',
+              imgUrl: '',
+              count: 1,
+              isChecked: 1,
+              skuPriceFee: 2990,
+              totalAmount: 2990,
+              available: true,
+              availableStock: 8,
+              unavailableReason: null,
+            },
+          ],
+        })),
+        totalMoney: 2990 * shopCount,
+      }),
+    }),
+  )
   await page.route('**/api/mall4cloud_order/a/checkout/**', async (route) => {
     const path = new URL(route.request().url()).pathname
     if (path.endsWith('/quote')) {
@@ -67,12 +101,14 @@ async function checkoutFixtures(page: Page) {
       const skuId = input.skuId || '201'
       const count = input.count || 2
       const unitPriceFee = skuId === '202' ? 3990 : 2990
+      const goodsFeePerShop = count * unitPriceFee
+      const pointsUsed = input.points || 0
       const fees = {
-        goodsFee: count * unitPriceFee,
+        goodsFee: goodsFeePerShop * shopCount,
         discountFee: 0,
-        pointsFee: 0,
+        pointsFee: pointsUsed,
         freightFee: 0,
-        payableFee: count * unitPriceFee,
+        payableFee: goodsFeePerShop * shopCount - pointsUsed,
       }
       const response: Quote = {
         ...fees,
@@ -81,15 +117,30 @@ async function checkoutFixtures(page: Page) {
         expiresAt: '2026-11-29T02:05:00Z',
         serverTime: '2026-11-29T02:00:00Z',
         availableCoupons: [],
-        availablePoints: 0,
-        pointsUsed: 0,
-        allocations: [{ shopId: '1', ...fees }],
+        availablePoints,
+        pointsUsed,
+        allocations: Array.from({ length: shopCount }, (_, index) => {
+          const allocatedPoints = index === 0 ? pointsUsed : 0
+          return {
+            shopId: String(index + 1),
+            goodsFee: goodsFeePerShop,
+            discountFee: 0,
+            pointsFee: allocatedPoints,
+            freightFee: 0,
+            payableFee: goodsFeePerShop - allocatedPoints,
+          }
+        }),
         replacementOf: null,
-        shops: [
-          {
-            shopId: '1',
-            shopName: '生活用品店',
-            ...fees,
+        shops: Array.from({ length: shopCount }, (_, index) => {
+          const allocatedPoints = index === 0 ? pointsUsed : 0
+          return {
+            shopId: String(index + 1),
+            shopName: `结算店铺${index + 1}`,
+            goodsFee: goodsFeePerShop,
+            discountFee: 0,
+            pointsFee: allocatedPoints,
+            freightFee: 0,
+            payableFee: goodsFeePerShop - allocatedPoints,
             items: [
               {
                 skuId,
@@ -101,8 +152,8 @@ async function checkoutFixtures(page: Page) {
                 imgUrl: '',
               },
             ],
-          },
-        ],
+          }
+        }),
       }
       if (quoteNumber >= latestQuoteNumber) {
         latestQuoteNumber = quoteNumber
@@ -155,6 +206,78 @@ async function checkoutFixtures(page: Page) {
     },
   }
 }
+
+for (const shopCount of [1, 2] as const) {
+  test(`points input stays usable for ${shopCount === 1 ? 'single-store' : 'cross-store'} checkout on mobile`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const api = await checkoutFixtures(page, { availablePoints: 99, shopCount })
+    await page.goto('/checkout')
+    await expect.poll(() => api.quotes.length).toBe(1)
+    const points = page.getByLabel('使用积分')
+    await expect(points).toBeEnabled()
+    await expect(page.locator('.cx-checkout-main')).toBeVisible()
+
+    await points.fill('50')
+    await expect.poll(() => api.quotes.length).toBe(2)
+    expect(api.quotes[1].points).toBe(50)
+    await expect(page.locator('[data-quote-id="quote-2"]')).toContainText('积分抵扣')
+    await expect(page.locator('[data-quote-id="quote-2"]')).toContainText('¥0.50')
+    await expect(page.locator('.cx-checkout-main')).toBeVisible()
+    await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
+
+    await points.fill('')
+    await expect.poll(() => api.quotes.length).toBe(3)
+    expect(api.quotes[2]).not.toHaveProperty('points')
+
+    await points.fill('0')
+    await expect.poll(() => api.quotes.length).toBe(4)
+    expect(api.quotes[3].points).toBe(0)
+
+    await points.fill('99')
+    await expect.poll(() => api.quotes.length).toBe(5)
+    expect(api.quotes[4].points).toBe(99)
+    await expect(page.locator('[data-quote-id="quote-5"]')).toContainText('¥0.99')
+
+    for (const invalid of ['100', '-1', '1.5']) {
+      await points.fill(invalid)
+      await expect(page.locator('p.field-error[role="alert"]')).toHaveCount(1)
+      await expect(points).toHaveAttribute('aria-describedby', 'checkout-points-error')
+      await expect(page.locator('#checkout-points-error')).toContainText(
+        invalid === '100' ? '最多可使用 99 积分' : '积分必须是非负整数',
+      )
+      await page.waitForTimeout(450)
+      expect(api.quotes).toHaveLength(5)
+      await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
+    }
+  })
+}
+
+test('rapid points edits ignore an older quote response and submit only the current snapshot', async ({
+  page,
+}) => {
+  const api = await checkoutFixtures(page, { availablePoints: 99, shopCount: 2 })
+  await page.goto('/checkout')
+  await expect.poll(() => api.quotes.length).toBe(1)
+
+  api.delayQuote(2, 1000)
+  const points = page.getByLabel('使用积分')
+  await points.fill('50')
+  await expect.poll(() => api.quotes.length).toBe(2)
+  await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
+
+  await points.fill('51')
+  await expect.poll(() => api.quotes.length).toBe(3)
+  expect(api.quotes[2].points).toBe(51)
+  await expect(page.locator('[data-quote-id="quote-3"]')).toBeVisible()
+  await page.waitForTimeout(1100)
+  await expect(page.locator('[data-quote-id="quote-3"]')).toBeVisible()
+  await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: '提交订单', exact: true }).click()
+  await expect.poll(() => api.submissions.length).toBe(1)
+  expect(api.submissions[0].quoteId).toBe('quote-3')
+})
 
 test('checkout invalidates changed input and sends complete ordinary/VAT invoice fields', async ({
   page,

@@ -216,6 +216,10 @@ export const detail = {
     { skuId: '203', skuName: '浅绿色 · 500ml', stock: 0, priceFee: 2990 },
   ],
 }
+const catalogProducts = Array.from({ length: 40 }, (_, index) => ({
+  ...products[index % products.length],
+  spuId: String(100 + index),
+}))
 
 // Contract fixtures exist only in Playwright; the shipped application has no mock switch.
 export async function fixtures(page: Page) {
@@ -230,15 +234,31 @@ export async function fixtures(page: Page) {
       const url = new URL(route.request().url()),
         body = route.request().postDataJSON()
       let data: unknown = []
-      if (url.pathname.endsWith('/simple_page'))
+      if (
+        url.pathname === '/api/mall4cloud_multishop/ua/storefront/home' &&
+        url.searchParams.get('shopId') === '0' &&
+        url.searchParams.get('client') === 'WEB'
+      ) {
+        // A valid unconfigured home falls back to category floors. An invalid payload must not.
         data = {
-          list: [{ spus: url.searchParams.get('keyword') === '不存在' ? [] : products }],
-          total: 40,
-          pages: 2,
-          pageNum: Number(url.searchParams.get('pageNum') || 1),
-          pageSize: Number(url.searchParams.get('pageSize') || 20),
+          configured: false,
+          serverTime: '2026-11-29T02:00:00Z',
+          banners: [],
+          sections: [],
         }
-      else if (url.pathname.endsWith('/shop_category_list'))
+      } else if (url.pathname.endsWith('/simple_page')) {
+        const pageNum = Math.max(1, Number(url.searchParams.get('pageNum') || 1))
+        const pageSize = Math.max(1, Number(url.searchParams.get('pageSize') || 10))
+        const matches = url.searchParams.get('keyword') === '不存在' ? [] : catalogProducts
+        const total = matches.length
+        data = {
+          list: [{ spus: matches.slice((pageNum - 1) * pageSize, pageNum * pageSize) }],
+          total,
+          pages: Math.ceil(total / pageSize),
+          pageNum,
+          pageSize,
+        }
+      } else if (url.pathname.endsWith('/shop_category_list'))
         data = [
           {
             categoryId: '1',

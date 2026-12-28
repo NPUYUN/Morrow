@@ -30,14 +30,19 @@ const role = adminRole(route)
 const pageNum = computed(() =>
   Math.min(500, Math.max(1, Math.trunc(Number(route.query.pageNum) || 1))),
 )
+const keyword = computed(() =>
+  typeof route.query.keyword === 'string' ? route.query.keyword.trim().slice(0, 100) : '',
+)
+const search = ref(keyword.value)
+watch(keyword, (value) => (search.value = value))
 const base =
   role === 'merchant' ? '/mall4cloud_multishop/m/activities' : '/mall4cloud_multishop/p/activities'
 const prefix = role === 'merchant' ? 'm-act' : 'p-act'
 const page = useManagementPage(role, prefix + ':read', async (_session, ctx) =>
-  request<{ list: Activity[]; pages: number }>('GET', base + '/page', {
+  request<{ list: Activity[]; pages: number; total: number }>('GET', base + '/page', {
     expectedSession: ctx.token,
     signal: ctx.signal,
-    params: { pageNum: pageNum.value, pageSize: 20 },
+    params: { pageNum: pageNum.value, pageSize: 20, keyword: keyword.value || undefined },
   }),
 )
 const { data, loading, error } = page
@@ -112,7 +117,20 @@ function acknowledge() {
   unresolved.value = false
 }
 function go(value: number) {
-  void router.push({ path: '/activities', query: { pageNum: value } })
+  void router.push({
+    path: '/activities',
+    query: { pageNum: value, keyword: keyword.value || undefined },
+  })
+}
+function submitSearch() {
+  void router.push({
+    path: '/activities',
+    query: { pageNum: 1, keyword: search.value.trim() || undefined },
+  })
+}
+function clearSearch() {
+  search.value = ''
+  submitSearch()
 }
 const canSave = computed(() => page.can(prefix + ':write'))
 function edit(item?: Activity) {
@@ -309,6 +327,11 @@ async function removeActivity() {
         新建活动
       </button>
     </header>
+    <form class="managed-filters" role="search" @submit.prevent="submitSearch">
+      <label class="managed-field">搜索活动<input v-model="search" maxlength="100" /></label>
+      <button class="button" type="submit">查询</button>
+      <button class="text-button" type="button" @click="clearSearch">清除</button>
+    </form>
     <div v-if="unresolved" class="managed-panel">
       <p>上次保存结果待确认。</p>
       <button class="button" @click="page.load">读取最新活动</button
@@ -324,6 +347,10 @@ async function removeActivity() {
     <p v-if="loading" role="status">正在读取活动…</p>
     <p v-else-if="error" role="alert">
       {{ error }} <button class="text-button" @click="page.load">重试</button>
+    </p>
+    <p v-else-if="data && data.list.length === 0" role="status">
+      <template v-if="keyword">没有找到与“{{ keyword }}”匹配的活动。</template>
+      <template v-else>{{ canSave ? '暂无活动，您可以创建活动草稿。' : '暂无活动。' }}</template>
     </p>
     <article v-for="item in data?.list" :key="item.activityId" class="managed-panel">
       <h2>{{ item.name }}</h2>

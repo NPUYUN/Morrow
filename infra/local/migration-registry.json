@@ -347,6 +347,11 @@
       "order": 730,
       "id": "20261222_freight_dimensions.sql",
       "phase": "features"
+    },
+    {
+      "order": 740,
+      "id": "20261228_platform_menu_mojibake_repair.sql",
+      "phase": "features"
     }
   ]
 }

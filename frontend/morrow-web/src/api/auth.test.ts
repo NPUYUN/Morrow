@@ -134,10 +134,11 @@ describe('consumer authentication API adapter', () => {
       content: 'text',
       effectiveAt: '2026-11-01T00:00:00Z',
     })
-    await expect(authApi.registrationAgreement()).rejects.toThrow('当前用户协议版本暂不可确认')
+    await expect(authApi.registrationAgreement()).rejects.toThrow('当前用户协议暂不可用')
   })
 
   it.each([
+    null,
     {
       type: 'TERMS',
       version: ' 2026-11 ',
@@ -177,7 +178,76 @@ describe('consumer authentication API adapter', () => {
     mocks.request
       .mockResolvedValueOnce({ agreementVersion: '2026-11' })
       .mockResolvedValueOnce(terms)
-    await expect(authApi.registrationAgreement()).rejects.toThrow('当前用户协议版本暂不可确认')
+    await expect(authApi.registrationAgreement()).rejects.toThrow('当前用户协议暂不可用')
+  })
+
+  it.each([
+    { site: null, document: null },
+    { site: {}, document: null },
+    {
+      site: { privacyVersion: '2026-11' },
+      document: null,
+    },
+    {
+      site: { privacyVersion: '2026-11' },
+      document: {
+        type: 'TERMS',
+        version: '2026-11',
+        title: '隐私政策',
+        content: 'text',
+        effectiveAt: '2026-11-01T00:00:00Z',
+      },
+    },
+    {
+      site: { privacyVersion: '2026-11' },
+      document: {
+        type: 'PRIVACY',
+        version: '2026-10',
+        title: '隐私政策',
+        content: 'text',
+        effectiveAt: '2026-11-01T00:00:00Z',
+      },
+    },
+    {
+      site: { privacyVersion: '2026-11' },
+      document: {
+        type: 'PRIVACY',
+        version: '2026-11',
+        title: ' ',
+        content: 'text',
+        effectiveAt: '2026-11-01T00:00:00Z',
+      },
+    },
+    {
+      site: { privacyVersion: '2026-11' },
+      document: {
+        type: 'PRIVACY',
+        version: '2026-11',
+        title: '隐私政策',
+        content: ' ',
+        effectiveAt: '2026-11-01T00:00:00Z',
+      },
+    },
+    {
+      site: { privacyVersion: '2026-11' },
+      document: {
+        type: 'PRIVACY',
+        version: '2026-11',
+        title: '隐私政策',
+        content: 'text',
+        effectiveAt: 'bad-date',
+      },
+    },
+  ])('rejects an incomplete privacy response safely (%j)', async ({ site, document }) => {
+    mocks.request.mockResolvedValueOnce(site).mockResolvedValueOnce(document)
+    await expect(authApi.privacy()).rejects.toThrow('当前隐私政策暂不可用')
+  })
+
+  it('hides transport details when privacy requests fail', async () => {
+    mocks.request.mockRejectedValueOnce(
+      new Error("Cannot read properties of null (reading 'type')"),
+    )
+    await expect(authApi.privacy()).rejects.toThrow('当前隐私政策暂不可用，请检查网络后重试。')
   })
 
   it('encodes captcha coordinates as an opaque URL-safe value', async () => {

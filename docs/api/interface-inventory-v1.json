@@ -6031,9 +6031,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/admin/hot_search/page",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 12,
+          "line": 26,
           "handler": "page",
-          "signature": "public ServerResponseEntity<Map<String,Object>> page(@RequestParam(defaultValue=\"1\")int pageNum,@RequestParam(defaultValue=\"20\")int pageSize,@RequestParam(required=false)String keyword,@RequestParam(required=false)Integer status){"
+          "signature": "public ServerResponseEntity<Map<String, Object>> page( @RequestParam(defaultValue = \"1\") int pageNum, @RequestParam(defaultValue = \"10\") int pageSize, @RequestParam(required = false) String title, @RequestParam(required = false) String content, @RequestParam(required = false) Integer status, @RequestParam(required = false) String keyword) {"
         }
       ],
       "requestSchema": null,
@@ -6064,9 +6064,9 @@
           "method": "GET",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 13,
+          "line": 38,
           "handler": "detail",
-          "signature": "public ServerResponseEntity<Map<String,Object>> detail(@RequestParam long hotSearchId){"
+          "signature": "public ServerResponseEntity<Map<String, Object>> detail(@RequestParam long hotSearchId) {"
         }
       ],
       "requestSchema": null,
@@ -6097,9 +6097,9 @@
           "method": "POST",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 14,
+          "line": 43,
           "handler": "create",
-          "signature": "public ServerResponseEntity<Map<String,Object>> create(@RequestBody JsonNode body){"
+          "signature": "public ServerResponseEntity<Map<String, Object>> create(@RequestBody JsonNode body) {"
         }
       ],
       "requestSchema": {
@@ -6132,9 +6132,9 @@
           "method": "PUT",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 15,
+          "line": 48,
           "handler": "update",
-          "signature": "public ServerResponseEntity<Map<String,Object>> update(@RequestBody JsonNode body){"
+          "signature": "public ServerResponseEntity<Map<String, Object>> update(@RequestBody JsonNode body) {"
         }
       ],
       "requestSchema": {
@@ -6167,9 +6167,9 @@
           "method": "DELETE",
           "path": "/mall4cloud_multishop/admin/hot_search",
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/admin/HotSearchController.java",
-          "line": 16,
+          "line": 53,
           "handler": "delete",
-          "signature": "public ServerResponseEntity<Void> delete(@RequestParam long hotSearchId,@RequestParam long version){"
+          "signature": "public ServerResponseEntity<Void> delete( @RequestParam long hotSearchId, @RequestParam long version) {"
         }
       ],
       "requestSchema": null,
@@ -6747,7 +6747,7 @@
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
           "line": 12,
           "handler": "page",
-          "signature": "public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize){"
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword){"
         }
       ],
       "requestSchema": null,
@@ -6931,7 +6931,7 @@
           "source": "backend/mall4cloud-multishop/src/main/java/com/mall4j/cloud/multishop/controller/ActivityManagementController.java",
           "line": 12,
           "handler": "page",
-          "signature": "public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize){"
+          "signature": "public ServerResponseEntity<Map<String,Object>> page(@PathVariable String role,@RequestParam(defaultValue=\"1\") int pageNum,@RequestParam(defaultValue=\"20\") int pageSize,@RequestParam(required=false) String keyword){"
         }
       ],
       "requestSchema": null,
@@ -8431,7 +8431,7 @@
           "source": "backend/mall4cloud-rbac/src/main/java/com/mall4j/cloud/rbac/controller/MenuPermissionController.java",
           "line": 77,
           "handler": "pagePermissions",
-          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> pagePermissions(PageDTO pageDTO) {"
+          "signature": "public ServerResponseEntity<java.util.Map<String,Object>> pagePermissions(PageDTO pageDTO,@RequestParam(required=false) String keyword) {"
         }
       ],
       "requestSchema": null,

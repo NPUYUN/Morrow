@@ -35,7 +35,7 @@ class MenuPermissionControllerIdentityTest {
         assertEquals("FORBIDDEN", assertThrows(ApiV1Exception.class,
                 () -> controller.getByMenuPermissionId(10L)).getCode());
         assertEquals("FORBIDDEN", assertThrows(ApiV1Exception.class,
-                () -> controller.pagePermissions(null)).getCode());
+                () -> controller.pagePermissions(null, null)).getCode());
         verifyNoInteractions(service);
     }
 

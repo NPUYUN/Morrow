@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import csv
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -51,6 +53,27 @@ class MigrationRegistryTests(unittest.TestCase):
         self.assertLess(by_phase["guarded-order"]["order"], by_phase["guarded-payment"]["order"])
         self.assertLess(by_phase["guarded-payment"]["order"], by_phase["guarded-recovery"]["order"])
         self.assertLess(by_phase["guarded-recovery"]["order"], by_phase["features"]["order"])
+
+    def test_platform_menu_repair_matches_only_the_original_seed_labels(self) -> None:
+        filename = "20261228_platform_menu_mojibake_repair.sql"
+        entry = next(m for m in self.registry["migrations"] if m["id"] == filename)
+        self.assertEqual((entry["order"], entry["phase"]), (740, "features"))
+        sql = (ROOT / "database" / "migrations" / filename).read_text(encoding="utf-8")
+        seed = (ROOT / "database" / "mall4cloud-all.sql").read_text(encoding="utf-8")
+        records = re.findall(r"INSERT INTO `menu` VALUES \((.*)\);", seed)
+        rows = csv.reader(records, quotechar="'", skipinitialspace=True)
+        # English route names differ from the label and must not be rewritten.
+        expected = [(row[0], str(int(row[11] == row[12])), row[12]) for row in rows if row[4] == "2"]
+        targets = re.findall(
+            r"SELECT (\d+)(?: AS menu_id)?, ([01])(?: AS fix_name)?, _utf8mb4'([^']+)'", sql
+        )
+        self.assertEqual(len(expected), 16)
+        self.assertCountEqual(targets, expected)
+        self.assertIn("USE mall4cloud_rbac;", sql)
+        self.assertIn("WHERE m.biz_type = 2", sql)
+        self.assertIn("CONVERT(CAST(seed.label AS BINARY) USING latin1)", sql)
+        self.assertIn("IF(repair.fix_name = 1 AND HEX(m.name) = repair.bad_hex, repair.label, m.name)", sql)
+        self.assertIn("IF(HEX(m.title) = repair.bad_hex, repair.label, m.title)", sql)
 
     def test_local_runners_use_the_same_registry_and_checksum_ledger(self) -> None:
         prepare = (ROOT / "infra" / "local" / "scripts" / "prepare.ps1").read_text(encoding="utf-8")

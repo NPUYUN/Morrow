@@ -214,6 +214,11 @@ function id(value: unknown, label = 'ID'): string {
   return text
 }
 
+function parseRefundId(value: unknown, label = '退款ID'): string {
+  if (typeof value === 'string' && /^zero-[A-Za-z0-9_-]{1,80}$/.test(value)) return value
+  return id(value, label)
+}
+
 function text(value: unknown, label: string): string {
   if (typeof value !== 'string') return invalid(label)
   return value
@@ -362,7 +367,7 @@ function parseAftersale(value: unknown): Aftersale {
       }
     }),
     refundId:
-      row.refundId === null || row.refundId === undefined ? null : id(row.refundId, '退款ID'),
+      row.refundId === null || row.refundId === undefined ? null : parseRefundId(row.refundId),
     availableActions:
       Array.isArray(row.availableActions) &&
       row.availableActions.every((x) => typeof x === 'string')
@@ -508,7 +513,7 @@ function parseRefund(value: unknown): RefundProjection {
         ? row.returnedCouponIds.map((coupon) => id(coupon, '返还券ID'))
         : invalid('返还券信息')
   return {
-    refundId: id(row.refundId, '退款ID'),
+    refundId: parseRefundId(row.refundId),
     aftersaleId: row.aftersaleId == null ? null : id(row.aftersaleId, '售后ID'),
     orderId: id(row.orderId, '订单ID'),
     amountFee: integer(row.amountFee, '退款金额'),
@@ -677,9 +682,11 @@ export const managementApi = {
     idempotencyKey: string,
     context: ManagementContext,
   ) {
+    const normalizedRefundId = parseRefundId(refundId)
+    if (normalizedRefundId.startsWith('zero-')) return invalid('零金额结算退款单')
     const value = await request<unknown>(
       'POST',
-      `/mall4cloud_payment/m/refunds/${encodeURIComponent(id(refundId, '退款ID'))}/retry`,
+      `/mall4cloud_payment/m/refunds/${encodeURIComponent(normalizedRefundId)}/retry`,
       writeOptions(context, { version }, idempotencyKey),
     )
     const result = parseRefund(value)
@@ -687,9 +694,11 @@ export const managementApi = {
     return result
   },
   async merchantRefund(refundId: string, context: ManagementContext) {
+    const normalizedRefundId = parseRefundId(refundId)
+    if (normalizedRefundId.startsWith('zero-')) return invalid('零金额结算退款单')
     const value = await request<unknown>(
       'GET',
-      `/mall4cloud_payment/m/refunds/${encodeURIComponent(id(refundId, '退款ID'))}`,
+      `/mall4cloud_payment/m/refunds/${encodeURIComponent(normalizedRefundId)}`,
       contextOptions(context),
     )
     const result = parseRefund(value)

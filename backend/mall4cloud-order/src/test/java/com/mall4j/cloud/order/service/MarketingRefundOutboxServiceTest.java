@@ -44,6 +44,10 @@ class MarketingRefundOutboxServiceTest {
         jdbc.execute("CREATE VIEW effective_order_item_marketing_allocation AS SELECT * FROM order_item_marketing_allocation");
         jdbc.execute("CREATE VIEW effective_order_item_settlement_snapshot AS SELECT * FROM order_item_settlement_snapshot");
         jdbc.execute("CREATE TABLE order_item_refund_ledger(aftersale_id BIGINT,user_id BIGINT,order_item_id BIGINT,quantity INT,refund_goods_fee BIGINT,status VARCHAR(16))");
+        jdbc.execute("CREATE TABLE order_aftersale(aftersale_id BIGINT PRIMARY KEY,order_id BIGINT,user_id BIGINT,shop_id BIGINT,status VARCHAR(24),refund_authorization_id VARCHAR(80),refund_id VARCHAR(80))");
+        jdbc.execute("CREATE TABLE order_aftersale_refund_authorization(authorization_id VARCHAR(80) PRIMARY KEY,business_key VARCHAR(100),aftersale_id BIGINT,order_id BIGINT,user_id BIGINT,shop_id BIGINT,payment_group_id VARCHAR(100),amount_fee BIGINT,authorized_at TIMESTAMP)");
+        jdbc.execute("CREATE TABLE order_aftersale_refund_result_event(authorization_id VARCHAR(80),refund_id VARCHAR(80),status VARCHAR(16))");
+        jdbc.execute("CREATE TABLE order_aftersale_event(aftersale_id BIGINT,code VARCHAR(64),actor_type VARCHAR(32))");
         jdbc.update("INSERT INTO checkout_payment_group_order VALUES('paid-group',100,1),('paid-group',101,1)");
         jdbc.update("INSERT INTO order_item VALUES(1000,100,7,3),(1001,101,7,1)");
         jdbc.update("INSERT INTO order_item_marketing_allocation VALUES(1000,100,7,20,'quote',300,10,40,50,200,501,601),(1001,101,7,21,'quote',100,0,0,20,80,NULL,601)");
@@ -53,6 +57,24 @@ class MarketingRefundOutboxServiceTest {
     @Test void ordinaryCashRefundDoesNotCreateRightsObligationOrCallRightsServices() {
         tx(()->{service.enqueue(auth(),"1");return null;});
         assertEquals(0,count("order_marketing_refund_outbox"));verifyNoInteractions(points,coupons);
+    }
+
+    @Test void recoveryRebuildsOnlyACompletedRefundWithAConfirmedSuccessAndKeepsItsOriginalIdempotencyKey() throws Exception {
+        paid();
+        refund(1,1000,1,67,"SUCCEEDED");
+        jdbc.update("INSERT INTO order_aftersale VALUES(900,100,7,20,'COMPLETED','auth-900','refund-900')");
+        jdbc.update("INSERT INTO order_aftersale_refund_authorization VALUES('auth-900','aftersale:900',900,100,7,20,'paid-group',67,CURRENT_TIMESTAMP)");
+        jdbc.update("INSERT INTO order_aftersale_refund_result_event VALUES('auth-900','refund-900','FAILED')");
+
+        assertEquals(0,tx(()->service.recoverOneMissingCompletedRefund()));
+        jdbc.update("UPDATE order_aftersale_refund_result_event SET status='SUCCEEDED' WHERE authorization_id='auth-900'");
+        assertEquals(1,tx(()->service.recoverOneMissingCompletedRefund()));
+        assertEquals(0,tx(()->service.recoverOneMissingCompletedRefund()));
+        assertEquals(1,count("order_marketing_refund_outbox"));
+        var body=payload(1);
+        assertEquals("refund-900",body.points().refundId());
+        assertEquals("marketing-refund-refund-900",body.points().businessKey());
+        assertEquals(67L,body.points().cumulativeRefundedGroupGoodsFee());
     }
 
     @Test void snapshotIsImmutableAndUsesAllShopsAndConfirmedRefundsOnly() throws Exception {

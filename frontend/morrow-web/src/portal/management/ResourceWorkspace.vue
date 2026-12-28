@@ -9,6 +9,14 @@ import { uploadFile, fileApi, type FileInfo } from '../../api/files'
 import { validPublicId } from '../../api/public-commerce'
 import { adminRole, siteStorageKey } from '../../lib/site'
 import { useManagementPage } from './useManagementPage'
+import { managementSearchParams } from './management-query'
+import {
+  hotSearchFilterParams,
+  hotSearchFiltersFromQuery,
+  hotSearchRouteQuery,
+  managedPageSizes,
+  pageSizeFromQuery,
+} from './hot-search-query'
 import './management.scss'
 import ShopBusinessForm from '../platform/ShopBusinessForm.vue'
 import EmployeeAccountForm from './EmployeeAccountForm.vue'
@@ -249,7 +257,7 @@ const configs: Record<string, Config> = {
     title: '热搜管理',
     path: '/mall4cloud_multishop/admin/hot_search',
     id: 'hotSearchId',
-    label: 'content',
+    label: 'title',
     read: ['adm-hot:read'],
     write: [
       'adm-hot:write',
@@ -257,7 +265,12 @@ const configs: Record<string, Config> = {
       (role === 'merchant' ? 'shop' : 'platform') + ':hotSearch:update',
     ],
     remove: ['adm-hot:delete', (role === 'merchant' ? 'shop' : 'platform') + ':hotSearch:delete'],
-    fields: fields({ key: 'content', label: '热搜词', max: 30 }, seq, state),
+    fields: fields(
+      { key: 'title', label: '标题', max: 100 },
+      { key: 'content', label: '热搜词', max: 30 },
+      seq,
+      state,
+    ),
   },
   banners: {
     title: '轮播管理',
@@ -376,8 +389,12 @@ const selectedId = computed(() => (typeof route.params.id === 'string' ? route.p
 const keyword = computed(() =>
   typeof route.query.keyword === 'string' ? route.query.keyword.trim().slice(0, 100) : '',
 )
+const pageSize = computed(() => pageSizeFromQuery(route.query))
 const editor = ref<HTMLElement>()
 const search = ref(keyword.value),
+  titleFilter = ref(''),
+  contentFilter = ref(''),
+  statusFilter = ref<'' | '0' | '1'>(''),
   form = ref<Record<string, string | string[]>>(),
   selected = ref<Row>(),
   images = ref<Record<string, FileInfo>>({})
@@ -395,11 +412,22 @@ const text = (v: unknown) =>
 watch(keyword, (q) => {
   search.value = q
 })
+watch(
+  () => [route.query.title, route.query.content, route.query.status, route.query.keyword],
+  () => {
+    const filters = hotSearchFiltersFromQuery(route.query)
+    titleFilter.value = filters.title
+    contentFilter.value = filters.content
+    statusFilter.value = filters.status
+  },
+  { immediate: true },
+)
 const shopStates: Record<string, string> = { OPEN: '营业', CLOSED: '暂停营业', NOT_OPEN: '待激活' }
 function rowLabel(row: Row) {
   return text(row[config.label]) || text(row.name) || text(row[config.id])
 }
 function extra(row: Row) {
+  if (resource === 'hot-search') return '搜索词 ' + text(row.content)
   if (resource === 'notices')
     return displayTime(text(row.startsAt)) + ' 至 ' + displayTime(text(row.endsAt))
   if (resource === 'exchanges')
@@ -444,14 +472,22 @@ const page = useManagementPage(
       signal: ctx.signal,
       params: {
         pageNum,
-        pageSize: 20,
+        ...(!config.flat ? { pageSize: pageSize.value } : {}),
         ...(resource === 'shop-menus' ? { sysType: 1 } : {}),
         ...(scope === 'SHOP' && resource === 'categories'
           ? {}
           : resource === 'categories'
             ? { scope }
             : {}),
-        ...(!config.flat && keyword.value ? { [config.label]: keyword.value } : {}),
+        ...(resource === 'hot-search'
+          ? hotSearchFilterParams({
+              title: titleFilter.value,
+              content: contentFilter.value,
+              status: statusFilter.value,
+            })
+          : !config.flat && keyword.value
+            ? managementSearchParams(resource, config.label, keyword.value)
+            : {}),
       },
     })
     const list = rows(Array.isArray(result) ? result : (result as Row)?.list)
@@ -742,7 +778,12 @@ function payload() {
       result[field.key] = [...new Set(value)]
       continue
     }
-    const str = typeof value === 'string' ? value.trim() : ''
+    const str =
+      typeof value === 'string'
+        ? value.trim()
+        : field.kind === 'number' && typeof value === 'number'
+          ? String(value)
+          : ''
     if (!str && !field.optional) throw new Error('请填写' + field.label)
     if (field.kind !== 'lines' && field.max && str.length > field.max)
       throw new Error(field.label + '超出长度限制。')
@@ -984,17 +1025,38 @@ function acknowledge() {
 }
 function clearFilter() {
   search.value = ''
+  titleFilter.value = ''
+  contentFilter.value = ''
+  statusFilter.value = ''
   if (!config.flat) go(1, '')
 }
-function go(pageNum = 1, query = keyword.value) {
+function go(pageNum = 1, query = keyword.value, size = pageSize.value) {
   if (config.flat) return
+  const routeQuery =
+    resource === 'hot-search'
+      ? hotSearchRouteQuery(
+          { title: titleFilter.value, content: contentFilter.value, status: statusFilter.value },
+          pageNum,
+          size as (typeof managedPageSizes)[number],
+        )
+      : {
+          pageNum: pageNum === 1 ? undefined : pageNum,
+          pageSize: size,
+          keyword: query || undefined,
+        }
   void router.push({
     path: '/' + resource,
-    query: {
-      pageNum: pageNum === 1 ? undefined : pageNum,
-      keyword: query || undefined,
-    },
+    query: routeQuery,
   })
+}
+function applyFilter() {
+  if (resource === 'hot-search') go(1)
+  else go(1, search.value.trim())
+}
+function changePageSize(event: Event) {
+  const value = Number((event.target as HTMLSelectElement).value)
+  const size = managedPageSizes.find((candidate) => candidate === value)
+  if (size !== undefined) go(1, keyword.value, size)
 }
 function cancelShopReset() {
   resetConfirm.value = false
@@ -1028,12 +1090,21 @@ function cancelShopReset() {
       </button>
     </div>
     <section class="managed-panel">
-      <form
-        v-if="resource !== 'settings'"
-        class="managed-filters"
-        @submit.prevent="go(1, search.trim())"
-      >
-        <label class="managed-field"
+      <form v-if="resource !== 'settings'" class="managed-filters" @submit.prevent="applyFilter">
+        <template v-if="resource === 'hot-search'">
+          <label class="managed-field"
+            >标题<input v-model="titleFilter" type="search" maxlength="100" /></label
+          ><label class="managed-field"
+            >内容<input v-model="contentFilter" type="search" maxlength="100" /></label
+          ><label class="managed-field"
+            >状态<select v-model="statusFilter">
+              <option value="">全部</option>
+              <option value="1">启用</option>
+              <option value="0">停用</option>
+            </select></label
+          >
+        </template>
+        <label v-else class="managed-field"
           >{{ config.flat ? '筛选' : '搜索'
           }}<input
             :placeholder="resource === 'categories' ? '分类名称、上级或编号' : undefined"
@@ -1041,18 +1112,44 @@ function cancelShopReset() {
             type="search"
             maxlength="100" /></label
         ><button v-if="!config.flat" class="button" type="submit">查询</button>
-        <button v-if="search || keyword" class="text-button" type="button" @click="clearFilter">
+        <button
+          v-if="search || keyword || titleFilter || contentFilter || statusFilter"
+          class="text-button"
+          type="button"
+          @click="clearFilter"
+        >
           重置
         </button>
+        <label v-if="!config.flat" class="managed-field page-size-field"
+          >每页<select :value="pageSize" @change="changePageSize">
+            <option :value="10">10条</option>
+            <option :value="20">20条</option>
+            <option :value="50">50条</option>
+          </select></label
+        >
         <span v-if="data && !loading && data.total !== undefined" role="status"
           >共 {{ config.flat ? visibleRows.length : data.total }} 条</span
         >
       </form>
+      <label v-if="resource === 'settings' && !config.flat" class="managed-field page-size-field"
+        >每页<select :value="pageSize" @change="changePageSize">
+          <option :value="10">10条</option>
+          <option :value="20">20条</option>
+          <option :value="50">50条</option>
+        </select></label
+      >
       <p v-if="loading" role="status">正在读取…</p>
       <p v-else-if="error" class="managed-error" role="alert">{{ error }}</p>
       <template v-else-if="data"
         ><p v-if="!visibleRows.length">
-          {{ (config.flat ? search.trim() : keyword) ? '没有符合条件的记录。' : '暂无记录。'
+          {{
+            config.flat
+              ? search.trim()
+                ? '没有符合条件的记录。'
+                : '暂无记录。'
+              : keyword || titleFilter || contentFilter || statusFilter
+                ? '没有符合条件的记录。'
+                : '暂无记录。'
           }}<button v-if="data.pageNum > 1" class="text-button" @click="go(1)">返回首页</button>
         </p>
         <div v-else class="managed-table">

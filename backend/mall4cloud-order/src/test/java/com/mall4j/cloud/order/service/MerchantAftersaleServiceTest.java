@@ -63,6 +63,7 @@ class MerchantAftersaleServiceTest {
     @Mock private AftersaleMapper aftersaleMapper;
     @Mock private ConsumerAftersaleService projection;
     @Mock private ShopDetailFeignClient shopDetailClient;
+    @Mock private MarketingRefundOutboxService marketingRefundOutbox;
     private MerchantAftersaleService service;
     private UserInfoInTokenBO identity;
 
@@ -70,6 +71,7 @@ class MerchantAftersaleServiceTest {
         service=new MerchantAftersaleService(merchantQuery,orderMapper,consumerOrderMapper,checkoutMapper,shippingMapper,
                 aftersaleMapper,projection,shopDetailClient,new ObjectMapper(),Clock.fixed(NOW,ZoneOffset.UTC));
         org.springframework.test.util.ReflectionTestUtils.setField(service,"consumerMessages",mock(ConsumerMessageOutbox.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"marketingRefundOutbox",marketingRefundOutbox);
         identity=new UserInfoInTokenBO();identity.setUserId(MERCHANT);identity.setSysType(1);identity.setTenantId(SHOP);
         lenient().when(merchantQuery.requireMerchantShop(identity)).thenReturn(SHOP);
         lenient().when(aftersaleMapper.lockFulfillmentGuard(anyLong())).thenAnswer(call->call.getArgument(0));
@@ -476,6 +478,7 @@ class MerchantAftersaleServiceTest {
         locks.verify(aftersaleMapper).lockMerchant(AFTER,SHOP);
         verify(aftersaleMapper,times(1)).updateRefundOutcome(AFTER,"auth-900","COMPLETED","rf-900");
         verify(aftersaleMapper,times(1)).setRefundLedgerOutcome(AFTER,"SUCCEEDED");
+        verify(marketingRefundOutbox,times(1)).enqueue(auth,"rf-900");
     }
 
     @Test void unknownRefundOutcomeKeepsTheReservationAndDoesNotRestock(){

@@ -29,7 +29,7 @@ def schema(v):
     if isinstance(v,tuple):
         _,name=v;n='Page'+name
         if n not in S:
-            obj(n,{'list':arr(ref(name),'本页记录'),'total':num('匹配总数',1),'pages':num('ceil(total/pageSize)，空列表为0',1),'pageNum':num('请求页码',1,lo=1,hi=500),'pageSize':num('每页数量',20,lo=1,hi=100)})
+            obj(n,{'list':arr(ref(name),'本页记录'),'total':num('匹配总数',1),'pages':num('ceil(total/pageSize)，空列表为0',1),'pageNum':num('请求页码',1,lo=1,hi=500),'pageSize':num('实际每页数量，与请求一致',20,lo=1,hi=100)})
         return ref(n)
     return deepcopy(v)
 EX_IDS={'userId':'1001','employeeId':'1101','shopUserId':'1101','sysUserId':'1201','shopId':'2001','categoryId':'3001','shopCategoryId':'3101','brandId':'3201','spuId':'4001','skuId':'5001','cartItemId':'6001','shopCartItemId':'6001','addrId':'7001','addressId':'7001','orderId':'9001','orderItemId':'9101','aftersaleId':'9201','refundId':'9301','fileId':'9401'}

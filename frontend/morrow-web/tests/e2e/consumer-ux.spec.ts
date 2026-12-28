@@ -175,7 +175,7 @@ test('an undo response cannot continue into another account cart', async ({ page
   await expect.poll(() => restoreStarted).toBe(true)
   await page.evaluate(() => sessionStorage.setItem('morrow.accessToken', 'consumer-b'))
   releaseRestore()
-  await expect(undo).toBeEnabled()
+  await expect(undo).toBeHidden()
   expect(otherAccountCartReads).toBe(0)
   expect(checkWrites).toBe(0)
 })

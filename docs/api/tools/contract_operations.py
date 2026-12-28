@@ -3,6 +3,8 @@ from contract_models import *
 OPS=[]
 def q(name,schema,required=False):return {'name':name,'in':'query','required':required,'schema':deepcopy(schema),'description':schema.get('description',name)}
 PAGE=[q('pageNum',{**num('页码，从1开始',1,lo=1,hi=500),'default':1}),q('pageSize',{**num('每页数量，默认20，最大100',20,lo=1,hi=100),'default':20})]
+HOT_SEARCH_PAGE=[deepcopy(PAGE[0]),q('pageSize',{**num('每页数量，默认10，最大100；兼容显式20/50等合法值',10,lo=1,hi=100),'default':10})]
+CATALOG_PAGE=[q('pageNum',num('页码，从1开始，接口必填',1,lo=1,hi=500),True),q('pageSize',num('接口必填；消费者Web默认显式请求10条，兼容其他合法值',10,lo=1,hi=100),True)]
 FILTERS=PAGE+[q('keyword',st('关键词，精确字段过滤优先','耳机',lo=0))]
 def a(id,method,path,title,tag,req=None,res=None,roles=('CONSUMER',),p='P1',params=(),rules=(),errors=(),note='',idem=False,permission=None):
     OPS.append(dict(id=id,method=method,path=path,title=title,tag=tag,request=req,response=res,roles=list(roles),priority=p,parameters=deepcopy(list(params)),rules=list(rules),errors=list(errors),note=note,idempotency=idem,permission=permission))
@@ -28,7 +30,7 @@ a('FILE-001','POST','/mall4cloud_biz/a/files/upload-ticket','申请上传凭证'
 a('FILE-002','POST','/mall4cloud_biz/a/files/{fileId}/complete','提交上传完成并校验文件','文件','FileComplete','FileInfo',('CONSUMER','MERCHANT','PLATFORM'),'P1',errors=('FILE_NOT_READY','FILE_HASH_MISMATCH'),idem=True)
 a('FILE-003','GET','/mall4cloud_biz/a/files/{fileId}','查询本人的文件处理结果','文件',res='FileInfo',roles=('CONSUMER','MERCHANT','PLATFORM'),note='资质/售后凭证只授权本人、本店处理人员或平台审核员；返回短时签名URL。')
 a('FILE-004','DELETE','/mall4cloud_biz/a/files/{fileId}','删除未关联的本人文件','文件',roles=('CONSUMER','MERCHANT','PLATFORM'),errors=('RESOURCE_IN_USE',),note='已关联订单证据不可物理删除；仅清理未引用文件。')
-a('CAT-001','GET','/mall4cloud_search/ua/search/simple_page','搜索商品和三级分类后代','商品浏览',res=dict(type='object',properties={'list':arr(R('SearchGroup'),'兼容分组'),'total':COUNT,'pages':COUNT,'pageNum':COUNT,'pageSize':COUNT},required=['list','total','pages','pageNum','pageSize'],additionalProperties=False),roles=PUB,p='P0',params=PAGE+[q('keyword',st('商品关键词','耳机',lo=0)),q('sort',num('1最新2销量倒序3销量正序4价格倒序5价格正序',1,lo=1,hi=5)),q('primaryCategoryId',ID),q('secondaryCategoryId',ID),q('categoryId',ID),q('shopId',ID),q('minPrice',FEE),q('maxPrice',FEE),q('hasStock',num('1仅有货',1,enum=[1])),q('brandName',st('品牌完整名称','Morrow',hi=80)),q('color',st('颜色规格完整值','蓝色',hi=80)),q('originPlace',st('商品产地','陕西',hi=80)),q('launchedFrom',DATE),q('launchedTo',DATE)],rules=('R15',),errors=('CATEGORY_DISABLED','VALIDATION_FAILED'),note='多个分类条件需属于同一祖先链，否则422。价格和上市日期含边界，商品须同时满足所有选中的条件。')
+a('CAT-001','GET','/mall4cloud_search/ua/search/simple_page','搜索商品和三级分类后代','商品浏览',res=dict(type='object',properties={'list':arr(R('SearchGroup'),'兼容分组'),'total':COUNT,'pages':COUNT,'pageNum':COUNT,'pageSize':COUNT},required=['list','total','pages','pageNum','pageSize'],additionalProperties=False),roles=PUB,p='P0',params=CATALOG_PAGE+[q('keyword',st('商品关键词','耳机',lo=0)),q('sort',num('1最新2销量倒序3销量正序4价格倒序5价格正序',1,lo=1,hi=5)),q('primaryCategoryId',ID),q('secondaryCategoryId',ID),q('categoryId',ID),q('shopId',ID),q('minPrice',FEE),q('maxPrice',FEE),q('hasStock',num('1仅有货',1,enum=[1])),q('brandName',st('品牌完整名称','Morrow',hi=80)),q('color',st('颜色规格完整值','蓝色',hi=80)),q('originPlace',st('商品产地','陕西',hi=80)),q('launchedFrom',DATE),q('launchedTo',DATE)],rules=('R15',),errors=('CATEGORY_DISABLED','VALIDATION_FAILED'),note='多个分类条件需属于同一祖先链，否则422。价格和上市日期含边界，商品须同时满足所有选中的条件。')
 a('CAT-002','GET','/mall4cloud_product/ua/category/shop_category_list','读取平台/店铺分类树','商品浏览',res=arr(R('Category'),'分类树',hi=500),roles=PUB,p='P0',params=[q('shopId',ROOT,True)],rules=('R15',))
 a('CAT-003','GET','/mall4cloud_multishop/ua/app/hot_search/list','有效热搜词','商品浏览',res=arr(R('HotSearch'),'启用且本范围热搜'),roles=PUB,p='P0',params=[q('shopId',ROOT,True)])
 a('CAT-004','GET','/mall4cloud_multishop/ua/index_img/list','有效排期轮播','商品浏览',res=arr(R('Banner'),'有效轮播',hi=9),roles=PUB,p='P0',params=[q('shopId',ROOT,True)],rules=('R20',))
@@ -184,6 +186,19 @@ a('M-SHOP-04','PUT','/mall4cloud_multishop/m/freight-rule','配置本店运费',
 a('M-SHOP-05','GET','/mall4cloud_multishop/m/return-address','本店售后退货地址','商家店铺',res=nullable(R('Address')),roles=MER,p='P2',rules=('R12',),permission='shop:read')
 a('M-SHOP-06','PUT','/mall4cloud_multishop/m/return-address','设置本店售后退货地址','商家店铺','ReturnAddressWrite','Address',MER,'P2',rules=('R12',),permission='shop:write',note='单例地址归属于本店，首次version=0；服务端生成addrId并关联ShopSettings.returnAddressId，不占消费者个人地址数；已建立售后保留地址快照。')
 crud('ADM-HOT','/mall4cloud_multishop/admin/hot_search','热搜词','运营内容','HotSearch','HotSearchWrite','hotSearchId')
+for operation in OPS:
+    if operation['id'] == 'ADM-HOT-01':
+        keyword = q('keyword', st('旧版内容筛选别名；content未提供时生效', '无线耳机', lo=0, hi=100))
+        keyword['deprecated'] = True
+        operation['parameters'] = HOT_SEARCH_PAGE + [
+            q('title', st('标题包含筛选', '课程热搜', lo=0, hi=100)),
+            q('content', st('内容包含筛选', '无线耳机', lo=0, hi=100)),
+            q('status', S['HotSearch']['properties']['status']),
+            keyword,
+        ]
+        operation['note'] += ' 标题、内容、状态筛选采用AND；旧keyword仅在content未提供时作为content别名；默认每页10条，显式1—100仍可用。'
+    elif operation['id'] in ['ADM-HOT-03', 'ADM-HOT-04']:
+        operation['errors'] = list(dict.fromkeys(operation['errors'] + ['VALIDATION_FAILED']))
 crud('ADM-BANNER','/mall4cloud_multishop/admin/index_img','轮播图','运营内容','Banner','BannerWrite','imgId',rules=('R15','R20'))
 crud('M-COUPON','/mall4cloud_multishop/m/coupons','店铺券','商家营销','Coupon','CouponWrite','couponId',MER,('R06','R20'))
 crud('P-COUPON','/mall4cloud_platform/p/coupons','平台券','平台营销','Coupon','CouponWrite','couponId',PLAT,('R06','R20'))
@@ -309,7 +324,8 @@ for role,roles in [('m',MER),('p',PLAT)]:
             a(prefix+'-'+action.upper(),'POST',base+'/{id}/'+action,'首页配置'+action,'运营','VersionInput','StorefrontDeleted' if action=='delete' else model,roles,permission='storefront:write',note='动作按版本CAS，未知结果读取核对。发布不开放营销成交。')
 
 for operation in OPS:
-    if operation['id'] in ['M-ACT-01','P-ACT-01']: operation['parameters']=deepcopy(PAGE)
+    if operation['id'] in ['M-ACT-01','P-ACT-01']:
+        operation['parameters']=deepcopy(PAGE)+[q('keyword',st('按活动名称模糊匹配，留空时不筛选','课程',lo=0,hi=100))]
     if operation['id'] in ['M-ACT-05','P-ACT-05']: operation['note']='只允许删除本店/平台草稿，版本CAS，释放受管图片引用。'
 
 # Hot-search management now implements the existing CAS contract; public projection stays minimal.

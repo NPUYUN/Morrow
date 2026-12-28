@@ -66,6 +66,49 @@ test('foreign shop records never reach the page', async ({ page }) => {
   await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
 })
 
+test('all-status aftersale list accepts a zero-cash settlement ID without querying payment refunds', async ({
+  page,
+}) => {
+  const state = await setup(page, 'merchant')
+  Object.assign(state.aftersale, {
+    refundId: 'zero-auth-900',
+    status: 'COMPLETED',
+    refundGoodsFee: 0,
+    refundTotalFee: 0,
+    items: [{ orderItemId: '31', quantity: 2, refundGoodsFee: 0 }],
+  })
+  await page.goto('/aftersales')
+  await expect(page.getByText('零金额权益结算 · 售后状态：已完成', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: '售后记录暂时无法查看', exact: true }),
+  ).toHaveCount(0)
+  await page.getByRole('link', { name: '查看详情', exact: true }).click()
+  await expect(page.getByText('该记录为零现金权益结算，不会创建渠道退款单。')).toBeVisible()
+  await expect(page.getByText(/当前地址 合成退货员/)).toBeVisible()
+  expect(state.calls.some((call) => call.path.startsWith('/mall4cloud_payment/m/refunds/'))).toBe(
+    false,
+  )
+})
+
+test('return address read remains independent when the aftersale page fails', async ({ page }) => {
+  await setup(page, 'merchant')
+  await page.route(
+    (url) => url.pathname === '/api/mall4cloud_order/m/aftersales/page',
+    (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify(failure('SERVICE_UNAVAILABLE', '售后列表暂不可用')),
+      }),
+  )
+  await page.goto('/aftersales')
+  await expect(
+    page.getByRole('heading', { name: '售后记录暂时无法查看', exact: true }),
+  ).toBeVisible()
+  await expect(page.getByText(/当前地址 合成退货员/)).toBeVisible()
+  await expect(page.getByText('本店尚未设置退货地址。', { exact: true })).toHaveCount(0)
+})
+
 test('unknown approval survives reload and recovery keeps original body and key', async ({
   page,
 }) => {

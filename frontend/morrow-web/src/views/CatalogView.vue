@@ -42,6 +42,8 @@ const searchKeyword = computed(() =>
   typeof route.query.keyword === 'string' ? route.query.keyword : undefined,
 )
 const page = computed(() => Math.max(1, Math.min(500, Math.floor(Number(route.query.page) || 1))))
+const CATALOG_PAGE_SIZE = 10
+const layout = ref<'grid' | 'list'>('grid')
 const roots = computed(() =>
   categories.value.filter((item) => !item.parentId || String(item.parentId) === '0'),
 )
@@ -91,6 +93,15 @@ let brandRequest: AbortController | undefined
 
 function change(values: Record<string, string | undefined>) {
   router.push({ name: 'search', query: { ...route.query, page: undefined, ...values } })
+}
+function sortSelected(value: string) {
+  return value === 'sales'
+    ? ['2', '3'].includes(String(route.query.sort))
+    : String(route.query.sort || '') === value
+}
+function chooseSort(value: string) {
+  const next = value === 'sales' ? (String(route.query.sort) === '3' ? '2' : '3') : value
+  change({ sort: next || undefined })
 }
 function category(item: Category) {
   change({ category: String(item.categoryId) })
@@ -182,7 +193,7 @@ async function load() {
       {
         keyword: route.query.keyword || undefined,
         pageNum: page.value,
-        pageSize: 20,
+        pageSize: CATALOG_PAGE_SIZE,
         sort: route.query.sort || undefined,
         primaryCategoryId: level === 0 ? categoryId : undefined,
         secondaryCategoryId: level === 1 ? categoryId : undefined,
@@ -470,13 +481,13 @@ onUnmounted(() => {
           ><button
             v-for="item in [
               { value: '', label: '综合' },
-              { value: '2', label: '销量' },
+              { value: 'sales', label: '销量' },
               { value: '1', label: '最新' },
             ]"
             :key="item.value"
-            :class="{ active: String(route.query.sort || '') === item.value }"
-            :aria-pressed="String(route.query.sort || '') === item.value"
-            @click="change({ sort: item.value || undefined })"
+            :class="{ active: sortSelected(item.value) }"
+            :aria-pressed="sortSelected(item.value)"
+            @click="chooseSort(item.value)"
           >
             {{ item.label }}</button
           ><label
@@ -490,6 +501,24 @@ onUnmounted(() => {
               <option value="4">价格从高到低</option>
             </select></label
           ><span v-if="pages" class="page-indicator">{{ page }} / {{ pages }}</span>
+          <div class="catalog-view-switch" role="group" aria-label="商品显示方式">
+            <button
+              type="button"
+              aria-label="卡片视图"
+              :aria-pressed="layout === 'grid'"
+              @click="layout = 'grid'"
+            >
+              卡片
+            </button>
+            <button
+              type="button"
+              aria-label="列表视图"
+              :aria-pressed="layout === 'list'"
+              @click="layout = 'list'"
+            >
+              列表
+            </button>
+          </div>
         </div>
         <div v-if="loading" class="product-grid" role="status" aria-label="正在加载商品">
           <div v-for="n in 10" :key="n" class="skeleton-card">
@@ -510,7 +539,7 @@ onUnmounted(() => {
           message="试试其他关键词，或调整筛选条件。"
           ><RouterLink to="/search" class="button">查看全部商品</RouterLink></PageState
         >
-        <div v-else class="product-grid">
+        <div v-else class="product-grid" :class="{ 'catalog-list': layout === 'list' }">
           <ConsumerProductCard v-for="item in products" :key="item.spuId" :product="item" />
         </div>
         <nav v-if="pages > 1 && !error && !loading" class="pagination" aria-label="商品分页">

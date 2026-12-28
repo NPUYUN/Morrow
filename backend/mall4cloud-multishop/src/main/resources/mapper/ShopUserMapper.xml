@@ -31,7 +31,7 @@
     WHERE shop_user_id=#{userId} AND shop_id=#{shopId} FOR UPDATE
   </select>
   <select id="listByShopId" resultType="com.mall4j.cloud.multishop.vo.ShopUserVO">
-    select shop_user_id,nick_name,`code`,phone_num,has_account,status,version from shop_user
+    select shop_user_id,nick_name,`code`,phone_num,has_account,shop_id,status,version from shop_user
     where shop_id = #{shopId}
     <if test="nickName != null and nickName != ''">
      and nick_name like concat('%', #{nickName}, '%')

@@ -328,12 +328,123 @@ test('an unavailable agreement blocks SMS and can be retried without losing the 
   await page.getByLabel('手机号', { exact: true }).fill('19900000005')
   await expect(page.getByRole('alert')).toContainText('用户协议暂时无法加载')
   await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeDisabled()
-  await page.getByRole('button', { name: '重新加载协议', exact: true }).click()
+  await page.getByRole('button', { name: '重新加载协议与隐私政策', exact: true }).click()
   await expect(page.getByText('《用户注册协议》', { exact: true })).toBeVisible()
   await expect(page.getByLabel('手机号', { exact: true })).toHaveValue('19900000005')
   await expect(page.getByRole('checkbox')).not.toBeChecked()
   await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeEnabled()
 })
+
+const privacyFailures: { name: string; response: 'null' | 'missing' | 'version' | 'network' }[] = [
+  { name: 'null document', response: 'null' },
+  { name: 'missing document fields', response: 'missing' },
+  { name: 'version mismatch', response: 'version' },
+  { name: 'network failure', response: 'network' },
+]
+
+for (const scenario of privacyFailures)
+  test(`registration stays locked for a ${scenario.name} privacy response and recovers on retry`, async ({
+    page,
+  }) => {
+    await installAuth(page)
+    let broken = true
+    let reads = 0
+    await page.route('**/mall4cloud_platform/ua/documents/PRIVACY', async (route) => {
+      reads++
+      if (!broken) {
+        await route.fulfill({
+          json: success({
+            type: 'PRIVACY',
+            version: '2026-12',
+            title: '隐私政策',
+            content: '恢复后的隐私政策。',
+            effectiveAt: '2026-12-01T00:00:00Z',
+          }),
+        })
+      } else if (scenario.response === 'null') {
+        await route.fulfill({ json: success(null) })
+      } else if (scenario.response === 'missing') {
+        await route.fulfill({ json: success({ type: 'PRIVACY', version: '2026-12' }) })
+      } else if (scenario.response === 'version') {
+        await route.fulfill({
+          json: success({
+            type: 'PRIVACY',
+            version: '2026-11',
+            title: '隐私政策',
+            content: '版本不匹配。',
+            effectiveAt: '2026-12-01T00:00:00Z',
+          }),
+        })
+      } else await route.abort('failed')
+    })
+    const pageErrors: string[] = []
+    page.on('pageerror', (error) => pageErrors.push(error.message))
+    await page.goto('/register')
+    await page.getByLabel('手机号', { exact: true }).fill('19900000005')
+    await expect(page.getByRole('alert')).toContainText('隐私政策暂时无法加载')
+    await expect(page.getByRole('alert')).not.toContainText('Cannot read properties')
+    await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeDisabled()
+    await expect(page.getByRole('button', { name: '注册并前往登录' })).toBeDisabled()
+    await expect(page.getByRole('checkbox')).toHaveCount(0)
+
+    broken = false
+    await page.getByRole('button', { name: '重新加载协议与隐私政策', exact: true }).click()
+    await expect(page.getByText('《隐私政策》', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('手机号', { exact: true })).toHaveValue('19900000005')
+    await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeEnabled()
+    expect(reads).toBeGreaterThanOrEqual(2)
+    expect(pageErrors).toEqual([])
+  })
+
+test('a missing site-config privacy version also keeps registration disabled and is retryable', async ({
+  page,
+}) => {
+  await installAuth(page)
+  let broken = true
+  await page.route('**/mall4cloud_platform/ua/site-config', async (route) => {
+    await route.fulfill({
+      json: success(
+        broken
+          ? { agreementVersion: '2026-12' }
+          : { agreementVersion: '2026-12', privacyVersion: '2026-12' },
+      ),
+    })
+  })
+  await page.goto('/register')
+  await page.getByLabel('手机号', { exact: true }).fill('19900000005')
+  await expect(page.getByRole('alert')).toContainText('隐私政策暂时无法加载')
+  await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeDisabled()
+  broken = false
+  await page.getByRole('button', { name: '重新加载协议与隐私政策', exact: true }).click()
+  await expect(page.getByText('《隐私政策》', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeEnabled()
+})
+
+for (const path of ['/register', '/forgot-password'])
+  test(`${path} explains incomplete and invalid phone numbers and clears the error when corrected`, async ({
+    page,
+  }) => {
+    await installAuth(page)
+    await page.goto(path)
+    const phone = page.getByLabel('手机号', { exact: true })
+    await phone.fill('123')
+    await phone.blur()
+    await expect(page.getByRole('alert')).toContainText('请输入11位有效手机号')
+    await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeDisabled()
+    await expect(
+      page.getByRole('button', {
+        name: path === '/register' ? '注册并前往登录' : '确认重设密码',
+      }),
+    ).toBeDisabled()
+
+    await phone.fill('12345678901')
+    await expect(page.getByRole('alert')).toContainText('手机号格式不正确')
+    await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeDisabled()
+
+    await phone.fill('19900000005')
+    await expect(page.locator('#consumer-phone-error')).toBeEmpty()
+    await expect(page.getByRole('button', { name: '获取验证码', exact: true })).toBeEnabled()
+  })
 
 test('malformed SMS success stays unknown and cannot enable registration', async ({ page }) => {
   await installAuth(page)

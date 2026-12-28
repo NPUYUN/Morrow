@@ -19,6 +19,8 @@ const form = reactive({ phone: '', password: '', confirmPassword: '', nickName: 
 const agreement = ref<LegalDocument>()
 const agreementAccepted = ref(false)
 const agreementError = ref('')
+const privacyError = ref('')
+const phoneTouched = ref(false)
 const agreementDate = computed(() =>
   agreement.value ? new Date(agreement.value.effectiveAt).toLocaleDateString('zh-CN') : '',
 )
@@ -39,6 +41,13 @@ let mounted = true
 let agreementRevision = 0
 
 const phoneValid = computed(() => /^1[3-9][0-9]{9}$/.test(form.phone))
+const phoneError = computed(() => {
+  if (!phoneTouched.value || phoneValid.value) return ''
+  return form.phone.length < 11 ? '请输入11位有效手机号。' : '手机号格式不正确，请检查号码。'
+})
+const registrationReady = computed(
+  () => !!agreement.value && !!privacy.value && !agreementLoading.value,
+)
 const passwordHint = '6–20位，至少包含大写、小写、数字、特殊符号中的两类，且不能与手机号相同。'
 const localTestHost = allowsLocalSmsTestLink(window.location.hostname)
 const passwordError = computed(() => {
@@ -52,7 +61,9 @@ const passwordError = computed(() => {
 const confirmError = computed(() =>
   form.confirmPassword && form.password !== form.confirmPassword ? '两次输入的密码不一致。' : '',
 )
-const canRequestSms = computed(() => phoneValid.value && (!isRegister.value || !!agreement.value))
+const canRequestSms = computed(
+  () => phoneValid.value && (!isRegister.value || registrationReady.value),
+)
 const canSubmit = computed(() => {
   const base =
     phoneValid.value &&
@@ -63,14 +74,16 @@ const canSubmit = computed(() => {
     !busy.value &&
     !operationUnknown.value
   if (isRegister.value)
-    return base && !!requestId.value && !!agreement.value && agreementAccepted.value
+    return base && !!requestId.value && registrationReady.value && agreementAccepted.value
   return base && !!requestId.value && !!form.password && form.password === form.confirmPassword
 })
 
 async function loadAgreement() {
   const revision = ++agreementRevision
   agreement.value = undefined
+  privacy.value = undefined
   agreementError.value = ''
+  privacyError.value = ''
   agreementAccepted.value = false
   agreementLoading.value = false
   if (siteRole !== 'consumer' && siteRole !== 'unified') {
@@ -80,11 +93,15 @@ async function loadAgreement() {
   if (!isRegister.value) return
   agreementLoading.value = true
   try {
-    const [result, policy] = await Promise.all([authApi.registrationAgreement(), authApi.privacy()])
-    if (mounted && revision === agreementRevision) privacy.value = policy
-    if (mounted && revision === agreementRevision) agreement.value = result
-  } catch (error) {
-    if (mounted && revision === agreementRevision) agreementError.value = errorMessage(error)
+    const [termsResult, privacyResult] = await Promise.allSettled([
+      authApi.registrationAgreement(),
+      authApi.privacy(),
+    ])
+    if (!mounted || revision !== agreementRevision) return
+    if (termsResult.status === 'fulfilled') agreement.value = termsResult.value
+    else agreementError.value = errorMessage(termsResult.reason)
+    if (privacyResult.status === 'fulfilled') privacy.value = privacyResult.value
+    else privacyError.value = errorMessage(privacyResult.reason)
   } finally {
     if (mounted && revision === agreementRevision) agreementLoading.value = false
   }
@@ -97,6 +114,7 @@ watch(
     form.confirmPassword = ''
     passwordTouched.value = false
     confirmTouched.value = false
+    phoneTouched.value = false
     void loadAgreement()
   },
   { immediate: true },
@@ -181,6 +199,10 @@ async function submit() {
     notice.value = '请阅读并同意当前用户协议。'
     return
   }
+  if (isRegister.value && !registrationReady.value) {
+    notice.value = '用户协议和隐私政策均确认可用后才能注册，请重新加载后再试。'
+    return
+  }
   if (!isRegister.value && form.password !== form.confirmPassword) {
     notice.value = '两次输入的新密码不一致。'
     return
@@ -245,11 +267,12 @@ onBeforeUnmount(() => {
     <section class="access-action">
       <h1>{{ title }}</h1>
 
-      <p v-if="isRegister && agreementLoading" role="status">正在加载用户协议…</p>
-      <div v-if="isRegister && agreementError" class="auth-state" role="alert">
-        <p>用户协议暂时无法加载。{{ agreementError }}</p>
+      <p v-if="isRegister && agreementLoading" role="status">正在加载用户协议与隐私政策…</p>
+      <div v-if="isRegister && (agreementError || privacyError)" class="auth-state" role="alert">
+        <p v-if="agreementError">用户协议暂时无法加载。{{ agreementError }}</p>
+        <p v-if="privacyError">隐私政策暂时无法加载。{{ privacyError }}</p>
         <button type="button" class="auth-secondary" :disabled="busy" @click="loadAgreement">
-          重新加载协议
+          重新加载协议与隐私政策
         </button>
       </div>
       <details v-if="localTestHost" class="access-tip">
@@ -268,11 +291,16 @@ onBeforeUnmount(() => {
           autocomplete="tel"
           inputmode="numeric"
           maxlength="11"
+          :aria-invalid="!!phoneError"
+          aria-describedby="consumer-phone-error"
+          @blur="phoneTouched = true"
           required
         />
-
-        <small class="field-error" v-if="form.phone.length === 11 && !phoneValid"
-          >手机号格式不正确</small
+        <small
+          id="consumer-phone-error"
+          class="field-error"
+          :role="phoneError ? 'alert' : undefined"
+          >{{ phoneError }}</small
         >
         <label for="consumer-sms-code">短信验证码</label>
         <div class="sms-row">
@@ -399,16 +427,12 @@ onBeforeUnmount(() => {
             <small>随用户协议 {{ agreement.version }} 生效</small>
           </details>
         </div>
-        <div v-if="isRegister && agreement" class="agreement-check">
+        <div v-if="isRegister && registrationReady && agreement" class="agreement-check">
           <input id="consumer-agreement" v-model="agreementAccepted" type="checkbox" />
           <label for="consumer-agreement">我已阅读并同意上述注册协议、隐私政策和会员服务条款</label>
         </div>
         <p v-if="notice" class="auth-notice" role="status">{{ notice }}</p>
-        <button
-          class="auth-submit"
-          type="submit"
-          :disabled="!canSubmit || (isRegister && !agreement)"
-        >
+        <button class="auth-submit" type="submit" :disabled="!canSubmit">
           {{ busy ? '正在处理…' : isRegister ? '注册并前往登录' : '确认重设密码' }}
         </button>
       </form>

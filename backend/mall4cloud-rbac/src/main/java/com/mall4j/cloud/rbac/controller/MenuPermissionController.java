@@ -75,9 +75,9 @@ public class MenuPermissionController {
 	}
 
 	@GetMapping(value = "/page")
-    public ServerResponseEntity<java.util.Map<String,Object>> pagePermissions(PageDTO pageDTO) {
+    public ServerResponseEntity<java.util.Map<String,Object>> pagePermissions(PageDTO pageDTO,@RequestParam(required=false) String keyword) {
         if(!isPlatform(AuthUserContext.get()))throw ApiV1Exception.rejected("FORBIDDEN");
-        return ServerResponseEntity.success(management.page(pageDTO.getPageNum(),pageDTO.getPageSize(),null));
+        return ServerResponseEntity.success(management.page(pageDTO.getPageNum(),pageDTO.getPageSize(),null,keyword));
     }
 
 	private boolean isManagementIdentity(UserInfoInTokenBO identity) {

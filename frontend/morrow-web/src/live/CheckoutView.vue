@@ -144,7 +144,11 @@ function quoteInput(): QuoteInput {
       .filter(([, id]) => id.trim())
       .map(([shopId, id]) => [shopId, id.trim()]),
   )
-  const points = pointsText.value.trim() ? Number(pointsText.value) : undefined
+  // Keep the editable value as text. Vue's v-model.number conversion for
+  // type="number" caused callers that build a snapshot to call trim() on a
+  // number while the user was typing.
+  const rawPoints = String(pointsText.value ?? '').trim()
+  const points = rawPoints ? Number(rawPoints) : undefined
   const remarksByShop = Object.fromEntries(
     Object.entries(remarks.value).filter(([, value]) => value.trim()),
   )
@@ -171,6 +175,17 @@ function quoteInput(): QuoteInput {
   }
 }
 
+function pointsInputError() {
+  const raw = String(pointsText.value ?? '').trim()
+  if (!raw) return ''
+  if (!/^\d+$/.test(raw)) return '积分必须是非负整数。'
+  const requested = Number(raw)
+  if (!Number.isSafeInteger(requested)) return '积分超出可处理范围，请修改后再试。'
+  const available = quote.value?.availablePoints
+  if (available !== undefined && requested > available) return `当前最多可使用 ${available} 积分。`
+  return ''
+}
+
 function buyNowInput(): BuyNowQuoteInput & { spuId: string } {
   const item = buyNow.value
   const { cartItemIds: _cartItemIds, ...options } = quoteInput()
@@ -193,6 +208,8 @@ function validQuoteSnapshot(snapshot = checkoutSnapshot()): string | null {
   if (!addressId.value) return '请选择有效的收货地址。'
   const invoiceError = invoiceValidationError(body.invoice)
   if (invoiceError) return invoiceError
+  const pointsError = pointsInputError()
+  if (pointsError) return pointsError
   if (!Number.isSafeInteger(body.points ?? 0) || (body.points ?? 0) < 0)
     return '积分必须是非负整数。'
   if (replacementGroup.value) {
@@ -771,7 +788,7 @@ onUnmounted(() => {
     @retry="load"
   />
   <template v-else>
-    <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+    <p v-if="error && error !== pointsInputError()" class="field-error" role="alert">{{ error }}</p>
     <p v-if="notice" class="payment-note" role="status">{{ notice }}</p>
     <p v-if="submissionPending" class="payment-note" role="status">
       订单提交结果尚未确认，请先查询结果，再决定是否重试。
@@ -917,14 +934,19 @@ onUnmounted(() => {
             >使用积分
             <input
               v-model="pointsText"
+              aria-label="使用积分"
               inputmode="numeric"
-              type="number"
-              min="0"
-              step="1"
+              type="text"
+              maxlength="19"
+              autocomplete="off"
               placeholder="0"
-              :max="quote?.availablePoints || 0"
               :disabled="busy || submissionPending || !quote?.availablePoints"
+              :aria-invalid="Boolean(pointsInputError())"
+              :aria-describedby="pointsInputError() ? 'checkout-points-error' : undefined"
           /></label>
+          <p v-if="pointsInputError()" id="checkout-points-error" class="field-error" role="alert">
+            {{ pointsInputError() }}
+          </p>
           <label v-for="shop in checkoutShops" :key="`remark-${shop.shopId}`" class="form-row"
             >{{ shop.shopName }} 备注
             <input

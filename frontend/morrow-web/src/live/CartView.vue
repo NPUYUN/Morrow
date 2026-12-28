@@ -26,6 +26,10 @@ const session = useSession()
 const undoItem = ref<CartItem>()
 const undoChecked = ref(false)
 const undoSeconds = ref(0)
+const countEditorRevision = ref(0)
+const cartMutationUnknown = ref(
+  sessionStorage.getItem(siteStorageKey('pendingCartUnknown')) === '1',
+)
 let undoTimer: ReturnType<typeof setInterval> | undefined
 let requestGeneration = 0
 let undoToken = ''
@@ -65,9 +69,12 @@ async function load() {
   try {
     const result = await shopApi.cart()
     if (generation === requestGeneration && readSessionId() === token) {
+      const recoveredUnknown = cartMutationUnknown.value
       cart.value = result
       badge.set(result)
+      cartMutationUnknown.value = false
       sessionStorage.removeItem(siteStorageKey('pendingCartUnknown'))
+      if (recoveredUnknown) actionError.value = ''
     }
   } catch (reason) {
     if (generation === requestGeneration && readSessionId() === token) {
@@ -80,6 +87,10 @@ async function load() {
 }
 async function mutate(action: () => Promise<void>) {
   if (busy.value) return
+  if (cartMutationUnknown.value) {
+    actionError.value = '上一项购物车操作结果尚未确认，请先重新读取购物车。'
+    return
+  }
   busy.value = true
   actionError.value = ''
   const token = readSessionId()
@@ -90,10 +101,12 @@ async function mutate(action: () => Promise<void>) {
     if (generation === requestGeneration && readSessionId() === token) {
       cart.value = result
       badge.set(result)
+      cartMutationUnknown.value = false
       sessionStorage.removeItem(siteStorageKey('pendingCartUnknown'))
     }
   } catch (reason) {
-    if (generation === requestGeneration && readSessionId() === token) {
+    if (!disposed && generation === requestGeneration && readSessionId() === token) {
+      countEditorRevision.value++
       actionError.value =
         operationState(reason) === 'UNKNOWN' || operationState(reason) === 'PROCESSING'
           ? `${errorMessage(reason)} 已刷新购物车状态，请核对数量后再决定下一步。`
@@ -101,7 +114,7 @@ async function mutate(action: () => Promise<void>) {
       await load()
     }
   } finally {
-    busy.value = false
+    if (!disposed && readSessionId() === token) busy.value = false
   }
 }
 function check(rows: CartItem[], checked: boolean) {
@@ -112,7 +125,12 @@ function check(rows: CartItem[], checked: boolean) {
   )
 }
 function count(item: CartItem, value: number | undefined) {
-  if (!value || !Number.isInteger(value) || value < 1 || value === item.count) return
+  if (value === undefined || !Number.isInteger(value) || value < 0 || value > 999) return
+  if (value === item.count) return
+  if (value === 0) {
+    void deleteSingle(item, true)
+    return
+  }
   // The upstream endpoint accepts a quantity delta, not an absolute quantity.
   mutate(() =>
     shopApi.changeCart({
@@ -123,33 +141,125 @@ function count(item: CartItem, value: number | undefined) {
     }),
   )
 }
-async function remove(rows: CartItem[], bulk = false) {
-  if (rows.length === 1 && !bulk) {
-    const item = rows[0]
-    if (busy.value) return
-    busy.value = true
-    actionError.value = ''
-    const token = readSessionId() || ''
+
+function isCurrent(token: string | null, generation: number) {
+  return !disposed && generation === requestGeneration && readSessionId() === token
+}
+
+function beginUndo(item: CartItem, token: string | null) {
+  undoItem.value = { ...item }
+  undoChecked.value = item.isChecked === 1
+  undoToken = token || ''
+  undoSeconds.value = 5
+  if (undoTimer) clearInterval(undoTimer)
+  undoTimer = setInterval(() => {
+    undoSeconds.value--
+    if (undoSeconds.value <= 0) clearUndo()
+  }, 1000)
+}
+
+async function deleteSingle(item: CartItem, confirmZero = false) {
+  if (busy.value || cartMutationUnknown.value) {
+    if (cartMutationUnknown.value)
+      actionError.value = '上一项购物车操作结果尚未确认，请先重新读取购物车。'
+    return
+  }
+  busy.value = true
+  actionError.value = ''
+  const token = readSessionId()
+  const generation = ++requestGeneration
+  const current = () => isCurrent(token, generation)
+  try {
+    if (confirmZero) {
+      try {
+        await ElMessageBox.confirm(`将 ${item.spuName} 从购物车移除？`, '移除商品', {
+          confirmButtonText: '确认移除',
+          cancelButtonText: '继续保留',
+          type: 'warning',
+          customClass: 'cx-consumer-dialog',
+        })
+      } catch {
+        if (current()) countEditorRevision.value++
+        return
+      }
+    }
+    if (!current()) return
+
+    const latest = items.value.find((row) => row.cartItemId === item.cartItemId)
+    if (!latest || latest.count !== item.count) {
+      countEditorRevision.value++
+      const refreshed = await shopApi.cart()
+      if (!current()) return
+      cart.value = refreshed
+      badge.set(refreshed)
+      cartMutationUnknown.value = false
+      sessionStorage.removeItem(siteStorageKey('pendingCartUnknown'))
+      actionError.value = '商品数量已变化，已重新读取服务器购物车；请核对后再操作。'
+      return
+    }
+
+    let actionFailure: unknown
     try {
       await shopApi.deleteCart([item.cartItemId])
-      await load()
-      if (readSessionId() === token) {
-        undoItem.value = { ...item }
-        undoChecked.value = item.isChecked === 1
-        undoToken = token
-        undoSeconds.value = 5
-        if (undoTimer) clearInterval(undoTimer)
-        undoTimer = setInterval(() => {
-          undoSeconds.value--
-          if (undoSeconds.value <= 0) clearUndo()
-        }, 1000)
-      }
     } catch (reason) {
-      actionError.value = errorMessage(reason)
-      await load()
-    } finally {
-      busy.value = false
+      actionFailure = reason
     }
+    if (!current()) return
+
+    try {
+      const refreshed = await shopApi.cart()
+      if (!current()) return
+      cart.value = refreshed
+      badge.set(refreshed)
+      cartMutationUnknown.value = false
+      sessionStorage.removeItem(siteStorageKey('pendingCartUnknown'))
+      const stillPresent = refreshed.shopCarts
+        .flatMap((shop) => shop.shopCartItem)
+        .some((row) => row.cartItemId === item.cartItemId)
+      const uncertain =
+        !actionFailure ||
+        operationState(actionFailure) === 'UNKNOWN' ||
+        operationState(actionFailure) === 'PROCESSING'
+      if (!stillPresent) {
+        if (uncertain) beginUndo(item, token)
+        else actionError.value = errorMessage(actionFailure)
+        return
+      }
+
+      if (uncertain) {
+        cartMutationUnknown.value = true
+        sessionStorage.setItem(siteStorageKey('pendingCartUnknown'), '1')
+        actionError.value = '服务器仍返回该商品，删除结果尚未确认。请重新读取购物车后再操作。'
+      } else {
+        actionError.value = errorMessage(actionFailure)
+      }
+    } catch (refreshFailure) {
+      if (!current()) return
+      const uncertain =
+        !actionFailure ||
+        operationState(actionFailure) === 'UNKNOWN' ||
+        operationState(actionFailure) === 'PROCESSING'
+      if (uncertain) {
+        cartMutationUnknown.value = true
+        sessionStorage.setItem(siteStorageKey('pendingCartUnknown'), '1')
+        actionError.value = `${errorMessage(actionFailure || refreshFailure)} 删除结果尚未确认，请重新读取购物车。`
+      } else {
+        actionError.value = `${errorMessage(actionFailure)} 购物车刷新失败，请重新读取确认。`
+      }
+    }
+  } catch (reason) {
+    if (current()) {
+      actionError.value = errorMessage(reason)
+      countEditorRevision.value++
+    }
+  } finally {
+    if (readSessionId() === token) busy.value = false
+  }
+}
+
+async function remove(rows: CartItem[], bulk = false) {
+  if (rows.length === 1 && !bulk) {
+    await deleteSingle(rows[0])
     return
   }
   try {
@@ -207,13 +317,17 @@ async function undoDelete() {
     clearUndo()
     await load()
   } finally {
-    busy.value = false
+    if (current()) busy.value = false
+    else if (readSessionId() !== token && undoToken === token) clearUndo()
   }
 }
 watch(
   () => session.sessionId,
   (token) => {
     requestGeneration++
+    busy.value = false
+    cartMutationUnknown.value = false
+    sessionStorage.removeItem(siteStorageKey('pendingCartUnknown'))
     clearUndo()
     cartQuery.value = ''
     cart.value = { shopCarts: [], totalMoney: 0 }
@@ -243,7 +357,18 @@ onUnmounted(() => {
     ><RouterLink to="/" class="button primary">去逛逛</RouterLink></PageState
   >
   <template v-else
-    ><p v-if="actionError" class="field-error" role="alert">{{ actionError }}</p>
+    ><p v-if="actionError" class="field-error" role="alert">
+      {{ actionError }}
+      <button
+        v-if="cartMutationUnknown"
+        class="text-button"
+        type="button"
+        :disabled="loading || busy"
+        @click="load"
+      >
+        重新读取购物车
+      </button>
+    </p>
     <p v-if="!items.length" class="payment-note">购物车还是空的，请核对服务端购物车状态。</p>
     <div v-if="undoItem" class="undo-notice" role="status">
       <span
@@ -323,8 +448,9 @@ onUnmounted(() => {
               </div></RouterLink
             ><span>{{ money(item.skuPriceFee) }}</span
             ><ElInputNumber
+              :key="`${item.cartItemId}:${countEditorRevision}`"
               :model-value="item.count"
-              :min="1"
+              :min="0"
               :max="999"
               :precision="0"
               :disabled="busy"

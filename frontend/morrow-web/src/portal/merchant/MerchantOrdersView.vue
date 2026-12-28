@@ -55,6 +55,12 @@ let controller: AbortController | undefined
 let mounted = true
 
 const pages = computed(() => Math.max(result.value?.pages || 0, 1))
+const detailGoodsAmount = computed(() => {
+  const items = detail.value?.orderItems
+  if (!items?.length || items.some((item) => item.spuTotalAmount === null)) return null
+  const amount = items.reduce((sum, item) => sum + (item.spuTotalAmount || 0), 0)
+  return Number.isSafeInteger(amount) ? amount : null
+})
 const shipAllowedByServer = computed(
   () => detail.value?.status === 2 && detail.value.availableActions.includes('SHIP'),
 )
@@ -516,8 +522,12 @@ onBeforeUnmount(() => {
         </div>
         <dl class="merchant-facts">
           <div>
-            <dt>商品总额</dt>
-            <dd>{{ formatCnyFee(detail.total) }}</dd>
+            <dt>商品金额</dt>
+            <dd>
+              {{
+                detailGoodsAmount === null ? '商品金额暂不可用' : formatCnyFee(detailGoodsAmount)
+              }}
+            </dd>
           </div>
           <div>
             <dt>{{ detail.status === 1 ? '应付金额' : '实付金额' }}</dt>

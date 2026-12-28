@@ -388,6 +388,69 @@
   .catalog-results .sort-bar button {
     min-height: 32px;
   }
+  .catalog-view-switch {
+    display: inline-flex;
+    gap: 3px;
+    margin-left: auto;
+    padding: 3px;
+    border: 1px solid #e8e8e8;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .catalog-view-switch button {
+    min-height: 30px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    color: #555;
+    white-space: nowrap;
+  }
+  .catalog-view-switch button[aria-pressed='true'] {
+    color: #e64400;
+    background: #fff0e6;
+    font-weight: 600;
+  }
+  .catalog-results .product-grid.catalog-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .catalog-list .consumer-product-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 8px;
+  }
+  .catalog-list .consumer-product-link {
+    display: grid;
+    grid-template-columns: clamp(76px, 12vw, 128px) minmax(0, 1fr);
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .catalog-list .consumer-product-link > .product-image {
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1;
+    border-radius: 8px;
+  }
+  .catalog-list .consumer-product-copy {
+    min-width: 0;
+    padding: 8px 12px;
+  }
+  .catalog-list .consumer-product-copy h2 {
+    height: auto;
+    min-height: 0;
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+  }
+  .catalog-list .consumer-product-price {
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .catalog-list .consumer-card-favorite {
+    flex: 0 0 auto;
+    opacity: 1;
+  }
   @media (min-width: 980px) {
     .catalog-results {
       display: grid;
@@ -416,6 +479,24 @@
       gap: 10px;
       align-items: center;
       width: auto;
+    }
+  }
+  @media (max-width: 420px) {
+    .catalog-results .sort-bar {
+      flex-wrap: wrap;
+      overflow: visible;
+    }
+    .catalog-view-switch {
+      margin-left: 0;
+    }
+    .catalog-list .consumer-product-link {
+      grid-template-columns: 72px minmax(0, 1fr);
+    }
+    .catalog-list .consumer-product-copy {
+      padding-inline: 8px;
+    }
+    .catalog-list .consumer-product-price .price {
+      font-size: 18px;
     }
   }
 }

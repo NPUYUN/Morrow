@@ -52,6 +52,11 @@
         join `sku` sku on s.`spu_id` = sku.`spu_id` and sku.party_code = #{spu.partyCode}
     </if>
     where s.status <![CDATA[<>]]> -1
+    <!-- Merchant scope is derived from the authenticated service context. Keep it in SQL so
+         pagination and export can never include another shop's rows. -->
+    <if test="spu.shopId != null">
+      and s.shop_id = #{spu.shopId}
+    </if>
     <if test="spu.spuId != null">
       and s.spu_id = #{spu.spuId}
     </if>

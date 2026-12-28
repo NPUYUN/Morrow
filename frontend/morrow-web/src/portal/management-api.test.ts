@@ -181,6 +181,35 @@ describe('merchant and platform management API adapters', () => {
     })
   })
 
+  it('keeps nullable numeric refund IDs and opaque zero-settlement IDs without losing precision', async () => {
+    vi.mocked(request).mockResolvedValueOnce({
+      list: [
+        aftersale,
+        { ...aftersale, aftersaleId: '9102', refundId: 'zero-auth-900' },
+        { ...aftersale, aftersaleId: '9103', refundId: '9223372036854775807' },
+      ],
+      total: 3,
+      pages: 1,
+      pageNum: 1,
+      pageSize: 20,
+    })
+    const page = await managementApi.aftersalePage(
+      { pageNum: 1, pageSize: 20 },
+      { sessionId: 'merchant-token' },
+    )
+    expect(page.list.map((row) => row.refundId)).toEqual([
+      null,
+      'zero-auth-900',
+      '9223372036854775807',
+    ])
+    await expect(
+      managementApi.merchantRefund('zero-auth-900', { sessionId: 'merchant-token' }),
+    ).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE',
+    })
+    expect(vi.mocked(request)).toHaveBeenCalledTimes(1)
+  })
+
   it('reads and writes the shop singleton return address with the service version', async () => {
     const address = {
       addrId: '7101',

@@ -72,4 +72,26 @@ class ManagementCatalogContractTest {
  @Test void foreignMenuCannotBeGrantedAndPageBoundsAreValidated()throws Exception{
   var b=role();b.withArray("menuIds").add("11");assertEquals("FORBIDDEN",code(()->tx.executeWithoutResult(s->service.save(b,false))));verify(roles,never()).save(any(),anyList(),anyList());assertEquals("VALIDATION_FAILED",code(()->service.page(1,0,null)));assertEquals("VALIDATION_FAILED",code(()->resources.page(501,20,null)));
  }
+ @Test void resourceSearchFiltersBeforeCountingAndKeepsCatalogScope()throws Exception{
+  var first=resource();first.put("name","目标订单接口").put("path","/mall4cloud_order/m/order/page");
+  tx.executeWithoutResult(s->resources.save(first,false));
+  var other=resource();other.put("name","会员接口").put("path","/mall4cloud_user/p/members/page").put("sysType",2).put("menuId","22");
+  tx.executeWithoutResult(s->resources.save(other,false));
+  assertEquals(1L,resources.page(1,10,2,"会员接口").get("total"));
+  assertEquals(0L,resources.page(1,10,1,"会员接口").get("total"));
+  var matched=resources.page(1,1,1,"目标订单");
+  assertEquals(1L,matched.get("total"));assertEquals(1L,matched.get("pages"));assertEquals(1,((List<?>)matched.get("list")).size());
+  var missing=resources.page(1,10,1,"DF28-P-NO-MATCH-9999");
+  assertEquals(0L,missing.get("total"));assertEquals(0L,missing.get("pages"));assertTrue(((List<?>)missing.get("list")).isEmpty());
+  assertEquals(1L,resources.page(1,10,1,null).get("total"));
+ }
+ @Test void merchantRoleSearchUsesTheTenantScopedBackendKeyword()throws Exception{
+  identity(1,2001L);
+  jdbc.update("INSERT INTO role(role_name,remark,biz_type,tenant_id) VALUES('目标角色','',1,2001),('另店角色','',1,2002),('平台角色','',2,NULL)");
+  var matched=service.page(1,10,"目标");
+  assertEquals(1L,matched.get("total"));assertEquals(1,((List<?>)matched.get("list")).size());
+  var missing=service.page(1,10,"DF28-P-NO-MATCH-9999");
+  assertEquals(0L,missing.get("total"));assertEquals(0L,missing.get("pages"));assertTrue(((List<?>)missing.get("list")).isEmpty());
+  assertEquals(1L,service.page(1,10,null).get("total"));
+ }
 }
