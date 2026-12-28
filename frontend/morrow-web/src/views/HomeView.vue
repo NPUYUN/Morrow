@@ -34,9 +34,9 @@ import {
   ArrowLeft,
   ArrowRight,
 } from '../consumer/icons'
-import { errorMessage } from '../api/client'
 import ProductImage from '../components/ProductImage.vue'
 import LoadingDots from '../components/LoadingDots.vue'
+import HomeQuickLinks from '../components/HomeQuickLinks.vue'
 
 import ShopIcon from '../components/ShopIcon.vue'
 import ConsumerProductCard from '../components/ConsumerProductCard.vue'
@@ -51,7 +51,6 @@ const catalogQuery = computed(() =>
   ),
 )
 
-const products = ref<Product[]>([])
 const categories = ref<Category[]>([])
 const banners = ref<Banner[]>([])
 
@@ -59,10 +58,8 @@ const configuredSections = ref<StorefrontSection[]>([])
 const sectionsConfigured = ref(false)
 const sectionsError = ref('')
 const floors = ref<{ category: Category; products: Product[]; unavailable: boolean }[]>([])
-const loading = ref(true),
-  homePending = ref(true),
+const homePending = ref(true),
   categoriesPending = ref(true)
-const error = ref('')
 const categoryError = ref('')
 const floorLoading = ref(true)
 const slide = ref(0)
@@ -141,17 +138,29 @@ function showMenu(c?: Category, delay = 0) {
 }
 const selected = ref('')
 const page = ref(1)
-const display = computed(() => {
-  const groups = configuredSections.value.filter((v) => v.state === 'AVAILABLE')
-  const src = Array.from({ length: 10 }, (_, i) =>
-    groups.map((g) => g.products[i]).filter((p): p is Product => !!p),
+const recommendationPending = computed(
+  () =>
+    homePending.value || (!sectionsConfigured.value && !sectionsError.value && floorLoading.value),
+)
+const availableSections = computed(() =>
+  configuredSections.value.filter((section) => section.state === 'AVAILABLE'),
+)
+const featured = computed(() => {
+  if (recommendationPending.value || sectionsError.value) return []
+  const groups = sectionsConfigured.value ? availableSections.value : floors.value
+  const interleaved = Array.from({ length: 10 }, (_, index) =>
+    groups.map((group) => group.products[index]).filter((item): item is Product => !!item),
   ).flat()
-  const group = selected.value
-    ? configuredSections.value.find((s) => s.sectionId === selected.value)?.products || []
-    : [...src, ...products.value]
-  const unique = [...new Map(group.map((p) => [p.spuId, p])).values()]
-  const pos = ((page.value - 1) * 10) % Math.max(unique.length, 1)
-  return [...unique.slice(pos), ...unique.slice(0, pos)]
+  return [...new Map(interleaved.map((item) => [item.spuId, item])).values()]
+})
+const display = computed(() => {
+  if (selected.value)
+    return (
+      availableSections.value.find((section) => section.sectionId === selected.value)?.products ??
+      []
+    )
+  const pos = ((page.value - 1) * 10) % Math.max(featured.value.length, 1)
+  return [...featured.value.slice(pos), ...featured.value.slice(0, pos)]
 })
 const sidePromos = computed(() =>
   ['SIDE_A', 'SIDE_B'].map((pos) => banners.value.find((b) => b.position === pos)),
@@ -205,15 +214,9 @@ function swipe(e: TouchEvent) {
 }
 const highlights = computed(
   () =>
-    configuredSections.value.find((g) => g.title === '潮电数码')?.products?.[0] ??
-    products.value[1],
+    availableSections.value.find((section) => section.title === '潮电数码')?.products[0] ??
+    featured.value[0],
 )
-const picks = [
-  ['领券中心', '/coupons', 'coupon'],
-  ['限时活动', '/promotions', 'activity'],
-  ['积分兑换', '/account/exchanges', 'gift'],
-  ['新品上架', '/search?sort=1', 'shop'],
-]
 const personal = [
   ['我的订单', '/orders', 'check'],
   ['收藏夹', '/account/favorites', 'heart'],
@@ -223,15 +226,12 @@ const personal = [
 async function load() {
   const era = ++generation
   if (catalogQuery.value) return
-  loading.value = true
-  error.value = ''
   categoryError.value = ''
   sectionsError.value = ''
   configuredSections.value = []
   sectionsConfigured.value = false
   banners.value = []
   floors.value = []
-  products.value = []
   homePending.value = true
   categoriesPending.value = true
   floorLoading.value = true
@@ -265,31 +265,19 @@ async function load() {
     .finally(() => {
       if (era === generation) categoriesPending.value = false
     })
-  void Promise.all([directory, home]).then(() => {
-    if (era !== generation) return
-    if (!sectionsError.value && !sectionsConfigured.value) void loadFloors(era)
-    else floorLoading.value = false
-  })
-  try {
-    const catalog = await shopApi.search({ pageNum: 1, pageSize: 20 })
-    if (era !== generation) return
-    if (!Array.isArray(catalog?.list)) throw new Error('商品暂时无法加载')
-    products.value = [
-      ...new Map(
-        catalog.list.flatMap((group) => group.spus || []).map((item) => [item.spuId, item]),
-      ).values(),
-    ]
-  } catch (reason) {
-    if (era === generation) error.value = errorMessage(reason)
-  } finally {
-    if (era === generation) loading.value = false
-  }
+  await Promise.all([directory, home])
+  if (era !== generation) return
+  if (!sectionsError.value && !sectionsConfigured.value) await loadFloors(era)
+  else floorLoading.value = false
 }
 
 /** 按一级分类拉取楼层商品：真实数据驱动，不伪造运营内容 */
 async function loadFloors(era: number) {
   floorLoading.value = true
-  const targets = roots.value.slice(0, 8)
+  // The course seed taxonomy remains searchable for smoke tests, outside homepage curation.
+  const targets = roots.value
+    .filter((category) => category.categoryId !== '9910000001101')
+    .slice(0, 8)
   if (!targets.length) {
     floors.value = []
     floorLoading.value = false
@@ -434,7 +422,7 @@ onBeforeUnmount(() => {
             <StorefrontBanner :key="currentBanner.imgUrl" :banner="currentBanner" eager />
           </Transition>
           <div
-            v-else-if="homePending || loading"
+            v-else-if="recommendationPending"
             class="hero-pending"
             role="status"
             aria-label="正在加载推荐"
@@ -467,11 +455,11 @@ onBeforeUnmount(() => {
           <strong>本周精选 <small>好物</small></strong>
           <div v-for="(promo, i) in sidePromos" :key="i">
             <StorefrontBanner v-if="promo" :banner="promo" />
-            <RouterLink v-else-if="products[i]" :to="'/products/' + products[i].spuId"
-              ><ProductImage :src="products[i].mainImgUrl" :alt="products[i].spuName"
+            <RouterLink v-else-if="featured[i]" :to="'/products/' + featured[i].spuId"
+              ><ProductImage :src="featured[i].mainImgUrl" :alt="featured[i].spuName"
             /></RouterLink>
             <div
-              v-else-if="homePending || loading"
+              v-else-if="recommendationPending"
               class="product-image home-shimmer"
               role="status"
               aria-label="正在加载本周精选"
@@ -492,27 +480,11 @@ onBeforeUnmount(() => {
           >
           <RouterLink to="/categories"><Grid />全部分类</RouterLink>
         </nav>
-        <nav class="xd-picks">
-          <RouterLink v-for="([label, path, icon], i) in picks" :to="path" :key="path">
-            <strong>{{ label }} <span>›</span></strong>
-            <ProductImage
-              v-if="i === 3 && products.length"
-              :src="products[0].mainImgUrl"
-              :alt="products[0].spuName"
-            />
-            <ProductImage
-              v-else-if="i === 1 && highlights"
-              :src="highlights.mainImgUrl"
-              :alt="highlights.spuName"
-            />
-            <div
-              v-else-if="(i === 1 || i === 3) && (homePending || loading)"
-              class="product-image home-shimmer"
-              aria-hidden="true"
-            />
-            <ShopIcon v-else :name="icon" />
-          </RouterLink>
-        </nav>
+        <HomeQuickLinks
+          :promotion="highlights"
+          :new-arrival="featured[1] ?? featured[0]"
+          :pending="recommendationPending"
+        />
       </div>
       <aside class="xd-member">
         <div class="xd-who">
@@ -562,17 +534,18 @@ onBeforeUnmount(() => {
       </button>
       <button v-if="!selected && display.length > 10" @click="page++"><Refresh />换一批</button>
     </nav>
-    <p v-if="sectionsError || error">
-      {{ sectionsError || error }} <button class="text-button" @click="load">重新加载</button>
+    <p v-if="sectionsError" role="alert">
+      {{ sectionsError }} <button class="text-button" @click="load">重新加载</button>
     </p>
     <div
-      v-if="(loading || homePending) && !display.length"
+      v-else-if="recommendationPending"
       class="product-grid pending-grid"
       role="status"
       aria-label="正在加载商品"
     >
       <i v-for="n in 5" :key="n" />
     </div>
+    <p v-else-if="!selected && !display.length">暂无精选商品</p>
     <template v-if="selected"
       ><p
         v-for="group in configuredSections.filter(
@@ -589,14 +562,6 @@ onBeforeUnmount(() => {
     <RouterLink class="xd-more" to="/search">浏览全部商品 ›</RouterLink>
     <PublicNotices />
     <StorefrontBanner v-for="banner in floorPromos" :key="banner.imgUrl" :banner="banner" />
-    <div
-      v-if="!homePending && floorLoading && !sectionsConfigured && !sectionsError"
-      class="product-grid pending-grid"
-      role="status"
-      aria-label="正在加载分类推荐"
-    >
-      <i v-for="n in 5" :key="n" aria-hidden="true" />
-    </div>
     <section v-for="floor in floors" :key="floor.category.categoryId" class="cx-floor">
       <header class="cx-floor__head">
         <h2>{{ floor.category.name }}</h2>

@@ -2,16 +2,17 @@ import type { ObjectDirective } from 'vue'
 import './loadingImage.css'
 
 function begin(img: HTMLImageElement) {
-  img.classList.remove('thumbnail-failed')
-  img.classList.add('thumbnail-loading')
+  img.dataset.imageState = 'loading'
   img.setAttribute('aria-busy', 'true')
 }
-function finish(event: Event) {
-  const img = event.currentTarget as HTMLImageElement
+function settle(img: HTMLImageElement) {
   if (!img.complete) return
-  img.classList.remove('thumbnail-loading')
-  img.classList.toggle('thumbnail-failed', !img.naturalWidth)
+  if (img.naturalWidth) delete img.dataset.imageState
+  else img.dataset.imageState = 'failed'
   img.removeAttribute('aria-busy')
+}
+function finish(event: Event) {
+  settle(event.currentTarget as HTMLImageElement)
 }
 // Keep the original img element so table, gallery and preview dimensions stay intact.
 export const vLoadingImage: ObjectDirective<HTMLImageElement> = {
@@ -23,6 +24,8 @@ export const vLoadingImage: ObjectDirective<HTMLImageElement> = {
   beforeUpdate(img, _, next, prev) {
     if (next.props?.src !== prev?.props?.src) begin(img)
   },
+  mounted: settle,
+  updated: settle,
   beforeUnmount(img) {
     img.removeEventListener('load', finish)
     img.removeEventListener('error', finish)

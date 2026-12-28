@@ -1,5 +1,45 @@
 import { expect, test } from '@playwright/test'
-import { detail, failure, fixtures, success } from './fixtures'
+import { detail, failure, fixtures, products, success } from './fixtures'
+
+test('home shows waiting states and uses curated products instead of search seed data', async ({
+  page,
+}) => {
+  await fixtures(page)
+  let release = () => {}
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let searchRequests = 0
+  await page.route('**/api/mall4cloud_search/ua/search/simple_page?**', async (route) => {
+    searchRequests++
+    await route.fulfill({
+      json: success({ list: [{ spus: [{ ...products[0], spuName: 'Java数据库基础课程' }] }] }),
+    })
+  })
+  await page.route('**/api/mall4cloud_multishop/ua/storefront/home?**', async (route) => {
+    await pending
+    await route.fulfill({
+      json: success({
+        configured: true,
+        banners: [],
+        sections: [
+          { sectionId: '1', title: '本周精选', state: 'AVAILABLE', products: [products[0]] },
+        ],
+      }),
+    })
+  })
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('status', { name: '正在加载商品' })).toBeVisible()
+    await expect(page.locator('.consumer-product-card')).toHaveCount(0)
+    await expect(page.locator('.home-quick-photo')).toHaveCount(2)
+  } finally {
+    release()
+  }
+  await expect(page.locator('.consumer-product-card')).toHaveCount(1)
+  await expect(page.getByText('Java数据库基础课程')).toHaveCount(0)
+  expect(searchRequests).toBe(0)
+})
 
 test('direct purchase keeps a site-scoped string-ID intention through login without submitting', async ({
   page,

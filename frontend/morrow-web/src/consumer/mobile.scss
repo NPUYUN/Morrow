@@ -211,9 +211,6 @@
     .xd-sign i {
       right: 4%;
     }
-    .xd-picks > a {
-      padding: 12px;
-    }
   }
   @media (max-width: 1050px) {
     .container {
@@ -261,9 +258,6 @@
     }
     .product-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .xd-picks strong {
-      font-size: 14px;
     }
     .xd-member,
     .xd-strip span {
@@ -414,29 +408,6 @@
     }
     .xd-icons a:nth-child(4n) svg {
       background: linear-gradient(135deg, #65e3c2, #079f91);
-    }
-    .xd-picks {
-      gap: 5px;
-      background: white;
-      border-radius: 13px;
-      overflow: hidden;
-      padding: 10px 4px;
-    }
-    .xd-picks > a {
-      background: white;
-      gap: 3px;
-      padding: 0;
-      align-items: center;
-    }
-    .xd-picks strong {
-      font-size: 13px;
-    }
-    .xd-picks strong span {
-      display: none;
-    }
-    .xd-picks .product-image {
-      height: 66px;
-      width: 87%;
     }
     .xd-tabs {
       gap: 9px;
@@ -661,10 +632,6 @@
     }
     .xd-access + .main-content {
       padding-top: 0;
-    }
-    .xd-picks svg {
-      width: 54px;
-      height: 54px;
     }
   }
 }

@@ -1,9 +1,9 @@
-img.thumbnail-loading {
+img[data-image-state='loading'] {
   color: transparent;
   background: linear-gradient(110deg, #eee 30%, #fafafa 48%, #eee 66%) 100% 0/230% 100%;
   animation: thumbnail-shimmer 1.2s linear infinite;
 }
-img.thumbnail-failed {
+img[data-image-state='failed'] {
   visibility: hidden;
 }
 @keyframes thumbnail-shimmer {
@@ -12,7 +12,7 @@ img.thumbnail-failed {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  img.thumbnail-loading {
+  img[data-image-state='loading'] {
     animation: none;
   }
 }

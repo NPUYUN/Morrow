@@ -290,7 +290,9 @@ export const prototypeAdapter: AxiosAdapter = async (config) => {
       total: scenario === 'empty' ? 0 : items.length,
       pages: Math.ceil(items.length / size),
     }
-  } else if (path.endsWith('/shop_category_list')) result = state.categories
+  } else if (path.endsWith('/storefront/home'))
+    result = { configured: false, serverTime: new Date().toISOString(), banners: [], sections: [] }
+  else if (path.endsWith('/shop_category_list')) result = state.categories
   else if (path.endsWith('/hot_search/list'))
     result = ['无线耳机', '腕表', '运动鞋', '相机', '咖啡'].map((content) => ({ content }))
   else if (path.endsWith('/index_img/list'))

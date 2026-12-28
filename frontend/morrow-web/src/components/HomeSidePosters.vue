@@ -150,11 +150,11 @@ function dismiss(side: Side, event: MouseEvent) {
   height: auto;
   aspect-ratio: 1 / 4;
 }
-.xton-poster-art:has(img.thumbnail-loading) {
+.xton-poster-art:has(img[data-image-state='loading']) {
   background: linear-gradient(110deg, #fff0e7 30%, #fff9f4 48%, #fff0e7 66%) 100% 0 / 230% 100%;
   animation: xd-loading 1.45s linear infinite;
 }
-.xton-poster-art:has(img.thumbnail-failed)::after {
+.xton-poster-art:has(img[data-image-state='failed'])::after {
   content: '海报加载失败';
   position: absolute;
   inset: 0;
@@ -164,7 +164,7 @@ function dismiss(side: Side, event: MouseEvent) {
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .xton-poster-art:has(img.thumbnail-loading) {
+  .xton-poster-art:has(img[data-image-state='loading']) {
     animation: none;
   }
 }
@@ -237,7 +237,7 @@ function dismiss(side: Side, event: MouseEvent) {
 .xton-dismiss:hover {
   box-shadow: 0 0 0 1px #bf4909;
 }
-.xton-poster-art:has(img.thumbnail-failed) .xton-dismiss::after {
+.xton-poster-art:has(img[data-image-state='failed']) .xton-dismiss::after {
   content: '×';
   color: #963000;
   font-size: 20px;

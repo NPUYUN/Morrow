@@ -327,8 +327,7 @@
   }
   .xd-cats,
   .xd-side,
-  .xd-member,
-  .xd-picks > a {
+  .xd-member {
     border-radius: 13px;
     background: #f7f7f7;
   }
@@ -534,16 +533,14 @@
     font-size: 11px;
     padding: 2px 4px;
   }
-  .xd-side .product-image,
-  .xd-picks .product-image {
+  .xd-side .product-image {
     width: 100%;
     height: clamp(78px, 7.2vw, 108px);
     aspect-ratio: auto;
     mix-blend-mode: multiply;
     background: white;
   }
-  .xd-side .product-image img,
-  .xd-picks .product-image img {
+  .xd-side .product-image img {
     object-fit: contain;
     width: 100%;
     height: 100%;
@@ -554,31 +551,6 @@
     color: #ee4200;
     font-size: 13px;
     font-weight: bold;
-  }
-  .xd-picks {
-    grid-column: 1/-1;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .xd-picks > a {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    justify-content: space-between;
-    padding: 14px;
-    overflow: hidden;
-  }
-  .xd-picks strong {
-    font-size: 15px;
-  }
-  .xd-picks strong span {
-    color: #f50;
-  }
-  .xd-picks svg {
-    width: 68px;
-    margin: auto;
-    color: #ff7000;
   }
   .xd-member {
     padding: 17px;
