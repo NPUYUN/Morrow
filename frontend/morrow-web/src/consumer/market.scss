@@ -159,7 +159,7 @@
   }
   @media (min-width: 1280px) and (min-height: 650px) {
     &.xd-home:has(.xton-side-poster) {
-      --xton-top: clamp(148px, 22vh, 230px);
+      --xton-top: clamp(186px, 22vh, 230px);
       --xton-width: min(clamp(94px, 8.6vw, 152px), calc((100dvh - var(--xton-top) - 108px) / 4));
       --xton-edge: max(10px, calc((100% - 1360px) / 2 - var(--xton-width) - 16px));
 
