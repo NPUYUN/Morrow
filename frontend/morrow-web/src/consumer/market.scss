@@ -151,15 +151,28 @@
     gap: 5px;
     color: #ff5000;
   }
-  .brand svg {
-    width: 42px;
-    height: 42px;
-    background: transparent;
-    box-shadow: none;
-    transform: rotate(-6deg);
-    padding: 0;
-    color: #ff5000;
-    border-radius: 0;
+  .morrow-mark {
+    display: block;
+    flex: none;
+    border-radius: 8px;
+    mix-blend-mode: multiply;
+  }
+  @media (min-width: 1280px) and (min-height: 650px) {
+    &.xd-home:has(.xton-side-poster) {
+      --xton-top: clamp(148px, 22vh, 230px);
+      --xton-width: min(clamp(94px, 8.6vw, 152px), calc((100dvh - var(--xton-top) - 108px) / 4));
+      --xton-edge: max(10px, calc((100% - 1360px) / 2 - var(--xton-width) - 16px));
+
+      .container {
+        width: min(1360px, calc(100% - 2 * (var(--xton-width) + 26px)));
+      }
+      .xd-rail {
+        grid-auto-flow: column;
+        top: auto;
+        bottom: 12px;
+        right: var(--xton-edge);
+      }
+    }
   }
   .search-container {
     width: 100%;

@@ -297,7 +297,6 @@
     .xd-cats,
     .xd-side,
     .xd-hot,
-    .header-main .brand svg,
     .search-form select,
     .search-form button span {
       display: none;
@@ -314,6 +313,11 @@
     .header-main .brand span {
       font-size: 19px;
       letter-spacing: -1px;
+    }
+    .header-main .brand .morrow-mark {
+      width: 25px;
+      height: 25px;
+      border-radius: 5px;
     }
     .header-main .cart-link {
       background: transparent;

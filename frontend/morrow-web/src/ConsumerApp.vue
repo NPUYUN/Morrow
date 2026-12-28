@@ -9,6 +9,7 @@ import ProductSearch from './components/ProductSearch.vue'
 import { useCart } from './stores/cart'
 import MemberNav from './components/MemberNav.vue'
 import ConsumerNav from './components/ConsumerNav.vue'
+import HomeSidePosters from './components/HomeSidePosters.vue'
 import { prototypeMode } from './lib/mode'
 import './consumer.scss'
 import './consumer/consumer.scss'
@@ -21,6 +22,7 @@ import './consumer/shopper.scss'
 import './consumer/member.scss'
 import './consumer/store.scss'
 import parcelArt from './consumer/parcel.svg'
+import morrowMark from './consumer/morrow-mark.png'
 import { User, House, Grid, Star, ArrowUpBold, ChatDotRound, Close } from './consumer/icons'
 const route = useRoute(),
   router = useRouter(),
@@ -176,20 +178,10 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
         </button>
       </div>
       <div class="header-main container">
-        <RouterLink to="/" class="brand" aria-label="鑫动商城首页"
-          ><svg viewBox="0 0 48 48" aria-hidden="true">
-            <path fill="currentColor" d="M7 12h34l4 28c0 3-2 5-5 5H8c-3 0-5-2-5-5z" />
-            <path fill="none" stroke="currentColor" stroke-width="4" d="M15 13a9 9 0 0 1 18 0" />
-            <path
-              d="M11 29h7l4-8 5 15 4-8h6"
-              fill="none"
-              stroke="white"
-              stroke-width="3.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            /></svg
-          ><span>鑫动商城</span></RouterLink
-        >
+        <RouterLink to="/" class="brand" aria-label="鑫动商城首页">
+          <img class="morrow-mark" :src="morrowMark" width="42" height="42" alt="" />
+          <span>鑫动商城</span>
+        </RouterLink>
         <ProductSearch v-if="!authPage" /><RouterLink v-else to="/" class="xd-back"
           >返回商城首页 ›</RouterLink
         >
@@ -267,6 +259,7 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
         ></Transition>
       </RouterView>
     </main>
+    <HomeSidePosters v-if="route.name === 'home' && !Object.keys(route.query).length" />
     <aside class="xd-rail" v-if="!authPage">
       <RouterLink to="/cart" aria-label="购物车"><ShoppingCart /></RouterLink>
       <RouterLink to="/account/favorites" aria-label="收藏"><Star /></RouterLink>
@@ -290,7 +283,10 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
     </nav>
     <footer class="site-footer" v-if="!authPage">
       <div class="container">
-        <RouterLink to="/" class="footer-brand">鑫动商城</RouterLink>
+        <RouterLink to="/" class="footer-brand">
+          <img class="morrow-mark" :src="morrowMark" width="34" height="34" alt="" />
+          鑫动商城
+        </RouterLink>
         <nav aria-label="商品与发现">
           <RouterLink to="/search">全部商品</RouterLink
           ><RouterLink to="/categories">商品分类</RouterLink
