@@ -3,6 +3,11 @@ server:
 spring:
   cloud:
     gateway:
+      # Retire idle downstream connections before the default Tomcat keep-alive window.
+      httpclient:
+        pool:
+          max-idle-time: 30s
+          eviction-interval: 10s
       globalcors:
         add-to-simple-url-handler-mapping: true
         cors-configurations:

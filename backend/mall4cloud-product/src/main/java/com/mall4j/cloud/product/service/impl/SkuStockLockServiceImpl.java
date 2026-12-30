@@ -27,9 +27,13 @@ import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.messaging.support.GenericMessage;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -52,6 +56,7 @@ public class SkuStockLockServiceImpl implements SkuStockLockService {
     private static final int RELEASED = -1;
     private static final int CONSUMED = 1;
     private static final int NO_RESERVATION = 2;
+    private static final int ORDER_LOCK_TIMEOUT_SECONDS = 30;
 
     @Autowired private SkuStockLockMapper skuStockLockMapper;
     @Autowired private SpuExtensionMapper spuExtensionMapper;
@@ -63,10 +68,11 @@ public class SkuStockLockServiceImpl implements SkuStockLockService {
     @Autowired private RocketMQTemplate stockMqTemplate;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public ServerResponseEntity<Void> lock(List<SkuStockLockDTO> request) {
         TreeMap<Long, TreeMap<Long, Reservation>> byOrder = normalize(request);
         List<Long> orderIds = new ArrayList<>(byOrder.keySet());
+        acquireReservationOrderLocks(orderIds);
         Map<Long, List<Reservation>> reservations = new LinkedHashMap<>();
         Map<Long, String> hashes = new LinkedHashMap<>();
         List<Long> ordersToReserve = new ArrayList<>();
@@ -76,7 +82,13 @@ public class SkuStockLockServiceImpl implements SkuStockLockService {
             String hash = digest(lines);
             reservations.put(entry.getKey(), lines);
             hashes.put(entry.getKey(), hash);
-            skuStockLockMapper.insertBatchClaim(entry.getKey(), hash);
+            try {
+                skuStockLockMapper.insertBatchClaimForReservation(entry.getKey(), hash);
+            } catch (DuplicateKeyException alreadyClaimed) {
+                // A plain INSERT takes the exclusive unique-key path for competing
+                // first claims. The following FOR UPDATE reads and validates the
+                // winner's immutable payload/status before this retry can succeed.
+            }
         }
 
         Map<Long, List<SkuStockLock>> existingByOrder = groupLocks(skuStockLockMapper.listByOrderIdsForUpdate(orderIds));
@@ -158,6 +170,46 @@ public class SkuStockLockServiceImpl implements SkuStockLockService {
             throw new Mall4cloudException(ResponseEnum.EXCEPTION);
         }
         return ServerResponseEntity.success();
+    }
+
+    private void acquireReservationOrderLocks(List<Long> orderIds) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return;
+        List<Long> acquired = new ArrayList<>();
+        try {
+            for (Long orderId : orderIds) {
+                Integer result = skuStockLockMapper.acquireReservationOrderLock(orderId,
+                        ORDER_LOCK_TIMEOUT_SECONDS);
+                if (!Integer.valueOf(1).equals(result)) {
+                    throw new Mall4cloudException("订单库存预留正在处理中，请稍后重试");
+                }
+                acquired.add(orderId);
+            }
+        } catch (RuntimeException failure) {
+            releaseReservationOrderLocks(acquired);
+            throw failure;
+        }
+        List<Long> locksToRelease = List.copyOf(acquired);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                releaseReservationOrderLocks(locksToRelease);
+            }
+        });
+    }
+
+    private void releaseReservationOrderLocks(List<Long> orderIds) {
+        for (int i = orderIds.size() - 1; i >= 0; i--) {
+            Long orderId = orderIds.get(i);
+            try {
+                Integer released = skuStockLockMapper.releaseReservationOrderLock(orderId);
+                if (!Integer.valueOf(1).equals(released)) {
+                    log.error("Could not release MySQL reservation mutex for order {}", orderId);
+                }
+            } catch (RuntimeException failure) {
+                // Closing the transaction-bound connection also releases GET_LOCK.
+                log.error("Failed to release MySQL reservation mutex for order {}", orderId, failure);
+            }
+        }
     }
 
     @Override

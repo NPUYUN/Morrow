@@ -7,6 +7,7 @@ import io.seata.spring.annotation.GlobalLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.*;
@@ -36,7 +37,9 @@ public class PersistentTestChannelService {
         if(Set.of("SUCCEEDED","FAILED","CLOSED","UNKNOWN").contains(row.get("status").toString()))return result(row,false);
         jdbc.update("UPDATE morrow_test_payment SET status='CLOSED',version=version+1 WHERE attempt_id=? AND status IN ('PENDING','PROCESSING') AND version<2147483647",attempt.getAttemptId());return result(payment(attempt.getAttemptId()),false);
     }
-    @Transactional @GlobalLock(lockRetryTimes=0)
+    // The original payment row serializes all refund amounts for that payment.
+    // A missing refund ID must not gap-lock unrelated TEST refunds until their INSERT.
+    @Transactional(isolation=Isolation.READ_COMMITTED) @GlobalLock(lockRetryTimes=0)
     public PaymentProviderResult refund(CheckoutPaymentAttempt attempt,String refundId,long amount,String currency,boolean create){
         require();if(refundId==null || refundId.length()>128 || amount<=0 || !"CNY".equals(currency))throw ApiV1Exception.rejected("VALIDATION_FAILED");
         var paid=payment(attempt.getAttemptId());if(paid==null || !"SUCCEEDED".equals(paid.get("status")))return unknown("TEST 原付款未确认成功");bindings(paid,attempt);
@@ -68,19 +71,39 @@ public class PersistentTestChannelService {
         key(key);fields(body,Set.of("outcome","version"),"outcome","version");String outcome=text(body,"outcome",1,16);int expected=version(body);
         if(!Set.of("PENDING","SUCCEEDED","FAILED","UNKNOWN").contains(outcome))throw field("outcome","测试结果无效");
         String business=kind+"-"+BalanceService.hash(user+"|"+key),digest=BalanceService.hash(resource+"|"+outcome+"|"+expected);
-        var old=jdbc.queryForList("SELECT request_hash FROM morrow_test_payment_event WHERE business_key=?",business);
-        if(!old.isEmpty()){if(!digest.equals(old.get(0).get("request_hash")))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");return view(row,"REFUND".equals(kind));}
+        // Under InnoDB REPEATABLE READ the refund ownership lookup can pin an older
+        // snapshot before we wait for the payment lock. Claim the unique key in the
+        // same transaction as the outcome and use a current read for a replay.
+        int inserted = jdbc.update("INSERT IGNORE INTO morrow_test_payment_event" +
+                "(business_key,request_hash,user_id,resource_id,outcome) VALUES(?,?,?,?,?)",
+                business, digest, user, resource, outcome);
+        if (inserted == 0) {
+            var stored = jdbc.queryForList("SELECT request_hash FROM morrow_test_payment_event " +
+                    "WHERE business_key=? AND user_id=? FOR UPDATE", String.class, business, user);
+            if (stored.size() != 1) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+            if (!digest.equals(stored.get(0))) throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+            return view(row, "REFUND".equals(kind));
+        }
         if(((Number)row.get("version")).intValue()!=expected)throw ApiV1Exception.rejected("VERSION_CONFLICT");
         if(Set.of("SUCCEEDED","CLOSED","FAILED").contains(row.get("status").toString()) && !outcome.equals(row.get("status")))throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
-        if("PAYMENT".equals(kind))jdbc.update("UPDATE morrow_test_payment SET status=?,version=version+1,paid_at=CASE WHEN ?='SUCCEEDED' THEN COALESCE(paid_at,UTC_TIMESTAMP(3)) ELSE paid_at END WHERE attempt_id=? AND version=?",outcome,outcome,resource,expected);
-        else jdbc.update("UPDATE morrow_test_refund SET status=?,version=version+1 WHERE refund_id=? AND version=?",outcome,resource,expected);
-        jdbc.update("INSERT INTO morrow_test_payment_event(business_key,request_hash,user_id,resource_id,outcome) VALUES(?,?,?,?,?)",business,digest,user,resource,outcome);
+        int changed = "PAYMENT".equals(kind)
+                ? jdbc.update("UPDATE morrow_test_payment SET status=?,version=version+1," +
+                        "paid_at=CASE WHEN ?='SUCCEEDED' THEN COALESCE(paid_at,UTC_TIMESTAMP(3)) ELSE paid_at END " +
+                        "WHERE attempt_id=? AND version=?", outcome, outcome, resource, expected)
+                : jdbc.update("UPDATE morrow_test_refund SET status=?,version=version+1 " +
+                        "WHERE refund_id=? AND version=?", outcome, resource, expected);
+        if (changed != 1) throw ApiV1Exception.rejected("VERSION_CONFLICT");
         return view("PAYMENT".equals(kind)?payment(resource):refundRow(resource),"REFUND".equals(kind));
     }
     private void control(){require();if(!controlEnabled)throw ApiV1Exception.rejected("FORBIDDEN");}
     private Map<String,Object> ownedRefund(long user,String refund) {
         var rows=jdbc.queryForList("SELECT attempt_id FROM morrow_test_refund WHERE refund_id=?",String.class,refund);
-        if(rows.isEmpty())throw ApiV1Exception.rejected("NOT_FOUND");ownedPayment(user,rows.get(0));return refundRow(refund);
+        if(rows.isEmpty())throw ApiV1Exception.rejected("NOT_FOUND");
+        // Keep the same payment-before-refund lock order as refund creation.
+        ownedPayment(user, rows.get(0));
+        var row = refundRow(refund);
+        if (row == null || !rows.get(0).equals(row.get("attempt_id"))) throw ApiV1Exception.rejected("NOT_FOUND");
+        return row;
     }
     private Map<String,Object> ownedPayment(long user,String attempt){var row=payment(attempt);if(row==null || ((Number)row.get("user_id")).longValue()!=user)throw ApiV1Exception.rejected("NOT_FOUND");return row;}
     private Map<String,Object> payment(String attempt){var rows=jdbc.queryForList("SELECT *,DATE_FORMAT(paid_at,'%Y-%m-%dT%H:%i:%s.%fZ') AS paid_time FROM morrow_test_payment WHERE attempt_id=? FOR UPDATE",attempt);return rows.isEmpty()?null:rows.get(0);}

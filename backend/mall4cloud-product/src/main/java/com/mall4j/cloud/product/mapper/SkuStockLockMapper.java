@@ -10,6 +10,9 @@ import java.util.List;
 /** Database operations for protected order-driven stock reservations. */
 public interface SkuStockLockMapper {
     int insertBatchClaim(@Param("orderId") Long orderId, @Param("payloadHash") String payloadHash);
+    int insertBatchClaimForReservation(@Param("orderId") Long orderId, @Param("payloadHash") String payloadHash);
+    Integer acquireReservationOrderLock(@Param("orderId") Long orderId, @Param("timeoutSeconds") int timeoutSeconds);
+    Integer releaseReservationOrderLock(@Param("orderId") Long orderId);
     SkuStockLockBatch getBatchForUpdate(@Param("orderId") Long orderId);
     int setBatchPayloadIfMissing(@Param("orderId") Long orderId, @Param("payloadHash") String payloadHash,
                                  @Param("status") Integer status);

@@ -38,6 +38,11 @@ $values = @{
 }
 foreach ($name in $values.Keys) { $content = [regex]::Replace($content, "(?m)^$name=.*$", "$name=$($values[$name])") }
 if ($content -notmatch '(?m)^MORROW_COMPOSE_PROJECT=') { $content += "`nMORROW_COMPOSE_PROJECT=morrow-complete`n" }
+if ($IsLinux) {
+    # Host-network Java containers read this file directly, outside Import-MorrowEnv.
+    if ($content -notmatch '(?m)^NACOS_HOST=') { $content += "`nNACOS_HOST=127.0.0.1`n" }
+    if ($content -notmatch '(?m)^NACOS_PORT=') { $content += "`nNACOS_PORT=8848`n" }
+}
 if ($OutputPath) {
     $runtime = [IO.Path]::GetDirectoryName($envPath).Replace('\', '/')
     if ($content -match '(?m)^MORROW_RUNTIME_DIR=') { $content = [regex]::Replace($content, '(?m)^MORROW_RUNTIME_DIR=.*$', "MORROW_RUNTIME_DIR=$runtime") }

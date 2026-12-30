@@ -68,7 +68,10 @@ public class ConsumerAddressService {
         if(update && number(current.get("is_default"))==1 && in.isDefault==0) throw ApiV1Exception.rejected("DEFAULT_ADDRESS_REQUIRED");
         validateRegion(in);
         int selected=!update && count==0 ? 1 : in.isDefault;
-        if(selected==1) jdbc.update("UPDATE user_addr SET is_default=0,version=version+1 WHERE user_id=? AND is_default=1 AND addr_id<>?",userId,update ? in.addrId : -1L);
+        // A first address is already the only default. Avoid scanning/locking the
+        // empty user_addr index range: different users can create their first
+        // address concurrently, and an unnecessary UPDATE can deadlock in MySQL.
+        if(selected==1 && count>0) jdbc.update("UPDATE user_addr SET is_default=0,version=version+1 WHERE user_id=? AND is_default=1 AND addr_id<>?",userId,update ? in.addrId : -1L);
         long addrId;
         if(update) {
             int changed=jdbc.update("UPDATE user_addr SET consignee=?,mobile=?,province_id=?,city_id=?,area_id=?,province=?,city=?,area=?,addr=?,post_code=?,is_default=?,version=version+1 WHERE user_id=? AND addr_id=? AND version=?",

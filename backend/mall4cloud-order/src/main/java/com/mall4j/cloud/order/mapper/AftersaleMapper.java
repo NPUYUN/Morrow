@@ -60,6 +60,7 @@ public interface AftersaleMapper {
                      @Param("refundId") String refundId, @Param("authorizationId") String authorizationId);
     int insertFulfillmentGuard(@Param("orderId") Long orderId);
     Long lockFulfillmentGuard(@Param("orderId") Long orderId);
+    Long findFulfillmentGuard(@Param("orderId") Long orderId);
     boolean hasBlockingAftersale(@Param("orderId") Long orderId);
     boolean hasBlockingAftersaleSnapshot(@Param("orderId") Long orderId);
     List<Long> overdueMerchantReviews(@Param("limit") int limit, @Param("now") java.util.Date now);
@@ -69,10 +70,12 @@ public interface AftersaleMapper {
                                                          @Param("authorizationId") String authorizationId);
     int insertRefundOutbox(@Param("outbox") AftersaleRefundOutbox outbox);
     List<AftersaleRefundOutbox> lockRefundOutbox(@Param("limit") int limit);
-    List<AftersaleRefundOutbox> listGlobalPendingRefundOutbox(@Param("limit") int limit);
+    Long maxGlobalPendingRefundOutboxId();
+    List<AftersaleRefundOutbox> listGlobalPendingRefundOutbox(@Param("limit") int limit,@Param("afterId") long afterId,@Param("upperId") long upperId);
+    int claimRefundOutbox(@Param("item") AftersaleRefundOutbox item);
+    int finishRefundClaim(@Param("item") AftersaleRefundOutbox item,@Param("status") String status,@Param("errorCode") String errorCode);
     int activateGlobalRefundOutbox(@Param("authorizationId") String authorizationId, @Param("globalXid") String globalXid);
     int cancelGlobalRefundOutbox(@Param("authorizationId") String authorizationId, @Param("globalXid") String globalXid);
-    int deferGlobalRefundOutbox(@Param("authorizationId") String authorizationId, @Param("globalXid") String globalXid);
     int updateRefundOutbox(@Param("authorizationId") String authorizationId, @Param("status") String status,
                            @Param("errorCode") String errorCode);
     int insertRefundResultEvent(@Param("event") AftersaleRefundResultEvent event);

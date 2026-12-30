@@ -49,11 +49,25 @@ $grantLines += @(
 )
 $grantFile = Join-Path $mysqlSeed 'mysql-users.sql'
 [System.IO.File]::WriteAllText($grantFile, ($grantLines -join "`n"), [System.Text.UTF8Encoding]::new($false))
+if ($IsLinux) {
+    # mysqld reads the base SQL as the image's mysql user, including on a
+    # host with umask 077. Grants are consumed by a separate root-only exec.
+    & chmod 0755 -- $mysqlInit
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare the MySQL initialization directory.' }
+    & chmod 0644 -- (Join-Path $mysqlInit '10-mall4cloud.sql') (Join-Path $mysqlInit '20-nacos.sql') (Join-Path $mysqlInit '21-seata.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare the MySQL initialization SQL files.' }
+    & chmod 0600 -- $grantFile
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot protect the MySQL grant file.' }
+}
 
 $sourceCanal = Join-Path $script:MorrowRepoRoot 'docs\upstream\doc\中间件docker-compse一键安装\canal\conf'
 $canalProperties = Get-Content -LiteralPath (Join-Path $sourceCanal 'canal.properties')
-if (-not ($canalProperties -match '^canal\.mq\.servers\s*=')) { $canalProperties += 'canal.mq.servers=rocketmq-namesrv:9876' }
-else { $canalProperties = $canalProperties -replace '^canal\.mq\.servers\s*=.*$', 'canal.mq.servers=rocketmq-namesrv:9876' }
+foreach ($key in @('canal.mq.servers', 'rocketmq.namesrv.addr')) {
+    $pattern = '^' + [regex]::Escape($key) + '\s*=.*$'
+    $setting = "$key=rocketmq-namesrv:9876"
+    if ($canalProperties -match $pattern) { $canalProperties = $canalProperties -replace $pattern, $setting }
+    else { $canalProperties += $setting }
+}
 $canalProperties = $canalProperties -replace '^rocketmq\.producer\.group\s*=.*$', 'rocketmq.producer.group=canal-topic'
 $canalPropertiesPath = Join-Path $script:MorrowRuntimeRoot 'canal\conf\canal.properties'
 $canalPropertiesText = [string]::Join("`n", $canalProperties) + "`n"
@@ -76,6 +90,10 @@ foreach ($file in @(
     if ($existingText -cne $file.Text) {
         [System.IO.File]::WriteAllText($file.Path, $file.Text, [System.Text.UTF8Encoding]::new($false))
     }
+}
+if ($IsLinux) {
+    & chmod 0644 -- $canalPropertiesPath
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot make the Canal server configuration readable.' }
 }
 
 Write-Output 'Prepared idempotent SQL init, local MySQL grants, and Canal runtime configuration.'

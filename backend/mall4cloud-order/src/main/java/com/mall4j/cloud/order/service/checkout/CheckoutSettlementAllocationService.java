@@ -42,6 +42,7 @@ public class CheckoutSettlementAllocationService {
     private final OrderItemMarketingAllocationMapper marketingAllocationMapper;
     @Autowired private SpuFeignClient spuFeignClient;
     @Autowired private ShopHeadInfoFeignClient shopHeadInfoFeignClient;
+    @Autowired private CheckoutPolicyReadExecutor policyReads;
 
     public CheckoutSettlementAllocationService(CheckoutMapper checkoutMapper, OrderService orderService,
                                                 OrderItemService orderItemService,
@@ -151,6 +152,9 @@ public class CheckoutSettlementAllocationService {
         }
 
         List<OrderItemSettlementSnapshot> rows = new ArrayList<>(basis.size());
+        // Repeated lines for the same SPU share the same purchase-time policy.
+        // This cache lives only for this child order's current commit.
+        Map<Long, String> returnPolicies = new HashMap<>();
         for (LineBasis line : basis) {
             OrderItem item = line.orderItem();
             OrderItemSettlementSnapshot allocation = new OrderItemSettlementSnapshot();
@@ -159,8 +163,8 @@ public class CheckoutSettlementAllocationService {
             allocation.setUserId(userId); allocation.setShopId(shopId); allocation.setQuantity(item.getCount());
             allocation.setGrossGoodsFee(line.grossFee()); allocation.setPaidGoodsFee(paidGoods.get(itemId));
             allocation.setQuoteId(quoteId); allocation.setSource(SOURCE);
-            allocation.setReturnPolicySnapshotJson(replacement
-                    ? priorReturnPolicies.get(itemId) : captureReturnPolicy(item, shopId, order.getDeliveryType()));
+            allocation.setReturnPolicySnapshotJson(replacement ? priorReturnPolicies.get(itemId)
+                    : returnPolicies.computeIfAbsent(item.getSpuId(), ignored -> captureReturnPolicy(item, shopId, order.getDeliveryType())));
             rows.add(allocation);
         }
         if ((replacement?checkoutMapper.insertReplacementItemSettlementSnapshots(rows):checkoutMapper.insertOrderItemSettlementSnapshots(rows)) != rows.size()) {
@@ -185,11 +189,28 @@ public class CheckoutSettlementAllocationService {
         }
         ServerResponseEntity<SpuVO> productResult;
         ServerResponseEntity<Map<String, Object>> shopResult;
+        java.util.concurrent.Future<ServerResponseEntity<Map<String, Object>>> shopRead = null;
+        java.util.concurrent.Future<ServerResponseEntity<SpuVO>> productRead = null;
         try {
-            productResult = spuFeignClient.consumerPolicy(item.getSpuId());
-            shopResult = shopHeadInfoFeignClient.getShopHeadInfo(Long.toString(shopId), Long.toString(item.getSpuId()));
-        } catch (RuntimeException ex) {
+            if (policyReads != null) {
+                long deadline = policyReads.deadlineNanos();
+                shopRead = policyReads.submit(() -> shopHeadInfoFeignClient.getShopHeadInfo(
+                        Long.toString(shopId), Long.toString(item.getSpuId())));
+                productRead = policyReads.submit(() -> spuFeignClient.consumerPolicy(item.getSpuId()));
+                productResult = policyReads.await(productRead, deadline);
+                shopResult = policyReads.await(shopRead, deadline);
+            } else {
+                productResult = spuFeignClient.consumerPolicy(item.getSpuId());
+                shopResult = shopHeadInfoFeignClient.getShopHeadInfo(Long.toString(shopId), Long.toString(item.getSpuId()));
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
             throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法确认成交时的退货政策，请稍后重试");
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException | RuntimeException ex) {
+            throw new CheckoutException("SERVICE_UNAVAILABLE", "暂时无法确认成交时的退货政策，请稍后重试");
+        } finally {
+            if (shopRead != null && !shopRead.isDone()) shopRead.cancel(true);
+            if (productRead != null && !productRead.isDone()) productRead.cancel(true);
         }
         SpuVO product = productResult == null || !productResult.isSuccess() ? null : productResult.getData();
         Map<String, Object> shop = shopResult == null || !shopResult.isSuccess() ? null : shopResult.getData();

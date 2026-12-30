@@ -77,6 +77,33 @@ class ConsumerAddressServiceTest {
             assertEquals(2L,service.list(1).get(0).get("version"));
         } finally { pool.shutdownNow(); }
     }
+    @Test void concurrentFirstAddressesForDifferentUsersDoNotConflict() throws Exception {
+        int users=50;
+        for(int i=10;i<10+users;i++) jdbc.update("INSERT INTO user(user_id) VALUES(?)",i);
+        var pool=Executors.newFixedThreadPool(users);var start=new CountDownLatch(1);
+        try {
+            List<Future<String>> replies=new ArrayList<>();
+            for(int i=10;i<10+users;i++) {
+                long userId=i;
+                replies.add(pool.submit(() -> { start.await(); return attempt(() -> tx.execute(s -> service.write(userId,input(),false))); }));
+            }
+            start.countDown();
+            for(var reply:replies) assertEquals("OK",reply.get(20,TimeUnit.SECONDS));
+            assertEquals(users,jdbc.queryForObject("SELECT COUNT(*) FROM user_addr WHERE user_id BETWEEN 10 AND ?",Integer.class,9+users));
+            assertEquals(users,jdbc.queryForObject("SELECT COUNT(*) FROM user_addr WHERE user_id BETWEEN 10 AND ? AND is_default=1",Integer.class,9+users));
+        } finally { pool.shutdownNow(); }
+    }
+    @Test void concurrentFirstAddressesForSameUserKeepSingleDefault() throws Exception {
+        var pool=Executors.newFixedThreadPool(2);var start=new CountDownLatch(1);
+        try {
+            var a=pool.submit(() -> { start.await(); return attempt(this::create); });
+            var b=pool.submit(() -> { start.await(); return attempt(this::create); });
+            start.countDown();
+            assertEquals("OK",a.get(15,TimeUnit.SECONDS));assertEquals("OK",b.get(15,TimeUnit.SECONDS));
+            assertEquals(2,service.list(1).size());
+            assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM user_addr WHERE user_id=1 AND is_default=1",Integer.class));
+        } finally { pool.shutdownNow(); }
+    }
     @Test void concurrentCreatesCannotExceedTenOrLoseTheDefault() throws Exception {
         for(int i=0;i<9;i++) create();var pool=Executors.newFixedThreadPool(2);var start=new CountDownLatch(1);
         try {

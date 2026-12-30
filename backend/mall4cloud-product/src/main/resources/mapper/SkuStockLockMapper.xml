@@ -22,6 +22,16 @@
         insert ignore into sku_stock_lock_batch(order_id, payload_hash, status)
         values(#{orderId}, #{payloadHash}, 0)
     </insert>
+    <insert id="insertBatchClaimForReservation">
+        insert into sku_stock_lock_batch(order_id, payload_hash, status)
+        values(#{orderId}, #{payloadHash}, 0)
+    </insert>
+    <select id="acquireReservationOrderLock" resultType="java.lang.Integer">
+        select GET_LOCK(CONCAT('morrow.stock.resv:', #{orderId}), #{timeoutSeconds})
+    </select>
+    <select id="releaseReservationOrderLock" resultType="java.lang.Integer">
+        select RELEASE_LOCK(CONCAT('morrow.stock.resv:', #{orderId}))
+    </select>
     <select id="getBatchForUpdate" resultMap="batchMap">
         select order_id, payload_hash, status from sku_stock_lock_batch where order_id=#{orderId} for update
     </select>

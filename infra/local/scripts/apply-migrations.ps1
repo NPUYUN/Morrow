@@ -122,13 +122,16 @@ function Set-MorrowMigrationRecord {
     param([Parameter(Mandatory)][string] $Name)
     $checksum = Get-MorrowMigrationChecksum -Name $Name
     if (Get-MorrowMigrationRecord -Name $Name) { return }
-    $sourcePaths = @('infra/local/migration-registry.json', "database/migrations/$Name")
-    $sourceChanges = @(& git -C $repoRoot status --porcelain --untracked-files=all -- $sourcePaths 2>$null)
-    if ($LASTEXITCODE -ne 0 -or $sourceChanges.Count -gt 0) {
-        $commit = 'uncommitted'
-    } else {
-        $commit = (& git -C $repoRoot rev-parse --verify HEAD 2>$null | Select-Object -First 1)
-        if ([string]$commit -notmatch '^[0-9a-f]{40}$') { $commit = 'uncommitted' }
+    # A packaged release has no .git and can contain uncommitted changes.
+    # Only a clean checkout proves that HEAD contains the applied SQL bytes.
+    $commit = 'uncommitted'
+    if ((Test-Path -LiteralPath (Join-Path $repoRoot '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
+        $sourcePaths = @('infra/local/migration-registry.json', "database/migrations/$Name")
+        $sourceChanges = @(& git -C $repoRoot status --porcelain --untracked-files=all -- $sourcePaths 2>$null)
+        if ($LASTEXITCODE -eq 0 -and $sourceChanges.Count -eq 0) {
+            $head = (& git -C $repoRoot rev-parse --verify HEAD 2>$null | Select-Object -First 1)
+            if ($LASTEXITCODE -eq 0 -and [string]$head -cmatch '^[0-9a-f]{40}$') { $commit = $head }
+        }
     }
     $escapedCommit = ([string]$commit).Replace("'", "''")
     $sql = "INSERT INTO mall4cloud_platform.morrow_schema_history (migration_id,checksum_sha256,applied_at_utc,source_commit) VALUES ('$Name','$checksum',UTC_TIMESTAMP(6),'$escapedCommit');"

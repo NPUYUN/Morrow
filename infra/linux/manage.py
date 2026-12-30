@@ -59,6 +59,20 @@ def image_tag(manifest):
     inputs += [files[f'backend/mall4cloud-{s}/target/mall4cloud-{s}.jar'] for s in SERVICES]
     return 'morrow-java17:' + hashlib.sha256(''.join(inputs).encode()).hexdigest()[:24]
 
+def check_prebuilt_java(tag, expected):
+    """An explicit image pin must match the local image for this release."""
+    if expected is None:
+        return False
+    if not re.fullmatch(r'sha256:[0-9a-f]{64}', expected):
+        raise ValueError('MORROW_PREBUILT_JAVA_ID must be a full sha256 image ID')
+    try:
+        actual = run('docker', 'image', 'inspect', '--format', '{{.Id}}', tag, capture=True)
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise RuntimeError('Cannot inspect the pinned Java image: ' + tag) from error
+    if actual.strip() != expected:
+        raise ValueError('Local Java image ID differs from MORROW_PREBUILT_JAVA_ID: ' + tag)
+    return True
+
 def verify(release):
     manifest = verify_release(release)
     print('Release files verified:', len(manifest['files']))
@@ -87,11 +101,17 @@ def main():
     reserved = {'MORROW_ENV_FILE','MORROW_RUNTIME_ROOT','MORROW_DEPLOYMENT_RUNTIME_ROOT','MORROW_RELEASE_ROOT',
                 'MORROW_ROCKETMQ_BIND_IP','MORROW_ROCKETMQ_CONFIG','MORROW_SEATA_ADVERTISED_IP','MORROW_JAVA_IMAGE'}
     if reserved.intersection(settings):raise ValueError('Environment contains managed deployment keys')
+    pin = 'MORROW_PREBUILT_JAVA_ID'
+    if pin in settings and pin in os.environ and os.environ[pin] != settings[pin]:
+        raise ValueError('Conflicting MORROW_PREBUILT_JAVA_ID settings')
     os.environ.update(settings)
     project=settings.get('MORROW_COMPOSE_PROJECT','')
     if not re.fullmatch(r'morrow-[a-z0-9-]+', project):raise ValueError('Use a dedicated morrow-* project')
     host=private_host_address(settings.get('MORROW_HOST_IP',''))
     if args.action in ('init','start','upgrade','rollback'):
+        # Java reads the env_file directly. PowerShell defaults are not inherited.
+        if settings.get('NACOS_HOST') != '127.0.0.1' or settings.get('NACOS_PORT', '8848') != '8848':
+            raise ValueError('Set NACOS_HOST=127.0.0.1 and NACOS_PORT=8848 in the Linux environment file')
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
                 probe.bind((str(host), 0))
@@ -100,7 +120,7 @@ def main():
     if settings.get('MORROW_RUNTIME_DIR') != str(runtime):raise ValueError('Set MORROW_RUNTIME_DIR in the private environment to the exact --runtime path')
     broker_config = runtime/'rocketmq/broker.conf'
     os.environ.update(MORROW_ENV_FILE=str(env),MORROW_RUNTIME_ROOT=str(runtime),MORROW_DEPLOYMENT_RUNTIME_ROOT=str(runtime),MORROW_RUNTIME_DIR=str(runtime),MORROW_RELEASE_ROOT=str(ROOT),MORROW_COMPOSE_PROJECT=project,
-                      MORROW_ROCKETMQ_BIND_IP=str(host),MORROW_ROCKETMQ_CONFIG=str(broker_config),MORROW_SEATA_ADVERTISED_IP=str(host),
+                      MORROW_ROCKETMQ_BIND_IP=str(host),MORROW_ROCKETMQ_CONFIG=str(broker_config),MORROW_SEATA_ADVERTISED_IP='127.0.0.1',
                       MORROW_JAVA_IMAGE=image_tag(manifest),PYTHONDONTWRITEBYTECODE='1')
     runtime.mkdir(parents=True,exist_ok=True,mode=0o700)
     base=['docker','compose','--project-name',project,'--env-file',str(env),'-f',str(ROOT/'infra/local/docker-compose.yml'),'-f',str(ROOT/'infra/linux/apps.compose.yml')]
@@ -109,6 +129,7 @@ def main():
         target=args.release.resolve(strict=True);target_manifest=verify(target)
         # Compatibility gate before stopping anything. Schema downgrades are never automatic.
         compatible_release(manifest,target_manifest)
+        check_prebuilt_java(image_tag(target_manifest), os.environ.get(pin))
         if not args.backup_settings:raise ValueError('Upgrade/rollback requires --backup-settings for the existing encrypted backup workflow')
         backup_settings=args.backup_settings.resolve(strict=True)
         if backup_settings.is_relative_to(ROOT) or backup_settings.stat().st_mode & 0o077:raise ValueError('Keep backup settings outside the release with mode 0600')
@@ -127,11 +148,16 @@ def main():
         return
     if args.action in ['init','start']:
         if not shutil.which('pwsh'):raise RuntimeError('PowerShell 7 is required for the shared migration/bootstrap scripts')
+        if args.action == 'start':
+            # Reject a missing or stale offline image before starting middleware or migrations.
+            prebuilt = check_prebuilt_java(image_tag(manifest), os.environ.get(pin))
         # The Windows broker advertises host.docker.internal. Linux Engine does
         # not resolve that name by default, and Canal needs a reachable address.
         broker_text = (ROOT/'infra/local/rocketmq/broker.conf').read_text(encoding='utf-8')
         broker_config.parent.mkdir(parents=True,exist_ok=True)
         broker_config.write_text(render_broker(broker_text,host),encoding='utf-8')
+        # The broker runs under its own UID. The enclosing runtime stays 0700.
+        broker_config.chmod(0o644)
         run('pwsh','-NoProfile','-File',ROOT/'infra/local/scripts/start-infra.ps1','-SkipLiveSeed')
         # Identity/legal fixture writes are an explicit initialization action only.
         if args.action=='init':
@@ -139,14 +165,18 @@ def main():
             run(sys.executable,ROOT/'infra/local/scripts/seed-complete-site.py','--env-file',env,'--project',project)
             run(sys.executable,ROOT/'infra/local/scripts/write-local-access.py','--env-file',env)
         # Persist the fully resolved configuration privately for the existing encrypted backup tools.
-        rendered=run(*base,'config','--format','json',capture=True)
+        rendered=run(*base,'--profile','app','config','--format','json',capture=True)
         config_path=runtime/'compose.resolved.json'
         descriptor=os.open(config_path,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
         with os.fdopen(descriptor,'w') as stream:stream.write(rendered)
         os.chmod(config_path,0o600)
         if args.action=='init':return
-        run(*base,'build','leaf')
-        for service in SERVICES:run(*base,'--profile','app','up','-d','--no-build','--wait','--wait-timeout','300',service)
+        if prebuilt:
+            # Bootstrap can take many minutes, so recheck the tag at point of use.
+            check_prebuilt_java(image_tag(manifest), os.environ[pin])
+        else:
+            run(*base,'--profile','app','build','leaf')
+        for service in SERVICES:run(*base,'--profile','app','up','-d','--no-build','--pull','never','--wait','--wait-timeout','300',service)
         run(*base,'--profile','app','up','-d','--wait','nginx')
     elif args.action=='stop':run(*base,'--profile','app','stop','nginx',*SERVICES)
     elif args.action=='status':run(*base,'--profile','app','ps')

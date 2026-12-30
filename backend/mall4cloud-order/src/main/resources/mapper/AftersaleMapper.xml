@@ -165,6 +165,9 @@
     <select id="lockFulfillmentGuard" resultType="long">
         SELECT order_id FROM order_aftersale_fulfillment_guard WHERE order_id=#{orderId} FOR UPDATE
     </select>
+    <select id="findFulfillmentGuard" resultType="long">
+        SELECT order_id FROM order_aftersale_fulfillment_guard WHERE order_id=#{orderId}
+    </select>
     <sql id="blockingAftersaleByOrder">
         SELECT aftersale_id FROM order_aftersale WHERE order_id=#{orderId}
           AND status IN ('PENDING_REVIEW','WAIT_RETURN','RETURNING','WAIT_INSPECTION','REFUNDING','PLATFORM_PENDING')
@@ -204,22 +207,25 @@
           refund_goods_fee AS refundGoodsFee,refund_freight_fee AS refundFreightFee,amount_fee AS amountFee,currency,
           CAST(items_json AS CHAR) AS itemsJson,CAST(source_snapshot_json AS CHAR) AS sourceSnapshotJson,authorized_at AS authorizedAt
         FROM order_aftersale_refund_authorization
-        WHERE business_key=#{businessKey} OR authorization_id=#{authorizationId} LIMIT 1
+        WHERE business_key=#{businessKey} AND authorization_id=#{authorizationId}
     </select>
     <insert id="insertRefundOutbox">
         INSERT INTO order_aftersale_refund_outbox(authorization_id,business_key,status,global_xid)
         VALUES(#{outbox.authorizationId},#{outbox.businessKey},COALESCE(#{outbox.status},'PENDING'),#{outbox.globalXid})
     </insert>
     <select id="lockRefundOutbox" resultType="com.mall4j.cloud.order.model.AftersaleRefundOutbox">
-        SELECT outbox_id AS outboxId,authorization_id AS authorizationId,business_key AS businessKey,status,last_error_code AS lastErrorCode,global_xid AS globalXid
-        FROM order_aftersale_refund_outbox WHERE status IN ('PENDING','UNKNOWN') AND next_attempt_at&lt;=UTC_TIMESTAMP(3)
+        SELECT outbox_id AS outboxId,authorization_id AS authorizationId,business_key AS businessKey,status,attempt_count AS attemptCount,last_error_code AS lastErrorCode,global_xid AS globalXid
+        FROM order_aftersale_refund_outbox WHERE status IN ('PENDING','UNKNOWN','PROCESSING') AND next_attempt_at&lt;=UTC_TIMESTAMP(3)
         ORDER BY outbox_id LIMIT #{limit} FOR UPDATE SKIP LOCKED
+    </select>
+    <select id="maxGlobalPendingRefundOutboxId" resultType="java.lang.Long">
+        SELECT MAX(outbox_id) FROM order_aftersale_refund_outbox WHERE status='PENDING_GLOBAL' AND global_xid IS NOT NULL
     </select>
     <select id="listGlobalPendingRefundOutbox" resultType="com.mall4j.cloud.order.model.AftersaleRefundOutbox">
         SELECT outbox_id AS outboxId,authorization_id AS authorizationId,business_key AS businessKey,status,
           last_error_code AS lastErrorCode,global_xid AS globalXid
         FROM order_aftersale_refund_outbox WHERE status='PENDING_GLOBAL' AND global_xid IS NOT NULL
-          AND next_attempt_at&lt;=UTC_TIMESTAMP(3) ORDER BY outbox_id LIMIT #{limit}
+          AND next_attempt_at&lt;=UTC_TIMESTAMP(3) AND outbox_id&gt;#{afterId} AND outbox_id&lt;=#{upperId} ORDER BY outbox_id LIMIT #{limit}
     </select>
     <update id="activateGlobalRefundOutbox">
         UPDATE order_aftersale_refund_outbox SET status='PENDING',global_xid=NULL,last_error_code=NULL,
@@ -231,10 +237,18 @@
           update_time=UTC_TIMESTAMP(3)
         WHERE authorization_id=#{authorizationId} AND global_xid=#{globalXid} AND status='PENDING_GLOBAL'
     </update>
-    <update id="deferGlobalRefundOutbox">
-        UPDATE order_aftersale_refund_outbox SET next_attempt_at=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 1 MINUTE),
-          update_time=UTC_TIMESTAMP(3)
-        WHERE authorization_id=#{authorizationId} AND global_xid=#{globalXid} AND status='PENDING_GLOBAL'
+    <update id="claimRefundOutbox">
+        UPDATE order_aftersale_refund_outbox SET status='PROCESSING',attempt_count=attempt_count+1,
+          next_attempt_at=TIMESTAMPADD(SECOND,60,UTC_TIMESTAMP(3)),update_time=UTC_TIMESTAMP(3)
+        WHERE outbox_id=#{item.outboxId} AND authorization_id=#{item.authorizationId} AND business_key=#{item.businessKey}
+          AND status=#{item.status} AND attempt_count=#{item.attemptCount} AND attempt_count&lt;2147483647
+          AND next_attempt_at&lt;=UTC_TIMESTAMP(3)
+    </update>
+    <update id="finishRefundClaim">
+        UPDATE order_aftersale_refund_outbox SET status=#{status},last_error_code=#{errorCode},
+          next_attempt_at=TIMESTAMPADD(SECOND,60,UTC_TIMESTAMP(3)),update_time=UTC_TIMESTAMP(3)
+        WHERE outbox_id=#{item.outboxId} AND authorization_id=#{item.authorizationId} AND business_key=#{item.businessKey}
+          AND status='PROCESSING' AND attempt_count=#{item.attemptCount}
     </update>
     <update id="updateRefundOutbox">
         UPDATE order_aftersale_refund_outbox SET status=#{status},last_error_code=#{errorCode},

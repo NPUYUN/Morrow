@@ -6,6 +6,7 @@ import com.mall4j.cloud.api.multishop.dto.ActivitySettlementRequest;
 import com.mall4j.cloud.api.multishop.feign.ActivityTransactionFeignClient;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.order.dto.app.CheckoutQuoteSnapshot;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,11 +30,25 @@ public class CommercialSettlementService {
                 long itemId=((Number)matches.get(0).get("order_item_id")).longValue();var fact=item.commercialPrice();
                 if(fact!=null){
                     if(fact.effectivePriceFee()!=item.unitPriceFee() || !fact.skuId().equals(item.skuId()) || !fact.shopId().equals(shop.shopId()))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
-                    String encoded=encode(fact);var old=jdbc.queryForList("SELECT quote_id,CAST(price_json AS CHAR) AS price_json FROM order_item_commercial_price WHERE order_item_id=? AND user_id=? FOR UPDATE",itemId,user);
-                    if(old.isEmpty())jdbc.update("INSERT INTO order_item_commercial_price(order_item_id,order_id,user_id,quote_id,price_json) VALUES(?,?,?,?,CAST(? AS JSON))",itemId,order,user,snapshot.quoteId(),encoded);
-                    else{
+                    String encoded=encode(fact);
+                    try {
+                        // order_item is already locked and verified above. A missing row in this
+                        // snapshot table is normal on first checkout; probing it with FOR UPDATE
+                        // takes a PRIMARY gap lock under InnoDB REPEATABLE READ and can deadlock
+                        // with another new order inserting into the same gap.
+                        jdbc.update("INSERT INTO order_item_commercial_price(order_item_id,order_id,user_id,quote_id,price_json) VALUES(?,?,?,?,CAST(? AS JSON))",itemId,order,user,snapshot.quoteId(),encoded);
+                    } catch (DuplicateKeyException existingKey) {
+                        // Existing prices (including replacement of legacy items) are handled by
+                        // a current read on the now-known primary key. The order_item lock above
+                        // serializes updates for this item; no absent-key/range locking read is used.
+                        var old=jdbc.queryForList("SELECT order_id,user_id,quote_id,CAST(price_json AS CHAR) AS price_json FROM order_item_commercial_price WHERE order_item_id=? FOR UPDATE",itemId);
+                        if(old.size()!=1 || ((Number)old.get(0).get("order_id")).longValue()!=order
+                                || ((Number)old.get(0).get("user_id")).longValue()!=user) {
+                            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+                        }
                         jdbc.update("INSERT IGNORE INTO order_item_commercial_price_history(quote_id,order_item_id,price_json) VALUES(?,?,CAST(? AS JSON))",old.get(0).get("quote_id"),itemId,old.get(0).get("price_json"));
-                        jdbc.update("UPDATE order_item_commercial_price SET quote_id=?,price_json=CAST(? AS JSON) WHERE order_item_id=? AND user_id=?",snapshot.quoteId(),encoded,itemId,user);
+                        if(jdbc.update("UPDATE order_item_commercial_price SET quote_id=?,price_json=CAST(? AS JSON) WHERE order_item_id=? AND order_id=? AND user_id=?",snapshot.quoteId(),encoded,itemId,order,user)!=1)
+                            throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
                     }
                     jdbc.update("INSERT IGNORE INTO order_item_commercial_price_history(quote_id,order_item_id,price_json) VALUES(?,?,CAST(? AS JSON))",snapshot.quoteId(),itemId,encoded);
                 }

@@ -481,6 +481,39 @@ class MerchantAftersaleServiceTest {
         verify(marketingRefundOutbox,times(1)).enqueue(auth,"rf-900");
     }
 
+    @Test void durableRefundReferenceDoesNotConfirmMoneyOrReleaseReservations(){
+        when(aftersaleMapper.getRefundAuthorization("aftersale:900","auth-900")).thenReturn(authorization());
+        when(aftersaleMapper.findFulfillmentGuard(ORDER)).thenReturn(ORDER);
+        var pending=after("REFUNDING","REFUND_ONLY");pending.setRefundAuthorizationId("auth-900");
+        when(aftersaleMapper.lockMerchant(AFTER,SHOP)).thenReturn(pending);
+        when(aftersaleMapper.updateRefundOutcome(AFTER,"auth-900","REFUNDING","1001")).thenReturn(1);
+        service.recordRefundReference("aftersale:900","auth-900","1001");
+        verify(aftersaleMapper).updateRefundOutcome(AFTER,"auth-900","REFUNDING","1001");
+        verify(aftersaleMapper,never()).insertFulfillmentGuard(ORDER);
+        verify(aftersaleMapper,never()).setRefundLedgerOutcome(anyLong(),anyString());
+        verify(aftersaleMapper,never()).insertRestockOutbox(anyList());
+    }
+
+    @Test void existingRefundReferenceIsIdempotentAndCannotBeReplaced(){
+        when(aftersaleMapper.getRefundAuthorization("aftersale:900","auth-900")).thenReturn(authorization());
+        var pending=after("REFUNDING","REFUND_ONLY");pending.setRefundAuthorizationId("auth-900");pending.setRefundId("1001");
+        when(aftersaleMapper.lockMerchant(AFTER,SHOP)).thenReturn(pending);
+        service.recordRefundReference("aftersale:900","auth-900","1001");
+        assertEquals("AFTERSALE_STATE_CONFLICT",assertThrows(ApiV1Exception.class,
+                ()->service.recordRefundReference("aftersale:900","auth-900","1002")).getCode());
+        verify(aftersaleMapper,never()).updateRefundOutcome(anyLong(),anyString(),anyString(),anyString());
+    }
+
+    @Test void resultCannotReplaceAnAlreadyPublishedRefundReference(){
+        when(aftersaleMapper.getRefundAuthorization("aftersale:900","auth-900")).thenReturn(authorization());
+        var pending=after("REFUNDING","REFUND_ONLY");pending.setRefundAuthorizationId("auth-900");pending.setRefundId("1001");
+        when(aftersaleMapper.lockMerchant(AFTER,SHOP)).thenReturn(pending);
+        var event=new RefundResultEventDTO("ev-other","auth-900","aftersale:900","1002","SUCCEEDED",1000L,"CNY","TEST",null,1L,NOW,null);
+        assertEquals("AFTERSALE_STATE_CONFLICT",assertThrows(ApiV1Exception.class,()->service.receiveRefundResult(event)).getCode());
+        verify(aftersaleMapper,never()).insertRefundResultEvent(any());
+        verify(aftersaleMapper,never()).setRefundLedgerOutcome(anyLong(),anyString());
+    }
+
     @Test void unknownRefundOutcomeKeepsTheReservationAndDoesNotRestock(){
         AftersaleRefundAuthorization auth=authorization();
         when(aftersaleMapper.getRefundAuthorization("aftersale:900","auth-900")).thenReturn(auth);

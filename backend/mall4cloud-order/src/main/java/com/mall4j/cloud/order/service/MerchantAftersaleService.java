@@ -41,6 +41,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import io.seata.core.context.RootContext;
 import io.seata.spring.annotation.GlobalTransactional;
 import io.seata.tm.api.transaction.TransactionHookAdapter;
@@ -76,6 +77,7 @@ public class MerchantAftersaleService {
     private final MerchantOrderQueryMapper orderMapper;
     @Autowired private com.mall4j.cloud.order.mapper.OrderMapper orderWriteMapper;
     @Autowired private MarketingRefundOutboxService marketingRefundOutbox;
+    @Autowired private org.springframework.context.ApplicationEventPublisher refundWakeups;
     private final ConsumerOrderQueryMapper consumerOrderMapper;
     private final CheckoutMapper checkoutMapper;
     private final OrderShippingMapper shippingMapper;
@@ -282,6 +284,7 @@ public class MerchantAftersaleService {
         lockOrder(auth.getOrderId());
         AftersaleEntity after=aftersaleMapper.lockMerchant(auth.getAftersaleId(),auth.getShopId());
         if(after==null||!Objects.equals(after.getRefundAuthorizationId(),auth.getAuthorizationId()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        if(after.getRefundId()!=null&&!Objects.equals(after.getRefundId(),input.refundId()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
         AftersaleRefundResultEvent old=aftersaleMapper.getRefundResultEvent(input.eventId());
         if(old!=null){if(!sameResult(old,input))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");return true;}
         AftersaleRefundResultEvent event=new AftersaleRefundResultEvent();event.setEventId(input.eventId());event.setAuthorizationId(input.authorizationId());event.setRefundId(input.refundId());event.setStatus(input.status());event.setEventVersion(input.version());event.setAmountFee(input.amountFee());event.setCurrency(input.currency());event.setOccurredAt(Date.from(input.occurredAt()));
@@ -310,6 +313,24 @@ public class MerchantAftersaleService {
         }
         aftersaleMapper.updateRefundOutbox(auth.getAuthorizationId(),"SENT",null);
         return true;
+    }
+
+    /** Publish only the payment service's durable reference; financial state still comes from its result event. */
+    @Transactional(propagation=Propagation.REQUIRES_NEW, isolation=Isolation.READ_COMMITTED, rollbackFor=Exception.class)
+    public void recordRefundReference(String businessKey,String authorizationId,String refundId){
+        if(refundId==null||!refundId.matches("[1-9][0-9]{0,18}"))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        var auth=aftersaleMapper.getRefundAuthorization(businessKey,authorizationId);
+        if(auth==null||!Objects.equals(auth.getBusinessKey(),businessKey)||!Objects.equals(auth.getAuthorizationId(),authorizationId))
+            throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        lockOrder(auth.getOrderId());
+        var after=aftersaleMapper.lockMerchant(auth.getAftersaleId(),auth.getShopId());
+        if(after==null||!Objects.equals(after.getRefundAuthorizationId(),authorizationId))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+        if(after.getRefundId()!=null){
+            if(!Objects.equals(after.getRefundId(),refundId))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+            return;
+        }
+        if(!"REFUNDING".equals(after.getStatus())||aftersaleMapper.updateRefundOutcome(after.getAftersaleId(),authorizationId,"REFUNDING",refundId)!=1)
+            throw ApiV1Exception.rejected("VERSION_CONFLICT");
     }
 
     /** Zero cash is an internal rights settlement, never a fabricated provider payment/refund. */
@@ -349,7 +370,7 @@ public class MerchantAftersaleService {
         var items=aftersaleMapper.listMerchantItems(List.of(auth.getAftersaleId()),auth.getShopId());
         if(items==null || items.isEmpty() || allocations==null)throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");
         for(var item:items){var matches=allocations.stream().filter(line->Objects.equals(line.getOrderItemId(),item.getOrderItemId())).toList();if(matches.size()!=1 || matches.get(0).getPaidGoodsFee()!=0 || item.getRefundGoodsFee()!=0)throw ApiV1Exception.rejected("AFTERSALE_INELIGIBLE");}
-        completeSuccessfulRefund(after,auth,refundId,true);aftersaleMapper.updateRefundOutbox(authorizationId,"SENT",null);return true;
+        completeSuccessfulRefund(after,auth,refundId,true);return true;
     }
     private void completeSuccessfulRefund(AftersaleEntity after,AftersaleRefundAuthorization auth,String refundId,boolean zero){
         if(aftersaleMapper.updateRefundOutcome(after.getAftersaleId(),auth.getAuthorizationId(),"COMPLETED",refundId)!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
@@ -506,7 +527,13 @@ public class MerchantAftersaleService {
             parseId(value,"evidenceFileIds["+i+"]");if(!unique.add(value))throw field("evidenceFileIds["+i+"]","文件ID不能重复");
         }}
     }
-    private void lockOrder(long orderId){aftersaleMapper.insertFulfillmentGuard(orderId);if(!Objects.equals(aftersaleMapper.lockFulfillmentGuard(orderId),orderId))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");}
+    private void lockOrder(long orderId){
+        // Existing rows are locked directly. Avoid INSERT IGNORE's shared duplicate-key lock
+        // before upgrading to an exclusive lock. The nonlocking existence check also avoids
+        // taking a missing-key gap lock under REPEATABLE READ.
+        if(aftersaleMapper.findFulfillmentGuard(orderId)==null) aftersaleMapper.insertFulfillmentGuard(orderId);
+        if(!Objects.equals(aftersaleMapper.lockFulfillmentGuard(orderId),orderId))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
+    }
     private AftersaleEntity lockMerchantAfterOrder(long aftersaleId,long shopId){
         AftersaleEntity reference=aftersaleMapper.getMerchant(aftersaleId,shopId);
         if(reference==null)throw ApiV1Exception.rejected("NOT_FOUND");
@@ -527,7 +554,10 @@ public class MerchantAftersaleService {
             TransactionHookManager.registerHook(new TransactionHookAdapter(){
                 @Override public void afterCommit(){
                     String current=RootContext.unbind();
-                    try{aftersaleMapper.activateGlobalRefundOutbox(authorizationId,xid);}
+                    try{
+                        if(aftersaleMapper.activateGlobalRefundOutbox(authorizationId,xid)==1 && refundWakeups!=null)
+                            refundWakeups.publishEvent(new RefundOutboxReady());
+                    }
                     catch(RuntimeException ex){logger.error("Could not activate committed aftersale refund outbox; recovery will retry. authorizationId={}",authorizationId);}
                     finally{if(current!=null&&!current.isBlank())RootContext.bind(current);}
                 }

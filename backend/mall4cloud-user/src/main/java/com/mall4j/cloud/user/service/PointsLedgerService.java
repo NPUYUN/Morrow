@@ -640,11 +640,21 @@ public class PointsLedgerService {
     private void expireDue(long userId) {
         // Locking the parent user row serializes expiry against grant, reserve and adjustment.
         lockUser(userId); ensureAccount(userId);
-        List<Map<String,Object>> due=jdbc.queryForList("SELECT batch_id,available_points,expires_at FROM morrow_points_batch WHERE user_id=? AND available_points>0 AND expires_at<=? ORDER BY expires_at,batch_id FOR UPDATE",userId,utcDateTime(clock.instant()));
-        for(Map<String,Object> row:due) {
-            long available=number(row.get("available_points")); long batchId=number(row.get("batch_id"));
+        // Do not take a next-key lock on idx_morrow_points_batch_expiry. Under InnoDB RR,
+        // that range lock includes the insertion gap immediately after the expiry boundary;
+        // a concurrent reward INSERT can then deadlock with the expiry scan. The user row is
+        // the per-owner mutex for service writes, and the primary-key read below protects each
+        // candidate while rechecking its current values before applying the expiry once.
+        Instant now=clock.instant();
+        List<Long> due=jdbc.queryForList("SELECT batch_id FROM morrow_points_batch WHERE user_id=? AND available_points>0 AND expires_at<=? ORDER BY expires_at,batch_id",Long.class,userId,utcDateTime(now));
+        for(Long candidateId:due) {
+            List<Map<String,Object>> locked=jdbc.queryForList("SELECT user_id,available_points,expires_at FROM morrow_points_batch WHERE batch_id=? FOR UPDATE",candidateId);
+            if(locked.isEmpty())continue;
+            Map<String,Object> row=locked.get(0);
+            if(number(row.get("user_id"))!=userId||row.get("expires_at")==null||instant(row.get("expires_at")).isAfter(now))continue;
+            long available=number(row.get("available_points")); long batchId=candidateId;
             if(available<=0) continue;
-            jdbc.update("UPDATE morrow_points_batch SET available_points=0 WHERE batch_id=? AND available_points=?",batchId,available);
+            if(jdbc.update("UPDATE morrow_points_batch SET available_points=0 WHERE batch_id=? AND user_id=? AND available_points=?",batchId,userId,available)!=1)continue;
             updateAccount(userId,-available,0,-available);
             insertLedger(userId,batchId,"EXPIRY","points-expiry-"+batchId,-available,"积分批次到期",instant(row.get("expires_at")));
         }

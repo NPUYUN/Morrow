@@ -19,13 +19,18 @@ import com.mall4j.cloud.common.exception.Mall4cloudException;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.client.producer.SendStatus;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.springframework.messaging.Message;
 
 import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -118,9 +123,63 @@ class SkuStockLockServiceImplTest {
         order.verify(stockMapper).reserveByOrder(801L, 1);
     }
 
+    @Test
+    void sameOrderSamePayloadReplayDoesNotReserveInventoryAgain() {
+        SkuStockLockBatch claim = batch(501L, 0, hash("701:801:1;"));
+        SkuStockLock reservation = lock(501L, 801L, 701L, 1, 0);
+        when(lockMapper.insertBatchClaimForReservation(501L, hash("701:801:1;")))
+                .thenThrow(new DuplicateKeyException("synthetic duplicate order claim"));
+        when(lockMapper.getBatchForUpdate(501L)).thenReturn(claim);
+        when(lockMapper.listByOrderIdsForUpdate(List.of(501L))).thenReturn(List.of(reservation));
+
+        service.lock(List.of(new SkuStockLockDTO(701L, 801L, 501L, 1)));
+
+        verify(lockMapper).insertBatchClaimForReservation(501L, hash("701:801:1;"));
+        verifyNoInteractions(stockMapper, spuMapper, ledgerMapper, skuMapper, productReviewMapper, stockMqTemplate);
+    }
+
+    @Test
+    void reservationOrderMutexIsTakenBeforeClaimAndReleasedAfterCompletion() {
+        SkuStockLockBatch claim = batch(501L, 0, hash("701:801:1;"));
+        when(lockMapper.acquireReservationOrderLock(501L, 30)).thenReturn(1);
+        when(lockMapper.insertBatchClaimForReservation(501L, hash("701:801:1;")))
+                .thenThrow(new DuplicateKeyException("synthetic duplicate order claim"));
+        when(lockMapper.releaseReservationOrderLock(501L)).thenReturn(1);
+        when(lockMapper.getBatchForUpdate(501L)).thenReturn(claim);
+        when(lockMapper.listByOrderIdsForUpdate(List.of(501L))).thenReturn(List.of(lock(501L, 801L, 701L, 1, 0)));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.lock(List.of(new SkuStockLockDTO(701L, 801L, 501L, 1)));
+
+            var order = inOrder(lockMapper);
+            order.verify(lockMapper).acquireReservationOrderLock(501L, 30);
+            order.verify(lockMapper).insertBatchClaimForReservation(501L, hash("701:801:1;"));
+            var synchronizations = TransactionSynchronizationManager.getSynchronizations();
+            assertEquals(1, synchronizations.size());
+            synchronizations.get(0).afterCompletion(TransactionSynchronization.STATUS_COMMITTED);
+            verify(lockMapper).releaseReservationOrderLock(501L);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void sameOrderDifferentPayloadConflictsBeforeInventoryMutation() {
+        SkuStockLockBatch claim = batch(501L, 0, hash("701:801:1;"));
+        when(lockMapper.insertBatchClaimForReservation(501L, hash("701:801:2;")))
+                .thenThrow(new DuplicateKeyException("synthetic duplicate order claim"));
+        when(lockMapper.getBatchForUpdate(501L)).thenReturn(claim);
+        when(lockMapper.listByOrderIdsForUpdate(List.of(501L))).thenReturn(List.of(lock(501L, 801L, 701L, 1, 0)));
+
+        assertThrows(Mall4cloudException.class,
+                () -> service.lock(List.of(new SkuStockLockDTO(701L, 801L, 501L, 2))));
+
+        verifyNoInteractions(stockMapper, spuMapper, ledgerMapper, skuMapper, productReviewMapper, stockMqTemplate);
+    }
+
     private void prepareNewClaim() {
         SkuStockLockBatch claim = batch(501L, 0, null);
-        when(lockMapper.insertBatchClaim(eq(501L), anyString())).thenAnswer(invocation -> {
+        when(lockMapper.insertBatchClaimForReservation(eq(501L), anyString())).thenAnswer(invocation -> {
             claim.setPayloadHash(invocation.getArgument(1)); return 1;
         });
         when(lockMapper.getBatchForUpdate(501L)).thenReturn(claim);
@@ -295,5 +354,16 @@ class SkuStockLockServiceImplTest {
         stock.setSkuId(skuId); stock.setActualStock(actual); stock.setLockStock(reserved);
         stock.setStock(available); stock.setVersion(version);
         return stock;
+    }
+
+    private String hash(String value) {
+        try {
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(bytes.length * 2);
+            for (byte b : bytes) hex.append(String.format("%02x", b));
+            return hex.toString();
+        } catch (Exception exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 }

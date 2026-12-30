@@ -14,6 +14,9 @@ REQUIRED = (
     'infra/local/migration-registry.json', 'infra/local/scripts/start-infra.ps1',
     'infra/local/scripts/prepare.ps1', 'infra/local/scripts/apply-migrations.ps1',
     'infra/local/scripts/common.ps1', 'infra/local/scripts/recovery-schema.ps1',
+    'infra/local/scripts/new-env.ps1', 'infra/local/requirements.txt',
+    'database/seed/morrow-demo.sql.template', 'infra/linux/demo_cloud.py',
+    'infra/linux/smoke_cloud.py', 'infra/linux/ecs_runtime.py', 'infra/linux/trade_cloud.py',
     'infra/local/scripts/configure-nacos.ps1', 'infra/local/scripts/initialize-minio.ps1',
     'infra/local/scripts/initialize-search.ps1', 'infra/local/scripts/write-local-access.py',
     'infra/local/rocketmq/broker.conf', 'infra/local/seata/application.yml',
@@ -75,7 +78,9 @@ def source_inventory(root):
          'infra','database',UPSTREAM + '/canal/conf',UPSTREAM + '/elasticsearch/plugins/analysis-ik']
     ).decode('utf-8').split('\0')
     for name in ('release_support.py','source-fingerprints.ps1','CLOUD-ACCEPTANCE.md',
-                 'edge-nginx.conf.example','verify-deployment.py','tests/test_deployment.py'):
+                 'edge-nginx.conf.example','verify-deployment.py','tests/test_deployment.py',
+                 'demo_cloud.py', 'smoke_cloud.py', 'ecs_runtime.py', 'trade_cloud.py',
+                 'tests/test_demo_cloud.py', 'tests/test_smoke_cloud.py', 'tests/test_ecs_runtime.py'):
         relative = 'infra/linux/' + name
         if (root / relative).is_file():
             paths.append(relative)
