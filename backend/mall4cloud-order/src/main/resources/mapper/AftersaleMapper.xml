@@ -300,6 +300,57 @@
         ) AND (SELECT COUNT(*) FROM order_aftersale_item ai WHERE ai.aftersale_id=#{aftersaleId})=
           (SELECT COUNT(*) FROM order_item oi JOIN order_aftersale a ON a.order_id=oi.order_id WHERE a.aftersale_id=#{aftersaleId})
     </select>
+    <update id="closeFullyReturnedPaidOrder">
+        UPDATE `order` SET status=6,cancel_time=UTC_TIMESTAMP(3),update_time=UTC_TIMESTAMP(3),version=version+1
+        WHERE order_id=#{orderId} AND user_id=#{userId} AND shop_id=#{shopId}
+          AND version=#{version} AND version&lt;2147483647 AND status IN (3,5) AND is_payed=1
+          AND EXISTS(SELECT 1 FROM order_shipment s WHERE s.order_id=#{orderId} AND s.shop_id=#{shopId})
+          AND EXISTS(SELECT 1 FROM order_item i WHERE i.order_id=#{orderId})
+          AND NOT EXISTS(
+            SELECT 1 FROM order_item i
+            LEFT JOIN effective_order_item_settlement_snapshot ss ON ss.order_item_id=i.order_item_id
+              AND ss.order_id=#{orderId} AND ss.user_id=#{userId} AND ss.shop_id=#{shopId}
+            LEFT JOIN (
+              SELECT l.order_item_id,SUM(l.quantity) AS returned_quantity,SUM(l.refund_goods_fee) AS refunded_goods,
+                SUM(CASE WHEN l.user_id&lt;&gt;#{userId} OR l.quantity&lt;=0 OR l.refund_goods_fee&lt;0
+                  OR a.aftersale_id IS NULL OR a.order_id&lt;&gt;#{orderId} OR a.user_id&lt;&gt;#{userId}
+                  OR a.shop_id&lt;&gt;#{shopId} OR a.status&lt;&gt;'COMPLETED' OR a.type&lt;&gt;'RETURN_REFUND'
+                  OR ai.order_item_id IS NULL OR ai.order_id&lt;&gt;#{orderId} OR ai.user_id&lt;&gt;#{userId}
+                  OR ai.quantity&lt;&gt;l.quantity OR ai.refund_goods_fee&lt;&gt;l.refund_goods_fee
+                  OR r.aftersale_id IS NULL OR COALESCE(r.inspection_received,0)&lt;&gt;1
+                  OR r.submitted_at IS NULL OR r.inspected_at IS NULL OR r.inspection_json IS NULL
+                  OR r.inspection_resellable IS NULL
+                  OR z.authorization_id IS NULL OR z.aftersale_id&lt;&gt;a.aftersale_id OR z.order_id&lt;&gt;#{orderId}
+                  OR z.user_id&lt;&gt;#{userId} OR z.shop_id&lt;&gt;#{shopId} OR z.currency&lt;&gt;'CNY' OR z.amount_fee&lt;=0
+                  OR z.refund_goods_fee&lt;&gt;a.refund_goods_fee OR z.refund_freight_fee&lt;&gt;a.refund_freight_fee
+                  OR z.amount_fee&lt;&gt;z.refund_goods_fee+z.refund_freight_fee
+                  OR NOT EXISTS(SELECT 1 FROM order_aftersale_refund_result_event e
+                    WHERE e.authorization_id=z.authorization_id AND e.refund_id=a.refund_id
+                      AND e.status='SUCCEEDED' AND e.amount_fee=z.amount_fee AND e.currency=z.currency)
+                  OR (COALESCE(r.inspection_resellable,0)=1 AND NOT EXISTS(
+                    SELECT 1 FROM order_aftersale_restock_outbox stock
+                    JOIN order_item received_item ON received_item.order_item_id=stock.order_item_id
+                      AND received_item.order_id=#{orderId} AND received_item.user_id=#{userId}
+                      AND received_item.shop_id=#{shopId} AND received_item.sku_id=stock.sku_id
+                    WHERE stock.aftersale_id=a.aftersale_id AND stock.order_item_id=l.order_item_id
+                      AND stock.shop_id=#{shopId} AND stock.quantity=l.quantity
+                      AND stock.status IN ('PENDING','UNKNOWN','SENT')))
+                  THEN 1 ELSE 0 END) AS invalid_facts
+              FROM order_item_refund_ledger l
+              LEFT JOIN order_aftersale a ON a.aftersale_id=l.aftersale_id
+              LEFT JOIN order_aftersale_item ai ON ai.aftersale_id=l.aftersale_id AND ai.order_item_id=l.order_item_id
+              LEFT JOIN order_aftersale_return r ON r.aftersale_id=l.aftersale_id
+              LEFT JOIN order_aftersale_refund_authorization z ON z.authorization_id=a.refund_authorization_id
+              WHERE l.order_id=#{orderId} AND l.status='SUCCEEDED'
+              GROUP BY l.order_item_id
+            ) facts ON facts.order_item_id=i.order_item_id
+            WHERE i.order_id=#{orderId}
+              AND (i.user_id&lt;&gt;#{userId} OR i.shop_id&lt;&gt;#{shopId} OR i.count&lt;=0 OR ss.paid_goods_fee IS NULL
+                OR ss.source IS NULL OR ss.source NOT IN ('SERVER_CHECKOUT_SNAPSHOT','POINT_EXCHANGE_SNAPSHOT')
+                OR facts.returned_quantity IS NULL OR facts.invalid_facts&lt;&gt;0
+                OR facts.returned_quantity&lt;&gt;i.count OR facts.refunded_goods&lt;&gt;ss.paid_goods_fee)
+          )
+    </update>
     <select id="lockRestockOutbox" resultType="com.mall4j.cloud.order.model.AftersaleRestockOutbox">
         SELECT outbox_id AS outboxId,business_id AS businessId,aftersale_id AS aftersaleId,
           order_item_id AS orderItemId,shop_id AS shopId,sku_id AS skuId,quantity,reason,status

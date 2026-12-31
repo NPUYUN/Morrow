@@ -109,7 +109,7 @@ public class OrderShippingService {
         if (payment != null && !"PAID".equals(payment.getStatus())) {
             throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
         }
-        if (payment != null && refundGuard.hasUnresolved(payment.getPaymentGroupId(), order.getUserId())) {
+        if (payment != null && refundGuard.hasUnresolved(payment, order.getUserId())) {
             throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
         }
         if (shippingMapper.getShipment(orderId, shopId) != null) {

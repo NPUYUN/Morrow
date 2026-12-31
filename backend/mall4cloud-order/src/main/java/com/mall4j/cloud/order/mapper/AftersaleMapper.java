@@ -87,6 +87,8 @@ public interface AftersaleMapper {
     int countHeldRefundLedger(@Param("aftersaleId") Long aftersaleId);
     int insertRestockOutbox(@Param("items") List<AftersaleRestockOutbox> items);
     boolean isFullUnshippedRefund(@Param("aftersaleId") Long aftersaleId);
+    int closeFullyReturnedPaidOrder(@Param("orderId") Long orderId,@Param("userId") Long userId,
+                                    @Param("shopId") Long shopId,@Param("version") Long version);
     List<AftersaleRestockOutbox> lockRestockOutbox(@Param("limit") int limit);
     AftersaleRestockOutbox getApprovedRestock(@Param("businessId") String businessId);
     int updateRestockOutbox(@Param("businessId") String businessId, @Param("status") String status);

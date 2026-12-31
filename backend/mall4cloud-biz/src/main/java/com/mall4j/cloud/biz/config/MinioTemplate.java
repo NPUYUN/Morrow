@@ -37,6 +37,7 @@ public class MinioTemplate implements InitializingBean {
                 .build();
         this.browserMinioClient = MinioClient.builder().endpoint(ossConfig.getPublicEndpoint())
                 .credentials(ossConfig.getAccessKeyId(), ossConfig.getAccessKeySecret())
+                .region(ossConfig.getRegion())
                 .build();
     }
 

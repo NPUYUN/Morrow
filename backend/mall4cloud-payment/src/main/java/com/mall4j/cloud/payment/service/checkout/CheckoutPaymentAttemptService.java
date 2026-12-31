@@ -29,7 +29,21 @@ public class CheckoutPaymentAttemptService {
     @Autowired private BalanceService balances;
     @Transactional(readOnly=true)
     public boolean hasUnresolvedRefunds(Long userId,String groupId) {
-        requireOwner(loadGroup(groupId),userId);
+        if (userId == null || userId <= 0 || groupId == null || !groupId.matches("[A-Za-z0-9_-]{1,100}")) {
+            throw new CheckoutPaymentException("PAYMENT_GROUP_NOT_FOUND", "支付组不存在");
+        }
+        // Shipping may hold the order database's connection and fulfillment lock.
+        // Calling back to order here would require another connection from the same
+        // exhausted pool. Payment's persisted fence/attempts already bind the owner.
+        var fence = attemptMapper.getFence(groupId);
+        var attempt = attemptMapper.getLatestByGroup(groupId);
+        if ((fence == null && attempt == null)
+                || (fence != null && (!Objects.equals(groupId, fence.getPaymentGroupId())
+                    || !Objects.equals(userId, fence.getUserId())))
+                || (attempt != null && (!Objects.equals(groupId, attempt.getPaymentGroupId())
+                    || !Objects.equals(userId, attempt.getUserId())))) {
+            throw new CheckoutPaymentException("PAYMENT_GROUP_NOT_FOUND", "支付组不存在");
+        }
         return attemptMapper.hasUnresolvedRefundIntent(groupId,userId);
     }
     private static final Logger log = LoggerFactory.getLogger(CheckoutPaymentAttemptService.class);

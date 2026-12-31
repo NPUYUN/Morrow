@@ -33,6 +33,8 @@ public class OrderFeignController implements OrderFeignClient, OrderDashboardFei
 
     @Autowired
     private OrderService orderService;
+    @Autowired
+    private com.mall4j.cloud.order.service.MarketingSettlementService marketingSettlementService;
 
     @Autowired
     private CheckoutMapper checkoutMapper;
@@ -84,6 +86,7 @@ public class OrderFeignController implements OrderFeignClient, OrderDashboardFei
 
     @Override
     public ServerResponseEntity<Void> updateOrderState(List<Long> orderIds) {
+        marketingSettlementService.confirmPaid(orderIds);
         orderService.updateByToPaySuccess(orderIds);
         return ServerResponseEntity.success();
     }

@@ -17,6 +17,9 @@ public class OssConfig {
     private String endpoint;
     @Value("${biz.oss.public-endpoint:${biz.oss.endpoint}}")
     private String publicEndpoint;
+    // Presigning must not discover the region through a browser-only endpoint.
+    @Value("${biz.oss.region:us-east-1}")
+    private String region = "us-east-1";
     @Value("${biz.oss.bucket}")
     private String bucket;
     @Value("${biz.oss.private-bucket:}")
@@ -47,6 +50,7 @@ public class OssConfig {
     }
 
     public String getPublicEndpoint() { return publicEndpoint; }
+    public String getRegion() { return region; }
     public String getPrivateBucket() { return privateBucket; }
 
     public Integer getMaxLength() {

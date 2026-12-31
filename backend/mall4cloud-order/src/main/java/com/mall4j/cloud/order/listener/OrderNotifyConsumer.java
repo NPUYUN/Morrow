@@ -39,8 +39,10 @@ public class OrderNotifyConsumer implements RocketMQListener<PayNotifyBO> {
     @Override
     public void onMessage(PayNotifyBO message) {
         LOG.info("订单回调开始... message: " + Json.toJsonString(message));
-        orderService.updateByToPaySuccess(message.getOrderIds());
+        // READY must commit before readers can see paid/cancellable order state.
+        // Failure escapes to RocketMQ; its original notification remains retryable.
         marketingSettlementService.confirmPaid(message.getOrderIds());
+        orderService.updateByToPaySuccess(message.getOrderIds());
         // 发送消息，订单支付成功 通知库存扣减
         SendStatus sendStockStatus = orderNotifyStockTemplate.syncSend(RocketMqConstant.ORDER_NOTIFY_STOCK_TOPIC, new GenericMessage<>(message)).getSendStatus();
         if (!Objects.equals(sendStockStatus,SendStatus.SEND_OK)) {

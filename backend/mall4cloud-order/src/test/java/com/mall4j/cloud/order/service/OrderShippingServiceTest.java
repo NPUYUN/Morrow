@@ -159,7 +159,7 @@ class OrderShippingServiceTest {
         CheckoutPaymentGroupVO payment = new CheckoutPaymentGroupVO();
         payment.setPaymentGroupId("pg-1001"); payment.setStatus("PAID");
         when(checkoutMapper.getPaymentGroupByOrder(1001L, 88L)).thenReturn(payment);
-        when(refundGuard.hasUnresolved("pg-1001", 88L)).thenReturn(true);
+        when(refundGuard.hasUnresolved(payment, 88L)).thenReturn(true);
 
         ApiV1Exception error = assertThrows(ApiV1Exception.class,
                 () -> service.ship(identity, input, key));

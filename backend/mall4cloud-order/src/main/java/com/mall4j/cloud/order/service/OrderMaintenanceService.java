@@ -37,7 +37,7 @@ public class OrderMaintenanceService {
         if(!Objects.equals(order.getVersion(),(long)expected))throw ApiV1Exception.rejected("VERSION_CONFLICT");
         if(Integer.valueOf(1).equals(order.getStatus()))throw ApiV1Exception.rejected("ADDRESS_CHANGE_REQUIRES_REQUOTE");
         if(!Integer.valueOf(2).equals(order.getStatus()) || !Integer.valueOf(1).equals(order.getIsPayed()) || aftersales.hasBlockingAftersale(orderId) || shipping.getShipment(orderId,order.getShopId())!=null)throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
-        var group=checkout.getPaymentGroupByOrder(orderId,user);if(group==null || !"PAID".equals(group.getStatus()) || refunds.hasUnresolved(group.getPaymentGroupId(),user))throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
+        var group=checkout.getPaymentGroupByOrder(orderId,user);if(group==null || !"PAID".equals(group.getStatus()) || refunds.hasUnresolved(group,user))throw ApiV1Exception.rejected("ORDER_STATE_CONFLICT");
         var settlement=checkout.getOrderSettlementSnapshot(orderId,user);var original=addresses.getByOrderAddrId(order.getOrderAddrId());
         if(settlement==null || settlement.getGoodsFee()==null || settlement.getFreightFee()==null || original==null || !Objects.equals(original.getUserId(),user))throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
         Map<String,Object> source;

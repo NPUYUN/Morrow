@@ -124,7 +124,7 @@ public class OrderTransactionProjectionService {
         // it must be authoritatively PAID before the merchant can ship.
         if (group != null && !"PAID".equals(group.getStatus())) return List.of();
         if (aftersaleMapper.hasBlockingAftersaleSnapshot(order.getOrderId())) return List.of();
-        if (group != null && refundGuard.hasUnresolved(group.getPaymentGroupId(), userId)) return List.of();
+        if (group != null && refundGuard.hasUnresolved(group, userId)) return List.of();
         return List.of("SHIP");
     }
 

@@ -6,6 +6,7 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.payment.bo.PayInfoBO;
 import com.mall4j.cloud.payment.mapper.CheckoutPaymentAttemptMapper;
 import com.mall4j.cloud.payment.model.CheckoutPaymentAttempt;
+import com.mall4j.cloud.payment.model.CheckoutPaymentFence;
 import com.mall4j.cloud.payment.dto.PayInfoDTO;
 import com.mall4j.cloud.payment.service.PayInfoService;
 import com.mall4j.cloud.payment.vo.CheckoutPaymentAttemptVO;
@@ -63,19 +64,41 @@ class CheckoutPaymentAttemptServiceTest {
     }
 
     @Test void refundGuardReadsOnlyTheOwnedGroupsRefundLedger() {
-        var group=new CheckoutPaymentGroupVO();group.setUserId(7L);
-        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group));
+        var fence=new CheckoutPaymentFence();fence.setPaymentGroupId("group");fence.setUserId(7L);
+        when(attemptMapper.getFence("group")).thenReturn(fence);
         when(attemptMapper.hasUnresolvedRefundIntent("group",7L)).thenReturn(true,false);
         assertTrue(service.hasUnresolvedRefunds(7L,"group"));
         assertFalse(service.hasUnresolvedRefunds(7L,"group"));
         verify(attemptMapper,times(2)).hasUnresolvedRefundIntent("group",7L);
-        verifyNoInteractions(paymentAdapter,settlementService);
+        verifyNoInteractions(orderFeignClient,paymentAdapter,settlementService);
     }
     @Test void anotherOwnerCannotReadRefundState() {
-        var group=new CheckoutPaymentGroupVO();group.setUserId(8L);
-        when(orderFeignClient.getCheckoutPaymentGroup("group")).thenReturn(ServerResponseEntity.success(group));
+        var fence=new CheckoutPaymentFence();fence.setPaymentGroupId("group");fence.setUserId(8L);
+        when(attemptMapper.getFence("group")).thenReturn(fence);
         assertEquals("PAYMENT_GROUP_NOT_FOUND",assertThrows(CheckoutPaymentException.class,()->service.hasUnresolvedRefunds(7L,"group")).getReason());
-        verifyNoInteractions(attemptMapper);
+        verify(attemptMapper,never()).hasUnresolvedRefundIntent(anyString(),anyLong());
+        verifyNoInteractions(orderFeignClient);
+    }
+
+    @Test void persistedLegacyAttemptCanAuthorizeTheRefundReadWithoutAnOrderCallback() {
+        var attempt=new CheckoutPaymentAttempt();attempt.setPaymentGroupId("group");attempt.setUserId(7L);
+        when(attemptMapper.getLatestByGroup("group")).thenReturn(attempt);
+        assertFalse(service.hasUnresolvedRefunds(7L,"group"));
+        verify(attemptMapper).hasUnresolvedRefundIntent("group",7L);
+        verifyNoInteractions(orderFeignClient,paymentAdapter);
+    }
+
+    @Test void absentOrContradictoryLocalOwnershipNeverReturnsAnAllClear() {
+        assertEquals("PAYMENT_GROUP_NOT_FOUND",assertThrows(CheckoutPaymentException.class,()->service.hasUnresolvedRefunds(7L,"group")).getReason());
+        var fence=new CheckoutPaymentFence();fence.setPaymentGroupId("group");fence.setUserId(7L);
+        var attempt=new CheckoutPaymentAttempt();attempt.setPaymentGroupId("group");attempt.setUserId(8L);
+        when(attemptMapper.getFence("group")).thenReturn(fence);
+        when(attemptMapper.getLatestByGroup("group")).thenReturn(attempt);
+        assertEquals("PAYMENT_GROUP_NOT_FOUND",assertThrows(CheckoutPaymentException.class,()->service.hasUnresolvedRefunds(7L,"group")).getReason());
+        attempt.setUserId(7L);attempt.setPaymentGroupId("different-group");
+        assertEquals("PAYMENT_GROUP_NOT_FOUND",assertThrows(CheckoutPaymentException.class,()->service.hasUnresolvedRefunds(7L,"group")).getReason());
+        verify(attemptMapper,never()).hasUnresolvedRefundIntent(anyString(),anyLong());
+        verifyNoInteractions(orderFeignClient);
     }
 
     @Test

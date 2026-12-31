@@ -121,7 +121,7 @@ class OrderTransactionProjectionServiceTest {
         Order order = order(606L, 2, 1, 1200L);
         CheckoutPaymentGroupVO group = group("PAID", 1100L);
         when(checkoutMapper.getPaymentGroupByOrder(606L, 7L)).thenReturn(group);
-        when(refundGuard.hasUnresolved("paid-group", 7L)).thenReturn(false);
+        when(refundGuard.hasUnresolved(group, 7L)).thenReturn(false);
 
         MerchantOrderSummaryVO summary = new MerchantOrderSummaryVO();
         service.enrichMerchant(summary, order, 7L, false);
@@ -137,7 +137,7 @@ class OrderTransactionProjectionServiceTest {
         Order order = order(607L, 2, 1, 1200L);
         CheckoutPaymentGroupVO group = group("PAID", 1100L);
         when(checkoutMapper.getPaymentGroupByOrder(607L, 7L)).thenReturn(group);
-        when(refundGuard.hasUnresolved("paid-group", 7L)).thenReturn(true);
+        when(refundGuard.hasUnresolved(group, 7L)).thenReturn(true);
 
         MerchantOrderSummaryVO summary = new MerchantOrderSummaryVO();
         service.enrichMerchant(summary, order, 7L, false);

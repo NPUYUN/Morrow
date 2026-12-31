@@ -286,7 +286,13 @@ public class MerchantAftersaleService {
         if(after==null||!Objects.equals(after.getRefundAuthorizationId(),auth.getAuthorizationId()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
         if(after.getRefundId()!=null&&!Objects.equals(after.getRefundId(),input.refundId()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
         AftersaleRefundResultEvent old=aftersaleMapper.getRefundResultEvent(input.eventId());
-        if(old!=null){if(!sameResult(old,input))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");return true;}
+        if(old!=null){
+            if(!sameResult(old,input))throw ApiV1Exception.rejected("IDEMPOTENCY_CONFLICT");
+            if("SUCCEEDED".equals(input.status()) && "COMPLETED".equals(after.getStatus())
+                    && "RETURN_REFUND".equals(after.getType()))
+                closeFullyRefundedOrder(after);
+            return true;
+        }
         AftersaleRefundResultEvent event=new AftersaleRefundResultEvent();event.setEventId(input.eventId());event.setAuthorizationId(input.authorizationId());event.setRefundId(input.refundId());event.setStatus(input.status());event.setEventVersion(input.version());event.setAmountFee(input.amountFee());event.setCurrency(input.currency());event.setOccurredAt(Date.from(input.occurredAt()));
         AftersaleRefundResultEvent latest=aftersaleMapper.getLatestRefundResultEvent(auth.getAuthorizationId());
         if(latest!=null&&latest.getEventVersion()!=null){
@@ -297,6 +303,7 @@ public class MerchantAftersaleService {
         if(!persistResultEvent(event,input))return true;
         if("COMPLETED".equals(after.getStatus())){
             if(!Objects.equals(after.getRefundId(),input.refundId())||!"SUCCEEDED".equals(input.status()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
+            if("RETURN_REFUND".equals(after.getType()))closeFullyRefundedOrder(after);
             return true;
         }
         if(!"REFUNDING".equals(after.getStatus()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
@@ -376,7 +383,7 @@ public class MerchantAftersaleService {
         if(aftersaleMapper.updateRefundOutcome(after.getAftersaleId(),auth.getAuthorizationId(),"COMPLETED",refundId)!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
         if(aftersaleMapper.countHeldRefundLedger(after.getAftersaleId())<1)throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");aftersaleMapper.setRefundLedgerOutcome(after.getAftersaleId(),"SUCCEEDED");
         if(marketingRefundOutbox!=null)marketingRefundOutbox.enqueue(auth,refundId);
-        createRestockOutbox(after);closeFullyRefundedUnshippedOrder(after);
+        createRestockOutbox(after);closeFullyRefundedOrder(after);
         addEvent(after.getAftersaleId(),zero?"ZERO_RIGHTS_SETTLED":"REFUND_SUCCEEDED",zero?"零现金售后已结算":"退款已确认成功",zero?"本次现金退款为0；权益与可回库数量已进入原补偿流程":"支付服务已返回可信成功结果","SYSTEM");
     }
 
@@ -469,12 +476,23 @@ public class MerchantAftersaleService {
         if(!outbox.isEmpty()&&aftersaleMapper.insertRestockOutbox(outbox)!=outbox.size())throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
     }
 
-    private void closeFullyRefundedUnshippedOrder(AftersaleEntity after){
+    private void closeFullyRefundedOrder(AftersaleEntity after){
         Order order=orderMapper.selectOrder(after.getOrderId(),after.getShopId());if(order==null)throw ApiV1Exception.rejected("NOT_FOUND");
         if(Objects.equals(order.getStatus(),OrderStatus.PADYED.value())){
             if(!aftersaleMapper.isFullUnshippedRefund(after.getAftersaleId()))throw ApiV1Exception.rejected("AFTERSALE_STATE_CONFLICT");
             if(orderWriteMapper.closePaidUnshippedAtVersion(order.getOrderId(),after.getUserId(),order.getVersion())!=1)throw ApiV1Exception.rejected("VERSION_CONFLICT");
             consumerMessages.order(order.getOrderId(),"CANCELLED");
+        }else if("RETURN_REFUND".equals(after.getType())
+                && (Objects.equals(order.getStatus(),OrderStatus.CONSIGNMENT.value())
+                    || Objects.equals(order.getStatus(),OrderStatus.SUCCESS.value()))
+                && Objects.equals(order.getUserId(),after.getUserId())
+                && Objects.equals(order.getIsPayed(),1)){
+            // Every returned line and its successful cash evidence is checked by the
+            // conditional update. Partial returns and shipped REFUND_ONLY stay open.
+            // Replay may repair this terminal fact, but never enqueues money/rights/stock again.
+            if(aftersaleMapper.closeFullyReturnedPaidOrder(order.getOrderId(),after.getUserId(),
+                    after.getShopId(),order.getVersion())==1)
+                consumerMessages.order(order.getOrderId(),"CANCELLED");
         }
     }
 
