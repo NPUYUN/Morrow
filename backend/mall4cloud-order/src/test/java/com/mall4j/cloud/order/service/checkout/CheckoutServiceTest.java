@@ -189,6 +189,37 @@ class CheckoutServiceTest {
     }
 
     @Test
+    void wrappedStockRejectionDefinitivelyFailsTheOriginalProcessingClaim() throws Exception {
+        prepareProcessingClaim();
+        var rejection = new CheckoutException("OUT_OF_STOCK", "商品可售库存不足，请重新确认");
+        when(commitService.commit(7L, "q1", KEY)).thenThrow(new RuntimeException("try to proceed invocation error",
+                new java.lang.reflect.UndeclaredThrowableException(rejection)));
+        when(objectMapper.writeValueAsString(any())).thenReturn("stored-stock-rejection");
+
+        CheckoutException result = assertThrows(CheckoutException.class, () -> service.submit(7L, "q1", KEY));
+
+        assertSame(rejection, result);
+        assertEquals("OUT_OF_STOCK", result.getReason());
+        verify(checkoutMapper).failSubmission(7L, KEY, "stored-stock-rejection");
+        verify(checkoutMapper, never()).insertSubmissionIgnore(any());
+        verify(commitService, times(1)).commit(7L, "q1", KEY);
+    }
+
+    @Test
+    void aStockMessageWithoutAnAuthoritativeCodeRemainsUnknown() {
+        prepareProcessingClaim();
+        when(commitService.commit(7L, "q1", KEY)).thenThrow(new RuntimeException("try to proceed invocation error",
+                new com.mall4j.cloud.common.exception.Mall4cloudException("not stock")));
+
+        CheckoutException result = assertThrows(CheckoutException.class, () -> service.submit(7L, "q1", KEY));
+
+        assertEquals("REQUEST_IN_PROGRESS", result.getReason());
+        verify(checkoutMapper, never()).failSubmission(anyLong(), anyString(), anyString());
+        verify(checkoutMapper, never()).insertSubmissionIgnore(any());
+        verify(commitService, times(1)).commit(7L, "q1", KEY);
+    }
+
+    @Test
     void infrastructureFailureWithAnOlderBusinessCauseIsNotDefinitive() {
         prepareProcessingClaim();
         when(commitService.commit(7L, "q1", KEY)).thenThrow(new IllegalStateException("connection outcome unknown",

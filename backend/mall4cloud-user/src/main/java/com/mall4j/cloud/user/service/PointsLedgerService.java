@@ -659,7 +659,14 @@ public class PointsLedgerService {
             insertLedger(userId,batchId,"EXPIRY","points-expiry-"+batchId,-available,"积分批次到期",instant(row.get("expires_at")));
         }
     }
-    private void ensureAccount(long userId) { jdbc.update("INSERT IGNORE INTO morrow_points_account(user_id) VALUES(?)", userId); }
+    private void ensureAccount(long userId) {
+        // Every caller already holds the parent user row lock. Use a current read so
+        // an existing account does not enter Seata's INSERT undo path through a
+        // zero-row INSERT IGNORE, which can delete that account on global rollback.
+        if (jdbc.queryForList("SELECT user_id FROM morrow_points_account WHERE user_id=? FOR UPDATE", userId).isEmpty()) {
+            jdbc.update("INSERT INTO morrow_points_account(user_id) VALUES(?)", userId);
+        }
+    }
     private void updateAccount(long userId, long availableDelta, long reservedDelta, long balanceDelta) {
         Map<String,Object> current=accountRowForUpdate(userId);
         long balance=Math.addExact(number(current.get("ledger_balance")),balanceDelta);

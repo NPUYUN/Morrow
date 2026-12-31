@@ -32,6 +32,7 @@ import com.mall4j.cloud.order.service.OrderAddrService;
 import com.mall4j.cloud.order.service.OrderItemService;
 import com.mall4j.cloud.order.service.OrderService;
 import com.mall4j.cloud.order.service.CartCleanupPolicy;
+import com.mall4j.cloud.order.service.checkout.CheckoutException;
 import com.mall4j.cloud.order.vo.OrderCountVO;
 import com.mall4j.cloud.order.vo.OrderVO;
 import io.seata.spring.annotation.GlobalTransactional;
@@ -102,7 +103,14 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(rollbackFor = Exception.class)
     @GlobalTransactional(rollbackFor = Exception.class)
     public List<Long>  submit(Long userId, ShopCartOrderMergerVO mergerOrder) {
-        return submit(userId, mergerOrder, CartCleanupPolicy.DELETE_PURCHASED_ITEMS);
+        try {
+            return submit(userId, mergerOrder, CartCleanupPolicy.DELETE_PURCHASED_ITEMS);
+        } catch (CheckoutException rejection) {
+            if ("OUT_OF_STOCK".equals(rejection.getReason())) {
+                throw new Mall4cloudException(ResponseEnum.NOT_STOCK);
+            }
+            throw rejection;
+        }
     }
 
     @Override
@@ -122,7 +130,15 @@ public class OrderServiceImpl implements OrderService {
         // 锁定库存
         ServerResponseEntity<Void> lockStockResponse = skuStockLockFeignClient.lock(skuStockLocks);
         // 锁定不成，抛异常，让回滚订单
+        if (lockStockResponse == null) {
+            throw new Mall4cloudException(ResponseEnum.EXCEPTION);
+        }
         if (!lockStockResponse.isSuccess()) {
+            // Preserve the authoritative stock rejection across the Seata invocation wrapper.
+            // Checkout can then persist FAILED instead of leaving a known rejection PROCESSING.
+            if (Objects.equals(ResponseEnum.NOT_STOCK.value(), lockStockResponse.getCode())) {
+                throw new CheckoutException("OUT_OF_STOCK", "商品可售库存不足，请重新确认");
+            }
             throw new Mall4cloudException(lockStockResponse.getMsg());
         }
         // 发送消息，如果三十分钟后没有支付，则取消订单

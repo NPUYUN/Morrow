@@ -1,0 +1,10209 @@
+{
+  "schema": "morrow-r7-evidence-v1",
+  "release": "bfcb4a4-r7p-fe25505a41",
+  "mode": "TEST",
+  "sinceUtc": "2026-12-31T03:44:51Z",
+  "untilUtc": "2026-12-31T04:06:21Z",
+  "window": {
+    "sinceUtc": "2026-12-31T03:44:51Z",
+    "release": "bfcb4a4-r7p-fe25505a41"
+  },
+  "results": {
+    "initialSharedStock": {
+      "release": "59f2c8b-r6-f45ed76024",
+      "scope": "R7 last-unit shared SKU",
+      "requested": 50,
+      "startedUtc": "2026-12-31T03:02:28Z",
+      "before": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "phase": "reconciled",
+      "wave": {
+        "requests": 50,
+        "peak": 50,
+        "p50": 3230.64,
+        "p95": 3285.9,
+        "p99": 3302.16,
+        "codes": {
+          "409_OUT_OF_STOCK": 40,
+          "409_PAYMENT_IN_PROGRESS": 9,
+          "200_00000": 1
+        }
+      },
+      "stockAfterSubmit": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "after": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "delta": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "raceOK": false,
+      "accountRecovery": {
+        "affected": 9,
+        "method": "Normal authenticated points account API outside global checkout",
+        "originalLedgerEntries": 0,
+        "restoredZeroAccounts": 9,
+        "utc": "2026-12-31T03:07:16Z"
+      },
+      "sameKeyRecovery": {
+        "attempted": 9,
+        "expectedRejections": 9,
+        "codes": {
+          "QUOTE_EXPIRED": 9
+        },
+        "utc": "2026-12-31T03:13:40Z"
+      },
+      "cleanupMethod": "Original unpaid order automatically expired via existing message flow",
+      "inventory": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "audit": {
+        "orders": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "submissions": [
+          50,
+          1,
+          49,
+          0
+        ],
+        "payments": [
+          0
+        ],
+        "aftersales": [
+          0
+        ],
+        "points": [
+          0
+        ],
+        "activeStockLocks": [
+          0
+        ],
+        "deadlocks": [
+          0
+        ],
+        "timeouts": [
+          0
+        ],
+        "mutex": [
+          0
+        ]
+      },
+      "completedOrders": 1,
+      "firstSuccesses": 1,
+      "ok": false,
+      "status": "HOLD"
+    },
+    "patchedSharedStock": {
+      "release": "bfcb4a4-r7p-fe25505a41",
+      "scope": "R7 last-unit shared SKU",
+      "requested": 50,
+      "startedUtc": "2026-12-31T03:44:55Z",
+      "before": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "phase": "reconciled",
+      "wave": {
+        "requests": 50,
+        "peak": 50,
+        "p50": 2024.83,
+        "p95": 2086.88,
+        "p99": 2103.45,
+        "codes": {
+          "409_OUT_OF_STOCK": 49,
+          "200_00000": 1
+        }
+      },
+      "stockAfterSubmit": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "after": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "delta": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "raceOK": true,
+      "endedUtc": "2026-12-31T03:45:00Z",
+      "inventory": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "audit": {
+        "orders": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "submissions": [
+          50,
+          1,
+          49,
+          0
+        ],
+        "payments": [
+          0
+        ],
+        "aftersales": [
+          0
+        ],
+        "points": [
+          0
+        ],
+        "activeStockLocks": [
+          0
+        ],
+        "deadlocks": [
+          0
+        ],
+        "timeouts": [
+          0
+        ],
+        "mutex": [
+          0
+        ]
+      },
+      "completedOrders": 1,
+      "firstSuccesses": 1,
+      "ok": true,
+      "status": "PASS",
+      "sessionOperations": {
+        "login": {
+          "attempts": 50,
+          "passed": 50,
+          "http": {
+            "200": 50
+          },
+          "codes": {
+            "00000": 50
+          },
+          "p50Ms": 530.75,
+          "p95Ms": 866.02,
+          "p99Ms": 871.12,
+          "maxMs": 871.12,
+          "peak": 50,
+          "startSpreadMs": 4.72,
+          "wallMs": 875.34
+        },
+        "profile": {
+          "attempts": 50,
+          "passed": 50,
+          "http": {
+            "200": 50
+          },
+          "codes": {
+            "00000": 50
+          },
+          "p50Ms": 226.03,
+          "p95Ms": 511.59,
+          "p99Ms": 523.32,
+          "maxMs": 523.32,
+          "peak": 30,
+          "startSpreadMs": 702.4,
+          "wallMs": 866.06
+        },
+        "addressVerify": {
+          "attempts": 50,
+          "passed": 50,
+          "http": {
+            "200": 50
+          },
+          "codes": {
+            "00000": 50
+          },
+          "p50Ms": 275.2,
+          "p95Ms": 327.46,
+          "p99Ms": 334.92,
+          "maxMs": 334.92,
+          "peak": 33,
+          "startSpreadMs": 375.81,
+          "wallMs": 386.64
+        },
+        "logout": {
+          "attempts": 50,
+          "passed": 50,
+          "http": {
+            "200": 50
+          },
+          "codes": {
+            "00000": 50
+          },
+          "p50Ms": 22.99,
+          "p95Ms": 43.22,
+          "p99Ms": 54.99,
+          "maxMs": 54.99,
+          "peak": 24,
+          "startSpreadMs": 52.03,
+          "wallMs": 70.23
+        }
+      }
+    },
+    "patchedMixedCancellation": {
+      "schema": "morrow-r7p-mixed-cancel-apply-v1",
+      "release": "bfcb4a4-r7p-fe25505a41",
+      "offset": 100,
+      "n": 10,
+      "status": "PASS",
+      "startedUtc": "2026-12-31T03:45:57Z",
+      "endedUtc": "2026-12-31T03:48:51Z",
+      "phase": "settle",
+      "raceOk": true,
+      "waves": [
+        {
+          "step": "cancel_vs_application",
+          "requests": 20,
+          "pending": false,
+          "ms": [
+            325.1,
+            319.33,
+            349.09,
+            347.72,
+            343.66,
+            343.25,
+            346.21,
+            320.49,
+            360.0,
+            352.01,
+            333.18,
+            340.67,
+            333.34,
+            261.09,
+            324.29,
+            358.82,
+            210.69,
+            185.19,
+            328.41,
+            343.73
+          ],
+          "codes": {
+            "ok": 10,
+            "HTTP_422_REFUND_QUANTITY_EXCEEDED_no_retry": 8,
+            "HTTP_409_AFTERSALE_INELIGIBLE_no_retry": 2
+          },
+          "overlap": 10,
+          "peakOrders": 10,
+          "winners": {
+            "cancel": 8,
+            "application": 2
+          }
+        }
+      ],
+      "errors": [],
+      "metricsBefore": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "metricsAfter": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "delta": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "audit": {
+        "exact": true,
+        "applications": 10,
+        "statuses": {
+          "COMPLETED": 10
+        },
+        "payments": [
+          10,
+          10,
+          199000
+        ],
+        "stock": [
+          10,
+          40,
+          0,
+          40
+        ],
+        "databaseClean": true
+      },
+      "ledger": {
+        "orders": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          199000
+        ],
+        "submissions": [
+          10,
+          10,
+          10
+        ],
+        "payments": [
+          10,
+          10,
+          10,
+          10,
+          199000
+        ],
+        "refunds": [
+          10,
+          10,
+          10,
+          10,
+          199000
+        ],
+        "lines": [
+          10,
+          10,
+          10,
+          199000
+        ],
+        "marketing": [
+          10,
+          10,
+          10
+        ],
+        "points": [
+          10,
+          0
+        ],
+        "compensation": [
+          10,
+          10,
+          1990
+        ],
+        "rewards": [
+          10,
+          0,
+          1990
+        ],
+        "prices": [
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "afterSales": [
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "cashRefunds": [
+          10,
+          10,
+          10,
+          199000
+        ],
+        "settled": true,
+        "rewardsReversed": true
+      },
+      "settled": true,
+      "closed": 10,
+      "paidFee": 199000,
+      "refundedFee": 199000,
+      "operations": {
+        "login": {
+          "attempts": 10,
+          "passed": 10,
+          "http": {
+            "200": 10
+          },
+          "codes": {
+            "00000": 10
+          },
+          "p50Ms": 135.41,
+          "p95Ms": 162.59,
+          "p99Ms": 162.59,
+          "maxMs": 162.59,
+          "peak": 10,
+          "startSpreadMs": 0.94,
+          "wallMs": 162.77
+        },
+        "profile": {
+          "attempts": 10,
+          "passed": 10,
+          "http": {
+            "200": 10
+          },
+          "codes": {
+            "00000": 10
+          },
+          "p50Ms": 21.47,
+          "p95Ms": 39.76,
+          "p99Ms": 39.76,
+          "maxMs": 39.76,
+          "peak": 4,
+          "startSpreadMs": 73.77,
+          "wallMs": 88.08
+        },
+        "addressVerify": {
+          "attempts": 10,
+          "passed": 10,
+          "http": {
+            "200": 10
+          },
+          "codes": {
+            "00000": 10
+          },
+          "p50Ms": 20.93,
+          "p95Ms": 26.03,
+          "p99Ms": 26.03,
+          "maxMs": 26.03,
+          "peak": 4,
+          "startSpreadMs": 53.18,
+          "wallMs": 76.16
+        },
+        "logout": {
+          "attempts": 10,
+          "passed": 10,
+          "http": {
+            "200": 10
+          },
+          "codes": {
+            "00000": 10
+          },
+          "p50Ms": 11.21,
+          "p95Ms": 13.83,
+          "p99Ms": 13.83,
+          "maxMs": 13.83,
+          "peak": 10,
+          "startSpreadMs": 2.2,
+          "wallMs": 14.49
+        }
+      },
+      "scopeNotes": [
+        "10 paid orders. Each races cancellation against one ordinary full-goods refund application.",
+        "Shipping competition is not covered by this driver.",
+        "No live payment, SMS, permission changes, reseeding or inventory resets."
+      ],
+      "ok": true
+    },
+    "registration": {
+      "mode": "TEST_SINK_NO_DELIVERY",
+      "schema": "r7-registration-summary-v1",
+      "phase": "VERIFIED",
+      "requestedUniquePhones": 20,
+      "attemptedRegistrationRequests": 21,
+      "checks": {
+        "missingAgreement": "VALIDATION_FAILED",
+        "wrongSms": "SMS_CODE_INVALID",
+        "registrationSuccess": 20,
+        "duplicateReplyCodes": [
+          "PHONE_ALREADY_REGISTERED"
+        ],
+        "duplicateAfterRegistration": "PHONE_ALREADY_REGISTERED"
+      },
+      "audit": {
+        "authAccounts": 20,
+        "uniqueUsers": 20,
+        "consents": 20,
+        "sessions": 0,
+        "allOwned": true
+      },
+      "operations": {
+        "register": {
+          "missingAgreement": {
+            "attempted": 1,
+            "success": 0,
+            "http": {
+              "422": 1
+            },
+            "codes": {
+              "VALIDATION_FAILED": 1
+            },
+            "p50Ms": 24.99,
+            "p95Ms": 24.99,
+            "p99Ms": 24.99,
+            "maxMs": 24.99,
+            "startSpreadMs": 0.0,
+            "peakRequests": 1
+          },
+          "wrongSms": {
+            "attempted": 1,
+            "success": 0,
+            "http": {
+              "401": 1
+            },
+            "codes": {
+              "SMS_CODE_INVALID": 1
+            },
+            "p50Ms": 470.1,
+            "p95Ms": 470.1,
+            "p99Ms": 470.1,
+            "maxMs": 470.1,
+            "startSpreadMs": 0.0,
+            "peakRequests": 1
+          },
+          "register": {
+            "attempted": 21,
+            "success": 20,
+            "http": {
+              "200": 20,
+              "409": 1
+            },
+            "codes": {
+              "00000": 20,
+              "PHONE_ALREADY_REGISTERED": 1
+            },
+            "p50Ms": 517.22,
+            "p95Ms": 769.43,
+            "p99Ms": 769.88,
+            "maxMs": 769.88,
+            "startSpreadMs": 3.78,
+            "peakRequests": 21
+          }
+        },
+        "verify": {
+          "login": {
+            "attempted": 20,
+            "success": 20,
+            "http": {
+              "200": 20
+            },
+            "codes": {
+              "00000": 20
+            },
+            "p50Ms": 243.02,
+            "p95Ms": 365.21,
+            "p99Ms": 365.3,
+            "maxMs": 365.3,
+            "startSpreadMs": 1.45,
+            "peakRequests": 20
+          },
+          "profile": {
+            "attempted": 20,
+            "success": 20,
+            "http": {
+              "200": 20
+            },
+            "codes": {
+              "00000": 20
+            },
+            "p50Ms": 18.53,
+            "p95Ms": 40.53,
+            "p99Ms": 41.01,
+            "maxMs": 41.01,
+            "startSpreadMs": 278.0,
+            "peakRequests": 5
+          },
+          "logout": {
+            "attempted": 20,
+            "success": 20,
+            "http": {
+              "200": 20
+            },
+            "codes": {
+              "00000": 20
+            },
+            "p50Ms": 13.22,
+            "p95Ms": 22.11,
+            "p99Ms": 22.49,
+            "maxMs": 22.49,
+            "startSpreadMs": 253.84,
+            "peakRequests": 4
+          },
+          "duplicateAfterRegistration": {
+            "attempted": 1,
+            "success": 0,
+            "http": {
+              "409": 1
+            },
+            "codes": {
+              "PHONE_ALREADY_REGISTERED": 1
+            },
+            "p50Ms": 11.38,
+            "p95Ms": 11.38,
+            "p99Ms": 11.38,
+            "maxMs": 11.38,
+            "startSpreadMs": 0.0,
+            "peakRequests": 1
+          }
+        },
+        "audit": {}
+      },
+      "captchaMethod": "REAL_CHALLENGE_WITH_OPERATOR_SUPPLIED_SLIDER_COORDINATES",
+      "captchaBypass": false,
+      "registrationSeeded": false,
+      "smsDeliveredToCarrier": false,
+      "notRun": [
+        "real SMS delivery",
+        "IP limit exhaustion",
+        "expired-code 10-minute wait",
+        "phone cooldown with a second valid CAPTCHA proof"
+      ],
+      "ok": true
+    },
+    "initialStockFailure": {
+      "release": "59f2c8b-r6-f45ed76024",
+      "scope": "R7 last-unit shared SKU",
+      "requested": 50,
+      "startedUtc": "2026-12-31T03:02:28Z",
+      "before": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "phase": "race_done",
+      "wave": {
+        "requests": 50,
+        "peak": 50,
+        "p50": 3230.64,
+        "p95": 3285.9,
+        "p99": 3302.16,
+        "codes": {
+          "409_OUT_OF_STOCK": 40,
+          "409_PAYMENT_IN_PROGRESS": 9,
+          "200_00000": 1
+        }
+      },
+      "stockAfterSubmit": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "after": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "delta": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "raceOK": false,
+      "inventory": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "audit": {
+        "orders": [
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "submissions": [
+          50,
+          1,
+          40,
+          9
+        ],
+        "payments": [
+          0
+        ],
+        "aftersales": [
+          0
+        ],
+        "points": [
+          0
+        ],
+        "activeStockLocks": [
+          1
+        ],
+        "deadlocks": [
+          0
+        ],
+        "timeouts": [
+          0
+        ],
+        "mutex": [
+          0
+        ]
+      },
+      "completedOrders": 0,
+      "firstSuccesses": 1,
+      "ok": false,
+      "status": "HOLD"
+    },
+    "initialAccountLoss": {
+      "utc": "2026-12-31T03:06:39Z",
+      "submissionAndAccountCounts": [
+        [
+          "FAILED",
+          "40",
+          "0"
+        ],
+        [
+          "PROCESSING",
+          "9",
+          "9"
+        ],
+        [
+          "COMPLETED",
+          "1",
+          "0"
+        ],
+        [
+          "0"
+        ]
+      ],
+      "missingAccountRows": 9,
+      "code": "R7_SHARED_STOCK_INDEFINITE_AND_ACCOUNT_LOSS",
+      "firstWave": {
+        "requests": 50,
+        "peak": 50,
+        "p50": 3230.64,
+        "p95": 3285.9,
+        "p99": 3302.16,
+        "codes": {
+          "409_OUT_OF_STOCK": 40,
+          "409_PAYMENT_IN_PROGRESS": 9,
+          "200_00000": 1
+        }
+      }
+    },
+    "patchedAccountRollbackRecheck": {
+      "utc": "2026-12-31T03:45:55Z",
+      "accountCount": 200,
+      "missing": 0,
+      "firstVersionDeletedRows": 9,
+      "afterPatchDeletedRows": 9,
+      "newDeletedRows": 0,
+      "sessions": 0,
+      "ok": true
+    },
+    "addressAudit": {
+      "phase": "disabled",
+      "disabled": 200,
+      "sessions": 0,
+      "outstanding": 0,
+      "addresses": [
+        200,
+        200,
+        200,
+        0
+      ],
+      "firstWaves": {
+        "1": {
+          "wave": 1,
+          "first": true,
+          "attempted": 50,
+          "created": 50,
+          "verified": 50,
+          "operations": {
+            "login": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 1882.29,
+              "p95Ms": 1906.23,
+              "p99Ms": 1910.79,
+              "maxMs": 1910.79,
+              "peak": 50,
+              "startSpreadMs": 4.4,
+              "wallMs": 1912.67
+            },
+            "profile": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 529.89,
+              "p95Ms": 600.02,
+              "p99Ms": 605.33,
+              "maxMs": 605.33,
+              "peak": 50,
+              "startSpreadMs": 106.53,
+              "wallMs": 628.63
+            },
+            "addressList": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 117.74,
+              "p95Ms": 217.18,
+              "p99Ms": 219.21,
+              "maxMs": 219.21,
+              "peak": 24,
+              "startSpreadMs": 242.76,
+              "wallMs": 324.96
+            },
+            "addressCreate": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 207.75,
+              "p95Ms": 256.11,
+              "p99Ms": 262.44,
+              "maxMs": 262.44,
+              "peak": 50,
+              "startSpreadMs": 27.78,
+              "wallMs": 263.62
+            },
+            "addressVerify": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 68.03,
+              "p95Ms": 129.35,
+              "p99Ms": 141.34,
+              "maxMs": 141.34,
+              "peak": 24,
+              "startSpreadMs": 142.7,
+              "wallMs": 191.11
+            },
+            "logout": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 81.56,
+              "p95Ms": 131.17,
+              "p99Ms": 145.56,
+              "maxMs": 145.56,
+              "peak": 24,
+              "startSpreadMs": 146.12,
+              "wallMs": 227.15
+            }
+          },
+          "delta": {
+            "deadlocks": 0,
+            "timeouts": 0,
+            "insertErrors": 0,
+            "pointsErrors": 0,
+            "addressErrors": 0,
+            "priceErrors": 0
+          },
+          "outstanding": 0
+        },
+        "2": {
+          "wave": 2,
+          "first": true,
+          "attempted": 50,
+          "created": 50,
+          "verified": 50,
+          "operations": {
+            "login": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 726.26,
+              "p95Ms": 1185.89,
+              "p99Ms": 1236.12,
+              "maxMs": 1236.12,
+              "peak": 50,
+              "startSpreadMs": 16.28,
+              "wallMs": 1237.95
+            },
+            "profile": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 219.28,
+              "p95Ms": 499.82,
+              "p99Ms": 698.45,
+              "maxMs": 698.45,
+              "peak": 27,
+              "startSpreadMs": 1002.66,
+              "wallMs": 1026.62
+            },
+            "addressList": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 64.22,
+              "p95Ms": 143.03,
+              "p99Ms": 148.43,
+              "maxMs": 148.43,
+              "peak": 24,
+              "startSpreadMs": 116.63,
+              "wallMs": 187.93
+            },
+            "addressCreate": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 152.4,
+              "p95Ms": 186.83,
+              "p99Ms": 188.5,
+              "maxMs": 188.5,
+              "peak": 50,
+              "startSpreadMs": 9.59,
+              "wallMs": 190.97
+            },
+            "addressVerify": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 59.22,
+              "p95Ms": 111.89,
+              "p99Ms": 112.26,
+              "maxMs": 112.26,
+              "peak": 24,
+              "startSpreadMs": 113.0,
+              "wallMs": 164.26
+            },
+            "logout": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 65.94,
+              "p95Ms": 98.16,
+              "p99Ms": 119.77,
+              "maxMs": 119.77,
+              "peak": 24,
+              "startSpreadMs": 133.51,
+              "wallMs": 175.52
+            }
+          },
+          "delta": {
+            "deadlocks": 0,
+            "timeouts": 0,
+            "insertErrors": 0,
+            "pointsErrors": 0,
+            "addressErrors": 0,
+            "priceErrors": 0
+          },
+          "outstanding": 0
+        },
+        "3": {
+          "wave": 3,
+          "first": true,
+          "attempted": 50,
+          "created": 50,
+          "verified": 50,
+          "operations": {
+            "login": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 597.09,
+              "p95Ms": 852.7,
+              "p99Ms": 866.19,
+              "maxMs": 866.19,
+              "peak": 50,
+              "startSpreadMs": 9.68,
+              "wallMs": 871.01
+            },
+            "profile": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 213.6,
+              "p95Ms": 578.07,
+              "p99Ms": 583.56,
+              "maxMs": 583.56,
+              "peak": 34,
+              "startSpreadMs": 745.14,
+              "wallMs": 764.37
+            },
+            "addressList": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 38.86,
+              "p95Ms": 62.47,
+              "p99Ms": 74.27,
+              "maxMs": 74.27,
+              "peak": 24,
+              "startSpreadMs": 66.96,
+              "wallMs": 111.85
+            },
+            "addressCreate": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 149.5,
+              "p95Ms": 189.92,
+              "p99Ms": 196.47,
+              "maxMs": 196.47,
+              "peak": 50,
+              "startSpreadMs": 42.94,
+              "wallMs": 196.62
+            },
+            "addressVerify": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 35.46,
+              "p95Ms": 68.73,
+              "p99Ms": 77.68,
+              "maxMs": 77.68,
+              "peak": 24,
+              "startSpreadMs": 79.63,
+              "wallMs": 114.62
+            },
+            "logout": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 46.85,
+              "p95Ms": 89.05,
+              "p99Ms": 98.74,
+              "maxMs": 98.74,
+              "peak": 24,
+              "startSpreadMs": 96.52,
+              "wallMs": 132.05
+            }
+          },
+          "delta": {
+            "deadlocks": 0,
+            "timeouts": 0,
+            "insertErrors": 0,
+            "pointsErrors": 0,
+            "addressErrors": 0,
+            "priceErrors": 0
+          },
+          "outstanding": 0
+        },
+        "4": {
+          "wave": 4,
+          "first": true,
+          "attempted": 50,
+          "created": 50,
+          "verified": 50,
+          "operations": {
+            "login": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 572.06,
+              "p95Ms": 865.67,
+              "p99Ms": 908.62,
+              "maxMs": 908.62,
+              "peak": 50,
+              "startSpreadMs": 37.65,
+              "wallMs": 915.91
+            },
+            "profile": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 88.26,
+              "p95Ms": 445.11,
+              "p99Ms": 449.7,
+              "maxMs": 449.7,
+              "peak": 28,
+              "startSpreadMs": 734.54,
+              "wallMs": 754.0
+            },
+            "addressList": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 25.21,
+              "p95Ms": 54.35,
+              "p99Ms": 64.01,
+              "maxMs": 64.01,
+              "peak": 22,
+              "startSpreadMs": 74.95,
+              "wallMs": 94.76
+            },
+            "addressCreate": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 87.9,
+              "p95Ms": 144.7,
+              "p99Ms": 149.34,
+              "maxMs": 149.34,
+              "peak": 50,
+              "startSpreadMs": 13.77,
+              "wallMs": 149.69
+            },
+            "addressVerify": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 39.84,
+              "p95Ms": 61.3,
+              "p99Ms": 78.77,
+              "maxMs": 78.77,
+              "peak": 24,
+              "startSpreadMs": 89.27,
+              "wallMs": 125.39
+            },
+            "logout": {
+              "attempts": 50,
+              "passed": 50,
+              "http": {
+                "200": 50
+              },
+              "codes": {
+                "00000": 50
+              },
+              "p50Ms": 43.88,
+              "p95Ms": 59.56,
+              "p99Ms": 61.55,
+              "maxMs": 61.55,
+              "peak": 24,
+              "startSpreadMs": 95.04,
+              "wallMs": 130.0
+            }
+          },
+          "delta": {
+            "deadlocks": 0,
+            "timeouts": 0,
+            "insertErrors": 0,
+            "pointsErrors": 0,
+            "addressErrors": 0,
+            "priceErrors": 0
+          },
+          "outstanding": 0
+        }
+      },
+      "ok": true
+    },
+    "finalAudit": {
+      "orders": [
+        12,
+        12,
+        10
+      ],
+      "submissions": [
+        110,
+        12,
+        98,
+        0
+      ],
+      "points": [
+        200,
+        0
+      ],
+      "afterSales": [
+        10,
+        10
+      ],
+      "payments": [
+        10,
+        10,
+        199000
+      ],
+      "cashRefunds": [
+        10,
+        10,
+        199000
+      ],
+      "refundOutbox": [
+        10,
+        10
+      ],
+      "marketingOutbox": [
+        10,
+        10
+      ],
+      "regularStock": [
+        200,
+        800,
+        0,
+        800
+      ],
+      "raceStock": [
+        2,
+        2,
+        0,
+        2
+      ],
+      "pointsDeleteCount": [
+        9
+      ],
+      "accounts": 200,
+      "sessions": 0,
+      "outstanding": 0,
+      "utc": "2026-12-31T03:58:39Z",
+      "diagnostics": {
+        "deadlocks": 0,
+        "timeouts": 0,
+        "insertErrors": 0,
+        "pointsErrors": 0,
+        "addressErrors": 0,
+        "priceErrors": 0
+      },
+      "checks": {
+        "orders": true,
+        "submissions": true,
+        "points": true,
+        "afterSales": true,
+        "payments": true,
+        "cashRefunds": true,
+        "refundOutbox": true,
+        "marketingOutbox": true,
+        "regularStock": true,
+        "raceStock": true
+      },
+      "ok": true
+    },
+    "cleanup": {
+      "utc": "2026-12-31T03:58:59Z",
+      "mode": "TEST",
+      "recordsRetained": true,
+      "users": {
+        "phase": "disabled",
+        "disabled": 200,
+        "recordsRetained": true
+      },
+      "goods": {
+        "regular": "retired",
+        "firstRace": "retired",
+        "patchedRace": "retired"
+      },
+      "ok": true
+    },
+    "finalSmoke": {
+      "atUtc": "2026-12-31T04:01:00+00:00",
+      "allowEmpty": false,
+      "checks": {
+        "consumer": {
+          "status": "PASS",
+          "assets": 2
+        },
+        "consumerAuth": {
+          "status": "PASS",
+          "http": 401
+        },
+        "merchant": {
+          "status": "PASS",
+          "assets": 2
+        },
+        "merchantAuth": {
+          "status": "PASS",
+          "http": 401
+        },
+        "platform": {
+          "status": "PASS",
+          "assets": 2
+        },
+        "platformAuth": {
+          "status": "PASS",
+          "http": 401
+        },
+        "categories": {
+          "status": "PASS",
+          "roots": 1
+        },
+        "search": {
+          "status": "PASS",
+          "total": 3,
+          "items": 3,
+          "pageFieldsPresent": false
+        },
+        "detail": {
+          "status": "PASS",
+          "skus": 1
+        }
+      },
+      "catalogReady": true,
+      "searchSample": {
+        "status": "PASS",
+        "concurrency": 4,
+        "requests": 12,
+        "errors": 0,
+        "empty": 0,
+        "requestsPerSecond": 66.08,
+        "p95Ms": 68.46,
+        "p99Ms": 68.46
+      },
+      "ok": true,
+      "status": "PASS"
+    },
+    "registrationRetire": {
+      "utc": "2026-12-31T04:00:37Z",
+      "disabled": 20,
+      "recordsRetained": true,
+      "noOrders": true,
+      "noPointsLiability": true,
+      "audit": {
+        "authAccounts": 20,
+        "uniqueUsers": 20,
+        "consents": 20,
+        "sessions": 0,
+        "allOwned": true
+      },
+      "ok": true
+    }
+  },
+  "missingOptional": [],
+  "readLoad": {
+    "50": {
+      "release": "bfcb4a4-r7p-fe25505a41",
+      "name": "r7p-read-50-35",
+      "vus": 50,
+      "seconds": 35,
+      "exit": 0,
+      "stop": "",
+      "elapsed": 36.04,
+      "cpuAvg": 56.77,
+      "cpuMax": 87.91,
+      "minAvailableMiB": 17181,
+      "metrics": {
+        "http_reqs": {
+          "count": 5376,
+          "rate": 152.24231045692233
+        },
+        "http_req_duration": {
+          "p(99)": 133.409344,
+          "max": 610.07148,
+          "count": 5376,
+          "avg": 25.666423018787214,
+          "min": 1.422682,
+          "med": 17.614856,
+          "p(90)": 47.69838,
+          "p(95)": 67.20240025,
+          "thresholds": {
+            "p(95)<3000": false
+          }
+        },
+        "business_errors": {
+          "passes": 0,
+          "fails": 5376,
+          "thresholds": {
+            "rate<0.05": false
+          },
+          "value": 0
+        },
+        "bad_replies": {
+          "count": 0,
+          "rate": 0
+        },
+        "limited": {
+          "count": 0,
+          "rate": 0
+        },
+        "server_errors": {
+          "count": 0,
+          "rate": 0
+        },
+        "endpoint_search": {
+          "avg": 35.31285679495734,
+          "min": 12.24922,
+          "med": 21.361273,
+          "p(90)": 55.6386498,
+          "p(95)": 80.74402859999992,
+          "p(99)": 250.79509091999915,
+          "max": 610.07148,
+          "count": 2697
+        },
+        "endpoint_detail": {
+          "p(95)": 65.50628864999996,
+          "p(99)": 109.32054962000008,
+          "max": 181.641271,
+          "count": 1610,
+          "avg": 23.781118175155274,
+          "min": 10.01094,
+          "med": 15.526412,
+          "p(90)": 46.392545400000046
+        },
+        "endpoint_categories": {
+          "p(95)": 11.928819799999996,
+          "p(99)": 23.827389679999918,
+          "max": 50.228579,
+          "count": 1069,
+          "avg": 4.168676436856876,
+          "min": 1.422682,
+          "med": 2.764407,
+          "p(90)": 7.676554200000005
+        }
+      },
+      "ok": true
+    },
+    "100": {
+      "release": "bfcb4a4-r7p-fe25505a41",
+      "name": "r7p-read-100-35",
+      "vus": 100,
+      "seconds": 35,
+      "exit": 0,
+      "stop": "",
+      "elapsed": 36.04,
+      "cpuAvg": 56.2,
+      "cpuMax": 72.22,
+      "minAvailableMiB": 17003,
+      "metrics": {
+        "http_reqs": {
+          "count": 11036,
+          "rate": 312.0531405954276
+        },
+        "http_req_duration": {
+          "med": 15.029147,
+          "p(90)": 27.954448,
+          "p(95)": 35.147442,
+          "p(99)": 71.94376184999996,
+          "max": 177.54973,
+          "count": 11036,
+          "avg": 16.657617600217414,
+          "min": 1.223514,
+          "thresholds": {
+            "p(95)<3000": false
+          }
+        },
+        "business_errors": {
+          "fails": 11036,
+          "passes": 0,
+          "thresholds": {
+            "rate<0.05": false
+          },
+          "value": 0
+        },
+        "bad_replies": {
+          "count": 0,
+          "rate": 0
+        },
+        "limited": {
+          "count": 0,
+          "rate": 0
+        },
+        "server_errors": {
+          "count": 0,
+          "rate": 0
+        },
+        "endpoint_search": {
+          "count": 5504,
+          "avg": 20.78133164135164,
+          "min": 10.637701,
+          "med": 17.2476775,
+          "p(90)": 30.35865669999999,
+          "p(95)": 37.84632645,
+          "p(99)": 82.28646706000023,
+          "max": 177.54973
+        },
+        "endpoint_detail": {
+          "max": 144.443117,
+          "count": 3316,
+          "avg": 18.90210872376355,
+          "min": 9.252616,
+          "med": 15.0472965,
+          "p(90)": 29.2632645,
+          "p(95)": 37.558923500000006,
+          "p(99)": 82.55879194999986
+        },
+        "endpoint_categories": {
+          "count": 2216,
+          "avg": 3.056690412454873,
+          "min": 1.223514,
+          "med": 2.0491755,
+          "p(90)": 4.511114,
+          "p(95)": 6.98755975,
+          "p(99)": 19.03339204999998,
+          "max": 79.902211
+        }
+      },
+      "ok": true
+    },
+    "200": {
+      "release": "bfcb4a4-r7p-fe25505a41",
+      "name": "r7p-read-200-35",
+      "vus": 200,
+      "seconds": 35,
+      "exit": 0,
+      "stop": "",
+      "elapsed": 36.03,
+      "cpuAvg": 73.42,
+      "cpuMax": 86.39,
+      "minAvailableMiB": 16785,
+      "metrics": {
+        "http_reqs": {
+          "count": 20455,
+          "rate": 577.8967759375821
+        },
+        "http_req_duration": {
+          "count": 20455,
+          "avg": 42.359263496797986,
+          "min": 1.114151,
+          "med": 30.60551,
+          "p(90)": 89.51140480000002,
+          "p(95)": 122.0137286,
+          "p(99)": 219.2363137999998,
+          "max": 364.30012,
+          "thresholds": {
+            "p(95)<3000": false
+          }
+        },
+        "business_errors": {
+          "passes": 0,
+          "fails": 20455,
+          "thresholds": {
+            "rate<0.05": false
+          },
+          "value": 0
+        },
+        "bad_replies": {
+          "count": 0,
+          "rate": 0
+        },
+        "limited": {
+          "count": 0,
+          "rate": 0
+        },
+        "server_errors": {
+          "count": 0,
+          "rate": 0
+        },
+        "endpoint_search": {
+          "p(99)": 229.55481216000078,
+          "max": 359.266619,
+          "count": 10215,
+          "avg": 48.749768292021656,
+          "min": 10.979145,
+          "med": 35.357029,
+          "p(90)": 94.3058426,
+          "p(95)": 125.37229139999994
+        },
+        "endpoint_detail": {
+          "min": 9.132178,
+          "med": 39.4739005,
+          "p(90)": 108.42549090000003,
+          "p(95)": 139.52008044999985,
+          "p(99)": 242.47354869000043,
+          "max": 364.30012,
+          "count": 6150,
+          "avg": 54.08981835333352
+        },
+        "endpoint_categories": {
+          "avg": 8.759772335207833,
+          "min": 1.114151,
+          "med": 5.23795,
+          "p(90)": 19.874390599999998,
+          "p(95)": 27.675521899999975,
+          "p(99)": 50.70458272000001,
+          "max": 87.304574,
+          "count": 4090
+        }
+      },
+      "ok": true
+    }
+  },
+  "evidenceBoundary": {
+    "initialFailureWindow": "Initial-version evidence is retained separately; service logs below cover the patched window only",
+    "captureOperation": "READ_ONLY",
+    "privateFilesTransferred": false
+  },
+  "environment": {
+    "vcpu": 8,
+    "memKiB": 32468932,
+    "os": "Ubuntu 22.04.5 LTS",
+    "mysql": "8.0.35",
+    "isolation": "REPEATABLE-READ",
+    "maxConnections": 151,
+    "k6": "v2.4.0",
+    "docker": "29.9.3"
+  },
+  "containers": {
+    "total": 23,
+    "running": 23,
+    "healthChecks": 17,
+    "healthy": 17,
+    "allRunningAndHealthy": true,
+    "services": [
+      {
+        "service": "auth",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "biz",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 1,
+        "oomKilled": false
+      },
+      {
+        "service": "canal",
+        "status": "running",
+        "health": "none",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "clamav",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "elasticsearch",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "gateway",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 1,
+        "oomKilled": false
+      },
+      {
+        "service": "leaf",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 2,
+        "oomKilled": false
+      },
+      {
+        "service": "minio",
+        "status": "running",
+        "health": "none",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "multishop",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "mysql",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "nacos",
+        "status": "running",
+        "health": "none",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "nginx",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "order",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "payment",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "platform",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 1,
+        "oomKilled": false
+      },
+      {
+        "service": "product",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "rbac",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "redis",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "rocketmq-broker",
+        "status": "running",
+        "health": "none",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "rocketmq-namesrv",
+        "status": "running",
+        "health": "none",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "search",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "seata",
+        "status": "running",
+        "health": "none",
+        "restartCount": 0,
+        "oomKilled": false
+      },
+      {
+        "service": "user",
+        "status": "running",
+        "health": "healthy",
+        "restartCount": 0,
+        "oomKilled": false
+      }
+    ]
+  },
+  "serviceLogSummary": {
+    "leaf": {
+      "logLines": 104,
+      "startedUtc": "2026-12-31T02:55:45.29202913Z",
+      "restartCount": 2,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "rbac": {
+      "logLines": 0,
+      "startedUtc": "2026-12-31T02:54:14.942391109Z",
+      "restartCount": 0,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "user": {
+      "logLines": 214,
+      "startedUtc": "2026-12-31T03:44:16.666704511Z",
+      "restartCount": 0,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "multishop": {
+      "logLines": 0,
+      "startedUtc": "2026-12-31T02:54:14.960650929Z",
+      "restartCount": 0,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "platform": {
+      "logLines": 0,
+      "startedUtc": "2026-12-31T02:55:42.320131636Z",
+      "restartCount": 1,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "biz": {
+      "logLines": 0,
+      "startedUtc": "2026-12-31T02:55:43.962345349Z",
+      "restartCount": 1,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "product": {
+      "logLines": 44,
+      "startedUtc": "2026-12-31T02:54:14.967176335Z",
+      "restartCount": 0,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "search": {
+      "logLines": 434,
+      "startedUtc": "2026-12-31T02:54:14.970897407Z",
+      "restartCount": 0,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "auth": {
+      "logLines": 106,
+      "startedUtc": "2026-12-31T02:54:14.95260943Z",
+      "restartCount": 0,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "payment": {
+      "logLines": 177,
+      "startedUtc": "2026-12-31T02:54:14.987488846Z",
+      "restartCount": 0,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "order": {
+      "logLines": 882,
+      "startedUtc": "2026-12-31T03:44:16.736507442Z",
+      "restartCount": 0,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    },
+    "gateway": {
+      "logLines": 12,
+      "startedUtc": "2026-12-31T02:55:05.850715708Z",
+      "restartCount": 1,
+      "oomKilled": false,
+      "errorLines": 0,
+      "cancellationMutexErrors": 0,
+      "prematureCloseBeforeResponse": 0,
+      "deadlockLines": 0,
+      "lockTimeoutLines": 0,
+      "networkTimeoutLines": 0,
+      "poolTimeoutLines": 0,
+      "rejectedLines": 0,
+      "outOfMemoryLines": 0,
+      "refundPendingWarnings": 0
+    }
+  },
+  "gatewayFailures": {
+    "prematureClose": 0,
+    "byTargetPort": {},
+    "bySecondUtc": {},
+    "since": "2026-12-31T03:44:51Z",
+    "until": "2026-12-31T04:06:21Z"
+  },
+  "localRegression": {
+    "gitBase": "bfcb4a463da7f0e90d706f7202c932413d9ad890",
+    "fingerprints": {
+      "backend": "FE25505A41BE0EB3A57F11A079CDB21E8E0A28B94B659E194212AC8D01482CD4",
+      "site": "1A034E28B4906C513F7E2C6383B09D11C0E325A70D26662ADC72409DB66D4C76"
+    },
+    "tests": {
+      "order": {
+        "BuyNowQuoteRequestTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutErrorMappingTest": {
+          "tests": 6,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "WorkbenchOrderControllerTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "StrictIntegerLongDeserializerTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "AftersaleMapperContractTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "AftersaleMapperSqlContractTest": {
+          "tests": 4,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerOrderQueryMapperContractTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "MerchantOrderQueryMapperContractTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderReceiptAndReviewMapperContractTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ZeroCashRestockAuthorizationTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "AftersaleReturnEntityTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "AftersaleRefundDispatchLoadTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "AftersaleRefundOutboxDispatcherTest": {
+          "tests": 8,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "AftersaleRefundTransactionTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "AftersaleReviewDeadlineSchedulerTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutCommitServiceTest": {
+          "tests": 12,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutExpiryRecoveryTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutPolicyReadConcurrencyTest": {
+          "tests": 10,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutPricingServiceTest": {
+          "tests": 21,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutQuoteFactoryBuyNowTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutReplacementPriceRegressionTest": {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutReplacementServiceTest": {
+          "tests": 4,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutServiceTest": {
+          "tests": 12,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutSettlementAllocationServiceTest": {
+          "tests": 4,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CheckoutTradeOrderStructureTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "FreightPricingServiceTest": {
+          "tests": 4,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "CommercialSettlementMySqlConcurrencyTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 1
+        },
+        "CommercialSettlementPriceRegressionTest": {
+          "tests": 7,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerAftersaleAllocationTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerAftersaleServiceTest": {
+          "tests": 28,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerLogisticsServiceTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerOrderQueryServiceTest": {
+          "tests": 6,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerOrderReceiptServiceTest": {
+          "tests": 5,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerOrderRecordDeletionTest": {
+          "tests": 4,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerOrderSnapshotServiceTest": {
+          "tests": 5,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "GlobalRefundCommitWitnessTest": {
+          "tests": 5,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "MarketingRefundOutboxServiceTest": {
+          "tests": 14,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "MarketingSettlementServiceTest": {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "MerchantAftersaleServiceTest": {
+          "tests": 29,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "MerchantMessageOutboxTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "MerchantMessageServiceTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "MerchantOrderQueryServiceTest": {
+          "tests": 5,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderAddressOwnershipTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderDashboardServiceTest": {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderMaintenanceServiceTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderPaymentTransitionSqlTest": {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderServiceImplCartCleanupTest": {
+          "tests": 7,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderServiceImplStockReservationTest": {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderServiceStockRejectionTest": {
+          "tests": 9,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderShippingServiceTest": {
+          "tests": 9,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderStockReleaseNotificationTest": {
+          "tests": 9,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderTransactionProjectionServiceTest": {
+          "tests": 11,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "PaidCancellationMutexTest": {
+          "tests": 4,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "PaidOrderCancellationConcurrencyTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "PaidOrderCancellationMySqlConcurrencyTest": {
+          "tests": 4,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 4
+        },
+        "PaidOrderCancellationServiceTest": {
+          "tests": 8,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "PaymentRefundGuardTest": {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "PlatformAftersaleServiceTest": {
+          "tests": 14,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "UtcEventDateTypeHandlerTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "AftersaleProjectionJsonTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "OrderContractUnknownSerializationTest": {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        }
+      },
+      "user": {
+        "PointsInternalAuthConfigTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "MemberSummaryControllerTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "UserProfileLegacyWriteTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "UserRegisterControllerTest": {
+          "tests": 4,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "PointsFeignControllerTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerAddressServiceTest": {
+          "tests": 12,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerRegistrationPolicyTest": {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "ConsumerSettingsServiceTest": {
+          "tests": 10,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "UserRegistrationFlowTest": {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "MemberServiceTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "MybatisPlusBootCompatibilityTest": {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "PointsAccountInitializationTest": {
+          "tests": 6,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "PointsLedgerMySqlConcurrencyTest": {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 3
+        },
+        "PointsLedgerServiceTest": {
+          "tests": 10,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "PointsPolicyTest": {
+          "tests": 4,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        },
+        "PointsRefundCompensationTest": {
+          "tests": 19,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "artifactSHA256": {
+      "order": "8c026ce7711dc6d88c7190f755c6531e215b463d618156631a1a976f9c2c26f5",
+      "user": "7e4426314a16c6b10c750ec14bcd27e30ad38fe04f895912ebf010827dec322d",
+      "product": "09bc0a85e760d51647d216be863c457bbd0a61b71655d2c960df66935ad7fd41",
+      "payment": "2b210cc405d1749e840d68401a6a196e22cf841e0e5b4d167e7994cf6e82aa47",
+      "gateway": "2e5f1b99d7e31cf55514435c25282e38cfa7e823acd1c6ba786cb9e13836f6a4"
+    }
+  },
+  "localPatchAcceptance": {
+    "release": "bfcb4a4-r7p-fe25505a41",
+    "previous": "59f2c8b-r6-f45ed76024",
+    "mode": "TEST",
+    "artifactSHA256": {
+      "order": "8c026ce7711dc6d88c7190f755c6531e215b463d618156631a1a976f9c2c26f5",
+      "user": "7e4426314a16c6b10c750ec14bcd27e30ad38fe04f895912ebf010827dec322d",
+      "product": "09bc0a85e760d51647d216be863c457bbd0a61b71655d2c960df66935ad7fd41",
+      "payment": "2b210cc405d1749e840d68401a6a196e22cf841e0e5b4d167e7994cf6e82aa47",
+      "gateway": "2e5f1b99d7e31cf55514435c25282e38cfa7e823acd1c6ba786cb9e13836f6a4"
+    },
+    "fingerprints": {
+      "backend": "FE25505A41BE0EB3A57F11A079CDB21E8E0A28B94B659E194212AC8D01482CD4",
+      "site": "1A034E28B4906C513F7E2C6383B09D11C0E325A70D26662ADC72409DB66D4C76"
+    },
+    "entries": {
+      "order": {
+        "old": "f4a9ee8e1ca3472b7fca3787d92dbc84ed39e3576404b7eff81cb8dcc73418e3",
+        "new": "8c026ce7711dc6d88c7190f755c6531e215b463d618156631a1a976f9c2c26f5",
+        "blocks": [
+          [
+            -1,
+            111
+          ],
+          [
+            111,
+            237
+          ],
+          [
+            -112,
+            711
+          ],
+          [
+            1059,
+            287
+          ],
+          [
+            -823,
+            104
+          ],
+          [
+            1450,
+            1900
+          ],
+          [
+            -927,
+            100
+          ],
+          [
+            3450,
+            864
+          ],
+          [
+            -1027,
+            107
+          ],
+          [
+            4421,
+            2184
+          ],
+          [
+            -1134,
+            123
+          ],
+          [
+            6728,
+            911
+          ],
+          [
+            -1257,
+            129
+          ],
+          [
+            7768,
+            981
+          ],
+          [
+            -1386,
+            121
+          ],
+          [
+            8870,
+            1817
+          ],
+          [
+            -1507,
+            116
+          ],
+          [
+            10803,
+            2551
+          ],
+          [
+            -1623,
+            123
+          ],
+          [
+            13477,
+            573
+          ],
+          [
+            -1746,
+            130
+          ],
+          [
+            14180,
+            948
+          ],
+          [
+            -1876,
+            101
+          ],
+          [
+            15229,
+            6171
+          ],
+          [
+            -1977,
+            110
+          ],
+          [
+            21510,
+            2959
+          ],
+          [
+            -2087,
+            100
+          ],
+          [
+            24569,
+            2083
+          ],
+          [
+            -2187,
+            110
+          ],
+          [
+            26762,
+            943
+          ],
+          [
+            -2297,
+            187
+          ],
+          [
+            27892,
+            237
+          ],
+          [
+            -2484,
+            113
+          ],
+          [
+            28242,
+            362
+          ],
+          [
+            -2597,
+            191
+          ],
+          [
+            28795,
+            221
+          ],
+          [
+            -2788,
+            98
+          ],
+          [
+            29114,
+            1781
+          ],
+          [
+            -2886,
+            109
+          ],
+          [
+            31004,
+            2091
+          ],
+          [
+            -2995,
+            116
+          ],
+          [
+            33211,
+            1758
+          ],
+          [
+            -3111,
+            123
+          ],
+          [
+            35092,
+            842
+          ],
+          [
+            -3234,
+            106
+          ],
+          [
+            36040,
+            2670
+          ],
+          [
+            -3340,
+            121
+          ],
+          [
+            38831,
+            814
+          ],
+          [
+            -3461,
+            105
+          ],
+          [
+            39750,
+            4135
+          ],
+          [
+            -3566,
+            102
+          ],
+          [
+            43987,
+            441
+          ],
+          [
+            -3668,
+            104
+          ],
+          [
+            44532,
+            1676
+          ],
+          [
+            -3772,
+            132
+          ],
+          [
+            46340,
+            695
+          ],
+          [
+            -3904,
+            110
+          ],
+          [
+            47145,
+            3449
+          ],
+          [
+            -4014,
+            99
+          ],
+          [
+            50693,
+            2920
+          ],
+          [
+            -4113,
+            128
+          ],
+          [
+            53741,
+            1240
+          ],
+          [
+            -4241,
+            122
+          ],
+          [
+            55103,
+            1267
+          ],
+          [
+            -4363,
+            109
+          ],
+          [
+            56479,
+            9982
+          ],
+          [
+            -4472,
+            110
+          ],
+          [
+            66571,
+            2664
+          ],
+          [
+            -4582,
+            102
+          ],
+          [
+            69337,
+            818
+          ],
+          [
+            -4684,
+            203
+          ],
+          [
+            70358,
+            517
+          ],
+          [
+            -4887,
+            120
+          ],
+          [
+            70995,
+            1103
+          ],
+          [
+            -5007,
+            99
+          ],
+          [
+            72197,
+            769
+          ],
+          [
+            -5106,
+            282
+          ],
+          [
+            73248,
+            919
+          ],
+          [
+            -5388,
+            211
+          ],
+          [
+            74378,
+            1333
+          ],
+          [
+            -5599,
+            108
+          ],
+          [
+            75819,
+            3134
+          ],
+          [
+            -5707,
+            114
+          ],
+          [
+            79067,
+            1502
+          ],
+          [
+            -5821,
+            107
+          ],
+          [
+            80676,
+            1265
+          ],
+          [
+            -5928,
+            139
+          ],
+          [
+            82080,
+            744
+          ],
+          [
+            -6067,
+            118
+          ],
+          [
+            82942,
+            3968
+          ],
+          [
+            -6185,
+            139
+          ],
+          [
+            87049,
+            700
+          ],
+          [
+            -6324,
+            139
+          ],
+          [
+            87888,
+            383
+          ],
+          [
+            -6463,
+            117
+          ],
+          [
+            88388,
+            5210
+          ],
+          [
+            -6580,
+            126
+          ],
+          [
+            93724,
+            1028
+          ],
+          [
+            -6706,
+            114
+          ],
+          [
+            94866,
+            626
+          ],
+          [
+            -6820,
+            112
+          ],
+          [
+            95604,
+            558
+          ],
+          [
+            -6932,
+            111
+          ],
+          [
+            96273,
+            1224
+          ],
+          [
+            -7043,
+            118
+          ],
+          [
+            97615,
+            2312
+          ],
+          [
+            -7161,
+            118
+          ],
+          [
+            100045,
+            1205
+          ],
+          [
+            -7279,
+            112
+          ],
+          [
+            101362,
+            1598
+          ],
+          [
+            -7391,
+            132
+          ],
+          [
+            103092,
+            295
+          ],
+          [
+            -7523,
+            115
+          ],
+          [
+            103502,
+            1435
+          ],
+          [
+            -7638,
+            117
+          ],
+          [
+            105054,
+            1166
+          ],
+          [
+            -7755,
+            211
+          ],
+          [
+            106431,
+            748
+          ],
+          [
+            -7966,
+            118
+          ],
+          [
+            107297,
+            2386
+          ],
+          [
+            -8084,
+            145
+          ],
+          [
+            109828,
+            775
+          ],
+          [
+            -8229,
+            123
+          ],
+          [
+            110726,
+            3257
+          ],
+          [
+            -8352,
+            132
+          ],
+          [
+            114115,
+            1784
+          ],
+          [
+            -8484,
+            192
+          ],
+          [
+            116091,
+            1751
+          ],
+          [
+            -8676,
+            293
+          ],
+          [
+            118135,
+            939
+          ],
+          [
+            -8969,
+            110
+          ],
+          [
+            119184,
+            1616
+          ],
+          [
+            -9079,
+            108
+          ],
+          [
+            120908,
+            1078
+          ],
+          [
+            -9187,
+            109
+          ],
+          [
+            122095,
+            3719
+          ],
+          [
+            -9296,
+            117
+          ],
+          [
+            125931,
+            3209
+          ],
+          [
+            -9413,
+            103
+          ],
+          [
+            129243,
+            3080
+          ],
+          [
+            -9516,
+            107
+          ],
+          [
+            132430,
+            1158
+          ],
+          [
+            -9623,
+            179
+          ],
+          [
+            133767,
+            357
+          ],
+          [
+            -9802,
+            102
+          ],
+          [
+            134226,
+            692
+          ],
+          [
+            -9904,
+            190
+          ],
+          [
+            135108,
+            808
+          ],
+          [
+            -10094,
+            106
+          ],
+          [
+            136022,
+            154
+          ],
+          [
+            -10200,
+            97
+          ],
+          [
+            136273,
+            592
+          ],
+          [
+            -10297,
+            108
+          ],
+          [
+            136973,
+            1322
+          ],
+          [
+            -10405,
+            112
+          ],
+          [
+            138407,
+            2947
+          ],
+          [
+            -10517,
+            111
+          ],
+          [
+            141465,
+            420
+          ],
+          [
+            -10628,
+            109
+          ],
+          [
+            141994,
+            374
+          ],
+          [
+            -10737,
+            101
+          ],
+          [
+            142469,
+            2065
+          ],
+          [
+            -10838,
+            105
+          ],
+          [
+            144639,
+            904
+          ],
+          [
+            -10943,
+            104
+          ],
+          [
+            145647,
+            1567
+          ],
+          [
+            -11047,
+            116
+          ],
+          [
+            147330,
+            865
+          ],
+          [
+            -11163,
+            107
+          ],
+          [
+            148302,
+            2413
+          ],
+          [
+            -11270,
+            121
+          ],
+          [
+            150836,
+            1685
+          ],
+          [
+            -11391,
+            120
+          ],
+          [
+            152641,
+            2247
+          ],
+          [
+            -11511,
+            123
+          ],
+          [
+            155011,
+            4208
+          ],
+          [
+            -11634,
+            104
+          ],
+          [
+            159323,
+            2543
+          ],
+          [
+            -11738,
+            103
+          ],
+          [
+            161969,
+            714
+          ],
+          [
+            -11841,
+            105
+          ],
+          [
+            162788,
+            5527
+          ],
+          [
+            -11946,
+            105
+          ],
+          [
+            168420,
+            1018
+          ],
+          [
+            -12051,
+            98
+          ],
+          [
+            169536,
+            5009
+          ],
+          [
+            -12149,
+            111
+          ],
+          [
+            174656,
+            2052
+          ],
+          [
+            -12260,
+            126
+          ],
+          [
+            176834,
+            768
+          ],
+          [
+            -12386,
+            118
+          ],
+          [
+            177720,
+            2749
+          ],
+          [
+            -12504,
+            112
+          ],
+          [
+            180581,
+            2258
+          ],
+          [
+            -12616,
+            109
+          ],
+          [
+            182948,
+            714
+          ],
+          [
+            -12725,
+            97
+          ],
+          [
+            183759,
+            4089
+          ],
+          [
+            -12822,
+            3715
+          ],
+          [
+            191563,
+            517
+          ],
+          [
+            -16537,
+            166
+          ],
+          [
+            192246,
+            916
+          ],
+          [
+            -16703,
+            164
+          ],
+          [
+            193326,
+            645
+          ],
+          [
+            -16867,
+            158
+          ],
+          [
+            194129,
+            642
+          ],
+          [
+            -17025,
+            180
+          ],
+          [
+            194951,
+            5284
+          ],
+          [
+            -17205,
+            170
+          ],
+          [
+            200405,
+            3164
+          ],
+          [
+            -17375,
+            179
+          ],
+          [
+            203748,
+            1680
+          ],
+          [
+            -17554,
+            179
+          ],
+          [
+            205607,
+            841
+          ],
+          [
+            -17733,
+            175
+          ],
+          [
+            206623,
+            1123
+          ],
+          [
+            -17908,
+            178
+          ],
+          [
+            207924,
+            720
+          ],
+          [
+            -18086,
+            169
+          ],
+          [
+            208813,
+            3479
+          ],
+          [
+            -18255,
+            167
+          ],
+          [
+            212459,
+            4826
+          ],
+          [
+            -18422,
+            178
+          ],
+          [
+            217463,
+            741
+          ],
+          [
+            -18600,
+            180
+          ],
+          [
+            218384,
+            2586
+          ],
+          [
+            -18780,
+            183
+          ],
+          [
+            221153,
+            1078
+          ],
+          [
+            -18963,
+            172
+          ],
+          [
+            222403,
+            930
+          ],
+          [
+            -19135,
+            189
+          ],
+          [
+            223522,
+            927
+          ],
+          [
+            -19324,
+            184
+          ],
+          [
+            224633,
+            1205
+          ],
+          [
+            -19508,
+            185
+          ],
+          [
+            226023,
+            1202
+          ],
+          [
+            -19693,
+            183
+          ],
+          [
+            227408,
+            1088
+          ],
+          [
+            -19876,
+            173
+          ],
+          [
+            228669,
+            2165
+          ],
+          [
+            -20049,
+            170
+          ],
+          [
+            231004,
+            1003
+          ],
+          [
+            -20219,
+            184
+          ],
+          [
+            232191,
+            1129
+          ],
+          [
+            -20403,
+            172
+          ],
+          [
+            233492,
+            1851
+          ],
+          [
+            -20575,
+            171
+          ],
+          [
+            235514,
+            739
+          ],
+          [
+            -20746,
+            166
+          ],
+          [
+            236419,
+            1145
+          ],
+          [
+            -20912,
+            163
+          ],
+          [
+            237727,
+            1573
+          ],
+          [
+            -21075,
+            163
+          ],
+          [
+            239463,
+            575
+          ],
+          [
+            -21238,
+            165
+          ],
+          [
+            240203,
+            1335
+          ],
+          [
+            -21403,
+            179
+          ],
+          [
+            241717,
+            1100
+          ],
+          [
+            -21582,
+            171
+          ],
+          [
+            242988,
+            1871
+          ],
+          [
+            -21753,
+            171
+          ],
+          [
+            245030,
+            1510
+          ],
+          [
+            -21924,
+            166
+          ],
+          [
+            246706,
+            2036
+          ],
+          [
+            -22090,
+            176
+          ],
+          [
+            248918,
+            1180
+          ],
+          [
+            -22266,
+            166
+          ],
+          [
+            250264,
+            429
+          ],
+          [
+            -22432,
+            171
+          ],
+          [
+            250864,
+            645
+          ],
+          [
+            -22603,
+            170
+          ],
+          [
+            251679,
+            551
+          ],
+          [
+            -22773,
+            153
+          ],
+          [
+            252383,
+            1150
+          ],
+          [
+            -22926,
+            156
+          ],
+          [
+            253689,
+            585
+          ],
+          [
+            -23082,
+            164
+          ],
+          [
+            254438,
+            593
+          ],
+          [
+            -23246,
+            170
+          ],
+          [
+            255201,
+            718
+          ],
+          [
+            -23416,
+            180
+          ],
+          [
+            256099,
+            753
+          ],
+          [
+            -23596,
+            166
+          ],
+          [
+            257018,
+            634
+          ],
+          [
+            -23762,
+            173
+          ],
+          [
+            257825,
+            861
+          ],
+          [
+            -23935,
+            174
+          ],
+          [
+            258860,
+            864
+          ],
+          [
+            -24109,
+            173
+          ],
+          [
+            259897,
+            954
+          ],
+          [
+            -24282,
+            172
+          ],
+          [
+            261023,
+            989
+          ],
+          [
+            -24454,
+            174
+          ],
+          [
+            262186,
+            668
+          ],
+          [
+            -24628,
+            157
+          ],
+          [
+            263011,
+            493
+          ],
+          [
+            -24785,
+            174
+          ],
+          [
+            263678,
+            611
+          ],
+          [
+            -24959,
+            176
+          ],
+          [
+            264465,
+            1201
+          ],
+          [
+            -25135,
+            175
+          ],
+          [
+            265841,
+            751
+          ],
+          [
+            -25310,
+            176
+          ],
+          [
+            266768,
+            661
+          ],
+          [
+            -25486,
+            171
+          ],
+          [
+            267600,
+            998
+          ],
+          [
+            -25657,
+            169
+          ],
+          [
+            268767,
+            597
+          ],
+          [
+            -25826,
+            159
+          ],
+          [
+            269523,
+            765
+          ],
+          [
+            -25985,
+            164
+          ],
+          [
+            270452,
+            980
+          ],
+          [
+            -26149,
+            163
+          ],
+          [
+            271595,
+            896
+          ],
+          [
+            -26312,
+            166
+          ],
+          [
+            272657,
+            729
+          ],
+          [
+            -26478,
+            163
+          ],
+          [
+            273549,
+            2779
+          ],
+          [
+            -26641,
+            165
+          ],
+          [
+            276493,
+            694
+          ],
+          [
+            -26806,
+            165
+          ],
+          [
+            277352,
+            1578
+          ],
+          [
+            -26971,
+            159
+          ],
+          [
+            279089,
+            2222
+          ],
+          [
+            -27130,
+            158
+          ],
+          [
+            281469,
+            1375
+          ],
+          [
+            -27288,
+            168
+          ],
+          [
+            283012,
+            451
+          ],
+          [
+            -27456,
+            169
+          ],
+          [
+            283632,
+            363
+          ],
+          [
+            -27625,
+            168
+          ],
+          [
+            284163,
+            524
+          ],
+          [
+            -27793,
+            159
+          ],
+          [
+            284846,
+            351
+          ],
+          [
+            -27952,
+            159
+          ],
+          [
+            285356,
+            469
+          ],
+          [
+            -28111,
+            178
+          ],
+          [
+            286003,
+            305
+          ],
+          [
+            -28289,
+            164
+          ],
+          [
+            286472,
+            574
+          ],
+          [
+            -28453,
+            155
+          ],
+          [
+            287201,
+            927
+          ],
+          [
+            -28608,
+            162
+          ],
+          [
+            288290,
+            288
+          ],
+          [
+            -28770,
+            163
+          ],
+          [
+            288741,
+            604
+          ],
+          [
+            -28933,
+            167
+          ],
+          [
+            289512,
+            582
+          ],
+          [
+            -29100,
+            163
+          ],
+          [
+            290257,
+            459
+          ],
+          [
+            -29263,
+            167
+          ],
+          [
+            290883,
+            1124
+          ],
+          [
+            -29430,
+            158
+          ],
+          [
+            292165,
+            1216
+          ],
+          [
+            -29588,
+            163
+          ],
+          [
+            293544,
+            693
+          ],
+          [
+            -29751,
+            162
+          ],
+          [
+            294399,
+            617
+          ],
+          [
+            -29913,
+            162
+          ],
+          [
+            295178,
+            671
+          ],
+          [
+            -30075,
+            171
+          ],
+          [
+            296020,
+            1150
+          ],
+          [
+            -30246,
+            164
+          ],
+          [
+            297334,
+            691
+          ],
+          [
+            -30410,
+            169
+          ],
+          [
+            298194,
+            728
+          ],
+          [
+            -30579,
+            165
+          ],
+          [
+            299087,
+            751
+          ],
+          [
+            -30744,
+            164
+          ],
+          [
+            300002,
+            916
+          ],
+          [
+            -30908,
+            165
+          ],
+          [
+            301083,
+            635
+          ],
+          [
+            -31073,
+            168
+          ],
+          [
+            301886,
+            715
+          ],
+          [
+            -31241,
+            162
+          ],
+          [
+            302763,
+            861
+          ],
+          [
+            -31403,
+            167
+          ],
+          [
+            303791,
+            808
+          ],
+          [
+            -31570,
+            156
+          ],
+          [
+            304755,
+            635
+          ],
+          [
+            -31726,
+            159
+          ],
+          [
+            305549,
+            568
+          ],
+          [
+            -31885,
+            164
+          ],
+          [
+            306281,
+            487
+          ],
+          [
+            -32049,
+            148
+          ],
+          [
+            306916,
+            2077
+          ],
+          [
+            -32197,
+            152
+          ],
+          [
+            309145,
+            1346
+          ],
+          [
+            -32349,
+            152
+          ],
+          [
+            310643,
+            1493
+          ],
+          [
+            -32501,
+            171
+          ],
+          [
+            312307,
+            856
+          ],
+          [
+            -32672,
+            170
+          ],
+          [
+            313333,
+            853
+          ],
+          [
+            -32842,
+            155
+          ],
+          [
+            314341,
+            1322
+          ],
+          [
+            -32997,
+            166
+          ],
+          [
+            315829,
+            868
+          ],
+          [
+            -33163,
+            156
+          ],
+          [
+            316853,
+            683
+          ],
+          [
+            -33319,
+            153
+          ],
+          [
+            317689,
+            529
+          ],
+          [
+            -33472,
+            176
+          ],
+          [
+            318394,
+            3672
+          ],
+          [
+            -33648,
+            172
+          ],
+          [
+            322238,
+            3362
+          ],
+          [
+            -33820,
+            177
+          ],
+          [
+            325777,
+            1646
+          ],
+          [
+            -33997,
+            176
+          ],
+          [
+            327599,
+            1368
+          ],
+          [
+            -34173,
+            162
+          ],
+          [
+            329129,
+            634
+          ],
+          [
+            -34335,
+            175
+          ],
+          [
+            329938,
+            15879
+          ],
+          [
+            -34510,
+            171
+          ],
+          [
+            345988,
+            557
+          ],
+          [
+            -34681,
+            176
+          ],
+          [
+            346721,
+            2654
+          ],
+          [
+            -34857,
+            180
+          ],
+          [
+            349555,
+            3975
+          ],
+          [
+            -35037,
+            180
+          ],
+          [
+            353710,
+            2302
+          ],
+          [
+            -35217,
+            175
+          ],
+          [
+            356187,
+            772
+          ],
+          [
+            -35392,
+            188
+          ],
+          [
+            357147,
+            1180
+          ],
+          [
+            -35580,
+            188
+          ],
+          [
+            358515,
+            1079
+          ],
+          [
+            -35768,
+            190
+          ],
+          [
+            359784,
+            769
+          ],
+          [
+            -35958,
+            176
+          ],
+          [
+            360729,
+            22488
+          ],
+          [
+            -36134,
+            177
+          ],
+          [
+            383394,
+            2677
+          ],
+          [
+            -36311,
+            174
+          ],
+          [
+            386245,
+            4987
+          ],
+          [
+            -36485,
+            180
+          ],
+          [
+            391412,
+            9679
+          ],
+          [
+            -36665,
+            179
+          ],
+          [
+            401270,
+            1518
+          ],
+          [
+            -36844,
+            183
+          ],
+          [
+            402971,
+            819
+          ],
+          [
+            -37027,
+            169
+          ],
+          [
+            403959,
+            6754
+          ],
+          [
+            -37196,
+            199
+          ],
+          [
+            410912,
+            1138
+          ],
+          [
+            -37395,
+            199
+          ],
+          [
+            412249,
+            790
+          ],
+          [
+            -37594,
+            189
+          ],
+          [
+            413228,
+            12169
+          ],
+          [
+            -37783,
+            177
+          ],
+          [
+            425574,
+            534
+          ],
+          [
+            -37960,
+            186
+          ],
+          [
+            426294,
+            1199
+          ],
+          [
+            -38146,
+            182
+          ],
+          [
+            427675,
+            1629
+          ],
+          [
+            -38328,
+            175
+          ],
+          [
+            429479,
+            4869
+          ],
+          [
+            -38503,
+            180
+          ],
+          [
+            434528,
+            2762
+          ],
+          [
+            -38683,
+            176
+          ],
+          [
+            437466,
+            499
+          ],
+          [
+            -38859,
+            174
+          ],
+          [
+            438139,
+            2617
+          ],
+          [
+            -39033,
+            172
+          ],
+          [
+            440928,
+            5397
+          ],
+          [
+            -39205,
+            171
+          ],
+          [
+            446496,
+            676
+          ],
+          [
+            -39376,
+            184
+          ],
+          [
+            447356,
+            1000
+          ],
+          [
+            -39560,
+            183
+          ],
+          [
+            448539,
+            903
+          ],
+          [
+            -39743,
+            169
+          ],
+          [
+            449611,
+            30607
+          ],
+          [
+            -39912,
+            169
+          ],
+          [
+            480387,
+            1683
+          ],
+          [
+            -40081,
+            166
+          ],
+          [
+            482236,
+            5050
+          ],
+          [
+            -40247,
+            171
+          ],
+          [
+            487457,
+            2316
+          ],
+          [
+            -40418,
+            186
+          ],
+          [
+            489959,
+            928
+          ],
+          [
+            -40604,
+            170
+          ],
+          [
+            491057,
+            6365
+          ],
+          [
+            -40774,
+            172
+          ],
+          [
+            497594,
+            5101
+          ],
+          [
+            -40946,
+            173
+          ],
+          [
+            502868,
+            5755
+          ],
+          [
+            -41119,
+            165
+          ],
+          [
+            508788,
+            11226
+          ],
+          [
+            -41284,
+            170
+          ],
+          [
+            520184,
+            2314
+          ],
+          [
+            -41454,
+            176
+          ],
+          [
+            522674,
+            633
+          ],
+          [
+            -41630,
+            170
+          ],
+          [
+            523477,
+            1000
+          ],
+          [
+            -41800,
+            170
+          ],
+          [
+            524647,
+            938
+          ],
+          [
+            -41970,
+            173
+          ],
+          [
+            525758,
+            561
+          ],
+          [
+            -42143,
+            11166
+          ],
+          [
+            537233,
+            1118
+          ],
+          [
+            -53309,
+            182
+          ],
+          [
+            538533,
+            341
+          ],
+          [
+            -53491,
+            184
+          ],
+          [
+            539058,
+            772
+          ],
+          [
+            -53675,
+            181
+          ],
+          [
+            540011,
+            807
+          ],
+          [
+            -53856,
+            173
+          ],
+          [
+            540991,
+            10807
+          ],
+          [
+            -54029,
+            171
+          ],
+          [
+            551969,
+            3065
+          ],
+          [
+            -54200,
+            171
+          ],
+          [
+            555205,
+            514
+          ],
+          [
+            -54371,
+            171
+          ],
+          [
+            555890,
+            494
+          ],
+          [
+            -54542,
+            171
+          ],
+          [
+            556555,
+            470
+          ],
+          [
+            -54713,
+            171
+          ],
+          [
+            557196,
+            1106
+          ],
+          [
+            -54884,
+            169
+          ],
+          [
+            558471,
+            23353
+          ],
+          [
+            -55053,
+            182
+          ],
+          [
+            582006,
+            1039
+          ],
+          [
+            -55235,
+            178
+          ],
+          [
+            583223,
+            756
+          ],
+          [
+            -55413,
+            166
+          ],
+          [
+            584145,
+            5717
+          ],
+          [
+            -55579,
+            167
+          ],
+          [
+            590029,
+            5785
+          ],
+          [
+            -55746,
+            176
+          ],
+          [
+            595990,
+            1179
+          ],
+          [
+            -55922,
+            170
+          ],
+          [
+            597339,
+            10076
+          ],
+          [
+            -56092,
+            165
+          ],
+          [
+            607580,
+            1451
+          ],
+          [
+            -56257,
+            161
+          ],
+          [
+            609192,
+            329
+          ],
+          [
+            -56418,
+            166
+          ],
+          [
+            609687,
+            619
+          ],
+          [
+            -56584,
+            164
+          ],
+          [
+            610470,
+            5817
+          ],
+          [
+            -56748,
+            161
+          ],
+          [
+            616448,
+            459
+          ],
+          [
+            -56909,
+            168
+          ],
+          [
+            617075,
+            5802
+          ],
+          [
+            -57077,
+            164
+          ],
+          [
+            623041,
+            227
+          ],
+          [
+            -57241,
+            157
+          ],
+          [
+            623425,
+            898
+          ],
+          [
+            -57398,
+            167
+          ],
+          [
+            624490,
+            429
+          ],
+          [
+            -57565,
+            165
+          ],
+          [
+            625084,
+            5357
+          ],
+          [
+            -57730,
+            180
+          ],
+          [
+            630621,
+            782
+          ],
+          [
+            -57910,
+            180
+          ],
+          [
+            631583,
+            795
+          ],
+          [
+            -58090,
+            201
+          ],
+          [
+            632579,
+            310
+          ],
+          [
+            -58291,
+            189
+          ],
+          [
+            633078,
+            1008
+          ],
+          [
+            -58480,
+            178
+          ],
+          [
+            634264,
+            11671
+          ],
+          [
+            -58658,
+            171
+          ],
+          [
+            646106,
+            1225
+          ],
+          [
+            -58829,
+            166
+          ],
+          [
+            647497,
+            2544
+          ],
+          [
+            -58995,
+            180
+          ],
+          [
+            650221,
+            1085
+          ],
+          [
+            -59175,
+            173
+          ],
+          [
+            651479,
+            2792
+          ],
+          [
+            -59348,
+            177
+          ],
+          [
+            654448,
+            5354
+          ],
+          [
+            -59525,
+            163
+          ],
+          [
+            659965,
+            902
+          ],
+          [
+            -59688,
+            169
+          ],
+          [
+            661036,
+            13443
+          ],
+          [
+            -59857,
+            162
+          ],
+          [
+            674641,
+            574
+          ],
+          [
+            -60019,
+            164
+          ],
+          [
+            675379,
+            1355
+          ],
+          [
+            -60183,
+            162
+          ],
+          [
+            676896,
+            9656
+          ],
+          [
+            -60345,
+            171
+          ],
+          [
+            686723,
+            1426
+          ],
+          [
+            -60516,
+            179
+          ],
+          [
+            688328,
+            871
+          ],
+          [
+            -60695,
+            166
+          ],
+          [
+            689365,
+            970
+          ],
+          [
+            -60861,
+            159
+          ],
+          [
+            690494,
+            795
+          ],
+          [
+            -61020,
+            164
+          ],
+          [
+            691453,
+            1093
+          ],
+          [
+            -61184,
+            160
+          ],
+          [
+            692706,
+            933
+          ],
+          [
+            -61344,
+            169
+          ],
+          [
+            693808,
+            1375
+          ],
+          [
+            -61513,
+            166
+          ],
+          [
+            695349,
+            946
+          ],
+          [
+            -61679,
+            169
+          ],
+          [
+            696464,
+            977
+          ],
+          [
+            -61848,
+            155
+          ],
+          [
+            697596,
+            2130
+          ],
+          [
+            -62003,
+            163
+          ],
+          [
+            699889,
+            979
+          ],
+          [
+            -62166,
+            166
+          ],
+          [
+            701034,
+            1091
+          ],
+          [
+            -62332,
+            161
+          ],
+          [
+            702286,
+            1034
+          ],
+          [
+            -62493,
+            167
+          ],
+          [
+            703487,
+            790
+          ],
+          [
+            -62660,
+            170
+          ],
+          [
+            704447,
+            1034
+          ],
+          [
+            -62830,
+            164
+          ],
+          [
+            705645,
+            1096
+          ],
+          [
+            -62994,
+            164
+          ],
+          [
+            706905,
+            1126
+          ],
+          [
+            -63158,
+            159
+          ],
+          [
+            708190,
+            1580
+          ],
+          [
+            -63317,
+            170
+          ],
+          [
+            709940,
+            936
+          ],
+          [
+            -63487,
+            170
+          ],
+          [
+            711046,
+            796
+          ],
+          [
+            -63657,
+            160
+          ],
+          [
+            712002,
+            1069
+          ],
+          [
+            -63817,
+            178
+          ],
+          [
+            713249,
+            819
+          ],
+          [
+            -63995,
+            163
+          ],
+          [
+            714231,
+            986
+          ],
+          [
+            -64158,
+            163
+          ],
+          [
+            715380,
+            815
+          ],
+          [
+            -64321,
+            166
+          ],
+          [
+            716361,
+            2400
+          ],
+          [
+            -64487,
+            169
+          ],
+          [
+            718930,
+            1185
+          ],
+          [
+            -64656,
+            158
+          ],
+          [
+            720273,
+            614
+          ],
+          [
+            -64814,
+            160
+          ],
+          [
+            721047,
+            1051
+          ],
+          [
+            -64974,
+            166
+          ],
+          [
+            722264,
+            824
+          ],
+          [
+            -65140,
+            170
+          ],
+          [
+            723258,
+            940
+          ],
+          [
+            -65310,
+            172
+          ],
+          [
+            724370,
+            775
+          ],
+          [
+            -65482,
+            166
+          ],
+          [
+            725311,
+            1010
+          ],
+          [
+            -65648,
+            170
+          ],
+          [
+            726491,
+            1339
+          ],
+          [
+            -65818,
+            171
+          ],
+          [
+            728001,
+            1764
+          ],
+          [
+            -65989,
+            153
+          ],
+          [
+            729918,
+            1438
+          ],
+          [
+            -66142,
+            149
+          ],
+          [
+            731505,
+            1582
+          ],
+          [
+            -66291,
+            151
+          ],
+          [
+            733238,
+            2126
+          ],
+          [
+            -66442,
+            152
+          ],
+          [
+            735516,
+            1001
+          ],
+          [
+            -66594,
+            151
+          ],
+          [
+            736668,
+            2815
+          ],
+          [
+            -66745,
+            154
+          ],
+          [
+            739637,
+            1550
+          ],
+          [
+            -66899,
+            151
+          ],
+          [
+            741338,
+            3726
+          ],
+          [
+            -67050,
+            147
+          ],
+          [
+            745211,
+            2262
+          ],
+          [
+            -67197,
+            160
+          ],
+          [
+            747633,
+            1260
+          ],
+          [
+            -67357,
+            134
+          ],
+          [
+            749027,
+            4294
+          ],
+          [
+            -67491,
+            133
+          ],
+          [
+            753454,
+            2772
+          ],
+          [
+            -67624,
+            143
+          ],
+          [
+            756369,
+            706
+          ],
+          [
+            -67767,
+            144
+          ],
+          [
+            757219,
+            607
+          ],
+          [
+            -67911,
+            143
+          ],
+          [
+            757969,
+            988
+          ],
+          [
+            -68054,
+            134
+          ],
+          [
+            759091,
+            826
+          ],
+          [
+            -68188,
+            134
+          ],
+          [
+            760051,
+            1145
+          ],
+          [
+            -68322,
+            153
+          ],
+          [
+            761349,
+            437
+          ],
+          [
+            -68475,
+            130
+          ],
+          [
+            761916,
+            2820
+          ],
+          [
+            -68605,
+            137
+          ],
+          [
+            764873,
+            719
+          ],
+          [
+            -68742,
+            138
+          ],
+          [
+            765730,
+            903
+          ],
+          [
+            -68880,
+            142
+          ],
+          [
+            766775,
+            800
+          ],
+          [
+            -69022,
+            102
+          ],
+          [
+            767677,
+            678
+          ],
+          [
+            -69124,
+            359
+          ],
+          [
+            768714,
+            79899
+          ],
+          [
+            -69483,
+            86
+          ],
+          [
+            848699,
+            12791
+          ],
+          [
+            -69569,
+            65
+          ],
+          [
+            861555,
+            7696262
+          ],
+          [
+            -69634,
+            70
+          ],
+          [
+            8557887,
+            17942
+          ],
+          [
+            -69704,
+            76
+          ],
+          [
+            8575905,
+            6789
+          ],
+          [
+            -69780,
+            67
+          ],
+          [
+            8582761,
+            372800
+          ],
+          [
+            -69847,
+            66
+          ],
+          [
+            8955627,
+            597807
+          ],
+          [
+            -69913,
+            70
+          ],
+          [
+            9553504,
+            1658755
+          ],
+          [
+            -69983,
+            73
+          ],
+          [
+            11212332,
+            78494
+          ],
+          [
+            -70056,
+            68
+          ],
+          [
+            11290894,
+            181512
+          ],
+          [
+            -70124,
+            66
+          ],
+          [
+            11472472,
+            368896
+          ],
+          [
+            -70190,
+            64
+          ],
+          [
+            11841432,
+            780321
+          ],
+          [
+            -70254,
+            62
+          ],
+          [
+            12621815,
+            327891
+          ],
+          [
+            -70316,
+            66
+          ],
+          [
+            12949772,
+            90482
+          ],
+          [
+            -70382,
+            78
+          ],
+          [
+            13040332,
+            4338
+          ],
+          [
+            -70460,
+            80
+          ],
+          [
+            13044750,
+            3405
+          ],
+          [
+            -70540,
+            84
+          ],
+          [
+            13048239,
+            4611
+          ],
+          [
+            -70624,
+            60
+          ],
+          [
+            13052910,
+            342152
+          ],
+          [
+            -70684,
+            69
+          ],
+          [
+            13395131,
+            874690
+          ],
+          [
+            -70753,
+            72
+          ],
+          [
+            14269893,
+            47916
+          ],
+          [
+            -70825,
+            65
+          ],
+          [
+            14317874,
+            177206
+          ],
+          [
+            -70890,
+            65
+          ],
+          [
+            14495145,
+            29779
+          ],
+          [
+            -70955,
+            73
+          ],
+          [
+            14524997,
+            190693
+          ],
+          [
+            -71028,
+            86
+          ],
+          [
+            14715776,
+            2601
+          ],
+          [
+            -71114,
+            73
+          ],
+          [
+            14718450,
+            2493
+          ],
+          [
+            -71187,
+            68
+          ],
+          [
+            14721011,
+            8324412
+          ],
+          [
+            -71255,
+            78
+          ],
+          [
+            23045501,
+            141151
+          ],
+          [
+            -71333,
+            65
+          ],
+          [
+            23186717,
+            1879346
+          ],
+          [
+            -71398,
+            69
+          ],
+          [
+            25066132,
+            11640
+          ],
+          [
+            -71467,
+            66
+          ],
+          [
+            25077838,
+            104457
+          ],
+          [
+            -71533,
+            75
+          ],
+          [
+            25182370,
+            175199
+          ],
+          [
+            -71608,
+            65
+          ],
+          [
+            25357634,
+            882688
+          ],
+          [
+            -71673,
+            67
+          ],
+          [
+            26240389,
+            1353103
+          ],
+          [
+            -71740,
+            70
+          ],
+          [
+            27593562,
+            317832
+          ],
+          [
+            -71810,
+            60
+          ],
+          [
+            27911454,
+            28809
+          ],
+          [
+            -71870,
+            99
+          ],
+          [
+            27940362,
+            22871
+          ],
+          [
+            -71969,
+            85
+          ],
+          [
+            27963318,
+            119797
+          ],
+          [
+            -72054,
+            63
+          ],
+          [
+            28083178,
+            2085850
+          ],
+          [
+            -72117,
+            63
+          ],
+          [
+            30169091,
+            69435
+          ],
+          [
+            -72180,
+            75
+          ],
+          [
+            30238601,
+            26141
+          ],
+          [
+            -72255,
+            82367
+          ],
+          [
+            30347109,
+            3575
+          ],
+          [
+            -154622,
+            72
+          ],
+          [
+            30350756,
+            3613003
+          ],
+          [
+            -154694,
+            77
+          ],
+          [
+            33963836,
+            281821
+          ],
+          [
+            -154771,
+            66
+          ],
+          [
+            34245723,
+            1089726
+          ],
+          [
+            -154837,
+            70
+          ],
+          [
+            35335519,
+            265692
+          ],
+          [
+            -154907,
+            78
+          ],
+          [
+            35601289,
+            1327484
+          ],
+          [
+            -154985,
+            75
+          ],
+          [
+            36928848,
+            93298
+          ],
+          [
+            -155060,
+            72
+          ],
+          [
+            37022218,
+            61853
+          ],
+          [
+            -155132,
+            62
+          ],
+          [
+            37084133,
+            68899
+          ],
+          [
+            -155194,
+            75
+          ],
+          [
+            37153107,
+            36161
+          ],
+          [
+            -155269,
+            77
+          ],
+          [
+            37189345,
+            132690
+          ],
+          [
+            -155346,
+            84
+          ],
+          [
+            37322119,
+            10338
+          ],
+          [
+            -155430,
+            83
+          ],
+          [
+            37332540,
+            2605
+          ],
+          [
+            -155513,
+            80
+          ],
+          [
+            37335225,
+            223388
+          ],
+          [
+            -155593,
+            69
+          ],
+          [
+            37558682,
+            15052
+          ],
+          [
+            -155662,
+            62
+          ],
+          [
+            37573796,
+            28707
+          ],
+          [
+            -155724,
+            69
+          ],
+          [
+            37602572,
+            74132
+          ],
+          [
+            -155793,
+            64
+          ],
+          [
+            37676768,
+            327135
+          ],
+          [
+            -155857,
+            62
+          ],
+          [
+            38003965,
+            224731
+          ],
+          [
+            -155919,
+            63
+          ],
+          [
+            38228759,
+            4063
+          ],
+          [
+            -155982,
+            68
+          ],
+          [
+            38232890,
+            8727
+          ],
+          [
+            -156050,
+            65
+          ],
+          [
+            38241682,
+            1439538
+          ],
+          [
+            -156115,
+            67
+          ],
+          [
+            39681287,
+            121673
+          ],
+          [
+            -156182,
+            65
+          ],
+          [
+            39803025,
+            117975
+          ],
+          [
+            -156247,
+            97
+          ],
+          [
+            39921097,
+            39073
+          ],
+          [
+            -156344,
+            65
+          ],
+          [
+            39960235,
+            59318
+          ],
+          [
+            -156409,
+            72
+          ],
+          [
+            40019625,
+            3642148
+          ],
+          [
+            -156481,
+            88
+          ],
+          [
+            43661861,
+            23106
+          ],
+          [
+            -156569,
+            89
+          ],
+          [
+            43685056,
+            42148
+          ],
+          [
+            -156658,
+            85
+          ],
+          [
+            43727289,
+            510613
+          ],
+          [
+            -156743,
+            74
+          ],
+          [
+            44237976,
+            237567
+          ],
+          [
+            -156817,
+            81
+          ],
+          [
+            44475624,
+            49164
+          ],
+          [
+            -156898,
+            76
+          ],
+          [
+            44524864,
+            137507
+          ],
+          [
+            -156974,
+            77
+          ],
+          [
+            44662448,
+            55580
+          ],
+          [
+            -157051,
+            64
+          ],
+          [
+            44718092,
+            3114937
+          ],
+          [
+            -157115,
+            73
+          ],
+          [
+            47833102,
+            8094
+          ],
+          [
+            -157188,
+            61
+          ],
+          [
+            47841257,
+            3819
+          ],
+          [
+            -157249,
+            78
+          ],
+          [
+            47845154,
+            10372
+          ],
+          [
+            -157327,
+            86
+          ],
+          [
+            47855612,
+            20507
+          ],
+          [
+            -157413,
+            84
+          ],
+          [
+            47876203,
+            37914
+          ],
+          [
+            -157497,
+            62
+          ],
+          [
+            47914179,
+            5189942
+          ],
+          [
+            -157559,
+            70
+          ],
+          [
+            53104191,
+            4554
+          ],
+          [
+            -157629,
+            73
+          ],
+          [
+            53108818,
+            339045
+          ],
+          [
+            -157702,
+            72
+          ],
+          [
+            53447935,
+            355199
+          ],
+          [
+            -157774,
+            76
+          ],
+          [
+            53803210,
+            67192
+          ],
+          [
+            -157850,
+            80
+          ],
+          [
+            53870482,
+            37789
+          ],
+          [
+            -157930,
+            77
+          ],
+          [
+            53908348,
+            674362
+          ],
+          [
+            -158007,
+            78
+          ],
+          [
+            54582788,
+            490985
+          ],
+          [
+            -158085,
+            81
+          ],
+          [
+            55073854,
+            44736
+          ],
+          [
+            -158166,
+            77
+          ],
+          [
+            55118667,
+            113699
+          ],
+          [
+            -158243,
+            78
+          ],
+          [
+            55232444,
+            46015
+          ],
+          [
+            -158321,
+            77
+          ],
+          [
+            55278536,
+            21344
+          ],
+          [
+            -158398,
+            78
+          ],
+          [
+            55299958,
+            121032
+          ],
+          [
+            -158476,
+            78
+          ],
+          [
+            55421068,
+            34636
+          ],
+          [
+            -158554,
+            76
+          ],
+          [
+            55455780,
+            19823
+          ],
+          [
+            -158630,
+            95
+          ],
+          [
+            55475698,
+            44157
+          ],
+          [
+            -158725,
+            80
+          ],
+          [
+            55519935,
+            25650
+          ],
+          [
+            -158805,
+            83
+          ],
+          [
+            55545668,
+            26833
+          ],
+          [
+            -158888,
+            75
+          ],
+          [
+            55572576,
+            37842
+          ],
+          [
+            -158963,
+            79
+          ],
+          [
+            55610497,
+            188360
+          ],
+          [
+            -159042,
+            81
+          ],
+          [
+            55798938,
+            18241
+          ],
+          [
+            -159123,
+            81
+          ],
+          [
+            55817260,
+            50814
+          ],
+          [
+            -159204,
+            80
+          ],
+          [
+            55868154,
+            32189
+          ],
+          [
+            -159284,
+            90
+          ],
+          [
+            55900433,
+            147621
+          ],
+          [
+            -159374,
+            91
+          ],
+          [
+            56048145,
+            108558
+          ],
+          [
+            -159465,
+            93
+          ],
+          [
+            56156796,
+            9145
+          ],
+          [
+            -159558,
+            102
+          ],
+          [
+            56166043,
+            40644
+          ],
+          [
+            -159660,
+            104
+          ],
+          [
+            56206791,
+            42321
+          ],
+          [
+            -159764,
+            103
+          ],
+          [
+            56249215,
+            36594
+          ],
+          [
+            -159867,
+            101
+          ],
+          [
+            56285910,
+            25170
+          ],
+          [
+            -159968,
+            103
+          ],
+          [
+            56311183,
+            25741
+          ],
+          [
+            -160071,
+            103
+          ],
+          [
+            56337027,
+            19629
+          ],
+          [
+            -160174,
+            105
+          ],
+          [
+            56356761,
+            19825
+          ],
+          [
+            -160279,
+            57
+          ],
+          [
+            56376643,
+            1220181
+          ],
+          [
+            -160336,
+            65
+          ],
+          [
+            57596889,
+            337864
+          ],
+          [
+            -160401,
+            66
+          ],
+          [
+            57934819,
+            167761
+          ],
+          [
+            -160467,
+            54
+          ],
+          [
+            58102634,
+            251104
+          ],
+          [
+            -160521,
+            78
+          ],
+          [
+            58353816,
+            26773
+          ],
+          [
+            -160599,
+            63
+          ],
+          [
+            58380652,
+            85147
+          ],
+          [
+            -160662,
+            57
+          ],
+          [
+            58465856,
+            12328871
+          ],
+          [
+            -160719,
+            59
+          ],
+          [
+            70794786,
+            219554
+          ],
+          [
+            -160778,
+            63
+          ],
+          [
+            71014403,
+            284220
+          ],
+          [
+            -160841,
+            67
+          ],
+          [
+            71298690,
+            152289
+          ],
+          [
+            -160908,
+            63
+          ],
+          [
+            71451042,
+            111119
+          ],
+          [
+            -160971,
+            71
+          ],
+          [
+            71562232,
+            12538
+          ],
+          [
+            -161042,
+            62
+          ],
+          [
+            71574832,
+            4467
+          ],
+          [
+            -161104,
+            61
+          ],
+          [
+            71579360,
+            2862361
+          ],
+          [
+            -161165,
+            66
+          ],
+          [
+            74441787,
+            4617
+          ],
+          [
+            -161231,
+            59
+          ],
+          [
+            74446463,
+            19936
+          ],
+          [
+            -161290,
+            65
+          ],
+          [
+            74466464,
+            214381
+          ],
+          [
+            -161355,
+            76
+          ],
+          [
+            74680921,
+            13879
+          ],
+          [
+            -161431,
+            69
+          ],
+          [
+            74694869,
+            8781
+          ],
+          [
+            -161500,
+            61
+          ],
+          [
+            74703711,
+            889211
+          ],
+          [
+            -161561,
+            62
+          ],
+          [
+            75592984,
+            671701
+          ],
+          [
+            -161623,
+            63
+          ],
+          [
+            76264748,
+            2055000
+          ],
+          [
+            -161686,
+            87
+          ],
+          [
+            78319835,
+            6038
+          ],
+          [
+            -161773,
+            66
+          ],
+          [
+            78325939,
+            5773
+          ],
+          [
+            -161839,
+            71
+          ],
+          [
+            78331783,
+            374522
+          ],
+          [
+            -161910,
+            77
+          ],
+          [
+            78706382,
+            19043
+          ],
+          [
+            -161987,
+            73
+          ],
+          [
+            78725498,
+            30329
+          ],
+          [
+            -162060,
+            76
+          ],
+          [
+            78755903,
+            176108
+          ],
+          [
+            -162136,
+            61
+          ],
+          [
+            78932072,
+            1819063
+          ],
+          [
+            -162197,
+            67
+          ],
+          [
+            80751202,
+            82768
+          ],
+          [
+            -162264,
+            92
+          ],
+          [
+            80834062,
+            51537
+          ],
+          [
+            -162356,
+            78
+          ],
+          [
+            80885677,
+            2006829
+          ],
+          [
+            -162434,
+            61
+          ],
+          [
+            82892567,
+            161840
+          ],
+          [
+            -162495,
+            64
+          ],
+          [
+            83054471,
+            471944
+          ],
+          [
+            -162559,
+            62
+          ],
+          [
+            83526477,
+            285358
+          ],
+          [
+            -162621,
+            63
+          ],
+          [
+            83811898,
+            127177
+          ],
+          [
+            -162684,
+            61
+          ],
+          [
+            83939136,
+            933932
+          ],
+          [
+            -162745,
+            70
+          ],
+          [
+            84873138,
+            2597591
+          ],
+          [
+            -162815,
+            7341
+          ],
+          [
+            87478070,
+            10014
+          ],
+          [
+            -170156,
+            73
+          ],
+          [
+            87488157,
+            95897
+          ],
+          [
+            -170229,
+            68
+          ],
+          [
+            87584122,
+            547040
+          ],
+          [
+            -170297,
+            70
+          ],
+          [
+            88131232,
+            476204
+          ],
+          [
+            -170367,
+            65
+          ],
+          [
+            88607501,
+            130999
+          ],
+          [
+            -170432,
+            66
+          ],
+          [
+            88738566,
+            734815
+          ],
+          [
+            -170498,
+            67
+          ],
+          [
+            89473448,
+            673587
+          ],
+          [
+            -170565,
+            71
+          ],
+          [
+            90147106,
+            67736
+          ],
+          [
+            -170636,
+            77
+          ],
+          [
+            90214919,
+            939632
+          ],
+          [
+            -170713,
+            65
+          ],
+          [
+            91154616,
+            62470
+          ],
+          [
+            -170778,
+            67
+          ],
+          [
+            91217153,
+            847563
+          ],
+          [
+            -170845,
+            68
+          ],
+          [
+            92064784,
+            329954
+          ],
+          [
+            -170913,
+            63
+          ],
+          [
+            92394801,
+            5396193
+          ],
+          [
+            -170976,
+            61
+          ],
+          [
+            97791055,
+            682804
+          ],
+          [
+            -171037,
+            81
+          ],
+          [
+            98473940,
+            77757
+          ],
+          [
+            -171118,
+            77
+          ],
+          [
+            98551774,
+            130073
+          ],
+          [
+            -171195,
+            87
+          ],
+          [
+            98681934,
+            64105
+          ],
+          [
+            -171282,
+            79
+          ],
+          [
+            98746118,
+            315064
+          ],
+          [
+            -171361,
+            76
+          ],
+          [
+            99061258,
+            54133
+          ],
+          [
+            -171437,
+            88
+          ],
+          [
+            99115479,
+            202186
+          ],
+          [
+            -171525,
+            83
+          ],
+          [
+            99317748,
+            108272
+          ],
+          [
+            -171608,
+            90
+          ],
+          [
+            99426110,
+            26813
+          ],
+          [
+            -171698,
+            60
+          ],
+          [
+            99452983,
+            789531
+          ],
+          [
+            -171758,
+            57
+          ],
+          [
+            100242571,
+            25744
+          ],
+          [
+            -171815,
+            72
+          ],
+          [
+            100268387,
+            967
+          ],
+          [
+            -171887,
+            67
+          ],
+          [
+            100269421,
+            1718956
+          ],
+          [
+            -171954,
+            63
+          ],
+          [
+            101988440,
+            17536
+          ],
+          [
+            -172017,
+            72
+          ],
+          [
+            102006048,
+            961
+          ],
+          [
+            -172089,
+            99
+          ],
+          [
+            102007108,
+            20568
+          ],
+          [
+            -172188,
+            93
+          ],
+          [
+            102027769,
+            38744
+          ],
+          [
+            -172281,
+            84
+          ],
+          [
+            102066597,
+            16276
+          ],
+          [
+            -172365,
+            71
+          ],
+          [
+            102082944,
+            6770
+          ],
+          [
+            -172436,
+            71
+          ],
+          [
+            102089785,
+            157855
+          ],
+          [
+            -172507,
+            75
+          ],
+          [
+            102247715,
+            48315
+          ],
+          [
+            -172582,
+            78
+          ],
+          [
+            102296108,
+            54519
+          ],
+          [
+            -172660,
+            89
+          ],
+          [
+            102350716,
+            30076
+          ],
+          [
+            -172749,
+            63
+          ],
+          [
+            102380855,
+            50909
+          ],
+          [
+            -172812,
+            62
+          ],
+          [
+            102431826,
+            262457
+          ],
+          [
+            -172874,
+            66
+          ],
+          [
+            102694349,
+            30586
+          ],
+          [
+            -172940,
+            71
+          ],
+          [
+            102725006,
+            9342610
+          ],
+          [
+            -173011,
+            66
+          ],
+          [
+            112067682,
+            6730
+          ],
+          [
+            -173077,
+            63
+          ],
+          [
+            112074475,
+            731458
+          ],
+          [
+            -173140,
+            58
+          ],
+          [
+            112805991,
+            298435
+          ],
+          [
+            -173198,
+            66
+          ],
+          [
+            113104492,
+            3120
+          ],
+          [
+            -173264,
+            78
+          ],
+          [
+            113107690,
+            3348
+          ],
+          [
+            -173342,
+            61
+          ],
+          [
+            113111099,
+            360090
+          ],
+          [
+            -173403,
+            69
+          ],
+          [
+            113471258,
+            29977931
+          ],
+          [
+            -173472,
+            69
+          ],
+          [
+            143449258,
+            18633
+          ],
+          [
+            -173541,
+            64
+          ],
+          [
+            143467955,
+            58284
+          ],
+          [
+            -173605,
+            80
+          ],
+          [
+            143526319,
+            116565
+          ],
+          [
+            -173685,
+            68
+          ],
+          [
+            143642952,
+            189675
+          ],
+          [
+            -173753,
+            70
+          ],
+          [
+            143832697,
+            246918
+          ],
+          [
+            -173823,
+            67
+          ],
+          [
+            144079682,
+            196768
+          ],
+          [
+            -173890,
+            66
+          ],
+          [
+            144276516,
+            61829
+          ],
+          [
+            -173956,
+            72
+          ],
+          [
+            144338417,
+            588337
+          ],
+          [
+            -174028,
+            72
+          ],
+          [
+            144926826,
+            73577
+          ],
+          [
+            -174100,
+            67
+          ],
+          [
+            145000470,
+            1692592
+          ],
+          [
+            -174167,
+            69
+          ],
+          [
+            146693131,
+            618664
+          ],
+          [
+            -174236,
+            63
+          ],
+          [
+            147311858,
+            419687
+          ],
+          [
+            -174299,
+            20060
+          ],
+          [
+            147751605,
+            823854
+          ],
+          [
+            -194359,
+            73
+          ],
+          [
+            148575532,
+            698088
+          ],
+          [
+            -194432,
+            76
+          ],
+          [
+            149273696,
+            75028
+          ],
+          [
+            -194508,
+            73
+          ],
+          [
+            149348797,
+            32800
+          ],
+          [
+            -194581,
+            47436
+          ],
+          [
+            149429033,
+            2001715
+          ],
+          [
+            -242017,
+            73
+          ],
+          [
+            151430821,
+            719225
+          ],
+          [
+            -242090,
+            74
+          ],
+          [
+            152150120,
+            580162
+          ],
+          [
+            -242164,
+            76
+          ],
+          [
+            152730358,
+            521428
+          ],
+          [
+            -242240,
+            70
+          ],
+          [
+            153251856,
+            2217534
+          ],
+          [
+            -242310,
+            73
+          ],
+          [
+            155469463,
+            136495
+          ],
+          [
+            -242383,
+            72
+          ],
+          [
+            155606030,
+            1505703
+          ],
+          [
+            -242455,
+            63
+          ],
+          [
+            157111796,
+            60040
+          ],
+          [
+            -242518,
+            76
+          ],
+          [
+            157171912,
+            1701876
+          ],
+          [
+            -242594,
+            66
+          ],
+          [
+            158873854,
+            156668
+          ],
+          [
+            -242660,
+            77
+          ],
+          [
+            159030599,
+            115489
+          ],
+          [
+            -242737,
+            75
+          ],
+          [
+            159146163,
+            100745
+          ],
+          [
+            -242812,
+            69
+          ],
+          [
+            159246977,
+            2177100
+          ],
+          [
+            -242881,
+            218445
+          ],
+          [
+            161642522,
+            267641
+          ],
+          [
+            -461326,
+            64
+          ],
+          [
+            161910227,
+            1770003
+          ],
+          [
+            -461390,
+            69
+          ],
+          [
+            163680299,
+            306722
+          ],
+          [
+            -461459,
+            66
+          ],
+          [
+            163987087,
+            621606
+          ],
+          [
+            -461525,
+            68
+          ],
+          [
+            164608761,
+            23834
+          ],
+          [
+            -461593,
+            63
+          ],
+          [
+            164632658,
+            348513
+          ],
+          [
+            -461656,
+            66
+          ],
+          [
+            164981237,
+            6351
+          ],
+          [
+            -461722,
+            73
+          ],
+          [
+            164987661,
+            131033
+          ],
+          [
+            -461795,
+            75
+          ],
+          [
+            165118769,
+            66514
+          ],
+          [
+            -461870,
+            65
+          ],
+          [
+            165185348,
+            8469021
+          ],
+          [
+            -461935,
+            63
+          ],
+          [
+            173654432,
+            97249
+          ],
+          [
+            -461998,
+            59
+          ],
+          [
+            173751740,
+            123360
+          ],
+          [
+            -462057,
+            64
+          ],
+          [
+            173875164,
+            1959100
+          ],
+          [
+            -462121,
+            63
+          ],
+          [
+            175834327,
+            24539
+          ],
+          [
+            -462184,
+            78
+          ],
+          [
+            175858944,
+            51517
+          ],
+          [
+            -462262,
+            52
+          ],
+          [
+            175910513,
+            2314
+          ],
+          [
+            -462314,
+            65
+          ],
+          [
+            175912892,
+            2320
+          ],
+          [
+            -462379,
+            82557
+          ]
+        ]
+      },
+      "user": {
+        "old": "ab44da8725e1bf95c7faa3884568843c4d4baf6e94e411c7bcf315a69a5133e9",
+        "new": "7e4426314a16c6b10c750ec14bcd27e30ad38fe04f895912ebf010827dec322d",
+        "blocks": [
+          [
+            -1,
+            111
+          ],
+          [
+            111,
+            237
+          ],
+          [
+            -112,
+            711
+          ],
+          [
+            1059,
+            287
+          ],
+          [
+            -823,
+            104
+          ],
+          [
+            1450,
+            1900
+          ],
+          [
+            -927,
+            100
+          ],
+          [
+            3450,
+            864
+          ],
+          [
+            -1027,
+            107
+          ],
+          [
+            4421,
+            2184
+          ],
+          [
+            -1134,
+            123
+          ],
+          [
+            6728,
+            911
+          ],
+          [
+            -1257,
+            129
+          ],
+          [
+            7768,
+            981
+          ],
+          [
+            -1386,
+            121
+          ],
+          [
+            8870,
+            1817
+          ],
+          [
+            -1507,
+            116
+          ],
+          [
+            10803,
+            2551
+          ],
+          [
+            -1623,
+            123
+          ],
+          [
+            13477,
+            573
+          ],
+          [
+            -1746,
+            130
+          ],
+          [
+            14180,
+            948
+          ],
+          [
+            -1876,
+            101
+          ],
+          [
+            15229,
+            6171
+          ],
+          [
+            -1977,
+            110
+          ],
+          [
+            21510,
+            2959
+          ],
+          [
+            -2087,
+            100
+          ],
+          [
+            24569,
+            2083
+          ],
+          [
+            -2187,
+            110
+          ],
+          [
+            26762,
+            943
+          ],
+          [
+            -2297,
+            187
+          ],
+          [
+            27892,
+            237
+          ],
+          [
+            -2484,
+            113
+          ],
+          [
+            28242,
+            362
+          ],
+          [
+            -2597,
+            191
+          ],
+          [
+            28795,
+            221
+          ],
+          [
+            -2788,
+            98
+          ],
+          [
+            29114,
+            1781
+          ],
+          [
+            -2886,
+            109
+          ],
+          [
+            31004,
+            2091
+          ],
+          [
+            -2995,
+            116
+          ],
+          [
+            33211,
+            1758
+          ],
+          [
+            -3111,
+            123
+          ],
+          [
+            35092,
+            842
+          ],
+          [
+            -3234,
+            106
+          ],
+          [
+            36040,
+            2670
+          ],
+          [
+            -3340,
+            121
+          ],
+          [
+            38831,
+            814
+          ],
+          [
+            -3461,
+            105
+          ],
+          [
+            39750,
+            4135
+          ],
+          [
+            -3566,
+            102
+          ],
+          [
+            43987,
+            441
+          ],
+          [
+            -3668,
+            104
+          ],
+          [
+            44532,
+            1676
+          ],
+          [
+            -3772,
+            132
+          ],
+          [
+            46340,
+            695
+          ],
+          [
+            -3904,
+            110
+          ],
+          [
+            47145,
+            3449
+          ],
+          [
+            -4014,
+            99
+          ],
+          [
+            50693,
+            2920
+          ],
+          [
+            -4113,
+            128
+          ],
+          [
+            53741,
+            1240
+          ],
+          [
+            -4241,
+            122
+          ],
+          [
+            55103,
+            1267
+          ],
+          [
+            -4363,
+            109
+          ],
+          [
+            56479,
+            9982
+          ],
+          [
+            -4472,
+            110
+          ],
+          [
+            66571,
+            2664
+          ],
+          [
+            -4582,
+            102
+          ],
+          [
+            69337,
+            818
+          ],
+          [
+            -4684,
+            203
+          ],
+          [
+            70358,
+            517
+          ],
+          [
+            -4887,
+            120
+          ],
+          [
+            70995,
+            1103
+          ],
+          [
+            -5007,
+            99
+          ],
+          [
+            72197,
+            769
+          ],
+          [
+            -5106,
+            282
+          ],
+          [
+            73248,
+            919
+          ],
+          [
+            -5388,
+            211
+          ],
+          [
+            74378,
+            1333
+          ],
+          [
+            -5599,
+            108
+          ],
+          [
+            75819,
+            3134
+          ],
+          [
+            -5707,
+            114
+          ],
+          [
+            79067,
+            1502
+          ],
+          [
+            -5821,
+            107
+          ],
+          [
+            80676,
+            1265
+          ],
+          [
+            -5928,
+            139
+          ],
+          [
+            82080,
+            744
+          ],
+          [
+            -6067,
+            118
+          ],
+          [
+            82942,
+            3968
+          ],
+          [
+            -6185,
+            139
+          ],
+          [
+            87049,
+            700
+          ],
+          [
+            -6324,
+            139
+          ],
+          [
+            87888,
+            383
+          ],
+          [
+            -6463,
+            117
+          ],
+          [
+            88388,
+            5210
+          ],
+          [
+            -6580,
+            126
+          ],
+          [
+            93724,
+            1028
+          ],
+          [
+            -6706,
+            114
+          ],
+          [
+            94866,
+            626
+          ],
+          [
+            -6820,
+            112
+          ],
+          [
+            95604,
+            558
+          ],
+          [
+            -6932,
+            111
+          ],
+          [
+            96273,
+            1224
+          ],
+          [
+            -7043,
+            118
+          ],
+          [
+            97615,
+            2312
+          ],
+          [
+            -7161,
+            118
+          ],
+          [
+            100045,
+            1205
+          ],
+          [
+            -7279,
+            112
+          ],
+          [
+            101362,
+            1598
+          ],
+          [
+            -7391,
+            132
+          ],
+          [
+            103092,
+            295
+          ],
+          [
+            -7523,
+            115
+          ],
+          [
+            103502,
+            1435
+          ],
+          [
+            -7638,
+            117
+          ],
+          [
+            105054,
+            1166
+          ],
+          [
+            -7755,
+            211
+          ],
+          [
+            106431,
+            748
+          ],
+          [
+            -7966,
+            118
+          ],
+          [
+            107297,
+            2386
+          ],
+          [
+            -8084,
+            145
+          ],
+          [
+            109828,
+            775
+          ],
+          [
+            -8229,
+            123
+          ],
+          [
+            110726,
+            3257
+          ],
+          [
+            -8352,
+            132
+          ],
+          [
+            114115,
+            1784
+          ],
+          [
+            -8484,
+            192
+          ],
+          [
+            116091,
+            1751
+          ],
+          [
+            -8676,
+            293
+          ],
+          [
+            118135,
+            939
+          ],
+          [
+            -8969,
+            110
+          ],
+          [
+            119184,
+            1616
+          ],
+          [
+            -9079,
+            108
+          ],
+          [
+            120908,
+            1078
+          ],
+          [
+            -9187,
+            109
+          ],
+          [
+            122095,
+            3719
+          ],
+          [
+            -9296,
+            117
+          ],
+          [
+            125931,
+            3209
+          ],
+          [
+            -9413,
+            103
+          ],
+          [
+            129243,
+            3080
+          ],
+          [
+            -9516,
+            107
+          ],
+          [
+            132430,
+            1158
+          ],
+          [
+            -9623,
+            179
+          ],
+          [
+            133767,
+            357
+          ],
+          [
+            -9802,
+            102
+          ],
+          [
+            134226,
+            692
+          ],
+          [
+            -9904,
+            190
+          ],
+          [
+            135108,
+            808
+          ],
+          [
+            -10094,
+            106
+          ],
+          [
+            136022,
+            154
+          ],
+          [
+            -10200,
+            97
+          ],
+          [
+            136273,
+            592
+          ],
+          [
+            -10297,
+            108
+          ],
+          [
+            136973,
+            1322
+          ],
+          [
+            -10405,
+            112
+          ],
+          [
+            138407,
+            2947
+          ],
+          [
+            -10517,
+            111
+          ],
+          [
+            141465,
+            420
+          ],
+          [
+            -10628,
+            109
+          ],
+          [
+            141994,
+            374
+          ],
+          [
+            -10737,
+            101
+          ],
+          [
+            142469,
+            2065
+          ],
+          [
+            -10838,
+            105
+          ],
+          [
+            144639,
+            904
+          ],
+          [
+            -10943,
+            104
+          ],
+          [
+            145647,
+            1567
+          ],
+          [
+            -11047,
+            116
+          ],
+          [
+            147330,
+            865
+          ],
+          [
+            -11163,
+            107
+          ],
+          [
+            148302,
+            2413
+          ],
+          [
+            -11270,
+            121
+          ],
+          [
+            150836,
+            1685
+          ],
+          [
+            -11391,
+            120
+          ],
+          [
+            152641,
+            2247
+          ],
+          [
+            -11511,
+            123
+          ],
+          [
+            155011,
+            4208
+          ],
+          [
+            -11634,
+            104
+          ],
+          [
+            159323,
+            2543
+          ],
+          [
+            -11738,
+            103
+          ],
+          [
+            161969,
+            714
+          ],
+          [
+            -11841,
+            105
+          ],
+          [
+            162788,
+            5527
+          ],
+          [
+            -11946,
+            105
+          ],
+          [
+            168420,
+            1018
+          ],
+          [
+            -12051,
+            98
+          ],
+          [
+            169536,
+            5009
+          ],
+          [
+            -12149,
+            111
+          ],
+          [
+            174656,
+            2052
+          ],
+          [
+            -12260,
+            126
+          ],
+          [
+            176834,
+            768
+          ],
+          [
+            -12386,
+            118
+          ],
+          [
+            177720,
+            2749
+          ],
+          [
+            -12504,
+            112
+          ],
+          [
+            180581,
+            2258
+          ],
+          [
+            -12616,
+            109
+          ],
+          [
+            182948,
+            714
+          ],
+          [
+            -12725,
+            97
+          ],
+          [
+            183759,
+            4089
+          ],
+          [
+            -12822,
+            2304
+          ],
+          [
+            190152,
+            278
+          ],
+          [
+            -15126,
+            169
+          ],
+          [
+            190599,
+            1220
+          ],
+          [
+            -15295,
+            167
+          ],
+          [
+            191986,
+            451
+          ],
+          [
+            -15462,
+            165
+          ],
+          [
+            192602,
+            1017
+          ],
+          [
+            -15627,
+            176
+          ],
+          [
+            193795,
+            1748
+          ],
+          [
+            -15803,
+            175
+          ],
+          [
+            195718,
+            2272
+          ],
+          [
+            -15978,
+            176
+          ],
+          [
+            198166,
+            950
+          ],
+          [
+            -16154,
+            192
+          ],
+          [
+            199308,
+            787
+          ],
+          [
+            -16346,
+            167
+          ],
+          [
+            200262,
+            1440
+          ],
+          [
+            -16513,
+            174
+          ],
+          [
+            201876,
+            2517
+          ],
+          [
+            -16687,
+            172
+          ],
+          [
+            204565,
+            2773
+          ],
+          [
+            -16859,
+            167
+          ],
+          [
+            207505,
+            1309
+          ],
+          [
+            -17026,
+            169
+          ],
+          [
+            208983,
+            1437
+          ],
+          [
+            -17195,
+            165
+          ],
+          [
+            210585,
+            1643
+          ],
+          [
+            -17360,
+            173
+          ],
+          [
+            212401,
+            1817
+          ],
+          [
+            -17533,
+            179
+          ],
+          [
+            214397,
+            2903
+          ],
+          [
+            -17712,
+            171
+          ],
+          [
+            217471,
+            1290
+          ],
+          [
+            -17883,
+            172
+          ],
+          [
+            218933,
+            727
+          ],
+          [
+            -18055,
+            157
+          ],
+          [
+            219817,
+            647
+          ],
+          [
+            -18212,
+            151
+          ],
+          [
+            220615,
+            1808
+          ],
+          [
+            -18363,
+            147
+          ],
+          [
+            222570,
+            1011
+          ],
+          [
+            -18510,
+            155
+          ],
+          [
+            223736,
+            1044
+          ],
+          [
+            -18665,
+            172
+          ],
+          [
+            224952,
+            581
+          ],
+          [
+            -18837,
+            163
+          ],
+          [
+            225696,
+            2786
+          ],
+          [
+            -19000,
+            165
+          ],
+          [
+            228647,
+            1938
+          ],
+          [
+            -19165,
+            161
+          ],
+          [
+            230746,
+            748
+          ],
+          [
+            -19326,
+            153
+          ],
+          [
+            231647,
+            446
+          ],
+          [
+            -19479,
+            168
+          ],
+          [
+            232261,
+            205
+          ],
+          [
+            -19647,
+            157
+          ],
+          [
+            232623,
+            478
+          ],
+          [
+            -19804,
+            153
+          ],
+          [
+            233254,
+            487
+          ],
+          [
+            -19957,
+            146
+          ],
+          [
+            233887,
+            918
+          ],
+          [
+            -20103,
+            160
+          ],
+          [
+            234965,
+            1455
+          ],
+          [
+            -20263,
+            146
+          ],
+          [
+            236566,
+            958
+          ],
+          [
+            -20409,
+            150
+          ],
+          [
+            237674,
+            1690
+          ],
+          [
+            -20559,
+            155
+          ],
+          [
+            239519,
+            397
+          ],
+          [
+            -20714,
+            168
+          ],
+          [
+            240084,
+            739
+          ],
+          [
+            -20882,
+            184
+          ],
+          [
+            241007,
+            437
+          ],
+          [
+            -21066,
+            194
+          ],
+          [
+            241638,
+            1001
+          ],
+          [
+            -21260,
+            172
+          ],
+          [
+            242811,
+            1225
+          ],
+          [
+            -21432,
+            166
+          ],
+          [
+            244202,
+            8621
+          ],
+          [
+            -21598,
+            168
+          ],
+          [
+            252991,
+            1330
+          ],
+          [
+            -21766,
+            166
+          ],
+          [
+            254487,
+            7601
+          ],
+          [
+            -21932,
+            170
+          ],
+          [
+            262258,
+            966
+          ],
+          [
+            -22102,
+            169
+          ],
+          [
+            263393,
+            533
+          ],
+          [
+            -22271,
+            179
+          ],
+          [
+            264105,
+            856
+          ],
+          [
+            -22450,
+            175
+          ],
+          [
+            265136,
+            1192
+          ],
+          [
+            -22625,
+            178
+          ],
+          [
+            266506,
+            1027
+          ],
+          [
+            -22803,
+            167
+          ],
+          [
+            267700,
+            8179
+          ],
+          [
+            -22970,
+            164
+          ],
+          [
+            276043,
+            1691
+          ],
+          [
+            -23134,
+            168
+          ],
+          [
+            277902,
+            1217
+          ],
+          [
+            -23302,
+            164
+          ],
+          [
+            279283,
+            3915
+          ],
+          [
+            -23466,
+            159
+          ],
+          [
+            283357,
+            517
+          ],
+          [
+            -23625,
+            157
+          ],
+          [
+            284031,
+            7785
+          ],
+          [
+            -23782,
+            26337
+          ],
+          [
+            318124,
+            879
+          ],
+          [
+            -50119,
+            159
+          ],
+          [
+            319162,
+            370
+          ],
+          [
+            -50278,
+            155
+          ],
+          [
+            319687,
+            418
+          ],
+          [
+            -50433,
+            151
+          ],
+          [
+            320256,
+            506
+          ],
+          [
+            -50584,
+            156
+          ],
+          [
+            320918,
+            737
+          ],
+          [
+            -50740,
+            155
+          ],
+          [
+            321810,
+            810
+          ],
+          [
+            -50895,
+            145
+          ],
+          [
+            322765,
+            1220
+          ],
+          [
+            -51040,
+            129
+          ],
+          [
+            324114,
+            929
+          ],
+          [
+            -51169,
+            133
+          ],
+          [
+            325176,
+            1079
+          ],
+          [
+            -51302,
+            129
+          ],
+          [
+            326384,
+            934
+          ],
+          [
+            -51431,
+            101
+          ],
+          [
+            327419,
+            645
+          ],
+          [
+            -51532,
+            319
+          ],
+          [
+            328383,
+            1770003
+          ],
+          [
+            -51851,
+            67
+          ],
+          [
+            2098453,
+            1353103
+          ],
+          [
+            -51918,
+            63
+          ],
+          [
+            3451619,
+            419687
+          ],
+          [
+            -51981,
+            70
+          ],
+          [
+            3871376,
+            317832
+          ],
+          [
+            -52051,
+            78
+          ],
+          [
+            4189286,
+            2006829
+          ],
+          [
+            -52129,
+            69
+          ],
+          [
+            6196184,
+            306722
+          ],
+          [
+            -52198,
+            66
+          ],
+          [
+            6502972,
+            621606
+          ],
+          [
+            -52264,
+            68
+          ],
+          [
+            7124646,
+            23834
+          ],
+          [
+            -52332,
+            63
+          ],
+          [
+            7148543,
+            348513
+          ],
+          [
+            -52395,
+            66
+          ],
+          [
+            7497122,
+            6351
+          ],
+          [
+            -52461,
+            60
+          ],
+          [
+            7503533,
+            342152
+          ],
+          [
+            -52521,
+            73
+          ],
+          [
+            7845758,
+            131033
+          ],
+          [
+            -52594,
+            75
+          ],
+          [
+            7976866,
+            66514
+          ],
+          [
+            -52669,
+            65
+          ],
+          [
+            8043445,
+            8469021
+          ],
+          [
+            -52734,
+            64
+          ],
+          [
+            16512530,
+            1959100
+          ],
+          [
+            -52798,
+            63
+          ],
+          [
+            18471693,
+            24539
+          ],
+          [
+            -52861,
+            102
+          ],
+          [
+            18496334,
+            79899
+          ],
+          [
+            -52963,
+            86
+          ],
+          [
+            18576319,
+            12791
+          ],
+          [
+            -53049,
+            65
+          ],
+          [
+            18589175,
+            7696262
+          ],
+          [
+            -53114,
+            70
+          ],
+          [
+            26285507,
+            17942
+          ],
+          [
+            -53184,
+            76
+          ],
+          [
+            26303525,
+            6789
+          ],
+          [
+            -53260,
+            67
+          ],
+          [
+            26310381,
+            372800
+          ],
+          [
+            -53327,
+            66
+          ],
+          [
+            26683247,
+            597807
+          ],
+          [
+            -53393,
+            70
+          ],
+          [
+            27281124,
+            1658755
+          ],
+          [
+            -53463,
+            73
+          ],
+          [
+            28939952,
+            78494
+          ],
+          [
+            -53536,
+            68
+          ],
+          [
+            29018514,
+            181512
+          ],
+          [
+            -53604,
+            66
+          ],
+          [
+            29200092,
+            368896
+          ],
+          [
+            -53670,
+            64
+          ],
+          [
+            29569052,
+            780321
+          ],
+          [
+            -53734,
+            62
+          ],
+          [
+            30349435,
+            327891
+          ],
+          [
+            -53796,
+            66
+          ],
+          [
+            30677392,
+            90482
+          ],
+          [
+            -53862,
+            78
+          ],
+          [
+            30767952,
+            4338
+          ],
+          [
+            -53940,
+            80
+          ],
+          [
+            30772370,
+            3405
+          ],
+          [
+            -54020,
+            84
+          ],
+          [
+            30775859,
+            4611
+          ],
+          [
+            -54104,
+            69
+          ],
+          [
+            30780539,
+            874690
+          ],
+          [
+            -54173,
+            72
+          ],
+          [
+            31655301,
+            47916
+          ],
+          [
+            -54245,
+            65
+          ],
+          [
+            31703282,
+            177206
+          ],
+          [
+            -54310,
+            65
+          ],
+          [
+            31880553,
+            29779
+          ],
+          [
+            -54375,
+            73
+          ],
+          [
+            31910405,
+            267641
+          ],
+          [
+            -54448,
+            73
+          ],
+          [
+            32178119,
+            190693
+          ],
+          [
+            -54521,
+            86
+          ],
+          [
+            32368898,
+            2601
+          ],
+          [
+            -54607,
+            73
+          ],
+          [
+            32371572,
+            2493
+          ],
+          [
+            -54680,
+            68
+          ],
+          [
+            32374133,
+            8324412
+          ],
+          [
+            -54748,
+            78
+          ],
+          [
+            40698623,
+            141151
+          ],
+          [
+            -54826,
+            65
+          ],
+          [
+            40839839,
+            1879346
+          ],
+          [
+            -54891,
+            69
+          ],
+          [
+            42719254,
+            11640
+          ],
+          [
+            -54960,
+            66
+          ],
+          [
+            42730960,
+            104457
+          ],
+          [
+            -55026,
+            75
+          ],
+          [
+            42835492,
+            175199
+          ],
+          [
+            -55101,
+            65
+          ],
+          [
+            43010756,
+            882688
+          ],
+          [
+            -55166,
+            60
+          ],
+          [
+            43893504,
+            28809
+          ],
+          [
+            -55226,
+            99
+          ],
+          [
+            43922412,
+            22871
+          ],
+          [
+            -55325,
+            85
+          ],
+          [
+            43945368,
+            119797
+          ],
+          [
+            -55410,
+            63
+          ],
+          [
+            44065228,
+            2085850
+          ],
+          [
+            -55473,
+            63
+          ],
+          [
+            46151141,
+            69435
+          ],
+          [
+            -55536,
+            75
+          ],
+          [
+            46220651,
+            26141
+          ],
+          [
+            -55611,
+            82367
+          ],
+          [
+            46329159,
+            3575
+          ],
+          [
+            -137978,
+            72
+          ],
+          [
+            46332806,
+            3613003
+          ],
+          [
+            -138050,
+            77
+          ],
+          [
+            49945886,
+            281821
+          ],
+          [
+            -138127,
+            66
+          ],
+          [
+            50227773,
+            1089726
+          ],
+          [
+            -138193,
+            70
+          ],
+          [
+            51317569,
+            265692
+          ],
+          [
+            -138263,
+            78
+          ],
+          [
+            51583339,
+            1327484
+          ],
+          [
+            -138341,
+            75
+          ],
+          [
+            52910898,
+            93298
+          ],
+          [
+            -138416,
+            72
+          ],
+          [
+            53004268,
+            61853
+          ],
+          [
+            -138488,
+            62
+          ],
+          [
+            53066183,
+            68899
+          ],
+          [
+            -138550,
+            75
+          ],
+          [
+            53135157,
+            36161
+          ],
+          [
+            -138625,
+            77
+          ],
+          [
+            53171395,
+            132690
+          ],
+          [
+            -138702,
+            84
+          ],
+          [
+            53304169,
+            10338
+          ],
+          [
+            -138786,
+            83
+          ],
+          [
+            53314590,
+            2605
+          ],
+          [
+            -138869,
+            80
+          ],
+          [
+            53317275,
+            223388
+          ],
+          [
+            -138949,
+            69
+          ],
+          [
+            53540732,
+            15052
+          ],
+          [
+            -139018,
+            62
+          ],
+          [
+            53555846,
+            28707
+          ],
+          [
+            -139080,
+            69
+          ],
+          [
+            53584622,
+            74132
+          ],
+          [
+            -139149,
+            64
+          ],
+          [
+            53658818,
+            327135
+          ],
+          [
+            -139213,
+            62
+          ],
+          [
+            53986015,
+            224731
+          ],
+          [
+            -139275,
+            63
+          ],
+          [
+            54210809,
+            4063
+          ],
+          [
+            -139338,
+            68
+          ],
+          [
+            54214940,
+            8727
+          ],
+          [
+            -139406,
+            65
+          ],
+          [
+            54223732,
+            1439538
+          ],
+          [
+            -139471,
+            67
+          ],
+          [
+            55663337,
+            121673
+          ],
+          [
+            -139538,
+            65
+          ],
+          [
+            55785075,
+            117975
+          ],
+          [
+            -139603,
+            97
+          ],
+          [
+            55903147,
+            39073
+          ],
+          [
+            -139700,
+            65
+          ],
+          [
+            55942285,
+            59318
+          ],
+          [
+            -139765,
+            72
+          ],
+          [
+            56001675,
+            3642148
+          ],
+          [
+            -139837,
+            88
+          ],
+          [
+            59643911,
+            23106
+          ],
+          [
+            -139925,
+            89
+          ],
+          [
+            59667106,
+            42148
+          ],
+          [
+            -140014,
+            85
+          ],
+          [
+            59709339,
+            510613
+          ],
+          [
+            -140099,
+            74
+          ],
+          [
+            60220026,
+            237567
+          ],
+          [
+            -140173,
+            67
+          ],
+          [
+            60457660,
+            673587
+          ],
+          [
+            -140240,
+            81
+          ],
+          [
+            61131328,
+            49164
+          ],
+          [
+            -140321,
+            76
+          ],
+          [
+            61180568,
+            137507
+          ],
+          [
+            -140397,
+            77
+          ],
+          [
+            61318152,
+            55580
+          ],
+          [
+            -140474,
+            64
+          ],
+          [
+            61373796,
+            3114937
+          ],
+          [
+            -140538,
+            73
+          ],
+          [
+            64488806,
+            8094
+          ],
+          [
+            -140611,
+            61
+          ],
+          [
+            64496961,
+            3819
+          ],
+          [
+            -140672,
+            78
+          ],
+          [
+            64500858,
+            10372
+          ],
+          [
+            -140750,
+            86
+          ],
+          [
+            64511316,
+            20507
+          ],
+          [
+            -140836,
+            84
+          ],
+          [
+            64531907,
+            37914
+          ],
+          [
+            -140920,
+            62
+          ],
+          [
+            64569883,
+            5189942
+          ],
+          [
+            -140982,
+            70
+          ],
+          [
+            69759895,
+            4554
+          ],
+          [
+            -141052,
+            73
+          ],
+          [
+            69764522,
+            339045
+          ],
+          [
+            -141125,
+            72
+          ],
+          [
+            70103639,
+            355199
+          ],
+          [
+            -141197,
+            76
+          ],
+          [
+            70458914,
+            67192
+          ],
+          [
+            -141273,
+            80
+          ],
+          [
+            70526186,
+            37789
+          ],
+          [
+            -141353,
+            77
+          ],
+          [
+            70564052,
+            674362
+          ],
+          [
+            -141430,
+            78
+          ],
+          [
+            71238492,
+            490985
+          ],
+          [
+            -141508,
+            81
+          ],
+          [
+            71729558,
+            44736
+          ],
+          [
+            -141589,
+            77
+          ],
+          [
+            71774371,
+            113699
+          ],
+          [
+            -141666,
+            78
+          ],
+          [
+            71888148,
+            46015
+          ],
+          [
+            -141744,
+            77
+          ],
+          [
+            71934240,
+            21344
+          ],
+          [
+            -141821,
+            78
+          ],
+          [
+            71955662,
+            121032
+          ],
+          [
+            -141899,
+            78
+          ],
+          [
+            72076772,
+            34636
+          ],
+          [
+            -141977,
+            76
+          ],
+          [
+            72111484,
+            19823
+          ],
+          [
+            -142053,
+            95
+          ],
+          [
+            72131402,
+            44157
+          ],
+          [
+            -142148,
+            80
+          ],
+          [
+            72175639,
+            25650
+          ],
+          [
+            -142228,
+            83
+          ],
+          [
+            72201372,
+            26833
+          ],
+          [
+            -142311,
+            75
+          ],
+          [
+            72228280,
+            37842
+          ],
+          [
+            -142386,
+            79
+          ],
+          [
+            72266201,
+            188360
+          ],
+          [
+            -142465,
+            81
+          ],
+          [
+            72454642,
+            18241
+          ],
+          [
+            -142546,
+            81
+          ],
+          [
+            72472964,
+            50814
+          ],
+          [
+            -142627,
+            80
+          ],
+          [
+            72523858,
+            32189
+          ],
+          [
+            -142707,
+            90
+          ],
+          [
+            72556137,
+            147621
+          ],
+          [
+            -142797,
+            91
+          ],
+          [
+            72703849,
+            108558
+          ],
+          [
+            -142888,
+            93
+          ],
+          [
+            72812500,
+            9145
+          ],
+          [
+            -142981,
+            102
+          ],
+          [
+            72821747,
+            40644
+          ],
+          [
+            -143083,
+            104
+          ],
+          [
+            72862495,
+            42321
+          ],
+          [
+            -143187,
+            103
+          ],
+          [
+            72904919,
+            36594
+          ],
+          [
+            -143290,
+            101
+          ],
+          [
+            72941614,
+            25170
+          ],
+          [
+            -143391,
+            103
+          ],
+          [
+            72966887,
+            25741
+          ],
+          [
+            -143494,
+            103
+          ],
+          [
+            72992731,
+            19629
+          ],
+          [
+            -143597,
+            105
+          ],
+          [
+            73012465,
+            19825
+          ],
+          [
+            -143702,
+            57
+          ],
+          [
+            73032347,
+            1220181
+          ],
+          [
+            -143759,
+            65
+          ],
+          [
+            74252593,
+            337864
+          ],
+          [
+            -143824,
+            66
+          ],
+          [
+            74590523,
+            167761
+          ],
+          [
+            -143890,
+            54
+          ],
+          [
+            74758338,
+            251104
+          ],
+          [
+            -143944,
+            78
+          ],
+          [
+            75009520,
+            26773
+          ],
+          [
+            -144022,
+            63
+          ],
+          [
+            75036356,
+            85147
+          ],
+          [
+            -144085,
+            57
+          ],
+          [
+            75121560,
+            12328871
+          ],
+          [
+            -144142,
+            59
+          ],
+          [
+            87450490,
+            219554
+          ],
+          [
+            -144201,
+            63
+          ],
+          [
+            87670107,
+            284220
+          ],
+          [
+            -144264,
+            67
+          ],
+          [
+            87954394,
+            152289
+          ],
+          [
+            -144331,
+            63
+          ],
+          [
+            88106746,
+            111119
+          ],
+          [
+            -144394,
+            71
+          ],
+          [
+            88217936,
+            12538
+          ],
+          [
+            -144465,
+            62
+          ],
+          [
+            88230536,
+            4467
+          ],
+          [
+            -144527,
+            61
+          ],
+          [
+            88235064,
+            2862361
+          ],
+          [
+            -144588,
+            66
+          ],
+          [
+            91097491,
+            4617
+          ],
+          [
+            -144654,
+            59
+          ],
+          [
+            91102167,
+            19936
+          ],
+          [
+            -144713,
+            65
+          ],
+          [
+            91122168,
+            214381
+          ],
+          [
+            -144778,
+            76
+          ],
+          [
+            91336625,
+            13879
+          ],
+          [
+            -144854,
+            69
+          ],
+          [
+            91350573,
+            8781
+          ],
+          [
+            -144923,
+            61
+          ],
+          [
+            91359415,
+            889211
+          ],
+          [
+            -144984,
+            62
+          ],
+          [
+            92248688,
+            671701
+          ],
+          [
+            -145046,
+            63
+          ],
+          [
+            92920452,
+            2055000
+          ],
+          [
+            -145109,
+            87
+          ],
+          [
+            94975539,
+            6038
+          ],
+          [
+            -145196,
+            66
+          ],
+          [
+            94981643,
+            5773
+          ],
+          [
+            -145262,
+            71
+          ],
+          [
+            94987487,
+            374522
+          ],
+          [
+            -145333,
+            77
+          ],
+          [
+            95362086,
+            19043
+          ],
+          [
+            -145410,
+            73
+          ],
+          [
+            95381202,
+            30329
+          ],
+          [
+            -145483,
+            76
+          ],
+          [
+            95411607,
+            176108
+          ],
+          [
+            -145559,
+            61
+          ],
+          [
+            95587776,
+            1819063
+          ],
+          [
+            -145620,
+            67
+          ],
+          [
+            97406906,
+            82768
+          ],
+          [
+            -145687,
+            92
+          ],
+          [
+            97489766,
+            51537
+          ],
+          [
+            -145779,
+            61
+          ],
+          [
+            97541364,
+            161840
+          ],
+          [
+            -145840,
+            64
+          ],
+          [
+            97703268,
+            471944
+          ],
+          [
+            -145904,
+            62
+          ],
+          [
+            98175274,
+            285358
+          ],
+          [
+            -145966,
+            63
+          ],
+          [
+            98460695,
+            127177
+          ],
+          [
+            -146029,
+            61
+          ],
+          [
+            98587933,
+            933932
+          ],
+          [
+            -146090,
+            70
+          ],
+          [
+            99521935,
+            2597591
+          ],
+          [
+            -146160,
+            23074
+          ],
+          [
+            102142600,
+            823854
+          ],
+          [
+            -169234,
+            73
+          ],
+          [
+            102966527,
+            698088
+          ],
+          [
+            -169307,
+            76
+          ],
+          [
+            103664691,
+            75028
+          ],
+          [
+            -169383,
+            73
+          ],
+          [
+            103739792,
+            32800
+          ],
+          [
+            -169456,
+            47436
+          ],
+          [
+            103820028,
+            2001715
+          ],
+          [
+            -216892,
+            73
+          ],
+          [
+            105821816,
+            719225
+          ],
+          [
+            -216965,
+            74
+          ],
+          [
+            106541115,
+            580162
+          ],
+          [
+            -217039,
+            76
+          ],
+          [
+            107121353,
+            521428
+          ],
+          [
+            -217115,
+            70
+          ],
+          [
+            107642851,
+            2217534
+          ],
+          [
+            -217185,
+            73
+          ],
+          [
+            109860458,
+            136495
+          ],
+          [
+            -217258,
+            72
+          ],
+          [
+            109997025,
+            1505703
+          ],
+          [
+            -217330,
+            63
+          ],
+          [
+            111502791,
+            60040
+          ],
+          [
+            -217393,
+            76
+          ],
+          [
+            111562907,
+            1701876
+          ],
+          [
+            -217469,
+            69
+          ],
+          [
+            113264852,
+            618664
+          ],
+          [
+            -217538,
+            66
+          ],
+          [
+            113883582,
+            156668
+          ],
+          [
+            -217604,
+            77
+          ],
+          [
+            114040327,
+            115489
+          ],
+          [
+            -217681,
+            75
+          ],
+          [
+            114155891,
+            100745
+          ],
+          [
+            -217756,
+            69
+          ],
+          [
+            114256705,
+            2177100
+          ],
+          [
+            -217825,
+            93642
+          ],
+          [
+            116527447,
+            51517
+          ],
+          [
+            -311467,
+            52
+          ],
+          [
+            116579016,
+            1794
+          ],
+          [
+            -311519,
+            65
+          ],
+          [
+            116580875,
+            1821
+          ],
+          [
+            -311584,
+            43790
+          ]
+        ]
+      }
+    },
+    "scripts": {
+      "cloud_r7p_users.py": "e0fbc92abc02a83fd94e85bb769bb1bc5174b161d4ee2995be771c8bdbad769e",
+      "cloud_r7p_goods.py": "539486a586df9187d311e65b3deadfc73b11fd6a902bbb96b06c5345c20bad51",
+      "cloud_r7p_checkout.py": "ab33069f5a9d2ce9db89717c79b6e47c701e0eef3cbd31435130b6a5bc23a189",
+      "cloud_r7p_diag.py": "f392af16c997f5d6c0216f491447be49f6457fcc8f80d5c01cb37ab71c01fe89",
+      "cloud_r7p_racegoods.py": "a9a45a3ea8f3781c6657da33b7bc8c922499c464becbc3c1065abe3c4e2aefc2",
+      "cloud_r7p_candidate.py": "6d0d9377cba29e4e35908d16acd74d74f5917460f2e101ec331c67e747863b1f",
+      "run_r7p_stock.py": "0c9499e10fe99b3537ff4412d3d1c0e7c20dc6269b8caca9455cbeeb265dc48a",
+      "run_r7p_mixed.py": "9e74dac7ac7852e227c949b1d3f78db8a11fbb4cc3a21047bce07b9133be538c"
+    },
+    "zipSHA256": "55e85c8099f2e5078b64562fc5681f48886f27e711540a4097911dd72b6d9253",
+    "zipBytes": 641891
+  }
+}
