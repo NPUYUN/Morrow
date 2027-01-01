@@ -13,6 +13,7 @@ import {
 import { tradeApi, type Order, type OrderDetail, type OrderItem } from '../api/trade'
 import RefundStatusPanel from '../components/RefundStatusPanel.vue'
 import {
+  canApplyAftersaleItem,
   serviceApi,
   type Aftersale,
   type AftersaleApply,
@@ -81,6 +82,8 @@ const pageVersion = ref(0)
 const issueType = ref<AftersaleApply['type']>('REFUND_ONLY')
 const reasonCode = ref<AftersaleApply['reasonCode']>('QUALITY')
 const itemId = ref('')
+const requestedRefundItemUnavailable = ref(false)
+const requestedRefundItemMessage = ref('')
 const quantity = ref('1')
 const refundAmount = ref('')
 const description = ref('')
@@ -199,10 +202,7 @@ let mounted = true
 
 const isAppend = computed(() => kind.value === 'review' && Boolean(route.query.append))
 const refundableItems = computed(() =>
-  (eligibility.value?.items || []).filter(
-    (item) =>
-      item.allowedTypes.length && item.refundableFee != null && (item.refundableQuantity || 0) > 0,
-  ),
+  (eligibility.value?.items || []).filter(canApplyAftersaleItem),
 )
 const selectedRefundItem = computed(() =>
   refundableItems.value.find((item) => item.orderItemId === itemId.value),
@@ -471,13 +471,16 @@ async function load() {
   associationWarning.value = ''
   pendingAftersaleRecovery.value = false
   pendingReviewRecovery.value = false
+  requestedRefundItemUnavailable.value = false
+  requestedRefundItemMessage.value = ''
   try {
     if (kind.value === 'aftersales') {
       aftersalesPage.value = await serviceApi.aftersales(listPage.value)
       if (!isCurrentLoad(version, token)) return
     } else if (kind.value === 'refund-apply' || kind.value === 'review') {
-      order.value = await loadOrder(String(route.params.id))
+      const loadedOrder = await loadOrder(String(route.params.id))
       if (!isCurrentLoad(version, token)) return
+      order.value = loadedOrder
       if (kind.value === 'refund-apply') {
         const orderId = order.value.orderId
         const pending = readServiceIntent<AftersaleApply>(
@@ -507,14 +510,33 @@ async function load() {
           const available = await serviceApi.eligibility(orderId)
           if (!isCurrentLoad(version, token)) return
           if (available.orderId !== orderId) throw new Error('售后资格与当前订单不一致，请重试。')
+          const unmatched = new Set(loadedOrder.orderItems.map((item) => item.orderItemId))
+          if (available.items.some((item) => !unmatched.delete(item.orderItemId)))
+            throw new Error('售后资格明细重复或与当前订单不一致，请刷新后重试。')
           eligibility.value = available
           issueType.value = 'REFUND_ONLY'
           reasonCode.value = 'QUALITY'
           description.value = ''
-          const requested = refundableItems.value.find(
-            (item) => item.orderItemId === route.query.item,
-          )
-          setRefundItem(requested?.orderItemId || refundableItems.value[0]?.orderItemId || '')
+          const requestedQuery = route.query.item
+          const hasRequestedItem = requestedQuery !== undefined
+          const requestedId =
+            typeof requestedQuery === 'string' && requestedQuery.trim() ? requestedQuery.trim() : ''
+          const requested = refundableItems.value.find((item) => item.orderItemId === requestedId)
+          if (hasRequestedItem && !requested) {
+            requestedRefundItemUnavailable.value = true
+            itemId.value = requestedId || '__invalid_requested_item__'
+            quantity.value = '1'
+            refundAmount.value = ''
+            const orderItem = order.value.orderItems.find(
+              (item) => item.orderItemId === requestedId,
+            )
+            const eligibilityItem = available.items.find((item) => item.orderItemId === requestedId)
+            requestedRefundItemMessage.value = orderItem
+              ? `${orderItem.spuName}当前不可申请售后。${eligibilityItem?.unavailableReason || '请在申请明细中主动选择其他可申请商品，或返回订单刷新资格。'}`
+              : '链接指定的订单明细与当前订单不匹配。请返回订单详情选择有效明细。'
+          } else {
+            setRefundItem(requested?.orderItemId || refundableItems.value[0]?.orderItemId || '')
+          }
         }
         await restorePendingUploads('AFTERSALE', aftersaleUploadContext(orderId), version, token)
       } else if (isAppend.value) {
@@ -683,9 +705,14 @@ function canAppend(review: ReviewMine) {
   )
 }
 
-function setRefundItem(id: string) {
+function setRefundItem(id: string, manuallySelected = false) {
   itemId.value = id
   const item = selectedRefundItem.value
+  if (manuallySelected && item) {
+    requestedRefundItemUnavailable.value = false
+    requestedRefundItemMessage.value = ''
+    notice.value = ''
+  }
   if (item && !item.allowedTypes.includes(issueType.value))
     issueType.value = item.allowedTypes[0] || 'REFUND_ONLY'
   if (item && !item.reasonOptions.some((reason) => reason.code === reasonCode.value))
@@ -1198,16 +1225,26 @@ const reviewLabels: Record<string, string> = {
         <select
           v-model="itemId"
           :disabled="pendingAftersaleRecovery"
-          @change="setRefundItem(itemId)"
+          @change="setRefundItem(itemId, true)"
         >
           <option v-if="pendingAftersaleRecovery" :value="itemId">
             {{ selectedItem?.spuName || itemId }}
+          </option>
+          <option v-if="requestedRefundItemUnavailable" :value="itemId" disabled>
+            {{
+              selectedItem?.spuName
+                ? `${selectedItem.spuName}（当前不可申请）`
+                : '链接指定的明细不可用'
+            }}
           </option>
           <option v-for="item in refundableItems" :key="item.orderItemId" :value="item.orderItemId">
             {{ item.name }} · 剩余 {{ item.refundableQuantity }} 件、{{ money(item.refundableFee) }}
           </option>
         </select>
       </label>
+      <p v-if="requestedRefundItemUnavailable" class="field-error" role="alert">
+        {{ requestedRefundItemMessage }}
+      </p>
       <div v-if="selectedItem" class="trade-item">
         <ProductImage :src="selectedItem.pic" :alt="selectedItem.spuName" />
         <div>
@@ -1328,7 +1365,7 @@ const reviewLabels: Record<string, string> = {
           busy ||
           uploading ||
           (!pendingAftersaleRecovery &&
-            (!refundableItems.length ||
+            (!selectedRefundItem ||
               uploadFailed ||
               activeUploads.some((file) => file.status !== 'READY')))
         "

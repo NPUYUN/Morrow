@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -24,6 +25,7 @@ class AftersaleRefundLedgerTest {
     @Mock private AftersaleRefundMapper mapper;
     @Mock private CheckoutPaymentAttemptMapper attemptMapper;
     @Mock private ObjectMapper objectMapper;
+    @Mock private ApplicationEventPublisher events;
     @InjectMocks private AftersaleRefundLedger ledger;
 
     @Test
@@ -103,6 +105,7 @@ class AftersaleRefundLedgerTest {
 
         assertSame(processing, ledger.markRetrying("9301", 3L));
         verify(mapper).insertOutbox(any());
+        verify(events).publishEvent(new AftersaleRefundLedger.ResultReady());
     }
 
     @Test

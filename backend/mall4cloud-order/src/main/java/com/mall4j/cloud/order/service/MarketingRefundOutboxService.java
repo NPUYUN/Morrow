@@ -13,6 +13,9 @@ import com.mall4j.cloud.api.user.feign.PointsFeignClient;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.order.model.AftersaleRefundAuthorization;
+import io.seata.core.context.RootContext;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -30,6 +33,9 @@ public class MarketingRefundOutboxService {
     private final ObjectMapper json;
     private final PointsFeignClient points;
     private final CouponFeignClient coupons;
+    @Autowired private ApplicationEventPublisher events;
+
+    public record CompensationReady() {}
 
     public MarketingRefundOutboxService(JdbcTemplate jdbc, ObjectMapper json, PointsFeignClient points, CouponFeignClient coupons) {
         this.jdbc=jdbc; this.json=json; this.points=points; this.coupons=coupons;
@@ -108,12 +114,22 @@ public class MarketingRefundOutboxService {
                 .map(e->new MarketingCouponRefundCoverageDTO(e.getKey(),e.getValue().original,e.getValue().refunded,e.getValue().complete)).toList();
         Payload body=new Payload(new PointsRefundRequest(userId,key,refundId,group,List.copyOf(pointLines),originalCash,returnedCash),
                 new MarketingCouponRefundRequest(userId,key,refundId,group,couponLines));
-        jdbc.update("INSERT INTO order_marketing_refund_outbox(business_key,refund_id,payment_group_id,user_id,payload_json) VALUES(?,?,?,?,?)",key,refundId,group,userId,write(body));
+        if (jdbc.update("INSERT INTO order_marketing_refund_outbox(business_key,refund_id,payment_group_id,user_id,payload_json) VALUES(?,?,?,?,?)",
+                key,refundId,group,userId,write(body)) != 1) throw rejected();
+        if (events != null && !RootContext.inGlobalTransaction()) events.publishEvent(new CompensationReady());
     }
 
     @Transactional(readOnly=true)
     public List<Long> dueIds() {
-        return jdbc.queryForList("SELECT outbox_id FROM order_marketing_refund_outbox WHERE status IN ('PENDING','UNKNOWN') AND next_attempt_at<=UTC_TIMESTAMP(3) ORDER BY outbox_id LIMIT 50",Long.class);
+        // A deferred refund must not fill every page with its own blocked successors.
+        return jdbc.queryForList("""
+                SELECT o.outbox_id FROM order_marketing_refund_outbox o
+                WHERE o.status IN ('PENDING','UNKNOWN') AND o.next_attempt_at<=UTC_TIMESTAMP(3)
+                  AND NOT EXISTS (SELECT 1 FROM order_marketing_refund_outbox prior_row
+                      WHERE prior_row.payment_group_id=o.payment_group_id
+                        AND prior_row.outbox_id<o.outbox_id AND prior_row.status<>'SENT')
+                ORDER BY o.outbox_id LIMIT 50
+                """,Long.class);
     }
 
     /**
@@ -166,22 +182,23 @@ public class MarketingRefundOutboxService {
     }
 
     @Transactional(rollbackFor=Exception.class)
-    public void dispatchOne(long id) {
+    public boolean dispatchOne(long id) {
         // All deliveries for a group use the same lock and preserve per-domain idempotent watermarks.
         List<Map<String,Object>> candidates=jdbc.queryForList("SELECT payment_group_id,user_id FROM order_marketing_refund_outbox WHERE outbox_id=?",id);
-        if(candidates.isEmpty())return;
+        if(candidates.isEmpty())return false;
         Map<String,Object> first=candidates.get(0);Map<String,Object> paid=paidState(first.get("payment_group_id").toString(),number(first,"user_id"),true);
         List<Long> earliest=jdbc.queryForList("SELECT outbox_id FROM order_marketing_refund_outbox WHERE payment_group_id=? AND status<>'SENT' ORDER BY outbox_id LIMIT 1",Long.class,first.get("payment_group_id"));
-        if(earliest.isEmpty()||earliest.get(0)!=id)return;
-        List<Map<String,Object>> rows=jdbc.queryForList("SELECT * FROM order_marketing_refund_outbox WHERE outbox_id=? FOR UPDATE",id);
-        if(rows.isEmpty()||"SENT".equals(rows.get(0).get("status")))return;
+        if(earliest.isEmpty()||earliest.get(0)!=id)return false;
+        // Another instance may already have deferred the row since the candidate scan.
+        List<Map<String,Object>> rows=jdbc.queryForList("SELECT * FROM order_marketing_refund_outbox WHERE outbox_id=? AND status IN ('PENDING','UNKNOWN') AND next_attempt_at<=UTC_TIMESTAMP(3) FOR UPDATE",id);
+        if(rows.isEmpty())return false;
         Map<String,Object> row=rows.get(0);
-        if(!"READY".equals(paid.get("status"))){defer(id,"PAID_MARKETING_PENDING");return;}
+        if(!"READY".equals(paid.get("status"))){defer(id,"PAID_MARKETING_PENDING");return false;}
         try {
             Payload body=json.readValue(text(row.get("payload_json")),Payload.class);
             Map<String,Object> pointResult=confirmed(points.queryRefundResult(new PointsRefundQueryRequest(body.points.userId(),body.points.businessKey())));
             if(pointResult==null)pointResult=confirmed(points.applyRefund(body.points));
-            if(pointResult==null){defer(id,"POINTS_RESULT_UNCONFIRMED");return;}
+            if(pointResult==null){defer(id,"POINTS_RESULT_UNCONFIRMED");return false;}
             if(!Objects.equals(pointResult.get("businessKey"),body.points.businessKey())
                     ||!Objects.equals(pointResult.get("refundId"),body.points.refundId())
                     ||!Objects.equals(pointResult.get("paymentGroupId"),body.points.paymentGroupId())
@@ -190,7 +207,7 @@ public class MarketingRefundOutboxService {
                 throw rejected();
             Map<String,Object> couponResult=confirmed(coupons.queryRefundResult(new MarketingCouponRefundQueryRequest(body.coupons.userId(),body.coupons.businessKey())));
             if(couponResult==null)couponResult=confirmed(coupons.applyRefund(body.coupons));
-            if(couponResult==null){defer(id,"COUPON_RESULT_UNCONFIRMED");return;}
+            if(couponResult==null){defer(id,"COUPON_RESULT_UNCONFIRMED");return false;}
             if(!Objects.equals(couponResult.get("businessKey"),body.coupons.businessKey())
                     ||!Objects.equals(couponResult.get("refundId"),body.coupons.refundId())
                     ||!Objects.equals(couponResult.get("paymentGroupId"),body.coupons.paymentGroupId())
@@ -200,9 +217,11 @@ public class MarketingRefundOutboxService {
                 throw rejected();
             Map<String,Object> result=new LinkedHashMap<>();result.put("points",pointResult);result.put("coupons",couponResult);
             if(jdbc.update("UPDATE order_marketing_refund_outbox SET status='SENT',result_json=?,attempts=attempts+1,last_error_code=NULL WHERE outbox_id=?",write(result),id)!=1)throw rejected();
+            return true;
         } catch(Exception error) {
             // Never persist raw Feign bodies, tokens, private URLs or channel credentials.
             defer(id,"RIGHTS_RESULT_UNKNOWN");
+            return false;
         }
     }
 

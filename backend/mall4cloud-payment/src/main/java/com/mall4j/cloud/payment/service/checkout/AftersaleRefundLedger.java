@@ -7,7 +7,9 @@ import com.mall4j.cloud.payment.mapper.CheckoutPaymentAttemptMapper;
 import com.mall4j.cloud.payment.model.AftersaleRefund;
 import com.mall4j.cloud.payment.model.AftersaleRefundOutbox;
 import com.mall4j.cloud.payment.model.CheckoutPaymentAttempt;
+import io.seata.core.context.RootContext;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -23,6 +25,9 @@ public class AftersaleRefundLedger {
     @Autowired private AftersaleRefundMapper mapper;
     @Autowired private CheckoutPaymentAttemptMapper attemptMapper;
     @Autowired private ObjectMapper objectMapper;
+    @Autowired private ApplicationEventPublisher events;
+
+    public record ResultReady() {}
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Reservation reserve(AftersaleRefund candidate) {
@@ -172,6 +177,8 @@ public class AftersaleRefundLedger {
         if (mapper.insertOutbox(event) != 1) {
             throw new CheckoutPaymentException("PAYMENT_IN_PROGRESS", "退款结果通知未能可靠写入发件箱");
         }
+        // A local commit inside a Seata branch is not a global commit.
+        if (events != null && !RootContext.inGlobalTransaction()) events.publishEvent(new ResultReady());
     }
 
     private boolean validTransition(String status) {

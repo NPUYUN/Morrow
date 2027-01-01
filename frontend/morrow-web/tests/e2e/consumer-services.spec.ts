@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { success } from './fixtures'
 
@@ -323,6 +324,7 @@ test('my reviews can navigate beyond the first page without requesting a member 
 
 test('FILE upload uses the signed storage PUT without mall credentials, then completes with a key', async ({
   page,
+  baseURL,
 }) => {
   const proofBytes = Buffer.from([137, 80, 78, 71])
   const observed: {
@@ -340,7 +342,8 @@ test('FILE upload uses the signed storage PUT without mall credentials, then com
     storageResponseAllowOrigin: undefined,
     preflightSeen: false,
   }
-  const appOrigin = `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT || '5173'}`
+  if (!baseURL) throw new Error('Signed upload test requires a configured application URL')
+  const appOrigin = new URL(baseURL).origin
   const storageServer = createServer((request, response) => {
     response.setHeader('Access-Control-Allow-Origin', appOrigin)
     if (request.method === 'OPTIONS') {
@@ -362,11 +365,11 @@ test('FILE upload uses the signed storage PUT without mall credentials, then com
       response.writeHead(200).end()
     })
   })
-  await new Promise<void>((resolve) => storageServer.listen(0, '0.0.0.0', resolve))
+  await new Promise<void>((resolve) => storageServer.listen(0, '127.0.0.1', resolve))
   const storageAddress = storageServer.address()
   if (!storageAddress || typeof storageAddress === 'string')
     throw new Error('Storage fixture failed to bind')
-  const uploadUrl = `http://localhost:${storageAddress.port}/signed-put`
+  const uploadUrl = `http://127.0.0.1:${storageAddress.port}/signed-put`
 
   try {
     await page.addInitScript(() => sessionStorage.setItem('morrow.accessToken', 'test-session'))
@@ -533,6 +536,7 @@ test('returns use the selected line eligibility and submit the eligibility versi
   await page.goto('/aftersales/apply/7001?item=8102')
   const type = page.getByRole('combobox', { name: /售后类型/ })
   await expect(type).toBeVisible()
+  await expect(page.getByRole('combobox', { name: /申请明细/ })).toHaveValue('8102')
   await expect(type.getByRole('option', { name: '退货退款' })).toHaveCount(0)
   await page.getByRole('combobox', { name: /申请明细/ }).selectOption('8101')
   await type.selectOption('RETURN_REFUND')
@@ -549,4 +553,240 @@ test('returns use the selected line eligibility and submit the eligibility versi
     version: 7,
     items: [{ orderItemId: '8101', quantity: 1, refundGoodsFee: 1200 }],
   })
+})
+
+test('an unavailable requested aftersale line never silently switches to another line', async ({
+  page,
+}) => {
+  const api = await installConsumerApi(page)
+  const reasonOptions = [
+    { code: 'QUALITY', label: '商品质量问题', requiresEvidence: false, allowRefundFreight: false },
+  ]
+  await page.route('**/api/mall4cloud_order/a/orders/7001/aftersale-eligibility', (route) =>
+    route.fulfill({
+      json: success({
+        orderId: '7001',
+        version: 8,
+        serverTime: '2026-11-29T08:00:00Z',
+        deadline: null,
+        refundableFreightFee: 0,
+        items: [
+          {
+            orderItemId: '8101',
+            spuId: '101',
+            name: '商品 A',
+            imgUrl: '',
+            refundableFee: null,
+            refundableQuantity: null,
+            allowedTypes: [],
+            sevenDayEligible: false,
+            reasonOptions: [],
+            unavailableReason: '本订单明细没有剩余可退金额',
+          },
+          {
+            orderItemId: '8102',
+            spuId: '102',
+            name: '商品 B',
+            imgUrl: '',
+            refundableFee: 2500,
+            refundableQuantity: 1,
+            allowedTypes: ['REFUND_ONLY'],
+            sevenDayEligible: false,
+            reasonOptions,
+            unavailableReason: null,
+          },
+        ],
+      }),
+    }),
+  )
+  await page.goto('/aftersales/apply/7001?item=8101')
+  const line = page.getByRole('combobox', { name: /申请明细/ })
+  const submit = page.getByRole('button', { name: '提交售后申请' })
+  await expect(line).toHaveValue('8101')
+  await expect(line.getByRole('option', { name: /商品 A（当前不可申请）/ })).toHaveAttribute(
+    'disabled',
+    '',
+  )
+  await expect(page.getByRole('alert')).toContainText('本订单明细没有剩余可退金额')
+  await expect(submit).toBeDisabled()
+  expect(api.calls.some((call) => call === 'POST /api/mall4cloud_order/a/aftersales')).toBe(false)
+
+  await line.selectOption('8102')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(submit).toBeEnabled()
+  const request = page.waitForRequest(
+    (value) => value.method() === 'POST' && value.url().endsWith('/a/aftersales'),
+  )
+  await submit.click()
+  expect((await request).postDataJSON()).toMatchObject({
+    version: 8,
+    items: [{ orderItemId: '8102', quantity: 1, refundGoodsFee: 2500 }],
+  })
+})
+
+test('without a requested line, the first eligible aftersale line remains the default', async ({
+  page,
+}) => {
+  await installConsumerApi(page)
+  await page.route('**/api/mall4cloud_order/a/orders/7001/aftersale-eligibility', (route) =>
+    route.fulfill({
+      json: success({
+        orderId: '7001',
+        version: 9,
+        serverTime: '2026-11-29T08:00:00Z',
+        deadline: null,
+        refundableFreightFee: 0,
+        items: [
+          {
+            orderItemId: '8101',
+            spuId: '101',
+            name: '商品 A',
+            imgUrl: '',
+            refundableFee: null,
+            refundableQuantity: null,
+            allowedTypes: [],
+            sevenDayEligible: false,
+            reasonOptions: [],
+            unavailableReason: '暂不可申请',
+          },
+          {
+            orderItemId: '8102',
+            spuId: '102',
+            name: '商品 B',
+            imgUrl: '',
+            refundableFee: 0,
+            refundableQuantity: 1,
+            allowedTypes: ['REFUND_ONLY'],
+            sevenDayEligible: false,
+            reasonOptions: [
+              {
+                code: 'QUALITY',
+                label: '商品质量问题',
+                requiresEvidence: false,
+                allowRefundFreight: false,
+              },
+            ],
+            unavailableReason: null,
+          },
+        ],
+      }),
+    }),
+  )
+  await page.route('**/api/mall4cloud_order/a/aftersales', (route) =>
+    route.fulfill({ json: success({ aftersaleId: '9302' }) }),
+  )
+  await page.goto('/aftersales/apply/7001')
+  const line = page.getByRole('combobox', { name: /申请明细/ })
+  await expect(line).toHaveValue('8102')
+  await expect(page.getByLabel('申请退款（元）')).toHaveValue('0.00')
+  const request = page.waitForRequest(
+    (value) => value.method() === 'POST' && value.url().endsWith('/a/aftersales'),
+  )
+  await page.getByRole('button', { name: '提交售后申请' }).click()
+  expect((await request).postDataJSON()).toMatchObject({
+    items: [{ orderItemId: '8102', quantity: 1, refundGoodsFee: 0 }],
+  })
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('pending aftersale recovery reuses the original line and zero-fee request body', async ({
+  page,
+}) => {
+  const api = await installConsumerApi(page)
+  const body = {
+    orderId: '7001',
+    items: [{ orderItemId: '8101', quantity: 1, refundGoodsFee: 0 }],
+    type: 'REFUND_ONLY',
+    reasonCode: 'QUALITY',
+    description: '原售后申请',
+    refundFreightFee: 0,
+    evidenceFileIds: [],
+    version: 7,
+  }
+  const key = 'service-aftersale-recovery-key-001'
+  const tokenScope = createHash('sha256').update('test-session').digest('hex').slice(0, 24)
+  await page.addInitScript(
+    ({ storageKey, intent }) => {
+      sessionStorage.setItem(storageKey, JSON.stringify(intent))
+    },
+    {
+      storageKey: 'morrow.serviceWrite.aftersale-apply.7001.' + tokenScope,
+      intent: { body, key, state: 'UNKNOWN' },
+    },
+  )
+  await page.route('**/api/mall4cloud_order/a/aftersales', (route) =>
+    route.fulfill({ json: success({ aftersaleId: '9303' }) }),
+  )
+  await page.goto('/aftersales/apply/7001?item=8102')
+  const line = page.getByRole('combobox', { name: /申请明细/ })
+  await expect(line).toHaveValue('8101')
+  await expect(line).toBeDisabled()
+  await expect(page.getByText(/正在恢复上次未确认的申请/)).toBeVisible()
+  const request = page.waitForRequest(
+    (value) => value.method() === 'POST' && value.url().endsWith('/a/aftersales'),
+  )
+  await page.getByRole('button', { name: '提交售后申请' }).click()
+  const sent = await request
+  expect(sent.headers()['idempotency-key']).toBe(key)
+  expect(sent.postDataJSON()).toEqual(body)
+  expect(api.calls.some((call) => call.includes('aftersale-eligibility'))).toBe(false)
+})
+
+test('failed aftersale qualification read does not expose a submit action', async ({ page }) => {
+  const api = await installConsumerApi(page)
+  await page.route('**/api/mall4cloud_order/a/orders/7001/aftersale-eligibility', (route) =>
+    route.fulfill({
+      status: 503,
+      json: { code: 'A00001', msg: '售后资格暂时无法读取', data: null },
+    }),
+  )
+  await page.goto('/aftersales/apply/7001?item=8101')
+  await expect(page.getByRole('heading', { name: '内容暂时无法加载' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '提交售后申请' })).toHaveCount(0)
+  expect(api.calls.some((call) => call === 'POST /api/mall4cloud_order/a/aftersales')).toBe(false)
+})
+
+test('duplicate or foreign eligibility lines cannot be used for a new aftersale', async ({
+  page,
+}) => {
+  const api = await installConsumerApi(page)
+  for (const extraId of ['8101', '9999']) {
+    await page.route(
+      '**/api/mall4cloud_order/a/orders/7001/aftersale-eligibility',
+      (route) =>
+        route.fulfill({
+          json: success({
+            orderId: '7001',
+            version: 10,
+            serverTime: '2026-11-29T08:00:00Z',
+            deadline: null,
+            refundableFreightFee: 0,
+            items: ['8101', extraId].map((orderItemId) => ({
+              orderItemId,
+              spuId: '101',
+              name: '商品 A',
+              imgUrl: '',
+              refundableFee: 2500,
+              refundableQuantity: 1,
+              allowedTypes: ['REFUND_ONLY'],
+              sevenDayEligible: false,
+              reasonOptions: [
+                {
+                  code: 'QUALITY',
+                  label: '商品质量问题',
+                  requiresEvidence: false,
+                  allowRefundFreight: false,
+                },
+              ],
+              unavailableReason: null,
+            })),
+          }),
+        }),
+      { times: 1 },
+    )
+    await page.goto('/aftersales/apply/7001?item=' + extraId)
+    await expect(page.getByRole('heading', { name: '内容暂时无法加载' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '提交售后申请' })).toHaveCount(0)
+  }
+  expect(api.calls.some((call) => call === 'POST /api/mall4cloud_order/a/aftersales')).toBe(false)
 })

@@ -96,6 +96,62 @@ class CheckoutPricingServiceTest {
     }
 
     @Test
+    void maxSizeMultiShopQuoteKeepsSnapshotLinesMappedWithoutDroppingAuthoritativeReads() {
+        List<String> cartIds = new java.util.ArrayList<>();
+        List<ShopCartItemVO> cartItems = new java.util.ArrayList<>();
+        Map<Long, List<ShopCartItemVO>> itemsByShop = new java.util.LinkedHashMap<>();
+        Map<Long, Long> shopByCartItem = new java.util.HashMap<>();
+        for (int i = 0; i < 100; i++) {
+            long cartId = 10_000L + i;
+            long skuId = 20_000L + i;
+            long shopId = 1L + i % 20;
+            ShopCartItemVO item = cartItem(cartId, 30_000L + i, skuId, shopId, 1);
+            cartIds.add(Long.toString(cartId));
+            cartItems.add(item);
+            itemsByShop.computeIfAbsent(shopId, ignored -> new java.util.ArrayList<>()).add(item);
+            shopByCartItem.put(cartId, shopId);
+        }
+        when(shopCartFeignClient.getShopCartItemsByCartItemIds(77L,
+                cartIds.stream().map(Long::parseLong).toList()))
+                .thenReturn(ServerResponseEntity.success(cartItems));
+        when(productFeignClient.getAvailability(anyLong(), anyLong(), anyInt())).thenAnswer(invocation -> {
+            long skuId = invocation.getArgument(1);
+            return ServerResponseEntity.success(product(skuShops.get(skuId), 100L, 100, true));
+        });
+        List<ShopCartVO> groupedShops = new java.util.ArrayList<>();
+        // Deliberately return shops in a different order from the request. Snapshot ownership
+        // must follow the trusted shop id, not list position.
+        for (long shopId = 20; shopId >= 1; shopId--) {
+            List<ShopCartItemVO> lines = itemsByShop.get(shopId);
+            ShopCartVO shop = new ShopCartVO();
+            shop.setShopId(shopId);
+            shop.setShopName("Shop " + shopId);
+            shop.setTotal(lines.size() * 100L);
+            shop.setTotalCount(lines.size());
+            shop.setshopCartItem(lines);
+            groupedShops.add(shop);
+        }
+        when(shopCartAdapter.conversionShopCart(anyList())).thenReturn(groupedShops);
+
+        CheckoutPricingResult result = service.price(77L, request(cartIds), "quote", "token");
+
+        assertEquals(10_000L, result.snapshot().payableFee());
+        assertEquals(100, result.snapshot().shops().stream().mapToInt(shop -> shop.items().size()).sum());
+        assertEquals(20, result.snapshot().shops().size());
+        for (CheckoutQuoteSnapshot.Shop shop : result.snapshot().shops()) {
+            assertEquals(5, shop.items().size());
+            for (CheckoutQuoteSnapshot.Item item : shop.items()) {
+                assertEquals(shop.shopId(), Long.toString(shopByCartItem.get(Long.parseLong(item.cartItemId()))));
+                assertEquals(100L, item.itemTotalFee());
+            }
+        }
+        // Each selected line still receives its own quantity-sensitive stock and commercial
+        // price recheck; this optimization only removes repeated in-memory association scans.
+        verify(productFeignClient, times(100)).getAvailability(anyLong(), anyLong(), anyInt());
+        verify(commercialPrices, times(100)).price(any());
+    }
+
+    @Test
     void disabledMarketingRejectsPointsBeforeReadingOrReservingAnything() {
         org.springframework.test.util.ReflectionTestUtils.setField(service, "marketingTransactionsEnabled", false);
         CheckoutQuoteRequest request = request(List.of("11"));
@@ -405,6 +461,68 @@ class CheckoutPricingServiceTest {
         assertEquals("33",result.snapshot().shops().get(0).items().get(0).shopCouponInstanceId());
         assertEquals(10L,result.snapshot().shops().get(0).items().get(0).shopCouponFee());
         assertEquals(125L,result.snapshot().shops().get(0).items().get(0).shopCouponEligibleFee());
+    }
+
+    @Test
+    void crossShopCouponAndPointsAllocationFollowsSnapshotLineOrderAndRemainsConserved() {
+        CheckoutQuoteRequest request = request(List.of("11", "12"));
+        request.setPlatformCouponId("44");
+        request.setShopCouponIds(Map.of("1", "33"));
+        request.setPoints(20L);
+        ShopCartItemVO shopOne = cartItem(11L, 101L, 1001L, 1L, 2);
+        ShopCartItemVO shopTwo = cartItem(12L, 202L, 2002L, 2L, 3);
+        when(shopCartFeignClient.getShopCartItemsByCartItemIds(77L, List.of(11L, 12L)))
+                .thenReturn(ServerResponseEntity.success(List.of(shopOne, shopTwo)));
+        when(productFeignClient.getAvailability(101L, 1001L, 2))
+                .thenReturn(ServerResponseEntity.success(product(1L, 125L, 8, true)));
+        when(productFeignClient.getAvailability(202L, 2002L, 3))
+                .thenReturn(ServerResponseEntity.success(product(2L, 100L, 8, true)));
+        // The adapter's shop order defines the stable line indexes returned by the coupon service.
+        when(shopCartAdapter.conversionShopCart(anyList())).thenReturn(List.of(
+                shop(2L, "Shop B", 300L, shopTwo), shop(1L, "Shop A", 250L, shopOne)));
+        Map<String, Object> platformCoupon = Map.of("couponInstanceId", "44", "scope", "PLATFORM");
+        Map<String, Object> shopCoupon = Map.of("couponInstanceId", "33", "scope", "SHOP", "shopId", "1");
+        when(couponFeignClient.preview(any(MarketingCouponQuoteRequest.class))).thenReturn(ServerResponseEntity.success(Map.ofEntries(
+                Map.entry("discountFee", 30L),
+                Map.entry("discountByShop", Map.of("1", 10L, "2", 20L)),
+                Map.entry("shopCouponFeeByShop", Map.of("1", 10L)),
+                Map.entry("platformCouponFeeByShop", Map.of("2", 20L)),
+                Map.entry("shopCouponDiscountByLine", Map.of("1", 10L)),
+                Map.entry("platformCouponDiscountByLine", Map.of("0", 20L)),
+                Map.entry("shopEligibleByLine", Map.of("1", 250L)),
+                Map.entry("platformEligibleByLine", Map.of("0", 300L)),
+                Map.entry("discountByCouponInstance", Map.of("33", 10L, "44", 20L)),
+                Map.entry("selectedCoupons", List.of(platformCoupon, shopCoupon)),
+                Map.entry("availableCoupons", List.of(platformCoupon, shopCoupon)))));
+        when(pointsFeignClient.preview(any())).thenReturn(ServerResponseEntity.success(
+                Map.of("pointsFee", 20L, "availablePoints", 100L)));
+
+        CheckoutPricingResult result = service.price(77L, request, "quote", "token");
+
+        assertEquals(500L, result.snapshot().payableFee());
+        assertEquals(550L, result.snapshot().goodsFee());
+        assertEquals(30L, result.snapshot().discountFee());
+        assertEquals(20L, result.snapshot().pointsFee());
+        CheckoutQuoteSnapshot.Shop quotedShopTwo = result.snapshot().shops().get(0);
+        CheckoutQuoteSnapshot.Shop quotedShopOne = result.snapshot().shops().get(1);
+        assertEquals("2", quotedShopTwo.shopId());
+        assertEquals("1", quotedShopOne.shopId());
+        assertEquals(20L, quotedShopTwo.discountFee());
+        assertEquals(11L, quotedShopTwo.pointsFee());
+        assertEquals(269L, quotedShopTwo.payableFee());
+        assertEquals("44", quotedShopTwo.items().get(0).platformCouponInstanceId());
+        assertEquals(20L, quotedShopTwo.items().get(0).platformCouponFee());
+        assertEquals(10L, quotedShopOne.discountFee());
+        assertEquals(9L, quotedShopOne.pointsFee());
+        assertEquals(231L, quotedShopOne.payableFee());
+        assertEquals("33", quotedShopOne.items().get(0).shopCouponInstanceId());
+        assertEquals(10L, quotedShopOne.items().get(0).shopCouponFee());
+
+        var requestCaptor = org.mockito.ArgumentCaptor.forClass(MarketingCouponQuoteRequest.class);
+        verify(couponFeignClient).preview(requestCaptor.capture());
+        assertEquals(List.of(2002L, 1001L), requestCaptor.getValue().lines().stream()
+                .map(com.mall4j.cloud.api.multishop.dto.MarketingCouponLine::skuId).toList());
+        verify(pointsFeignClient).preview(argThat(preview -> preview.postCouponGoodsFee() == 520L));
     }
 
     private static Map<String,Object> emptyCouponQuote() {

@@ -189,8 +189,8 @@ public class CheckoutPricingService {
                 .collect(Collectors.toMap(ShopCartItemVO::getCartItemId, item -> item, (a, b) -> a));
 
         List<ShopCartItemVO> currentItems = new ArrayList<>();
-        List<CheckoutQuoteSnapshot.Item> snapshotItems = new ArrayList<>();
         Map<Long, FreightPricingService.Dimensions> dimensionsByShop = new HashMap<>();
+        Map<Long, List<CheckoutQuoteSnapshot.Item>> snapshotItemsByShop = new HashMap<>();
         long goodsFee = 0;
         int itemCount = 0;
         for (Long cartItemId : cartItemIds) {
@@ -242,9 +242,13 @@ public class CheckoutPricingService {
             dimensionsByShop.merge(product.getShopId(),
                     FreightPricingService.Dimensions.forSku(product.getWeightKg(), product.getVolumeM3(), item.getCount()),
                     FreightPricingService.Dimensions::plus);
-            snapshotItems.add(new CheckoutQuoteSnapshot.Item(String.valueOf(cartItemId), String.valueOf(item.getSpuId()),
+            CheckoutQuoteSnapshot.Item snapshotItem = new CheckoutQuoteSnapshot.Item(String.valueOf(cartItemId), String.valueOf(item.getSpuId()),
                     String.valueOf(item.getSkuId()), item.getSpuName(), item.getSkuName(), item.getImgUrl(), item.getCount(),
-                    priceFee, itemTotal, product.getAvailableStock(), commercial.priceSource(),commercial));
+                    priceFee, itemTotal, product.getAvailableStock(), commercial.priceSource(),commercial);
+            // The product-availability response is checked against the cart shop above. Group
+            // snapshots as they are built so multi-shop quotes do not rescan every cart line for
+            // every item while preserving request order within each shop.
+            snapshotItemsByShop.computeIfAbsent(product.getShopId(), ignored -> new ArrayList<>()).add(snapshotItem);
         }
 
         List<CheckoutQuoteSnapshot.Shop> shopSnapshots = new ArrayList<>();
@@ -253,10 +257,7 @@ public class CheckoutPricingService {
         for (ShopCartVO shop : grouped) {
             long shopGoods = shop.getTotal();
             String shopId = String.valueOf(shop.getShopId());
-            List<CheckoutQuoteSnapshot.Item> items = snapshotItems.stream()
-                    .filter(i -> currentItems.stream().anyMatch(cart -> String.valueOf(cart.getCartItemId()).equals(i.cartItemId())
-                            && Objects.equals(String.valueOf(cart.getShopId()), shopId)))
-                    .toList();
+            List<CheckoutQuoteSnapshot.Item> items = List.copyOf(snapshotItemsByShop.getOrDefault(shop.getShopId(), List.of()));
             shopSnapshots.add(new CheckoutQuoteSnapshot.Shop(shopId, shop.getShopName(), items, shopGoods, 0, 0, 0, shopGoods));
             ShopCartOrderVO orderShop = new ShopCartOrderVO();
             orderShop.setShopId(shop.getShopId());

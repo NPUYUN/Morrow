@@ -8,6 +8,9 @@ import com.mall4j.cloud.common.response.ServerResponseEntity;
 import com.mall4j.cloud.order.model.AftersaleRefundAuthorization;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -19,6 +22,7 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.awaitility.Awaitility.await;
 
 /** Real SQL transactions exercise immutable snapshots and restart/unknown-response recovery. */
 class MarketingRefundOutboxServiceTest {
@@ -34,6 +38,7 @@ class MarketingRefundOutboxServiceTest {
         jdbc=new JdbcTemplate(source);transaction=new TransactionTemplate(new DataSourceTransactionManager(source));
         points=mock(PointsFeignClient.class);coupons=mock(CouponFeignClient.class);
         service=new MarketingRefundOutboxService(jdbc,json,points,coupons);
+        jdbc.execute("CREATE ALIAS UTC_TIMESTAMP FOR 'com.mall4j.cloud.order.service.MerchantMessageTestSqlFunctions.utcTimestamp'");
         jdbc.execute("CREATE TABLE order_marketing_paid_state(payment_group_id VARCHAR(100) PRIMARY KEY,user_id BIGINT,original_paid_goods_fee BIGINT,status VARCHAR(16) DEFAULT 'PENDING',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
         jdbc.execute("CREATE TABLE order_marketing_refund_outbox(outbox_id BIGINT AUTO_INCREMENT PRIMARY KEY,business_key VARCHAR(128) UNIQUE,refund_id VARCHAR(64) UNIQUE,payment_group_id VARCHAR(100),user_id BIGINT,payload_json VARCHAR(20000),status VARCHAR(16) DEFAULT 'PENDING',result_json VARCHAR(20000),attempts INT DEFAULT 0,last_error_code VARCHAR(64),next_attempt_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
         jdbc.execute("CREATE TABLE morrow_exchange_order(order_item_id BIGINT PRIMARY KEY,user_id BIGINT,payment_group_id VARCHAR(100),points_used BIGINT)");
@@ -123,6 +128,11 @@ class MarketingRefundOutboxServiceTest {
         when(coupons.queryRefundResult(any())).thenReturn(ServerResponseEntity.success(Map.of("status","NOT_FOUND")));
         when(coupons.applyRefund(any())).thenReturn(ServerResponseEntity.success(couponResult("1")));
         service=new MarketingRefundOutboxService(jdbc,json,points,coupons); // Fresh process, same durable database.
+        jdbc.update("UPDATE order_marketing_refund_outbox SET next_attempt_at=DATEADD('MINUTE',1,UTC_TIMESTAMP(3)) WHERE outbox_id=1");
+        assertFalse(tx(()->service.dispatchOne(1))); // stale candidate from another instance
+        verify(points, times(1)).queryRefundResult(any());
+        // Use a definitely elapsed deadline, independent of timestamp rounding on fast machines.
+        jdbc.update("UPDATE order_marketing_refund_outbox SET next_attempt_at=DATEADD('SECOND',-1,UTC_TIMESTAMP(3)) WHERE outbox_id=1");
         tx(()->{service.dispatchOne(1);return null;});assertEquals("SENT",status(1));
         tx(()->{service.dispatchOne(1);return null;});
         verify(points,times(1)).applyRefund(any());verify(coupons,times(1)).applyRefund(any());
@@ -155,6 +165,53 @@ class MarketingRefundOutboxServiceTest {
     @Test void laterGroupRefundWaitsForEarlierUnknownRefund() {
         paid();refund(1,1000,1,67,"SUCCEEDED");enqueue("1");refund(2,1000,1,67,"SUCCEEDED");enqueue("2");
         tx(()->{service.dispatchOne(2);return null;});assertEquals("PENDING",status(2));verifyNoInteractions(points,coupons);
+    }
+
+    @Test void deferredHeadDoesNotStarveOtherGroups() {
+        paid();refund(1,1000,1,67,"SUCCEEDED");enqueue("1");
+        jdbc.update("UPDATE order_marketing_refund_outbox SET next_attempt_at=DATEADD('MINUTE',1,UTC_TIMESTAMP(3))");
+        for(int i=2;i<=52;i++) enqueue(Integer.toString(i));
+        jdbc.update("UPDATE order_marketing_refund_outbox SET payment_group_id='independent' WHERE outbox_id=52");
+        assertEquals(List.of(52L),service.dueIds());
+    }
+
+    @EnableTransactionManagement
+    static class Transactions {}
+
+    @Test void realCommitWakesBothSameGroupRowsInOrderWithoutTimerAndRollbackDoesNot() {
+        paid();refund(1,1000,1,67,"SUCCEEDED");
+        try(var context=new AnnotationConfigApplicationContext()) {
+            context.register(Transactions.class,MarketingRefundOutboxDispatcher.class);
+            context.registerBean(PlatformTransactionManager.class,transaction::getTransactionManager);
+            context.registerBean(MarketingRefundOutboxService.class,()->service);
+            context.refresh();
+            var managed=context.getBean(MarketingRefundOutboxService.class);
+            transaction.executeWithoutResult(s->{
+                managed.enqueue(auth(),"rolled-back");
+                s.setRollbackOnly();
+            });
+            assertEquals(0,count("order_marketing_refund_outbox"));
+            verifyNoInteractions(points,coupons);
+            when(points.queryRefundResult(any())).thenReturn(ServerResponseEntity.success(pointResult("1")))
+                    .thenReturn(ServerResponseEntity.success(pointResult("2")));
+            when(coupons.queryRefundResult(any())).thenReturn(ServerResponseEntity.success(couponResult("1")))
+                    .thenReturn(ServerResponseEntity.success(couponResult("2")));
+            tx(()->{
+                managed.enqueue(auth(),"1");
+                refund(2,1000,1,67,"SUCCEEDED");
+                managed.enqueue(auth(),"2");
+                assertEquals(1,managed.dueIds().size());
+                verifyNoInteractions(points,coupons);
+                return null;
+            });
+            await().atMost(java.time.Duration.ofSeconds(3)).until(
+                    ()->"COMPLETED".equals(managed.result("2",7).status()));
+            assertEquals("COMPLETED",managed.result("1",7).status());
+            verify(points,times(2)).queryRefundResult(any());
+            verify(coupons,times(2)).queryRefundResult(any());
+            verify(points,never()).applyRefund(any());
+            verify(coupons,never()).applyRefund(any());
+        }
     }
 
     @Test void paidRewardsMustFinishBeforeRefundCompensationIsDispatched() {
