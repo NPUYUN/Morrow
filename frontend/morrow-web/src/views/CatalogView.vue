@@ -5,7 +5,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Filter } from '../consumer/icons'
 import { shopApi, type Category, type Product } from '../api/shop'
-import { errorMessage } from '../api/client'
+import { useSearchPages } from '../lib/useSearchPages'
 import { prototypeMode } from '../lib/mode'
 import { toCents } from '../lib/money'
 import PageState from '../components/PageState.vue'
@@ -14,14 +14,9 @@ import ConsumerProductCard from '../components/ConsumerProductCard.vue'
 
 const route = useRoute(),
   router = useRouter()
-const products = ref<Product[]>([]),
-  categories = ref<Category[]>([]),
+const categories = ref<Category[]>([]),
   hot = ref<{ content: string }[]>([])
-const loading = ref(true),
-  error = ref(''),
-  categoryError = ref(''),
-  total = ref(0),
-  pages = ref(0)
+const categoryError = ref('')
 const minimum = ref(''),
   maximum = ref(''),
   brandName = ref(''),
@@ -41,8 +36,24 @@ const shopSearch = computed(
 const searchKeyword = computed(() =>
   typeof route.query.keyword === 'string' ? route.query.keyword : undefined,
 )
-const page = computed(() => Math.max(1, Math.min(500, Math.floor(Number(route.query.page) || 1))))
+const firstPage = computed(() =>
+  Math.max(1, Math.min(500, Math.floor(Number(route.query.page) || 1))),
+)
 const CATALOG_PAGE_SIZE = 10
+const {
+  list: products,
+  total,
+  pages,
+  page,
+  loading,
+  error,
+  pager,
+  appending,
+  appendError,
+  reset,
+  reload,
+  next,
+} = useSearchPages<Product>(firstPage, fetchProducts, (item) => item.spuId)
 const layout = ref<'grid' | 'list'>('grid')
 const roots = computed(() =>
   categories.value.filter((item) => !item.parentId || String(item.parentId) === '0'),
@@ -86,7 +97,6 @@ const heading = computed(() =>
     ? `“${route.query.keyword}”的搜索结果`
     : chosenCategory.value?.name || (route.name === 'categories' ? '全部分类' : '全部商品'),
 )
-let controller: AbortController | undefined
 let categoryRequest: Promise<void> | undefined
 let categoriesLoaded = false
 let brandRequest: AbortController | undefined
@@ -167,57 +177,46 @@ function filterValue(value: unknown) {
 }
 
 async function load() {
-  controller?.abort()
-  if (shopSearch.value) return
+  if (shopSearch.value) return reset()
   if (route.name === 'categories' && !route.query.category && !route.query.keyword) {
+    reset()
     const path = route.fullPath
     loading.value = true
     await loadCategories()
     if (path === route.fullPath) loading.value = false
     return
   }
-  const current = new AbortController()
-  controller = current
-  loading.value = true
-  error.value = ''
-  products.value = []
-  try {
-    if (route.query.category && !categoriesLoaded) {
-      await loadCategories()
-      if (current.signal.aborted) return
-      if (!categoriesLoaded) throw new Error('分类加载失败，请重试。')
-    }
-    const categoryId = route.query.category || undefined
-    const level = chosenCategory.value?.level
-    const result = await shopApi.search(
-      {
-        keyword: route.query.keyword || undefined,
-        pageNum: page.value,
-        pageSize: CATALOG_PAGE_SIZE,
-        sort: route.query.sort || undefined,
-        primaryCategoryId: level === 0 ? categoryId : undefined,
-        secondaryCategoryId: level === 1 ? categoryId : undefined,
-        categoryId: level === 0 || level === 1 ? undefined : categoryId,
-        minPrice: route.query.min || undefined,
-        maxPrice: route.query.max || undefined,
-        hasStock: route.query.stock ? 1 : undefined,
-        brandName: filterValue(route.query.brandName) || undefined,
-        color: filterValue(route.query.color) || undefined,
-        originPlace: filterValue(route.query.originPlace) || undefined,
-        launchedFrom: filterValue(route.query.launchedFrom) || undefined,
-        launchedTo: filterValue(route.query.launchedTo) || undefined,
-      },
-      current.signal,
-    )
-    if (current.signal.aborted) return
-    products.value = (result.list || []).flatMap((group) => group.spus || [])
-    total.value = result.total || 0
-    pages.value = result.pages || 0
-  } catch (reason) {
-    if (!current.signal.aborted) error.value = errorMessage(reason)
-  } finally {
-    if (!current.signal.aborted) loading.value = false
+  await reload()
+}
+async function fetchProducts(pageNum: number, signal: AbortSignal) {
+  if (route.query.category && !categoriesLoaded) {
+    await loadCategories()
+    if (signal.aborted) throw new DOMException('请求已取消', 'AbortError')
+    if (!categoriesLoaded) throw new Error('分类加载失败，请重试。')
   }
+  const categoryId = route.query.category || undefined
+  const level = chosenCategory.value?.level
+  const result = await shopApi.search(
+    {
+      keyword: route.query.keyword || undefined,
+      pageNum,
+      pageSize: CATALOG_PAGE_SIZE,
+      sort: route.query.sort || undefined,
+      primaryCategoryId: level === 0 ? categoryId : undefined,
+      secondaryCategoryId: level === 1 ? categoryId : undefined,
+      categoryId: level === 0 || level === 1 ? undefined : categoryId,
+      minPrice: route.query.min || undefined,
+      maxPrice: route.query.max || undefined,
+      hasStock: route.query.stock ? 1 : undefined,
+      brandName: filterValue(route.query.brandName) || undefined,
+      color: filterValue(route.query.color) || undefined,
+      originPlace: filterValue(route.query.originPlace) || undefined,
+      launchedFrom: filterValue(route.query.launchedFrom) || undefined,
+      launchedTo: filterValue(route.query.launchedTo) || undefined,
+    },
+    signal,
+  )
+  return { ...result, list: (result.list || []).flatMap((group) => group.spus || []) }
 }
 function loadCategories() {
   if (categoryRequest) return categoryRequest
@@ -264,7 +263,6 @@ onMounted(async () => {
   }
 })
 onUnmounted(() => {
-  controller?.abort()
   brandRequest?.abort()
 })
 </script>
@@ -471,7 +469,7 @@ onUnmounted(() => {
         </section>
         <button class="button clear-filter" @click="resetFilters">清除筛选</button>
       </aside>
-      <section class="catalog-results" :aria-busy="loading">
+      <section class="catalog-results" :aria-busy="loading || appending">
         <div class="results-heading">
           <h1>{{ heading }}</h1>
           <span v-if="!loading && !error">{{ total }} 件商品</span>
@@ -542,13 +540,26 @@ onUnmounted(() => {
         <div v-else class="product-grid" :class="{ 'catalog-list': layout === 'list' }">
           <ConsumerProductCard v-for="item in products" :key="item.spuId" :product="item" />
         </div>
-        <nav v-if="pages > 1 && !error && !loading" class="pagination" aria-label="商品分页">
-          <button class="button" :disabled="page <= 1" @click="change({ page: String(page - 1) })">
+        <p v-if="appending" role="status">正在加载更多商品…</p>
+        <p v-else-if="appendError" role="alert">
+          商品加载失败：{{ appendError }} <button class="button" @click="next">重试加载</button>
+        </p>
+        <nav
+          v-if="pages > 1 && !error && !loading"
+          ref="pager"
+          class="pagination"
+          aria-label="商品分页"
+        >
+          <button
+            class="button"
+            :disabled="page <= 1"
+            @click="page - 1 === firstPage ? reload() : change({ page: String(page - 1) })"
+          >
             上一页</button
           ><span aria-current="page">{{ page }} / {{ pages }}</span
           ><button
             class="button"
-            :disabled="page >= pages"
+            :disabled="page >= pages || page >= 500"
             @click="change({ page: String(page + 1) })"
           >
             下一页
@@ -590,5 +601,29 @@ onUnmounted(() => {
 .search-kind [aria-current='page'] {
   color: var(--action);
   border-bottom: 2px solid currentColor;
+}
+@media (pointer: coarse) {
+  .catalog-layout .filters .price-inputs input,
+  .catalog-layout .filters .catalog-facet-fields input,
+  .catalog-layout .catalog-results .sort-bar select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .catalog-layout .filters .price-inputs input {
+    width: 100px;
+  }
+  .catalog-facet-fields label {
+    min-width: 0;
+  }
+  .catalog-facet-fields label:has(input[type='date']) {
+    flex-basis: 164px;
+  }
+  .catalog-layout .catalog-results .sort-bar button,
+  .catalog-layout .catalog-dimensions button,
+  .catalog-layout .filters button,
+  .catalog-layout .pagination button,
+  .category-directory .xd-directory > nav button {
+    min-height: 44px;
+  }
 }
 </style>

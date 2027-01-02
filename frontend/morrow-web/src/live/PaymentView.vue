@@ -524,3 +524,53 @@ const channelSymbols: Record<string, import('vue').Component> = {
     <RouterLink to="/orders" class="button">查看订单</RouterLink>
   </section>
 </template>
+
+<style scoped>
+@media (max-width: 1024px), (pointer: coarse) {
+  .payment-panel.trade-section .button,
+  .payment-panel .form-row input,
+  .payment-panel .payment-summary summary,
+  .payment-panel .payment-order-summary header a,
+  .route-surface.cx-task-page .breadcrumb a {
+    min-height: 44px;
+    scroll-margin-block: 88px;
+  }
+  .payment-panel .payment-order-summary header a,
+  .route-surface.cx-task-page .breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+  }
+  .payment-panel .form-row input {
+    font-size: 16px;
+  }
+  .payment-panel .payment-order-summary header {
+    align-items: center;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .payment-panel .payment-summary summary {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .payment-panel .payment-order-summary .trade-item {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 12px;
+    overflow-wrap: anywhere;
+  }
+  .payment-panel .payment-order-summary .trade-item .product-image {
+    grid-row: 1 / 3;
+  }
+  .payment-panel .payment-order-summary .trade-item > span {
+    margin-left: 0;
+  }
+  .payment-panel .payment-order-summary .trade-item > strong {
+    grid-column: 2;
+  }
+  .payment-panel .payment-actions .button {
+    flex: 1 0 auto;
+  }
+}
+</style>

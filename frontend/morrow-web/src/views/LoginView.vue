@@ -61,7 +61,8 @@ async function login() {
           v-model="account"
           name="username"
           type="tel"
-          inputmode="tel"
+          inputmode="numeric"
+          enterkeyhint="next"
           autocomplete="username"
           maxlength="11"
           :disabled="busy"
@@ -75,6 +76,9 @@ async function login() {
             name="password"
             :type="visible ? 'text' : 'password'"
             autocomplete="current-password"
+            autocapitalize="none"
+            :spellcheck="false"
+            enterkeyhint="go"
             minlength="6"
             maxlength="20"
             :disabled="busy"
@@ -133,5 +137,16 @@ async function login() {
   border-radius: 8px;
   color: #225b3c;
   background: #eff9f2;
+}
+@media (max-width: 840px) {
+  .consumer-auth-page .access-body .access-login .login-form :deep(input:not([type='checkbox'])) {
+    font-size: 16px;
+  }
+  .access-login .xd-assist a,
+  .access-login .xd-method button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 </style>

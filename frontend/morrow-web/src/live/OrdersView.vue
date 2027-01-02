@@ -46,6 +46,14 @@ let contextVersion = 0
 const context = () => `${session.sessionId}:${route.fullPath}:${contextVersion}`
 const isCurrent = (value: string) => !disposed && value === context()
 const page = () => Math.max(1, Math.floor(Number(route.query.page) || 1))
+const touchLayout = window.matchMedia('(max-width: 1024px), (pointer: coarse)')
+const compact = ref(touchLayout.matches)
+const feed = computed(() => compact.value && page() === 1)
+const loadedPage = ref(1)
+const appending = ref(false)
+const appendError = ref('')
+const nextBatch = ref<HTMLElement>()
+const dialogHost = ref<HTMLElement>()
 const queryText = (value: unknown): string | undefined => {
   if (typeof value === 'string') return value
   if (Array.isArray(value) && typeof value[0] === 'string') return value[0]
@@ -57,41 +65,106 @@ const cards = computed(() =>
   list.value.map((order) => ({ order, goodsAmount: orderGoodsAmount(order) })),
 )
 
-async function load() {
+function requestPage(pageNum: number, signal: AbortSignal) {
+  return tradeApi.orders(
+    {
+      pageNum,
+      pageSize: 10,
+      status: queryText(route.query.status),
+      spuName: queryText(route.query.keyword),
+    },
+    signal,
+  )
+}
+
+async function load(append = false) {
   controller?.abort()
   const current = new AbortController()
   controller = current
   const owner = context()
-  loading.value = true
-  error.value = ''
+  const target = append ? loadedPage.value + 1 : page()
+  appending.value = append
+  appendError.value = ''
+  if (!append) {
+    loading.value = true
+    error.value = ''
+  }
   if (!session.loggedIn) {
     list.value = []
     loading.value = false
+    appending.value = false
     return
   }
   try {
-    const response = await tradeApi.orders(
-      {
-        pageNum: page(),
-        pageSize: 10,
-        status: queryText(route.query.status),
-        spuName: queryText(route.query.keyword),
-      },
-      current.signal,
-    )
+    const response = await requestPage(target, current.signal)
     if (!current.signal.aborted && isCurrent(owner)) {
-      list.value = response.list || []
+      const rows = response.list || []
+      if (append && response.pageNum !== target) throw new Error('订单页码已变化，请重新加载。')
+      // A shifting page boundary must not duplicate an order or its mutation controls.
+      if (append) {
+        const seen = new Set(list.value.map((order) => order.orderId))
+        for (const order of rows) {
+          if (!seen.has(order.orderId)) list.value.push(order)
+          seen.add(order.orderId)
+        }
+      } else list.value = rows
+      loadedPage.value = target
       pages.value = response.pages || 0
       for (const order of list.value)
         if (!hasOrderAction(order, 'CONFIRM_RECEIPT'))
           sessionStorage.removeItem(receiptKey(order.orderId))
     }
   } catch (reason) {
-    if (!current.signal.aborted && isCurrent(owner)) error.value = errorMessage(reason)
+    if (!current.signal.aborted && isCurrent(owner)) {
+      if (append) appendError.value = errorMessage(reason)
+      else error.value = errorMessage(reason)
+    }
   } finally {
-    if (!current.signal.aborted && isCurrent(owner)) loading.value = false
+    if (!current.signal.aborted && isCurrent(owner)) {
+      loading.value = false
+      appending.value = false
+    }
   }
 }
+function appendOrders() {
+  if (
+    !feed.value ||
+    loading.value ||
+    appending.value ||
+    busy.value ||
+    loadedPage.value >= pages.value
+  )
+    return
+  void load(true)
+}
+function updateLayout() {
+  compact.value = touchLayout.matches
+  if (!compact.value && page() === 1 && (appending.value || loadedPage.value > 1)) void load()
+}
+window.addEventListener('resize', updateLayout)
+watch(nextBatch, (node, _, onCleanup) => {
+  if (!node) return
+  if (typeof IntersectionObserver !== 'function') {
+    // Older WebViews must see a new downward scroll before requesting another page.
+    let previousY = window.scrollY
+    const scroll = () => {
+      const down = window.scrollY > previousY
+      previousY = window.scrollY
+      if (!down || appendError.value || node !== nextBatch.value) return
+      const rect = node.getBoundingClientRect()
+      if (rect.top < window.innerHeight && rect.bottom > 0) appendOrders()
+    }
+    window.addEventListener('scroll', scroll, { passive: true })
+    onCleanup(() => window.removeEventListener('scroll', scroll))
+    return
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry?.isIntersecting && entry.target === nextBatch.value && !appendError.value)
+      appendOrders()
+  })
+  observer.observe(node)
+  onCleanup(() => observer.disconnect())
+})
 function change(values: Record<string, string | undefined>) {
   router.push({ name: 'orders', query: { ...route.query, page: undefined, ...values } })
 }
@@ -109,6 +182,7 @@ async function mutate(item: Order, action: 'cancel' | 'receipt' | 'delete') {
     } as const
     const [prompt, title] = prompts[action]
     await ElMessageBox.confirm(prompt, title, {
+      appendTo: dialogHost.value,
       confirmButtonText: action === 'delete' ? '删除' : '确认',
       cancelButtonText: '返回',
     })
@@ -198,12 +272,14 @@ watch(
 )
 onUnmounted(() => {
   disposed = true
+  window.removeEventListener('resize', updateLayout)
   controller?.abort()
   if (confirming) ElMessageBox.close()
 })
 </script>
 
 <template>
+  <Teleport to="body"><div ref="dialogHost" class="order-dialogs"></div></Teleport>
   <div class="results-heading">
     <h1>我的订单</h1>
     <RouterLink to="/account/reviews" class="button">我的评价</RouterLink>
@@ -212,6 +288,7 @@ onUnmounted(() => {
       ><input
         id="order-keyword"
         v-model="keyword"
+        enterkeyhint="search"
         maxlength="100"
         placeholder="输入商品名称"
       /><button class="button" type="submit">搜索订单</button>
@@ -222,6 +299,7 @@ onUnmounted(() => {
       v-for="tab in tabs"
       :key="tab.value"
       :class="{ selected: String(route.query.status || '') === tab.value }"
+      :aria-pressed="String(route.query.status || '') === tab.value"
       @click="change({ status: tab.value || undefined })"
     >
       {{ tab.label }}
@@ -258,7 +336,17 @@ onUnmounted(() => {
         >
       </header>
       <div class="purchase-body">
-        <div class="purchase-goods">
+        <p v-if="compact && order.orderItems.length > 1" class="swipe-hint">
+          共 {{ order.orderItems.length }} 款商品，左右滑动查看
+        </p>
+        <div
+          class="purchase-goods"
+          :class="{ 'swipe-goods': compact && order.orderItems.length > 1 }"
+          :role="compact && order.orderItems.length > 1 ? 'region' : undefined"
+          :aria-label="
+            compact && order.orderItems.length > 1 ? `订单 ${order.orderId} 商品` : undefined
+          "
+        >
           <div v-for="item in order.orderItems" :key="item.orderItemId" class="trade-item">
             <RouterLink :to="`/products/${item.spuId}`"
               ><ProductImage :src="item.pic" :alt="item.spuName"
@@ -401,7 +489,17 @@ onUnmounted(() => {
         </footer>
       </div>
     </article>
-    <nav v-if="pages > 1" class="pagination" aria-label="订单分页">
+    <div v-if="feed && pages > 1" class="order-more">
+      <p v-if="appending" role="status">正在加载更多订单…</p>
+      <template v-else-if="loadedPage < pages">
+        <p v-if="appendError" role="alert">{{ appendError }}</p>
+        <button ref="nextBatch" class="button" :disabled="busy" @click="appendOrders">
+          {{ appendError ? '重试加载更多订单' : '加载更多订单' }}
+        </button>
+      </template>
+      <p v-else role="status">已显示全部订单</p>
+    </div>
+    <nav v-else-if="pages > 1" class="pagination" aria-label="订单分页">
       <button class="button" :disabled="page() <= 1" @click="change({ page: String(page() - 1) })">
         上一页</button
       ><span>{{ page() }} / {{ pages }}</span
@@ -415,3 +513,66 @@ onUnmounted(() => {
     </nav>
   </template>
 </template>
+
+<style scoped>
+.order-more {
+  text-align: center;
+  padding: 12px 0;
+  color: var(--muted);
+}
+.swipe-hint {
+  padding: 10px 12px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.purchase-body .purchase-goods.swipe-goods {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(92%, 360px);
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 12px;
+}
+.purchase-body .swipe-goods .trade-item {
+  scroll-snap-align: start;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.purchase-body .swipe-goods .trade-item > span {
+  grid-column: 2;
+}
+.purchase-body .swipe-goods .trade-item > nav {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1024px), (pointer: coarse) {
+  .cx-orders-page .order-search input {
+    font-size: 16px;
+    scroll-margin-block: 88px;
+  }
+  .cx-orders-page .results-heading .button,
+  .cx-orders-page .order-tabs button,
+  .cx-orders-page .purchase-body .order-actions .button,
+  .cx-orders-page .purchase-account .purchase-body .trade-item .product-extra-actions .button,
+  .cx-orders-page .order-more .button {
+    min-height: 44px;
+    scroll-margin-block: 84px;
+  }
+  .order-card .order-actions {
+    flex-wrap: wrap;
+  }
+  .order-dialogs :deep(.el-message-box button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (max-width: 540px) {
+  .route-surface.cx-orders-page .order-tabs[aria-label] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 6px;
+  }
+}
+</style>

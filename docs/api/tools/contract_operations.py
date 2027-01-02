@@ -209,7 +209,9 @@ for prefix,base,read,roles in [('M-COUPON','/mall4cloud_multishop/m/coupons','Co
     a(prefix+'-07','POST',base+'/{id}/disable','停发/停止新参加','营销发布','ReasonInput',read,roles,'P2',rules=('R06','R19'),idem=True,permission='promotion:disable',note='不能抹掉已领取/使用券和成交快照；已预占资源需随订单生命周期处理；运行/已领取后仅允许不破坏权益的变更。')
 for prefix,base,title,idfield,roles in [('M-STAFF','/mall4cloud_multishop/m/shop_user','店铺员工','shopUserId',MER),('P-STAFF','/mall4cloud_platform/sys_user','平台员工','sysUserId',PLAT)]:
     model=prefix.replace('-','')
-    obj(model+'View',{idfield:ID,'nickName':NAME,'code':nullable(st('员工编号','EMP001',hi=32)),'phoneNum':nullable(PHONE),'avatar':nullable(URL),'hasAccount':STATUS,'status':STATUS,'version':VER,'shopId':nullable(ID),'roleIds':arr(ID,'角色',hi=50)},[idfield,'nickName','hasAccount','status','version'])
+    employee_shop={**ID,'description':'店铺员工所属店铺，必须与当前商家会话 tenantId 一致'} if prefix=='M-STAFF' else nullable(ID)
+    required=[idfield,'nickName','hasAccount','status','version']+(['shopId'] if prefix=='M-STAFF' else [])
+    obj(model+'View',{idfield:ID,'nickName':NAME,'code':nullable(st('员工编号','EMP001',hi=32)),'phoneNum':nullable(PHONE),'avatar':nullable(URL),'hasAccount':STATUS,'status':STATUS,'version':VER,'shopId':employee_shop,'roleIds':arr(ID,'角色',hi=50)},required)
     extend(model+'Update','EmployeeWrite',{idfield:ID,'version':VER},['nickName','roleIds','status',idfield,'version'])
     a(prefix+'-01','GET',base+'/page',title+'分页','员工',res=('page',model+'View'),roles=roles,p='P2',params=PAGE+[q('nickName',NAME)],rules=('R18',),permission=prefix.lower()+':read')
     a(prefix+'-02','GET',base,title+'详情','员工',res=model+'View',roles=roles,p='P2',params=[q(idfield,ID,True)],rules=('R18',),permission=prefix.lower()+':read')

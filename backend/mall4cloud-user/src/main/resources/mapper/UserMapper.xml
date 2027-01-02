@@ -39,6 +39,10 @@
     values (#{user.userId},#{user.nickName},#{user.pic},#{user.status});
   </insert>
 
+  <insert id="insertRegistrationChannel">
+    INSERT INTO consumer_registration_channel (user_id, channel) VALUES (#{userId}, #{channel})
+  </insert>
+
   <insert id="insertRegistrationConsent">
     INSERT INTO user_legal_consent (user_id, document_type, document_version, accepted_at, accepted_ip, source)
     VALUES (#{userId}, #{documentType}, #{documentVersion}, UTC_TIMESTAMP(3), #{acceptedIp}, 'AUTH-008')

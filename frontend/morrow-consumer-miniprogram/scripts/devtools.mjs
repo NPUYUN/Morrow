@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { resolve, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
+import { checkCheckout, ready } from './smoke-checkout.mjs'
 
 const require = createRequire(new URL('../../morrow-web/package.json', import.meta.url))
 const automator = require('miniprogram-automator')
@@ -17,7 +18,7 @@ const output = resolve(project, '.runtime/devtools')
 
 if (command === 'help') {
   console.log(
-    'pnpm mini:consumer -- start | status | page /pages/... | inspect selector | tap selector | capture name | smoke',
+    'pnpm mini:consumer -- start | status | page /pages/... | inspect selector | tap selector | capture name | smoke [--require-quote]',
   )
   console.log(
     'Local simulator only. Captures and reports: frontend/morrow-consumer-miniprogram/.runtime/devtools',
@@ -46,6 +47,14 @@ if (command === 'start') {
 }
 
 await mkdir(output, { recursive: true })
+const smokeReport = resolve(output, 'smoke.json')
+async function writeSmoke(fields) {
+  const report = { date: new Date().toISOString(), app: 'morrow-consumer', ...fields }
+  await writeFile(smokeReport, JSON.stringify(report, null, 2) + '\n')
+  return report
+}
+// A missing IDE or interrupted run must not leave a previous PASS as the current result.
+if (command === 'smoke') await writeSmoke({ status: 'INCOMPLETE' })
 let mini
 const timer = setTimeout(
   () => {
@@ -81,18 +90,6 @@ try {
     const path = resolve(output, `${name}.png`)
     await mini.screenshot({ path })
     return path
-  }
-  const ready = async (page) => {
-    assert(page, 'Page was not opened')
-    for (let attempt = 0; attempt < 40; attempt++) {
-      const data = await page.data()
-      if (!data.loading) {
-        assert(!data.error, data.error)
-        return data
-      }
-      await page.waitFor(200)
-    }
-    throw new Error('Page did not finish loading')
   }
   const route = async (url) => {
     assert(
@@ -153,10 +150,14 @@ try {
   } else if (command === 'smoke') {
     const checks = [],
       captures = {}
+    let checkout
     let page = await route('/pages/index/index')
     const home = await ready(page)
     assert(home.products.length > 0, 'No products')
-    const product = home.products[0]
+    const product = home.products.find((item) => item.hasStock !== false)
+    assert(product, 'No in-stock product on the home page')
+    const keyword = Array.from(product.title.trim()).slice(0, 20).join('')
+    assert(keyword, 'No product title to search for')
     const detail = await ready(
       await route(`/pages/product/product?id=${encodeURIComponent(product.id)}`),
     )
@@ -168,7 +169,7 @@ try {
     const scenes = [
       ['home', '/pages/index/index'],
       ['categories', '/pages/categories/categories'],
-      ['search', '/pages/search/search?keyword=' + encodeURIComponent('咖啡')],
+      ['search', '/pages/search/search?keyword=' + encodeURIComponent(keyword)],
       ['product', `/pages/product/product?id=${encodeURIComponent(product.id)}`],
       ['cart', '/pages/cart/cart'],
       ['checkout', `/pages/checkout/checkout?skuId=${encodeURIComponent(sku.id)}&count=1`],
@@ -179,33 +180,36 @@ try {
     for (const [name, url] of scenes) {
       console.log('Checking page:', name)
       page = await route(url)
+      if (name === 'checkout')
+        checkout = await checkCheckout(page, sku.id, args.includes('--require-quote'))
       const data = await ready(page)
-      await page.waitFor(300)
       if (name === 'search')
         assert(
-          data.products.some((item) => item.title.includes('咖啡')),
+          data.products.some((item) => item.title.includes(keyword)),
           'Search filter missing',
         )
-      if (name === 'checkout') assert(data.lines.length > 0, 'Checkout preview missing')
-      captures[name] = await capture(name)
+      // Do not capture addresses, account data or login information.
+      if (['home', 'categories', 'search', 'product'].includes(name)) {
+        await page.waitFor(300)
+        captures[name] = await capture(name)
+      }
       checks.push(name)
     }
-    await route('/pages/index/index')
-    const report = {
-      date: new Date().toISOString(),
+    await ready(await route('/pages/index/index'))
+    const report = await writeSmoke({
       status: 'PASS',
       checks,
       captures,
-      app: 'morrow-consumer',
       summary: await publicSummary(),
-      backendCalls: false,
+      checkout,
+      backendCalls: checkout.mode === 'remote',
       realOrders: false,
       storageFixtures: false,
-    }
-    await writeFile(resolve(output, 'smoke.json'), JSON.stringify(report, null, 2) + '\n')
+    })
     console.log(JSON.stringify(report, null, 2))
   } else throw new Error('Unknown command: ' + basename(command))
 } catch (error) {
+  if (command === 'smoke') await writeSmoke({ status: 'FAILED' })
   console.error(String(error?.message || error).replace(/wx[0-9a-fA-F]{16}/g, '[local-appid]'))
   process.exitCode = 1
 } finally {

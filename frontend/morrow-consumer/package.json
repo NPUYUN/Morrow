@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:h5": "pnpm run dev",
+    "build:h5": "pnpm run build",
     "prototype": "vite --mode prototype --host 127.0.0.1",
     "build": "vue-tsc --noEmit && vite build",
     "build:prototype": "vue-tsc --noEmit && vite build --mode prototype --outDir dist-prototype",

@@ -210,23 +210,83 @@ test('foreign shop records never reach the page', async ({ page }) => {
   await expect(page.getByRole('button', { name: '提交审核', exact: true })).toHaveCount(0)
 })
 
+test('staff list displays only complete records for the active merchant', async ({ page }) => {
+  const state = await setup(page, 'merchant')
+  state.session.permissions.push('m-staff:read')
+  const staff = ['甲', '乙', '丙'].map((suffix, index) => ({
+    shopUserId: String(index + 1),
+    nickName: '合成员工' + suffix,
+    shopId: state.session.tenantId,
+    status: 1,
+    hasAccount: 1,
+    version: 1,
+  }))
+  let scope: string | null | undefined = state.session.tenantId
+  await page.route(
+    (url) => url.pathname === '/api/mall4cloud_multishop/m/shop_user/page',
+    (route) =>
+      route.fulfill({
+        json: success({
+          list: [staff[0], staff[1], { ...staff[2], shopId: scope }],
+          total: 3,
+          pages: 1,
+          pageNum: 1,
+          pageSize: 20,
+        }),
+      }),
+  )
+  await page.goto('/employees')
+  await expect(page.locator('tbody tr')).toHaveCount(3)
+  await expect(page.getByText('合成员工丙')).toBeVisible()
+  for (scope of [undefined, null, '88']) {
+    await page.reload()
+    await expect(page.getByRole('alert').filter({ hasText: '不属于当前店铺' })).toBeVisible()
+    await expect(page.locator('tbody tr')).toHaveCount(0)
+  }
+})
+
 test('all-status aftersale list accepts a zero-cash settlement ID without querying payment refunds', async ({
   page,
 }) => {
   const state = await setup(page, 'merchant')
   Object.assign(state.aftersale, {
-    refundId: 'zero-auth-900',
+    refundId: 'zero-3b5e673a-c671-4105-81d7-f31a0c41382b',
     status: 'COMPLETED',
     refundGoodsFee: 0,
     refundTotalFee: 0,
     items: [{ orderItemId: '31', quantity: 2, refundGoodsFee: 0 }],
   })
+  const mixed = Array.from({ length: 5 }, (_, i) => ({
+    ...aftersale,
+    aftersaleId: String(82 + i),
+    orderId: String(72 + i),
+    ...(i === 0 ? { refundId: '1234567890123', status: 'COMPLETED' } : {}),
+  }))
+  await page.route(
+    (url) => url.pathname === '/api/mall4cloud_order/m/aftersales/page',
+    (route) =>
+      route.fulfill({
+        json: success({
+          list: [...mixed, state.aftersale],
+          total: 6,
+          pages: 1,
+          pageNum: 1,
+          pageSize: 20,
+        }),
+      }),
+  )
   await page.goto('/aftersales')
+  await expect(page.locator('.management-list .management-card')).toHaveCount(6)
+  await expect(page.getByText(/退款编号 1234567890123/)).toBeVisible()
   await expect(page.getByText('零金额权益结算 · 售后状态：已完成', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('heading', { name: '售后记录暂时无法查看', exact: true }),
   ).toHaveCount(0)
-  await page.getByRole('link', { name: '查看详情', exact: true }).click()
+  await page
+    .locator('article')
+    .filter({ hasText: '零金额权益结算' })
+    .getByRole('link', { name: '查看详情', exact: true })
+    .click()
   await expect(page.getByText('该记录为零现金权益结算，不会创建渠道退款单。')).toBeVisible()
   await expect(page.getByText(/当前地址 合成退货员/)).toBeVisible()
   expect(state.calls.some((call) => call.path.startsWith('/mall4cloud_payment/m/refunds/'))).toBe(

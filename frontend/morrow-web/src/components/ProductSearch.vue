@@ -53,6 +53,7 @@ function search(value = keyword.value) {
     remember()
   }
   open.value = false
+  root.value?.querySelector('input')?.blur()
   active.value = -1
   router.push({
     name: 'search',
@@ -89,11 +90,21 @@ function outside(event: Event) {
   if (!root.value?.contains(event.target as Node)) open.value = false
 }
 function focusout(event: FocusEvent) {
-  if (!root.value?.contains(event.relatedTarget as Node)) open.value = false
+  // iOS does not focus buttons on tap. Let the suggestion receive its click
+  // before closing the list for a blur with no related target.
+  if (event.relatedTarget && !root.value?.contains(event.relatedTarget as Node)) open.value = false
+}
+function measureSpace() {
+  if (!root.value || !open.value) return
+  const viewport = window.visualViewport
+  const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight
+  const available = bottom - root.value.getBoundingClientRect().bottom - 18
+  root.value.style.setProperty('--search-space', Math.max(68, Math.min(400, available)) + 'px')
 }
 let hotLoaded = false
 function activate() {
   open.value = true
+  measureSpace()
   if (hotLoaded) return
   hotLoaded = true
   shopApi
@@ -107,6 +118,8 @@ function activate() {
 }
 onMounted(() => {
   document.addEventListener('pointerdown', outside)
+  document.addEventListener('touchstart', outside, { passive: true })
+  window.visualViewport?.addEventListener('resize', measureSpace)
   if (!prototypeMode)
     shopApi
       .hotSearch()
@@ -116,7 +129,11 @@ onMounted(() => {
       })
       .catch(() => {})
 })
-onUnmounted(() => document.removeEventListener('pointerdown', outside))
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', outside)
+  document.removeEventListener('touchstart', outside)
+  window.visualViewport?.removeEventListener('resize', measureSpace)
+})
 </script>
 <template>
   <div ref="root" class="search-container" @focusout="focusout">
@@ -132,6 +149,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
         id="site-search"
         v-model="keyword"
         type="search"
+        enterkeyhint="search"
         role="combobox"
         autocomplete="off"
         aria-autocomplete="list"

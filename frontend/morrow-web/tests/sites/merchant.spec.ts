@@ -240,6 +240,22 @@ test('merchant production route allowlist opens ready commerce and management pa
     route.fulfill({ json: envelope({ list: [], total: 0, pages: 0, pageNum: 1, pageSize: 20 }) }),
   )
 
+  // The read-only merchant may open the form but has no editor reference-data grants.
+  const editorOptions = [
+    '/api/mall4cloud_user/m/member-levels',
+    '/api/mall4cloud_product/admin/category/platform_categories',
+    '/api/mall4cloud_product/admin/category/shop_categories',
+  ]
+  const optionReads: string[] = []
+  for (const path of editorOptions) {
+    await page.route(path, (route) => {
+      expect(route.request().method()).toBe('GET')
+      expect(route.request().headers().authorization).toBe('merchant-fixture-token')
+      optionReads.push(path)
+      return route.fulfill({ status: 403, json: envelope(null, 'FORBIDDEN', '没有读取权限。') })
+    })
+  }
+
   await page.goto('/products')
   await expect(page.getByRole('heading', { name: '商品管理' })).toBeVisible()
   await expect(page.getByRole('link', { name: /测试商品/ })).toBeVisible()
@@ -256,8 +272,11 @@ test('merchant production route allowlist opens ready commerce and management pa
   await page.goto('/reviews')
   await expect(page.getByRole('heading', { name: '买家评价', exact: true })).toBeVisible()
   await expect(page.getByText('暂无已公开评价。')).toBeVisible()
+  expect(optionReads).toEqual([])
   await page.goto('/products/new')
   await expect(page.getByRole('heading', { name: '新增商品', exact: true })).toBeVisible()
+  await expect.poll(() => optionReads.slice().sort()).toEqual(editorOptions.slice().sort())
+  await expect(page.getByText('部分分类未加载，请检查店铺分类和平台分类的读取权限。')).toBeVisible()
   await expect(page.getByText('当前账号没有编辑商品的权限。')).toBeVisible()
   await expect(page.getByRole('button', { name: '保存草稿' })).toBeDisabled()
 })

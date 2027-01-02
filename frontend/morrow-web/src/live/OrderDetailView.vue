@@ -33,6 +33,9 @@ const route = useRoute(),
   error = ref(''),
   message = ref('')
 const postPaymentSyncing = ref(false)
+const dialogHost = ref<HTMLElement>()
+type PaidCancelUiState = 'PROCESSING' | 'UNKNOWN' | 'COMPLETED'
+const paidCancelUiState = ref<PaidCancelUiState | null>(null)
 const receiptKey = () => siteStorageKey(`receipt.unknown.${String(route.params.id)}`)
 const receiptUnknown = ref(sessionStorage.getItem(receiptKey()) === '1')
 const fees = computed(() => orderFees(order.value))
@@ -48,6 +51,38 @@ let confirming = false
 let contextVersion = 0
 const context = () => `${session.sessionId}:${route.params.id}:${contextVersion}`
 const isCurrent = (value: string) => !disposed && value === context()
+function savedPaidCancelUiState(orderId: string): PaidCancelUiState | null {
+  const scope = `paid-cancel-${session.sessionId}-${orderId}`
+  try {
+    const stored = JSON.parse(
+      sessionStorage.getItem(siteStorageKey(`idempotency.${scope}`)) || 'null',
+    ) as { state?: unknown } | null
+    return stored?.state === 'PROCESSING' ||
+      stored?.state === 'UNKNOWN' ||
+      stored?.state === 'COMPLETED'
+      ? stored.state
+      : null
+  } catch {
+    return null
+  }
+}
+const paidCancelStatusText = computed(() => {
+  const status = order.value?.cancelRefundStatus
+  if (status) {
+    return (
+      {
+        PENDING: '取消已受理，退款等待处理。',
+        REFUNDING: '退款处理中。',
+        COMPLETED: '退款成功。',
+        FAILED: '退款未完成，请查询退款记录。',
+      } as const
+    )[status]
+  }
+  if (paidCancelUiState.value === 'COMPLETED') return '取消退款已由服务端确认完成。'
+  if (paidCancelUiState.value === 'PROCESSING') return '取消申请处理中，退款结果尚未完成确认。'
+  if (paidCancelUiState.value === 'UNKNOWN') return '取消退款结果待确认，请查询订单状态后再操作。'
+  return ''
+})
 async function load() {
   controller?.abort()
   const current = new AbortController()
@@ -148,6 +183,7 @@ async function mutate(action: 'cancel' | 'receipt' | 'delete') {
   confirming = true
   try {
     await ElMessageBox.confirm(prompt, title, {
+      appendTo: dialogHost.value,
       confirmButtonText: action === 'delete' ? '删除' : '确认',
       cancelButtonText: '返回',
     })
@@ -227,7 +263,7 @@ async function cancelPaid() {
     await ElMessageBox.confirm(
       '取消全部未发货商品并申请原路退还商品实付及相应权益？运费按当前售后规则不退。处理期间禁止发货。',
       '取消并退款',
-      { confirmButtonText: '确认取消', cancelButtonText: '返回' },
+      { appendTo: dialogHost.value, confirmButtonText: '确认取消', cancelButtonText: '返回' },
     )
   } catch {
     if (isCurrent(owner)) busy.value = false
@@ -244,9 +280,11 @@ async function cancelPaid() {
     sessionStorage.setItem(storage, JSON.stringify(input))
     const key = idempotencyKey(scope, input)
     markIntentState(scope, 'PROCESSING')
+    paidCancelUiState.value = 'PROCESSING'
     const result = await tradeApi.cancelPaid(current.orderId, input, key)
     if (!isCurrent(owner)) return
-    markIntentState(scope, result.operationState === 'COMPLETED' ? 'COMPLETED' : 'PROCESSING')
+    paidCancelUiState.value = result.operationState === 'COMPLETED' ? 'COMPLETED' : 'PROCESSING'
+    markIntentState(scope, paidCancelUiState.value)
     message.value =
       result.operationState === 'COMPLETED'
         ? '取消退款已完成。'
@@ -254,7 +292,9 @@ async function cancelPaid() {
     await load()
   } catch (reason) {
     if (!isCurrent(owner)) return
-    markIntentState(scope, operationState(reason) || 'UNKNOWN')
+    const state = operationState(reason) || 'UNKNOWN'
+    paidCancelUiState.value = state === 'UNKNOWN' || state === 'PROCESSING' ? state : null
+    markIntentState(scope, state)
     message.value = errorMessage(reason)
     await load()
   } finally {
@@ -274,6 +314,8 @@ watch(
     }
     busy.value = false
     message.value = ''
+    paidCancelUiState.value =
+      typeof route.params.id === 'string' ? savedPaidCancelUiState(route.params.id) : null
     void load()
   },
   { immediate: true },
@@ -286,11 +328,20 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <Teleport to="body"><div ref="dialogHost" class="detail-dialogs"></div></Teleport>
   <nav class="breadcrumb">
     <RouterLink to="/orders">我的订单</RouterLink><span>/</span><span>订单详情</span>
   </nav>
   <h1>订单详情</h1>
   <p v-if="message" class="payment-note" role="status">{{ message }}</p>
+  <p
+    v-if="paidCancelStatusText"
+    class="payment-note"
+    data-testid="paid-cancel-status"
+    role="status"
+  >
+    {{ paidCancelStatusText }}
+  </p>
   <div v-if="loading" class="detail-loading" role="status">正在加载订单…</div>
   <PageState v-else-if="error" title="订单暂时无法查看" :message="error" error @retry="load" />
   <template v-else-if="order">
@@ -567,6 +618,7 @@ onUnmounted(() => {
       </dl>
     </section>
     <OrderAddressChange :order="order" @refresh="load" /><OrderInvoicePanel
+      class="order-invoice"
       :order-id="order.orderId"
     />
   </template>
@@ -587,5 +639,53 @@ onUnmounted(() => {
 .order-additional dd {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+@media (max-width: 1024px), (pointer: coarse) {
+  .detail-dialogs :deep(.el-message-box button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .trade-section .product-extra-actions .button,
+  .trade-section .order-allocation summary,
+  .order-invoice :deep(.button),
+  .route-surface.cx-task-page .breadcrumb a {
+    min-height: 44px;
+    scroll-margin-block: 88px;
+  }
+  .route-surface.cx-task-page .breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+  }
+  .payment-heading .order-amounts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+}
+@media (max-width: 900px) {
+  .cx-task-page .trade-section .trade-item {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 12px;
+    overflow-wrap: anywhere;
+  }
+  .cx-task-page .trade-section .trade-item .product-image {
+    grid-row: 1 / 3;
+    width: 64px;
+  }
+  .cx-task-page .trade-section .trade-item > span {
+    grid-column: 2;
+    margin-left: 0;
+  }
+  .trade-section .trade-item .product-extra-actions {
+    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+    flex-wrap: wrap;
+  }
+  .trade-section .trade-item .product-extra-actions:empty {
+    display: none;
+  }
 }
 </style>

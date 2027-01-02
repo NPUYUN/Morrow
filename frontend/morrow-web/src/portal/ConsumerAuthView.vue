@@ -135,10 +135,11 @@ watch([() => form.phone, () => route.name], () => {
 })
 
 function startCountdown(seconds: number) {
+  const retryAt = Date.now() + seconds * 1000
   countdown.value = seconds
   if (codeTimer.value) window.clearInterval(codeTimer.value)
   codeTimer.value = window.setInterval(() => {
-    countdown.value = Math.max(0, countdown.value - 1)
+    countdown.value = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000))
     if (!countdown.value && codeTimer.value) {
       window.clearInterval(codeTimer.value)
       codeTimer.value = undefined
@@ -163,6 +164,9 @@ async function captchaVerified(proof: string) {
   const revision = formRevision.value
   const phone = form.phone
   const scene = isRegister.value ? 'REGISTER' : 'RESET_PASSWORD'
+  requestId.value = ''
+  form.smsCode = ''
+  smsMode.value = ''
   try {
     const result = await authApi.sendSms(phone, scene, proof)
     if (!mounted || revision !== formRevision.value) return
@@ -172,7 +176,9 @@ async function captchaVerified(proof: string) {
     startCountdown(result.cooldownSeconds)
     notice.value =
       result.deliveryMode === 'TEST_SINK_NO_DELIVERY'
-        ? '本机测试传输器已接收请求，但没有向运营商发送短信。请使用下方本机读取入口。'
+        ? localTestHost
+          ? '本机测试传输器已接收请求，请使用本机读取入口。'
+          : '测试模式不会发送手机短信，请联系演示负责人读取测试验证码。'
         : result.deliveryMode === 'UNKNOWN'
           ? '短信申请已返回，但传输渠道未确认；请勿将验证码视为已送达。'
           : '短信服务已受理，请查看手机短信。'
@@ -290,6 +296,7 @@ onBeforeUnmount(() => {
           type="tel"
           autocomplete="tel"
           inputmode="numeric"
+          enterkeyhint="next"
           maxlength="11"
           :aria-invalid="!!phoneError"
           aria-describedby="consumer-phone-error"
@@ -309,6 +316,7 @@ onBeforeUnmount(() => {
             placeholder="请输入 6 位验证码"
             v-model.trim="form.smsCode"
             inputmode="numeric"
+            enterkeyhint="next"
             autocomplete="one-time-code"
             maxlength="6"
             pattern="[0-9]{6}"
@@ -324,7 +332,12 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <CaptchaSlider v-if="showCaptcha" @verified="captchaVerified" />
+        <CaptchaSlider
+          v-if="showCaptcha"
+          cancellable
+          @cancel="showCaptcha = false"
+          @verified="captchaVerified"
+        />
         <div v-if="requestId && smsMode === 'TEST_SINK_NO_DELIVERY'" class="test-sink-note">
           <strong>本机测试模式</strong>
           <span>此模式不发送真实短信，测试验证码只在本机认证服务开放。</span>
@@ -345,6 +358,7 @@ onBeforeUnmount(() => {
             v-model.trim="form.nickName"
             maxlength="20"
             autocomplete="nickname"
+            enterkeyhint="next"
           />
         </template>
 
@@ -356,6 +370,9 @@ onBeforeUnmount(() => {
             v-model="form.password"
             :type="visible ? 'text' : 'password'"
             autocomplete="new-password"
+            autocapitalize="none"
+            :spellcheck="false"
+            enterkeyhint="next"
             minlength="6"
             maxlength="20"
             :aria-invalid="passwordTouched && !!passwordError"
@@ -391,6 +408,9 @@ onBeforeUnmount(() => {
           v-model="form.confirmPassword"
           :type="visible ? 'text' : 'password'"
           autocomplete="new-password"
+          autocapitalize="none"
+          :spellcheck="false"
+          :enterkeyhint="isRegister ? 'done' : 'go'"
           minlength="6"
           maxlength="20"
           :aria-invalid="confirmTouched && !!confirmError"
@@ -431,6 +451,19 @@ onBeforeUnmount(() => {
           <input id="consumer-agreement" v-model="agreementAccepted" type="checkbox" />
           <label for="consumer-agreement">我已阅读并同意上述注册协议、隐私政策和会员服务条款</label>
         </div>
+        <p
+          v-if="
+            isRegister &&
+            registrationReady &&
+            !agreementAccepted &&
+            form.confirmPassword &&
+            !confirmError
+          "
+          class="auth-notice"
+          role="status"
+        >
+          请阅读并同意相关协议后再注册。
+        </p>
         <p v-if="notice" class="auth-notice" role="status">{{ notice }}</p>
         <button class="auth-submit" type="submit" :disabled="!canSubmit">
           {{ busy ? '正在处理…' : isRegister ? '注册并前往登录' : '确认重设密码' }}
@@ -444,3 +477,53 @@ onBeforeUnmount(() => {
     </section>
   </div>
 </template>
+
+<style scoped>
+.xd-terms details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.xd-terms details p {
+  white-space: pre-wrap;
+}
+@media (max-width: 840px) {
+  .access-register .xd-terms details {
+    width: 100%;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .access-register .xd-terms summary,
+  .access-register .agreement-check label,
+  .access-register .auth-login-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .access-register .xd-terms summary {
+    justify-content: space-between;
+    cursor: pointer;
+    color: #914020;
+    border-bottom: 1px solid #eee;
+  }
+  .access-register .xd-terms summary::after {
+    content: '展开';
+    font-size: 13px;
+  }
+  .access-register .xd-terms details[open] summary::after {
+    content: '收起';
+  }
+  .consumer-auth-page .access-register .agreement-check {
+    align-items: center;
+    gap: 8px;
+  }
+  .consumer-auth-page .access-body .access-register .agreement-check input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+  .access-register .agreement-check label {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+}
+</style>

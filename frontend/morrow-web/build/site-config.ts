@@ -1,10 +1,13 @@
 import { defineConfig, loadEnv, type UserConfig } from 'vite'
 import type { ProxyOptions } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import legacy from '@vitejs/plugin-legacy'
+import { resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { readFileSync } from 'node:fs'
 
 type Site = 'consumer' | 'merchant' | 'platform'
+const h5ConsumerRoot = resolve(fileURLToPath(new URL('../../morrow-consumer/', import.meta.url)))
 export function createSiteConfig(site: Site, configUrl: string) {
   const root = fileURLToPath(new URL('.', configUrl))
   const shared = (path: string) => fileURLToPath(new URL('../' + path, import.meta.url))
@@ -15,9 +18,12 @@ export function createSiteConfig(site: Site, configUrl: string) {
     const prototype = mode === 'prototype'
     // Only anonymous reads of public ready objects. Never expose the storage service itself.
     const mediaProxy: Record<string, ProxyOptions> = {}
-    if (site === 'consumer' && !prototype) {
-      mediaProxy['^/mall4cloud/morrow/ready/[0-9]+/[0-9]+/[0-9]+/[a-fA-F0-9-]{36}$'] = {
-        target: 'http://127.0.0.1:9000',
+    const h5 = site === 'consumer' && !prototype && resolve(root) === h5ConsumerRoot
+    if (h5) {
+      mediaProxy[
+        '^/mall4cloud/(?:morrow/ready/[0-9]+/[0-9]+/[0-9]+/[a-fA-F0-9-]{36}|morrow-demo/[a-f0-9]{24}\\.(?:jpg|jpeg|png|webp))$'
+      ] = {
+        target: env.MORROW_PUBLIC_MEDIA_TARGET || 'http://127.0.0.1:9000',
         changeOrigin: true,
         bypass(req, res) {
           if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -33,6 +39,15 @@ export function createSiteConfig(site: Site, configUrl: string) {
       root,
       plugins: [
         vue(),
+        h5 &&
+          legacy({
+            // Older Android installations need a browser with Proxy support (Vue 3).
+            targets: ['iOS >= 11', 'Chrome >= 57'],
+            modernPolyfills: true,
+            additionalLegacyPolyfills: [
+              'abortcontroller-polyfill/dist/abortcontroller-polyfill-only',
+            ],
+          }),
         {
           name: 'morrow-site-manifest',
           generateBundle() {

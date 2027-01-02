@@ -1,4 +1,5 @@
 import { ApiError, request } from '../../api/client'
+import { matchesEmployeeShop } from '../management/projection-ids'
 import type { RequestContext } from './api'
 import { normalizeProductCategories, productId } from './product-editor-api'
 
@@ -37,6 +38,8 @@ function expectOwner(resource: MerchantResource, row: MerchantRow, tenantId: str
   if (resource === 'roles') {
     if (productId(row.tenantId) !== tenantId || row.bizType !== 1)
       throw new Error('服务器返回了其他店铺的角色。')
+  } else if (resource === 'employees') {
+    if (!matchesEmployeeShop(row.shopId, tenantId)) throw new Error('返回记录不属于当前店铺。')
   } else if (
     row.shopId !== undefined &&
     row.shopId !== null &&

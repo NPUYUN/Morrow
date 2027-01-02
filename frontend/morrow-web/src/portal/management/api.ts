@@ -1,6 +1,7 @@
 import { ApiError, request } from '../../api/client'
 import { parseManagedAddress, type AddressInput, type ManagedAddress } from '../../api/addresses'
 import { validPublicId } from '../../api/public-commerce'
+import { isZeroSettlementId } from './projection-ids'
 
 export type ManagementRole = 'merchant' | 'platform'
 export interface ManagementSession {
@@ -254,7 +255,8 @@ export function parseAftersale(
         actorType: text(event.actorType),
       }
     }),
-    refundId: row.refundId === null ? null : id(row.refundId),
+    refundId:
+      row.refundId === null || isZeroSettlementId(row.refundId) ? row.refundId : id(row.refundId),
     rejectionReason: nullableText(row.rejectionReason),
     version: integer(row.version, 1),
   }

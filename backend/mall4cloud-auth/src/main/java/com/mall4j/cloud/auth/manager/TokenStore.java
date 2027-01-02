@@ -390,7 +390,7 @@ public class TokenStore {
 				UserInfoInTokenBO oldIdentity = (UserInfoInTokenBO) redisTemplate.opsForValue().get(identityKey);
 				Long remaining = redisTemplate.getExpire(identityKey, TimeUnit.SECONDS);
 				if (oldIdentity != null && remaining != null && remaining > 0) {
-					BeanUtils.copyProperties(userInfoInTokenBO, oldIdentity);
+					BeanUtils.copyProperties(userInfoInTokenBO, oldIdentity, "loginChannel", "loginTimeMillis");
 					redisTemplate.opsForValue().setIfPresent(identityKey, oldIdentity, remaining, TimeUnit.SECONDS);
 				}
 			}

@@ -1,6 +1,7 @@
 package com.mall4j.cloud.api.auth.bo;
 
 import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * 保存在token信息里面的用户信息
@@ -41,6 +42,18 @@ public class UserInfoInTokenBO {
 	private String bizUserId;
 
 	private String bizUid;
+
+	// Refresh compares the serialized identity byte-for-byte. Never add null fields to old sessions.
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private String loginChannel;
+
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private Long loginTimeMillis;
+
+	public String getLoginChannel() { return loginChannel; }
+	public void setLoginChannel(String loginChannel) { this.loginChannel = loginChannel; }
+	public Long getLoginTimeMillis() { return loginTimeMillis; }
+	public void setLoginTimeMillis(Long loginTimeMillis) { this.loginTimeMillis = loginTimeMillis; }
 
 	public Long getUserId() {
 		return userId;

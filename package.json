@@ -8,6 +8,9 @@
   },
   "scripts": {
     "dev": "pnpm dev:consumer",
+    "dev:h5": "pnpm --dir frontend/morrow-consumer run dev",
+    "build:h5": "pnpm --dir frontend/morrow-consumer run build",
+    "test:h5": "pnpm build:h5 && pnpm --dir frontend/morrow-web exec playwright test -c playwright.h5.config.ts",
     "mini:consumer": "node frontend/morrow-consumer-miniprogram/scripts/devtools.mjs",
     "build": "pnpm build:sites",
     "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
@@ -31,6 +34,6 @@
     "build:prototype:legacy": "pnpm --dir frontend/morrow-web build:prototype",
     "test:management": "pnpm --dir frontend/morrow-web test:management",
     "test:smoke:management": "pnpm --dir frontend/morrow-web exec playwright test -c playwright.smoke.config.ts",
-    "check:mini:consumer": "node frontend/morrow-consumer-miniprogram/scripts/check-project.mjs && pnpm --dir frontend/morrow-web exec tsc --noEmit -p ../morrow-consumer-miniprogram/tsconfig.json && node --test frontend/morrow-consumer-miniprogram/tests/prototype.test.mjs"
+    "check:mini:consumer": "node frontend/morrow-consumer-miniprogram/scripts/check-project.mjs && pnpm --dir frontend/morrow-web exec tsc --noEmit -p ../morrow-consumer-miniprogram/tsconfig.json && node --test frontend/morrow-consumer-miniprogram/tests/prototype.test.mjs frontend/morrow-consumer-miniprogram/tests/smoke-checkout.test.mjs"
   }
 }

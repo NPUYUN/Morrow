@@ -357,6 +357,11 @@
       "order": 750,
       "id": "20261231_merchant_order_internal_notes.sql",
       "phase": "features"
+    },
+    {
+      "order": 760,
+      "id": "20270101_consumer_web_channels.sql",
+      "phase": "features"
     }
   ]
 }

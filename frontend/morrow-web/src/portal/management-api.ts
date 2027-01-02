@@ -1,4 +1,6 @@
 import { ApiError, request } from '../api/client'
+import { validDecimalId } from '../lib/decimal-id'
+import { isZeroSettlementId } from './management/projection-ids'
 
 export type AdminSite = 'merchant' | 'platform'
 export type AftersaleStatus =
@@ -210,12 +212,12 @@ function id(value: unknown, label = 'ID'): string {
       : typeof value === 'number' && Number.isSafeInteger(value)
         ? String(value)
         : ''
-  if (!/^[1-9]\d{0,18}$/.test(text) || BigInt(text) > 9223372036854775807n) return invalid(label)
+  if (!validDecimalId(text)) return invalid(label)
   return text
 }
 
 function parseRefundId(value: unknown, label = '退款ID'): string {
-  if (typeof value === 'string' && /^zero-[A-Za-z0-9_-]{1,80}$/.test(value)) return value
+  if (isZeroSettlementId(value)) return value
   return id(value, label)
 }
 

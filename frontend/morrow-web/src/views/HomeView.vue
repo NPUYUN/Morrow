@@ -37,6 +37,8 @@ import {
 import ProductImage from '../components/ProductImage.vue'
 import LoadingDots from '../components/LoadingDots.vue'
 import HomeQuickLinks from '../components/HomeQuickLinks.vue'
+import HomeCategoryFeed from '../components/HomeCategoryFeed.vue'
+import { prototypeMode } from '../lib/mode'
 
 import ShopIcon from '../components/ShopIcon.vue'
 import ConsumerProductCard from '../components/ConsumerProductCard.vue'
@@ -45,6 +47,8 @@ import CatalogView from './CatalogView.vue'
 import StorefrontBanner from '../components/StorefrontBanner.vue'
 
 const route = useRoute()
+const touchFeed =
+  !prototypeMode && (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)
 const catalogQuery = computed(() =>
   ['keyword', 'category', 'sort', 'min', 'max', 'page', 'stock', 'kind'].some(
     (key) => route.query[key] !== undefined,
@@ -198,9 +202,9 @@ function categoryIcon(name: string, index: number) {
   if (/家居|家装|家具|家纺|建材|收纳/.test(n)) return House
   return icons[index % icons.length]
 }
-const startX = ref(0)
+let bannerTouch: Touch | undefined
 function startSwipe(e: TouchEvent) {
-  startX.value = e.touches[0].clientX
+  bannerTouch = e.touches.length === 1 ? e.touches[0] : undefined
   stopTimer()
 }
 function pickGroup(id: string) {
@@ -208,8 +212,15 @@ function pickGroup(id: string) {
   page.value = 1
 }
 function swipe(e: TouchEvent) {
-  const dx = e.changedTouches[0].clientX - startX.value
-  if (Math.abs(dx) > 40) goTo(slide.value + (dx < 0 ? 1 : -1))
+  const start = bannerTouch
+  bannerTouch = undefined
+  const end = e.changedTouches[0]
+  if (e.touches.length) return
+  if (e.type === 'touchend' && start && end && start.identifier === end.identifier) {
+    const dx = end.clientX - start.clientX
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(end.clientY - start.clientY))
+      goTo(slide.value + (dx < 0 ? 1 : -1))
+  }
   startTimer()
 }
 const highlights = computed(
@@ -417,6 +428,7 @@ onBeforeUnmount(() => {
           @focusout="startTimer"
           @touchstart.passive="startSwipe"
           @touchend.passive="swipe"
+          @touchcancel.passive="swipe"
         >
           <Transition v-if="currentBanner" name="home-banner">
             <StorefrontBanner :key="currentBanner.imgUrl" :banner="currentBanner" eager />
@@ -445,6 +457,7 @@ onBeforeUnmount(() => {
                 v-for="(b, i) in activeBanners"
                 :key="b.imgUrl"
                 :aria-label="'第' + (i + 1) + '张'"
+                :aria-pressed="slide === i"
                 :class="{ on: slide === i }"
                 @click="goTo(i)"
               ></button>
@@ -521,11 +534,14 @@ onBeforeUnmount(() => {
       </aside>
     </section>
     <nav class="xd-tabs" aria-label="为你推荐">
-      <button :class="{ on: !selected }" @click="pickGroup('')"><StarFilled />精选推荐</button>
+      <button :class="{ on: !selected }" :aria-pressed="!selected" @click="pickGroup('')">
+        <StarFilled />精选推荐
+      </button>
       <button
         v-for="group in configuredSections"
         :key="group.sectionId"
         :class="{ on: selected === group.sectionId }"
+        :aria-pressed="selected === group.sectionId"
         @click="pickGroup(group.sectionId)"
       >
         <ProductImage v-if="group.products?.length" :src="group.products[0].mainImgUrl" alt="" />{{
@@ -572,5 +588,62 @@ onBeforeUnmount(() => {
         <ConsumerProductCard v-for="item in floor.products" :key="item.spuId" :product="item" />
       </div>
     </section>
+    <HomeCategoryFeed v-if="touchFeed && !categoriesPending" :categories="roots" />
   </div>
 </template>
+<style scoped>
+@media (pointer: coarse) {
+  .xd-front .xd-ad :deep(.storefront-banner),
+  .xd-front .xd-ad > a {
+    touch-action: pan-y pinch-zoom;
+  }
+  .xd-front .xd-ad :deep(img) {
+    object-fit: cover;
+  }
+  .xd-front .xd-ad .xd-arrow {
+    opacity: 1;
+    top: calc(50% - 22px);
+    width: 44px;
+    height: 44px;
+    background: transparent;
+  }
+  .xd-front .xd-ad .xd-arrow svg {
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 36%);
+  }
+  .xd-front .xd-ad .xd-dots {
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    max-width: calc(100% - 88px);
+    overflow-x: auto;
+    gap: 0;
+  }
+  .xd-front .xd-ad .xd-dots button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    height: 32px;
+    background: transparent;
+    padding: 0;
+  }
+  .xd-front .xd-ad .xd-dots button::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 5px;
+    background: #fffa;
+    box-shadow: 0 0 2px #0008;
+  }
+  .xd-front .xd-ad .xd-dots .on::before {
+    width: 18px;
+    background: white;
+  }
+  .xd-front .xd-tabs button {
+    min-height: 44px;
+  }
+}
+</style>

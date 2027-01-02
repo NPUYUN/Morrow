@@ -1,4 +1,5 @@
 import { ApiError, request } from './client'
+import { validDecimalId } from '../lib/decimal-id'
 import type { ManagementContext } from '../portal/management-api'
 
 export type MerchantMessageScope = 'ORDER' | 'AFTERSALE'
@@ -37,12 +38,7 @@ const invalid = (): never => {
   throw new ApiError('商家消息响应与当前契约不符，请重新加载。', 'INVALID_RESPONSE', 502)
 }
 const decimalId = (value: unknown): string => {
-  if (typeof value !== 'string' || !/^[1-9]\d{0,18}$/.test(value)) return invalid()
-  try {
-    if (BigInt(value) > 9223372036854775807n) return invalid()
-  } catch {
-    return invalid()
-  }
+  if (!validDecimalId(value)) return invalid()
   return value
 }
 const nonnegativeInt = (value: unknown): number | null =>

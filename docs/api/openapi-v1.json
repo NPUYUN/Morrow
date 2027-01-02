@@ -577,7 +577,7 @@
             "method": "POST",
             "path": "/mall4cloud_auth/ua/login",
             "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/LoginController.java",
-            "line": 50,
+            "line": 55,
             "handler": "login",
             "signature": "public ServerResponseEntity<TokenInfoVO> login( @Valid @RequestBody AuthenticationDTO authenticationDTO, HttpServletRequest request) {"
           }
@@ -953,7 +953,7 @@
             "method": "POST",
             "path": "/mall4cloud_auth/login_out",
             "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/LoginController.java",
-            "line": 99,
+            "line": 105,
             "handler": "loginOut",
             "signature": "public ServerResponseEntity<TokenInfoVO> loginOut() {"
           }
@@ -3261,9 +3261,9 @@
             "method": "POST",
             "path": "/mall4cloud_user/ua/user/register",
             "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserRegisterController.java",
-            "line": 30,
+            "line": 31,
             "handler": "register",
-            "signature": "public ServerResponseEntity<Void> register(@RequestBody UserRegisterDTO param) {"
+            "signature": "public ServerResponseEntity<Void> register(@RequestBody UserRegisterDTO param, HttpServletRequest request) {"
           }
         ],
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
@@ -90430,7 +90430,8 @@
                             "nickName": "数码生活",
                             "hasAccount": 1,
                             "status": 1,
-                            "version": 1
+                            "version": 1,
+                            "shopId": "2001"
                           }
                         ],
                         "total": 1,
@@ -90818,7 +90819,8 @@
                         "nickName": "数码生活",
                         "hasAccount": 1,
                         "status": 1,
-                        "version": 1
+                        "version": 1,
+                        "shopId": "2001"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -152560,13 +152562,13 @@
             "anyOf": [
               {
                 "type": "string",
-                "description": "原退款业务号；不透明字符串，保留前缀与原值",
+                "description": "售后退款引用。尚无编号时返回 null。现金退款用正 Long 的十进制字符串。零现金权益结算保留 zero- 前缀和原授权号，当前为 zero- 加 36 字符 UUID，共 41 字符。零现金引用仅展示，不能用于支付退款查询或重试。",
                 "minLength": 1,
-                "maxLength": 128,
+                "maxLength": 85,
                 "examples": [
-                  "refund-1001"
+                  "9301"
                 ],
-                "pattern": "^[A-Za-z0-9_-]+$"
+                "pattern": "^(?:[1-9][0-9]{0,18}|zero-[A-Za-z0-9_-]{1,80})$"
               },
               {
                 "type": "null"
@@ -167021,21 +167023,14 @@
             ]
           },
           "shopId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
-                "minLength": 1,
-                "maxLength": 19,
-                "examples": [
-                  "1001"
-                ],
-                "pattern": "^[1-9][0-9]{0,18}$"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "description": "店铺员工所属店铺，必须与当前商家会话 tenantId 一致",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
           },
           "roleIds": {
             "type": "array",
@@ -167059,7 +167054,8 @@
           "nickName",
           "hasAccount",
           "status",
-          "version"
+          "version",
+          "shopId"
         ],
         "additionalProperties": false
       },
@@ -171164,6 +171160,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "2748f20dc11982e6daae4e0cea17f7e711ef54bcbb568b11dd17b2284276d533",
+  "x-source-backend-fingerprint": "f8ad2fec37793b52fb435421415134285d76b2d775e9122ef3d7f81f09e812f6",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

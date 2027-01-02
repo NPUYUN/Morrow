@@ -19,8 +19,9 @@ const captcha = ref(false),
   cooldown = ref(0)
 const session = useSession()
 let generation = 0
+let retryAt = 0
 const timer = setInterval(() => {
-  if (cooldown.value > 0) cooldown.value--
+  if (cooldown.value > 0) cooldown.value = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000))
 }, 1000)
 const local = allowsLocalSmsTestLink(window.location.hostname)
 watch([phone, () => session.sessionId], () => {
@@ -28,6 +29,7 @@ watch([phone, () => session.sessionId], () => {
   requestId.value = ''
   code.value = ''
   captcha.value = false
+  cooldown.value = 0
   mode.value = ''
   notice.value = ''
 })
@@ -41,16 +43,26 @@ async function verified(proof: string) {
   busy.value = true
   captcha.value = false
   notice.value = ''
+  if (props.scene === 'LOGIN') {
+    requestId.value = ''
+    code.value = ''
+    mode.value = ''
+  }
   try {
     const result = await authApi.sendSms(phone.value, props.scene, proof)
     if (current !== generation) return
     requestId.value = result.requestId
     mode.value = result.deliveryMode
+    retryAt = Date.now() + result.cooldownSeconds * 1000
     cooldown.value = result.cooldownSeconds
     notice.value =
       mode.value === 'TEST_SINK_NO_DELIVERY'
-        ? '验证码已写入本机 TEST 收件箱。'
-        : '验证码申请已受理。'
+        ? local
+          ? '验证码已写入本机 TEST 收件箱。'
+          : '测试模式不会发送手机短信，请联系演示负责人读取测试验证码。'
+        : mode.value === 'UNKNOWN'
+          ? '短信发送渠道未确认，请确认收到验证码后再继续。'
+          : '验证码申请已受理。'
   } catch (reason) {
     if (current === generation) notice.value = errorMessage(reason)
   } finally {
@@ -69,6 +81,8 @@ async function verified(proof: string) {
       v-model="phone"
       placeholder="请输入手机号"
       type="tel"
+      inputmode="numeric"
+      enterkeyhint="next"
       autocomplete="tel"
       maxlength="11"
       pattern="1[3-9][0-9]{9}"
@@ -89,6 +103,7 @@ async function verified(proof: string) {
         v-model="code"
         placeholder="请输入 6 位验证码"
         inputmode="numeric"
+        :enterkeyhint="scene === 'LOGIN' ? 'go' : 'next'"
         autocomplete="one-time-code"
         pattern="[0-9]{6}"
         maxlength="6"

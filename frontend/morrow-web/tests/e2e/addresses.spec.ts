@@ -244,13 +244,14 @@ for (const width of [320, 390, 1440])
     await page.getByLabel('邮编（选填）', { exact: true }).fill('710100')
     await expect(page.getByRole('button', { name: '保存地址', exact: true })).toBeEnabled()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    const inputs = page.locator(
-      '.address-editor input:not([type="checkbox"]), .address-editor select',
-    )
-    for (const element of await inputs.all())
+    for (const field of ['收货人', '手机号', '省份', '城市', '区县', '详细地址', '邮编（选填）']) {
+      const element = page.getByLabel(field, { exact: true })
+      await expect(element).toBeVisible()
       expect(
         await element.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
+        `${field} at ${width}px`,
       ).toBeGreaterThanOrEqual(16)
+    }
     if (width !== 390)
       await page.screenshot({
         path: testInfo.outputPath(`address-editor-${width}.png`),
@@ -275,10 +276,13 @@ test('leaving during a create keeps a read-before-retry gate on return', async (
   await fillNew(page)
   await page.getByRole('button', { name: '保存地址', exact: true }).click()
   await expect.poll(() => writes).toBe(1)
-  await page.getByRole('link', { name: '首页', exact: true }).first().click()
+  await page
+    .getByRole('navigation', { name: '当前位置' })
+    .getByRole('link', { name: '首页', exact: true })
+    .click()
   await expect(page).toHaveURL(/\/$/)
   release()
-  await page.getByRole('link', { name: '收货地址', exact: true }).first().click()
+  await page.getByRole('banner').getByRole('link', { name: '收货地址', exact: true }).click()
   await expect(page.getByRole('heading', { name: '操作结果尚未确认', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '新收件人', exact: true })).toBeVisible()
   expect(writes).toBe(1)
@@ -306,7 +310,8 @@ test('a late old-account update cannot modify the new account page or its recove
   await expect.poll(() => seen).toBe(true)
   await page.getByRole('button', { name: '退出登录', exact: true }).click()
   state.rows = [{ ...row, addrId: '995', consignee: '当前账号收件人' }]
-  await page.getByRole('link', { name: '收货地址', exact: true }).first().click()
+  await expect(page).toHaveURL(/\/$/)
+  await page.getByRole('banner').getByRole('link', { name: '收货地址', exact: true }).click()
   await page.getByLabel('手机号', { exact: true }).fill('19900000002')
   await page.getByLabel('密码', { exact: true }).fill('Morrow7abcdef')
   await page.getByRole('button', { name: '登录', exact: true }).click()

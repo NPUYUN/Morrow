@@ -1,0 +1,28 @@
+html.consumer-dialog-open {
+  overflow: hidden;
+}
+.consumer-dialog-shade {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 3000;
+  background: rgb(0 0 0 / 55%);
+}
+dialog[data-consumer-dialog]:not([open]) {
+  display: none;
+}
+dialog[data-consumer-dialog][open] {
+  display: block;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: fit-content;
+  max-height: 94vh;
+  max-width: 100%;
+  overflow: auto;
+  z-index: 3001;
+}

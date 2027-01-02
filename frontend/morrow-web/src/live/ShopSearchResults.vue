@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { consumerCenter, type ConsumerPage, type ShopSearchCard } from '../api/consumer-center'
-import { errorMessage } from '../api/client'
+import { consumerCenter, type ShopSearchCard } from '../api/consumer-center'
+import { useSearchPages } from '../lib/useSearchPages'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
 import ShopIcon from '../components/ShopIcon.vue'
@@ -11,27 +11,15 @@ const route = useRoute()
 const keyword = computed(() =>
   typeof route.query.keyword === 'string' ? route.query.keyword.trim().slice(0, 100) : '',
 )
-const page = computed(() => Math.max(1, Math.min(500, Math.trunc(Number(route.query.page) || 1))))
-const result = ref<ConsumerPage<ShopSearchCard>>()
-const loading = ref(true)
-const error = ref('')
-let controller: AbortController | undefined
-
-async function load() {
-  controller?.abort()
-  const current = new AbortController()
-  controller = current
-  loading.value = true
-  error.value = ''
-  try {
-    const data = await consumerCenter.searchShops(page.value, keyword.value, current.signal)
-    if (!current.signal.aborted) result.value = data
-  } catch (reason) {
-    if (!current.signal.aborted) error.value = errorMessage(reason)
-  } finally {
-    if (!current.signal.aborted) loading.value = false
-  }
-}
+const firstPage = computed(() =>
+  Math.max(1, Math.min(500, Math.trunc(Number(route.query.page) || 1))),
+)
+const { list, page, pages, loading, error, appending, appendError, pager, reload, next } =
+  useSearchPages<ShopSearchCard>(
+    firstPage,
+    (number, signal) => consumerCenter.searchShops(number, keyword.value, signal),
+    (shop) => shop.shopId,
+  )
 
 const link = (number: number) => ({
   name: 'search',
@@ -41,23 +29,18 @@ const link = (number: number) => ({
     page: number === 1 ? undefined : number,
   },
 })
-watch([keyword, page], load, { immediate: true })
-onUnmounted(() => controller?.abort())
+watch([keyword, firstPage], reload, { immediate: true })
 </script>
 
 <template>
-  <section :aria-busy="loading">
+  <section :aria-busy="loading || appending">
     <h1>{{ keyword ? `“${keyword}”的店铺` : '全部店铺' }}</h1>
     <p v-if="loading" role="status">正在查找店铺…</p>
-    <PageState v-else-if="error" title="店铺加载失败" :message="error" error @retry="load" />
-    <PageState
-      v-else-if="!result?.list.length"
-      title="没有找到店铺"
-      message="可以试试店铺名称的一部分。"
-    />
+    <PageState v-else-if="error" title="店铺加载失败" :message="error" error @retry="reload" />
+    <PageState v-else-if="!list.length" title="没有找到店铺" message="可以试试店铺名称的一部分。" />
     <div v-else class="shop-results">
       <RouterLink
-        v-for="shop in result.list"
+        v-for="shop in list"
         :key="shop.shopId"
         :to="`/shops/${shop.shopId}`"
         class="trade-section shop-result"
@@ -70,14 +53,25 @@ onUnmounted(() => controller?.abort())
         </div>
       </RouterLink>
     </div>
+    <p v-if="appending" role="status">正在加载更多店铺…</p>
+    <p v-else-if="appendError" role="alert">
+      店铺加载失败：{{ appendError }} <button class="button" @click="next">重试加载</button>
+    </p>
     <nav
-      v-if="!loading && !error && result && result.pages > 1"
+      v-if="!loading && !error && pages > 1"
+      ref="pager"
       class="pagination"
       aria-label="店铺分页"
     >
-      <RouterLink v-if="page > 1" class="button" :to="link(page - 1)">上一页</RouterLink>
-      <span aria-current="page">{{ page }} / {{ result.pages }}</span>
-      <RouterLink v-if="page < result.pages && page < 500" class="button" :to="link(page + 1)"
+      <RouterLink
+        v-if="page > 1"
+        class="button"
+        :to="link(page - 1)"
+        @click="page - 1 === firstPage && reload()"
+        >上一页</RouterLink
+      >
+      <span aria-current="page">{{ page }} / {{ pages }}</span>
+      <RouterLink v-if="page < pages && page < 500" class="button" :to="link(page + 1)"
         >下一页</RouterLink
       >
     </nav>

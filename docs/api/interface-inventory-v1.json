@@ -22,7 +22,7 @@
           "method": "POST",
           "path": "/mall4cloud_auth/ua/login",
           "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/LoginController.java",
-          "line": 50,
+          "line": 55,
           "handler": "login",
           "signature": "public ServerResponseEntity<TokenInfoVO> login( @Valid @RequestBody AuthenticationDTO authenticationDTO, HttpServletRequest request) {"
         }
@@ -60,7 +60,7 @@
           "method": "POST",
           "path": "/mall4cloud_auth/login_out",
           "source": "backend/mall4cloud-auth/src/main/java/com/mall4j/cloud/auth/controller/LoginController.java",
-          "line": 99,
+          "line": 105,
           "handler": "loginOut",
           "signature": "public ServerResponseEntity<TokenInfoVO> loginOut() {"
         }
@@ -271,9 +271,9 @@
           "method": "POST",
           "path": "/mall4cloud_user/ua/user/register",
           "source": "backend/mall4cloud-user/src/main/java/com/mall4j/cloud/user/controller/app/UserRegisterController.java",
-          "line": 30,
+          "line": 31,
           "handler": "register",
-          "signature": "public ServerResponseEntity<Void> register(@RequestBody UserRegisterDTO param) {"
+          "signature": "public ServerResponseEntity<Void> register(@RequestBody UserRegisterDTO param, HttpServletRequest request) {"
         }
       ],
       "requestSchema": {

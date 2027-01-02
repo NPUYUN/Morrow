@@ -21,6 +21,7 @@
     "src/**/*.vue",
     "vite.config.ts",
     "playwright.config.ts",
+    "playwright.h5.config.ts",
     "tests/**/*.ts",
     "playwright.prototype.config.ts",
     "build/**/*.ts",

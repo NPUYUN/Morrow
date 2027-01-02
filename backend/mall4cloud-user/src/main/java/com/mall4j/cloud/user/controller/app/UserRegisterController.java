@@ -3,7 +3,8 @@ package com.mall4j.cloud.user.controller.app;
 
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
-import com.mall4j.cloud.common.util.IpHelper;
+import com.mall4j.cloud.common.util.ConsumerWebClient;
+import jakarta.servlet.http.HttpServletRequest;
 import com.mall4j.cloud.user.dto.UserRegisterDTO;
 import com.mall4j.cloud.user.service.UserService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,9 +29,9 @@ public class UserRegisterController {
     private  UserService userService;
     @Operation(summary = "注册")
     @PostMapping
-    public ServerResponseEntity<Void> register(@RequestBody UserRegisterDTO param) {
+    public ServerResponseEntity<Void> register(@RequestBody UserRegisterDTO param, HttpServletRequest request) {
         validate(param);
-        userService.save(param, IpHelper.getIpAddr());
+        userService.save(param, ConsumerWebClient.from(request));
         // Registration deliberately does not create an access token or implicit browser session.
         return ServerResponseEntity.success();
     }

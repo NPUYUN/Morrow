@@ -9,6 +9,7 @@ import com.mall4j.cloud.api.leaf.feign.SegmentFeignClient;
 import com.mall4j.cloud.api.platform.feign.ConfigFeignClient;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
+import com.mall4j.cloud.common.util.ConsumerWebClient;
 import com.mall4j.cloud.user.mapper.UserMapper;
 import com.mall4j.cloud.user.model.User;
 import com.mall4j.cloud.user.dto.UserRegisterDTO;
@@ -48,7 +49,7 @@ class UserRegistrationFlowTest {
         when(accounts.consumeSmsCode(any(SmsCodeConsumeDTO.class))).thenReturn(ServerResponseEntity.success());
         when(accounts.save(any(AuthAccountDTO.class))).thenReturn(ServerResponseEntity.success(AUTH_UID));
 
-        assertEquals(AUTH_UID, service.save(registration(), "127.0.0.1"));
+        assertEquals(AUTH_UID, service.save(registration(), new ConsumerWebClient("MOBILE", "127.0.0.1", "IOS", "SAFARI/17")));
 
         var sms = org.mockito.ArgumentCaptor.forClass(SmsCodeConsumeDTO.class);
         verify(accounts).consumeSmsCode(sms.capture());
@@ -66,6 +67,7 @@ class UserRegistrationFlowTest {
 
         var user = org.mockito.ArgumentCaptor.forClass(User.class);
         verify(users).save(user.capture());
+        verify(users).insertRegistrationChannel(USER_ID, "MOBILE");
         assertEquals(USER_ID, user.getValue().getUserId());
         assertEquals("Morrow learner", user.getValue().getNickName());
         verify(users).insertRegistrationConsent(USER_ID, "TERMS", TERMS_VERSION, "127.0.0.1");
@@ -91,7 +93,7 @@ class UserRegistrationFlowTest {
                 .thenReturn(ServerResponseEntity.success("2026-12"));
 
         ApiV1Exception error = assertThrows(ApiV1Exception.class,
-                () -> service.save(registration(), "127.0.0.1"));
+                () -> service.save(registration(), ConsumerWebClient.from(null)));
         assertEquals("VALIDATION_FAILED", error.getCode());
         verify(accounts, never()).consumeSmsCode(any());
         verify(accounts, never()).save(any());

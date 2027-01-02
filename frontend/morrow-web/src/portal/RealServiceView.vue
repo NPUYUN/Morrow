@@ -1135,6 +1135,37 @@ async function refreshProgress() {
 function visibleProgress() {
   if (document.visibilityState === 'visible') void refreshProgress()
 }
+let mobileFieldTimer: ReturnType<typeof setTimeout> | undefined
+let mobileFieldFrame = 0
+function isMobileTextField(value: Element | null): value is HTMLInputElement | HTMLTextAreaElement {
+  if (value instanceof HTMLTextAreaElement) return true
+  return (
+    value instanceof HTMLInputElement &&
+    ['email', 'number', 'password', 'search', 'tel', 'text', 'url'].includes(value.type)
+  )
+}
+function keepFocusedServiceFieldVisible() {
+  if (mobileFieldTimer) clearTimeout(mobileFieldTimer)
+  if (mobileFieldFrame) {
+    cancelAnimationFrame(mobileFieldFrame)
+    mobileFieldFrame = 0
+  }
+  mobileFieldTimer = setTimeout(() => {
+    mobileFieldFrame = requestAnimationFrame(() => {
+      mobileFieldFrame = requestAnimationFrame(() => {
+        mobileFieldFrame = 0
+        const field = document.activeElement
+        if (!isMobileTextField(field) || !field.closest('.cx-service-form')) return
+        const bounds = field.getBoundingClientRect()
+        const viewport = window.visualViewport
+        const top = viewport?.offsetTop || 0
+        const bottom = top + (viewport?.height || window.innerHeight)
+        if (bounds.top < top + 16 || bounds.bottom > bottom - 16)
+          field.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' })
+      })
+    })
+  }, 80)
+}
 onMounted(() => {
   progressTimer = setInterval(() => {
     if (document.visibilityState === 'visible' && aftersale.value?.status === 'REFUNDING')
@@ -1142,6 +1173,9 @@ onMounted(() => {
   }, 5000)
   window.addEventListener('focus', visibleProgress)
   document.addEventListener('visibilitychange', visibleProgress)
+  document.addEventListener('focusin', keepFocusedServiceFieldVisible)
+  window.addEventListener('resize', keepFocusedServiceFieldVisible)
+  window.visualViewport?.addEventListener('resize', keepFocusedServiceFieldVisible)
 })
 watch(
   () => route.fullPath,
@@ -1156,6 +1190,11 @@ onBeforeUnmount(() => {
   clearInterval(progressTimer)
   window.removeEventListener('focus', visibleProgress)
   document.removeEventListener('visibilitychange', visibleProgress)
+  document.removeEventListener('focusin', keepFocusedServiceFieldVisible)
+  window.removeEventListener('resize', keepFocusedServiceFieldVisible)
+  window.visualViewport?.removeEventListener('resize', keepFocusedServiceFieldVisible)
+  if (mobileFieldTimer) clearTimeout(mobileFieldTimer)
+  if (mobileFieldFrame) cancelAnimationFrame(mobileFieldFrame)
 })
 const reviewLabels: Record<string, string> = {
   PENDING: '待审核',
@@ -1222,25 +1261,33 @@ const reviewLabels: Record<string, string> = {
       </p>
       <label
         >申请明细
-        <select
-          v-model="itemId"
-          :disabled="pendingAftersaleRecovery"
-          @change="setRefundItem(itemId, true)"
-        >
-          <option v-if="pendingAftersaleRecovery" :value="itemId">
-            {{ selectedItem?.spuName || itemId }}
-          </option>
-          <option v-if="requestedRefundItemUnavailable" :value="itemId" disabled>
-            {{
-              selectedItem?.spuName
-                ? `${selectedItem.spuName}（当前不可申请）`
-                : '链接指定的明细不可用'
-            }}
-          </option>
-          <option v-for="item in refundableItems" :key="item.orderItemId" :value="item.orderItemId">
-            {{ item.name }} · 剩余 {{ item.refundableQuantity }} 件、{{ money(item.refundableFee) }}
-          </option>
-        </select>
+        <span class="refund-item-control">
+          <select
+            v-model="itemId"
+            :disabled="pendingAftersaleRecovery"
+            @change="setRefundItem(itemId, true)"
+          >
+            <option v-if="pendingAftersaleRecovery" :value="itemId">
+              {{ selectedItem?.spuName || itemId }}
+            </option>
+            <option v-if="requestedRefundItemUnavailable" :value="itemId" disabled>
+              {{
+                selectedItem?.spuName
+                  ? `${selectedItem.spuName}（当前不可申请）`
+                  : '链接指定的明细不可用'
+              }}
+            </option>
+            <option
+              v-for="item in refundableItems"
+              :key="item.orderItemId"
+              :value="item.orderItemId"
+            >
+              {{ item.name }} · 剩余 {{ item.refundableQuantity }} 件、{{
+                money(item.refundableFee)
+              }}
+            </option>
+          </select>
+        </span>
       </label>
       <p v-if="requestedRefundItemUnavailable" class="field-error" role="alert">
         {{ requestedRefundItemMessage }}
@@ -1868,5 +1915,40 @@ const reviewLabels: Record<string, string> = {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+@media (max-width: 1024px), (pointer: coarse) {
+  /* WebKit can retain the widest native option as the flex label's scroll width. */
+  .cx-service-page .service-form > label:not(.check-label) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cx-service-page .service-form select {
+    width: 100%;
+    text-overflow: ellipsis;
+  }
+  /* Keep the native picker's intrinsic option width inside its own box, with room for the focus ring. */
+  .refund-item-control {
+    min-width: 0;
+    overflow: hidden;
+    margin: -4px;
+    padding: 4px;
+  }
+  .cx-service-page .trade-section:is(.member-form, .service-form) :is(input, select, textarea) {
+    font-size: 16px;
+    min-width: 0;
+    max-width: 100%;
+    scroll-margin-block: 88px;
+  }
+  .cx-service-page .service-form :is(input:not([type='checkbox']), select, button),
+  .cx-service-page .trade-section .button,
+  .cx-service-page .return-case .button,
+  .cx-service-page .service-links .button,
+  .route-surface.cx-task-page .breadcrumb a {
+    min-height: 44px;
+  }
+  .route-surface.cx-task-page .breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+  }
 }
 </style>

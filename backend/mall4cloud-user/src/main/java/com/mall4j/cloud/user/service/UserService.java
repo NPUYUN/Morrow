@@ -3,6 +3,7 @@ package com.mall4j.cloud.user.service;
 import com.mall4j.cloud.api.user.vo.UserApiVO;
 import com.mall4j.cloud.common.database.dto.PageDTO;
 import com.mall4j.cloud.common.database.vo.PageVO;
+import com.mall4j.cloud.common.util.ConsumerWebClient;
 import com.mall4j.cloud.user.dto.UserRegisterDTO;
 import com.mall4j.cloud.user.model.User;
 
@@ -49,5 +50,5 @@ public interface UserService {
 	 * @param param 注册信息
 	 * @return uid
 	 */
-    Long save(UserRegisterDTO param, String registrationIp);
+    Long save(UserRegisterDTO param, ConsumerWebClient client);
 }

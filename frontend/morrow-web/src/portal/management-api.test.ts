@@ -181,14 +181,27 @@ describe('merchant and platform management API adapters', () => {
     })
   })
 
-  it('keeps nullable numeric refund IDs and opaque zero-settlement IDs without losing precision', async () => {
+  it('reads a mixed page including a 41-character zero settlement and never sends it to payment', async () => {
+    const settlementId = 'zero-3b5e673a-c671-4105-81d7-f31a0c41382b'
+    const settled = {
+      ...aftersale,
+      aftersaleId: '9104',
+      status: 'COMPLETED',
+      items: [{ orderItemId: '9204', quantity: 1, refundGoodsFee: 0 }],
+      refundGoodsFee: 0,
+      refundFreightFee: 0,
+      refundTotalFee: 0,
+      refundId: settlementId,
+    }
+    expect(settlementId).toHaveLength(41)
     vi.mocked(request).mockResolvedValueOnce({
       list: [
         aftersale,
         { ...aftersale, aftersaleId: '9102', refundId: 'zero-auth-900' },
         { ...aftersale, aftersaleId: '9103', refundId: '9223372036854775807' },
+        settled,
       ],
-      total: 3,
+      total: 4,
       pages: 1,
       pageNum: 1,
       pageSize: 20,
@@ -201,13 +214,39 @@ describe('merchant and platform management API adapters', () => {
       null,
       'zero-auth-900',
       '9223372036854775807',
+      settlementId,
     ])
-    await expect(
-      managementApi.merchantRefund('zero-auth-900', { sessionId: 'merchant-token' }),
-    ).rejects.toMatchObject({
-      code: 'INVALID_RESPONSE',
+    const context = { sessionId: 'merchant-token' }
+    vi.mocked(request).mockResolvedValueOnce(settled)
+    await expect(managementApi.aftersale(settled.aftersaleId, context)).resolves.toMatchObject({
+      refundId: settlementId,
     })
-    expect(vi.mocked(request)).toHaveBeenCalledTimes(1)
+    for (const reference of ['zero-auth-900', settlementId]) {
+      await expect(managementApi.merchantRefund(reference, context)).rejects.toMatchObject({
+        code: 'INVALID_RESPONSE',
+      })
+      await expect(
+        managementApi.retryRefund(reference, 1, 'retry-key-123456789', context),
+      ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+    }
+    expect(vi.mocked(request)).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects arbitrary refund references without weakening other ID fields', () => {
+    for (const refundId of [
+      'zero-',
+      'zero-../other',
+      'zero-a/b',
+      'zero-' + 'a'.repeat(81),
+      '9'.repeat(41),
+      '9223372036854775808',
+      '3b5e673a-c671-4105-81d7-f31a0c41382b',
+    ]) {
+      expect(() => managementApi.parseAftersale({ ...aftersale, refundId })).toThrow(ApiError)
+    }
+    expect(() => managementApi.parseAftersale({ ...aftersale, shopId: 'zero-auth-900' })).toThrow(
+      ApiError,
+    )
   })
 
   it('reads and writes the shop singleton return address with the service version', async () => {

@@ -15,7 +15,7 @@ import com.mall4j.cloud.common.database.util.PageUtil;
 import com.mall4j.cloud.common.database.vo.PageVO;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ServerResponseEntity;
-import com.mall4j.cloud.common.util.IpHelper;
+import com.mall4j.cloud.common.util.ConsumerWebClient;
 import com.mall4j.cloud.user.dto.UserRegisterDTO;
 import com.mall4j.cloud.user.model.User;
 import com.mall4j.cloud.user.mapper.UserMapper;
@@ -82,7 +82,8 @@ public class UserServiceImpl implements UserService {
     @Override
     @GlobalTransactional(rollbackFor = Exception.class)
     @Transactional(rollbackFor = Exception.class)
-    public Long save(UserRegisterDTO param, String registrationIp) {
+    public Long save(UserRegisterDTO param, ConsumerWebClient client) {
+        String registrationIp = client.peerIp();
         this.checkRegisterInfo(param);
 
         String publishedTermsVersion = getPublishedTermsVersion();
@@ -134,6 +135,7 @@ public class UserServiceImpl implements UserService {
         user.setStatus(1);
         // 这里保存之后才有用户id
         userMapper.save(user);
+        userMapper.insertRegistrationChannel(userId, client.channel());
         members.initialize(userId);
         userMapper.insertRegistrationConsent(userId, "TERMS", publishedTermsVersion, safeIp(registrationIp));
 

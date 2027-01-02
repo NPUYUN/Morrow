@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, request } from '../../api/client'
 import { isMerchantV1, merchantApi } from './api'
+import { merchantOperationsApi } from './operations-api'
 
 vi.mock('../../api/client', async () => {
   const actual = await vi.importActual<typeof import('../../api/client')>('../../api/client')
@@ -123,6 +124,25 @@ const orderDetail = {
 
 describe('merchant v1 API adapters', () => {
   beforeEach(() => vi.mocked(request).mockReset())
+
+  it('checks staff ownership on both operations list and detail reads', async () => {
+    const ctx = { sessionId: 'merchant-token', tenantId: '77' }
+    const api = merchantOperationsApi
+    for (const shopId of ['77', 77, null, undefined, '88']) {
+      const row = { shopId, shopUserId: '11' }
+      vi.mocked(request)
+        .mockResolvedValueOnce({ list: [row], total: 1, pages: 1 })
+        .mockResolvedValueOnce(row)
+      const list = api.list('employees', 1, '', ctx)
+      if (shopId === '77' || shopId === 77) {
+        await expect(list).resolves.toMatchObject({ rows: [row] })
+        await expect(api.detail('employees', '11', ctx)).resolves.toEqual(row)
+      } else {
+        await expect(list).rejects.toThrow('不属于当前店铺')
+        await expect(api.detail('employees', '11', ctx)).rejects.toThrow('不属于当前店铺')
+      }
+    }
+  })
 
   it('loads product details with the query spuId on the frozen path', async () => {
     vi.mocked(request).mockResolvedValue(product)

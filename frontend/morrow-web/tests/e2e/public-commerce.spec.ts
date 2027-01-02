@@ -638,7 +638,7 @@ test('a pending address response cannot cross logout and a new login', async ({ 
   await expect.poll(() => firstSeen).toBe(true)
   await page.getByRole('button', { name: '退出登录', exact: true }).click()
   await expect(page).toHaveURL(/\/$/)
-  await page.getByRole('link', { name: '收货地址', exact: true }).first().click()
+  await page.getByRole('banner').getByRole('link', { name: '收货地址', exact: true }).click()
   await expect(page).toHaveURL(/login/)
   await page.getByLabel('手机号').fill('19900000002')
   await page.getByLabel('密码', { exact: true }).fill('Morrow7abcdef')

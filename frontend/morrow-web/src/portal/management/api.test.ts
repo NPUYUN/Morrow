@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { request } from '../../api/client'
+import { matchesEmployeeShop } from './projection-ids'
 import {
   managementApi,
   parseAftersale,
@@ -51,6 +52,37 @@ const aftersale = {
   version: 1,
 }
 describe('management boundary projections', () => {
+  it('requires an exact, lossless employee shop ID from the current merchant tenant', () => {
+    expect(matchesEmployeeShop('9910000000001', '9910000000001')).toBe(true)
+    expect(matchesEmployeeShop(9910000000001, '9910000000001')).toBe(true)
+    expect(matchesEmployeeShop('9223372036854775807', '9223372036854775807')).toBe(true)
+    for (const shopId of [undefined, null, '', '0', '077', 77.5, 88, '88', true, ['77']]) {
+      expect(matchesEmployeeShop(shopId, '77')).toBe(false)
+    }
+    expect(matchesEmployeeShop(9007199254740992, '9007199254740992')).toBe(false)
+    expect(matchesEmployeeShop('0', '0')).toBe(false)
+    expect(matchesEmployeeShop(undefined, undefined)).toBe(false)
+  })
+
+  it('preserves zero-cash settlement IDs only in refund references from the expected shop', () => {
+    const settled = {
+      ...aftersale,
+      status: 'COMPLETED',
+      items: [{ orderItemId: '3', quantity: 1, refundGoodsFee: 0 }],
+      refundGoodsFee: 0,
+      refundTotalFee: 0,
+      refundId: 'zero-3b5e673a-c671-4105-81d7-f31a0c41382b',
+    }
+    expect(parseAftersale(settled, '77', '1').refundId).toBe(settled.refundId)
+    expect(() => parseAftersale(settled, '88', '1')).toThrow()
+    for (const change of [
+      { refundId: 'zero-a/b' },
+      { refundId: '9'.repeat(41) },
+      { orderId: settled.refundId },
+    ])
+      expect(() => parseAftersale({ ...settled, ...change }, '77', '1')).toThrow()
+  })
+
   it('requires the current role and an owned merchant tenant', () => {
     const session = {
       sysType: 2,

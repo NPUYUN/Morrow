@@ -1,4 +1,5 @@
 import { ApiError, request } from './client'
+import { validDecimalId } from '../lib/decimal-id'
 import type { Id } from './shop'
 
 export interface Address {
@@ -52,8 +53,7 @@ function invalidTradeResponse(): never {
 
 function decimalId(value: unknown): Id {
   const text = typeof value === 'string' ? value : ''
-  if (!/^[1-9]\d{0,18}$/.test(text) || BigInt(text) > 9223372036854775807n)
-    return invalidTradeResponse()
+  if (!validDecimalId(text)) return invalidTradeResponse()
   return text
 }
 

@@ -6,7 +6,7 @@ import com.mall4j.cloud.api.auth.vo.TokenInfoVO;
 import com.mall4j.cloud.api.rbac.dto.ClearUserPermissionsCacheDTO;
 import com.mall4j.cloud.api.rbac.feign.PermissionFeignClient;
 import com.mall4j.cloud.auth.dto.SmsCodeConsumeRequest;
-import com.mall4j.cloud.auth.manager.TokenStore;
+import com.mall4j.cloud.auth.service.ConsumerLoginIssuer;
 import com.mall4j.cloud.auth.mapper.AuthAccountMapper;
 import com.mall4j.cloud.auth.service.SmsCodeService;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
@@ -24,13 +24,13 @@ import static com.mall4j.cloud.common.util.BusinessInput.*;
 public class SmsLoginController {
     private final SmsCodeService sms;
     private final AuthAccountMapper accounts;
-    private final TokenStore tokens;
+    private final ConsumerLoginIssuer issuer;
     private final PermissionFeignClient permissions;
     private final StringRedisTemplate redis;
     @Value("${mall4cloud.auth.login.require-https:true}") private boolean requireHttps;
     private static final DefaultRedisScript<Long> RATE=new DefaultRedisScript<>("local n=redis.call('INCR',KEYS[1]);if n==1 then redis.call('EXPIRE',KEYS[1],60) end;return n",Long.class);
-    public SmsLoginController(SmsCodeService sms,AuthAccountMapper accounts,TokenStore tokens,PermissionFeignClient permissions,StringRedisTemplate redis) {
-        this.sms=sms;this.accounts=accounts;this.tokens=tokens;this.permissions=permissions;this.redis=redis;
+    public SmsLoginController(SmsCodeService sms,AuthAccountMapper accounts,ConsumerLoginIssuer issuer,PermissionFeignClient permissions,StringRedisTemplate redis) {
+        this.sms=sms;this.accounts=accounts;this.issuer=issuer;this.permissions=permissions;this.redis=redis;
     }
     @PostMapping("/ua/sms/login")
     public ServerResponseEntity<TokenInfoVO> login(@RequestBody JsonNode body,HttpServletRequest request) {
@@ -54,7 +54,7 @@ public class SmsLoginController {
         var clear=new ClearUserPermissionsCacheDTO();clear.setUserId(identity.getUserId());clear.setSysType(0);
         var response=permissions.clearUserPermissionsCache(clear);
         if(response==null || !response.isSuccess()) throw ApiV1Exception.rejected("SERVICE_UNAVAILABLE");
-        return ServerResponseEntity.success(tokens.storeAndGetVo(identity));
+        return ServerResponseEntity.success(issuer.issue(identity, request));
     }
     private String hash(String value) {
         try {return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));}

@@ -20,6 +20,11 @@ const overflow = ref(false)
 const previous = ref(false),
   next = ref(false)
 let observer: ResizeObserver | undefined
+let measureFrame = 0
+function scheduleMeasure() {
+  cancelAnimationFrame(measureFrame)
+  measureFrame = requestAnimationFrame(measure)
+}
 const links = [
   ['/', '首页'],
   ['/categories', '全部分类'],
@@ -40,10 +45,14 @@ function measure() {
 }
 function scroll(direction: number) {
   const element = track.value
-  element?.scrollBy({
-    left: direction * element.clientWidth,
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-  })
+  if (!element) return
+  const left = direction * element.clientWidth
+  if (
+    typeof element.scrollBy !== 'function' ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    element.scrollLeft += left
+  else element.scrollBy({ left, behavior: 'smooth' })
 }
 watch(
   () => route.path,
@@ -55,11 +64,19 @@ watch(
   },
 )
 onMounted(() => {
-  observer = new ResizeObserver(measure)
-  if (track.value) observer.observe(track.value)
+  if (typeof ResizeObserver !== 'undefined') {
+    // Adding the overflow arrows resizes the track. Measure outside the
+    // observer's delivery cycle, including when rotating a tablet.
+    observer = new ResizeObserver(scheduleMeasure)
+    if (track.value) observer.observe(track.value)
+  } else window.addEventListener('resize', measure)
   measure()
 })
-onUnmounted(() => observer?.disconnect())
+onUnmounted(() => {
+  cancelAnimationFrame(measureFrame)
+  observer?.disconnect()
+  window.removeEventListener('resize', measure)
+})
 </script>
 <template>
   <nav class="consumer-navigation" aria-label="商城导航">

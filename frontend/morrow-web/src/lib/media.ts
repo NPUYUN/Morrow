@@ -2,9 +2,11 @@ export function mediaUrl(path?: string): string {
   if (!path) return ''
   if (
     typeof window !== 'undefined' &&
-    ['5180', '5280'].includes(window.location.port) &&
-    /^(127\.0\.0\.1|localhost)$/.test(window.location.hostname) &&
-    /^http:\/\/(?:127\.0\.0\.1|localhost):9000\/mall4cloud\/morrow\/ready\/\d+\/\d+\/\d+\/[a-f\d-]{36}$/i.test(
+    __MORROW_SITE__ === 'consumer' &&
+    window.location.hostname.toLowerCase() !== 'app.morrow.local' &&
+    // A phone's loopback address is not the server. Only public object paths
+    // may use the site proxy. Keep private signed URLs and external CDNs intact.
+    /^http:\/\/(?:127\.0\.0\.1|localhost):(?:9000|19000)\/mall4cloud\/(?:morrow\/ready\/\d+\/\d+\/\d+\/[a-f\d-]{36}|morrow-demo\/[a-f\d]{24}\.(?:jpg|jpeg|png|webp))$/.test(
       path,
     )
   ) {

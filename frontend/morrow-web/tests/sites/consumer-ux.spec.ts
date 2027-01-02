@@ -41,38 +41,61 @@ test('direct checkout creates persistent orders without changing cart and paymen
   await expect(page.locator('main')).toContainText(firstOrder!.split('/').at(-1)!)
 })
 
-test('cart submission creates one order per shop and consumes only checked rows', async ({
-  page,
-}) => {
-  await page.goto('/cart')
-  const unchecked = page
-    .locator('.cart-shop')
-    .filter({ hasText: '鑫动数码生活馆' })
-    .locator('.cart-row')
-    .first()
-    .getByRole('checkbox')
-  await unchecked.uncheck()
-  await expect(unchecked).not.toBeChecked()
-  await page.goto('/checkout')
-  await expect(page.locator('.checkout-total .fee-total')).toBeVisible()
-  const before = await page.evaluate(() =>
-    JSON.parse(sessionStorage.getItem('morrow.prototype.state')!),
-  )
-  expect(
-    new Set(before.cart.filter((row: any) => row.isChecked).map((row: any) => row.shopId)).size,
-  ).toBe(2)
-  await page.getByRole('button', { name: '提交订单', exact: true }).click()
-  await expect(page).toHaveURL(/payment\//)
-  const after = await page.evaluate(() =>
-    JSON.parse(sessionStorage.getItem('morrow.prototype.state')!),
-  )
-  const group = after.groups[new URL(page.url()).pathname.split('/').at(-1)!]
-  expect(group.orderIds).toHaveLength(2)
-  expect(after.orders.length).toBe(before.orders.length + 2)
-  expect(after.cart).toEqual(before.cart.filter((row: any) => !row.isChecked))
-  await page.reload()
-  await expect(page.locator('.payment-summary a')).toHaveCount(2)
-})
+for (const { title, uncheckLast, expectedShops } of [
+  {
+    title: 'cart submission creates one order per shop and consumes only checked rows',
+    uncheckLast: false,
+    expectedShops: 2,
+  },
+  {
+    title: 'unchecking the last cart row leaves one shop and checks out only its items',
+    uncheckLast: true,
+    expectedShops: 1,
+  },
+]) {
+  test(title, async ({ page }) => {
+    await page.goto('/cart')
+    await expect(page.locator('.cart-row')).toHaveCount(3)
+    const unchecked = uncheckLast
+      ? page.locator('.cart-row').last().getByRole('checkbox')
+      : page
+          .locator('.cart-shop')
+          .filter({ hasText: '鑫动数码生活馆' })
+          .locator('.cart-row')
+          .first()
+          .getByRole('checkbox')
+    await expect(unchecked).toBeChecked()
+    await unchecked.uncheck()
+    await expect(unchecked).not.toBeChecked()
+    await page.goto('/checkout')
+    await expect(page.locator('.checkout-total .fee-total')).toBeVisible()
+    const before = await page.evaluate(() =>
+      JSON.parse(sessionStorage.getItem('morrow.prototype.state')!),
+    )
+    const checked = before.cart.filter((row: any) => row.isChecked)
+    expect(checked).toHaveLength(2)
+    const shops = [...new Set(checked.map((row: any) => row.shopId))].sort()
+    expect(shops).toHaveLength(expectedShops)
+    await page.getByRole('button', { name: '提交订单', exact: true }).click()
+    await expect(page).toHaveURL(/payment\//)
+    const after = await page.evaluate(() =>
+      JSON.parse(sessionStorage.getItem('morrow.prototype.state')!),
+    )
+    const group = after.groups[new URL(page.url()).pathname.split('/').at(-1)!]
+    expect(group.orderIds).toHaveLength(shops.length)
+    expect(after.orders.length).toBe(before.orders.length + shops.length)
+    const created = after.orders.filter((order: any) => group.orderIds.includes(order.orderId))
+    expect(created.map((order: any) => order.shopId).sort()).toEqual(shops)
+    const item = ({ skuId, count }: { skuId: string; count: number }) => ({ skuId, count })
+    for (const order of created) {
+      const selected = checked.filter((row: any) => row.shopId === order.shopId)
+      expect(order.orderItems.map(item)).toEqual(selected.map(item))
+    }
+    expect(after.cart).toEqual(before.cart.filter((row: any) => !row.isChecked))
+    await page.reload()
+    await expect(page.locator('.payment-summary a')).toHaveCount(shops.length)
+  })
+}
 
 test('single removal can be undone with quantity and selection preserved', async ({ page }) => {
   await page.goto('/cart')

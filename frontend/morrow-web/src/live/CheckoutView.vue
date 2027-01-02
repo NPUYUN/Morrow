@@ -1095,3 +1095,52 @@ onUnmounted(() => {
     </div>
   </template>
 </template>
+
+<style scoped>
+@media (max-width: 1024px), (pointer: coarse) {
+  .cx-checkout-main .trade-section .form-row :is(input, select),
+  .cx-checkout-layout .trade-actions .button,
+  .cx-checkout-main .trade-section .text-button,
+  .route-surface.cx-task-page .breadcrumb a {
+    min-height: 44px;
+    scroll-margin-block: 88px;
+  }
+  .cx-checkout-main .trade-section .form-row :is(input, select) {
+    font-size: 16px;
+    min-width: 0;
+  }
+  .route-surface.cx-task-page .breadcrumb a,
+  .cx-checkout-main .trade-section .text-button {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+  }
+  .cx-checkout-main .trade-section .address-option > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 900px) {
+  .cx-checkout-layout {
+    display: block;
+  }
+  .cx-checkout-layout .cx-checkout-aside {
+    position: static;
+  }
+  .cx-checkout-main .checkout-shop .trade-item {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 12px;
+    overflow-wrap: anywhere;
+  }
+  .cx-checkout-main .checkout-shop .trade-item .product-image {
+    grid-row: 1 / 3;
+    width: 64px;
+  }
+  .cx-checkout-main .checkout-shop .trade-item > span {
+    grid-column: 2;
+    margin-left: 0;
+  }
+}
+</style>

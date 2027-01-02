@@ -152,8 +152,22 @@ const product = ref<ProductDetail>(),
   sku = ref<Sku>(),
   quantity = ref<number | undefined>(1),
   picture = ref(''),
-  detailTab = ref('商品详情'),
+  detailTab = ref(!prototypeMode && route.query.reviews === 'detail' ? '买家评价' : '商品详情'),
   shareNotice = ref('')
+function selectDetailTab(tab: string) {
+  detailTab.value = tab
+  if (prototypeMode) return
+  const reviews = tab === '买家评价' ? 'detail' : undefined
+  if (route.query.reviews !== reviews) {
+    void router.replace({ query: { ...route.query, reviews }, hash: route.hash })
+  }
+}
+watch(
+  () => route.params.id,
+  () => {
+    detailTab.value = !prototypeMode && route.query.reviews === 'detail' ? '买家评价' : '商品详情'
+  },
+)
 const loading = ref(true),
   error = ref(''),
   actionError = ref(''),
@@ -310,7 +324,11 @@ function validSelection() {
   }
   if (!sku.value) {
     actionError.value = '请先选择商品规格。'
-    document.querySelector<HTMLButtonElement>('.sku-picker button:not(:disabled)')?.focus()
+    if (specTrigger.value?.getClientRects().length) specDialog.value?.showModal()
+    else
+      document
+        .querySelector<HTMLButtonElement>('.purchase-panel > .sku-picker button:not(:disabled)')
+        ?.focus()
     return false
   }
   if (
@@ -410,8 +428,23 @@ watch(product, () => {
   }
 })
 const specDialog = ref<HTMLDialogElement>()
-const finger = ref(0)
+const specTrigger = ref<HTMLButtonElement>()
+const thumbnails = ref<HTMLDivElement>()
+let finger: Touch | undefined
 const viewer = ref<HTMLDialogElement>()
+watch(
+  picture,
+  () => {
+    const strip = thumbnails.value
+    const selected = strip?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+    if (!strip || !selected || strip.scrollWidth <= strip.clientWidth) return
+    const track = strip.getBoundingClientRect()
+    const item = selected.getBoundingClientRect()
+    if (item.left < track.left) strip.scrollLeft += item.left - track.left
+    else if (item.right > track.right) strip.scrollLeft += item.right - track.right
+  },
+  { flush: 'post' },
+)
 const backToList = computed(() => {
   const from = router.options.history.state.back
   return typeof from === 'string' && /^\/(search|categories|shops\/\d+|promotions)(\?|$)/.test(from)
@@ -422,12 +455,17 @@ function switchImage(step: number) {
   const n = images.value.length
   if (n > 1) picture.value = images.value[(images.value.indexOf(picture.value) + n + step) % n]!
 }
+function beginPictureSwipe(event: TouchEvent) {
+  finger = event.touches.length === 1 ? event.touches[0] : undefined
+}
 function slidePicture(event: TouchEvent) {
-  const dx = event.changedTouches[0].clientX - finger.value
-  if (Math.abs(dx) < 45 || images.value.length < 2) return
-  const pos = images.value.indexOf(picture.value)
-  picture.value =
-    images.value[(pos + (dx < 0 ? 1 : -1) + images.value.length) % images.value.length]!
+  const start = finger
+  finger = undefined
+  const end = event.changedTouches[0]
+  if (!start || !end || start.identifier !== end.identifier || event.touches.length) return
+  const dx = end.clientX - start.clientX
+  if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(end.clientY - start.clientY))
+    switchImage(dx < 0 ? 1 : -1)
 }
 </script>
 <template>
@@ -452,15 +490,14 @@ function slidePicture(event: TouchEvent) {
       :shop-id="product.shopId"
       :name="product.shopName || ''" />
     <section class="product-detail">
-      <div
-        class="gallery"
-        @touchstart.passive="finger = $event.touches[0].clientX"
-        @touchend.passive="slidePicture"
-      >
+      <div class="gallery">
         <button
           type="button"
           class="view-large"
           aria-label="查看商品大图"
+          @touchstart.passive="beginPictureSwipe"
+          @touchend.passive="slidePicture"
+          @touchcancel.passive="finger = undefined"
           @click="viewer?.showModal()"
         >
           <ProductImage :src="picture" :alt="product.name" eager />
@@ -470,6 +507,9 @@ function slidePicture(event: TouchEvent) {
           ref="viewer"
           class="photo-dialog"
           aria-label="商品大图"
+          @touchstart.passive="beginPictureSwipe"
+          @touchend.passive="slidePicture"
+          @touchcancel.passive="finger = undefined"
           @click.self="viewer?.close()"
           @keydown.left.prevent="switchImage(-1)"
           @keydown.right.prevent="switchImage(1)"
@@ -487,7 +527,7 @@ function slidePicture(event: TouchEvent) {
             </button>
           </nav>
         </dialog>
-        <div v-if="images.length > 1" class="thumbnails">
+        <div v-if="images.length > 1" ref="thumbnails" class="thumbnails">
           <button
             v-for="img in images"
             :key="img"
@@ -597,7 +637,12 @@ function slidePicture(event: TouchEvent) {
           <button class="text-button" @click="loadProductPromotions">重试</button>
         </p>
         <p v-if="couponMessage" role="status">{{ couponMessage }}</p>
-        <button class="xd-spec-trigger" @click="specDialog?.showModal()">
+        <button
+          ref="specTrigger"
+          class="xd-spec-trigger"
+          aria-haspopup="dialog"
+          @click="specDialog?.showModal()"
+        >
           <b>已选</b>{{ sku?.skuName || '请选择规格' }} × {{ quantity }}　›
         </button>
         <dialog class="xd-dialog" aria-label="选择规格" ref="specDialog">
@@ -634,7 +679,13 @@ function slidePicture(event: TouchEvent) {
               >{{ sku.stock > 0 && sku.stock <= 5 ? '仅剩' : '库存' }} {{ sku.stock }} 件</span
             >
           </div>
-          <button class="button primary" @click="specDialog?.close()">确定</button>
+          <button
+            class="button primary"
+            :disabled="!sku || !quantity || quantity > sku.stock"
+            @click="specDialog?.close()"
+          >
+            确定
+          </button>
         </dialog>
         <fieldset class="sku-picker">
           <legend>规格</legend>
@@ -718,7 +769,8 @@ function slidePicture(event: TouchEvent) {
           v-for="tab in ['商品详情', '商品参数', '买家评价']"
           :key="tab"
           :class="{ selected: detailTab === tab }"
-          @click="detailTab = tab"
+          :aria-pressed="detailTab === tab"
+          @click="selectDetailTab(tab)"
         >
           {{ tab }}
         </button>
@@ -762,13 +814,12 @@ function slidePicture(event: TouchEvent) {
           </p>
         </div>
         <div class="detail-album" v-if="images.length > 1">
-          <ProductImage
-            v-for="image in images"
-            :key="image"
-            :src="image"
-            :alt="product.name"
-          /></div
-      ></template>
+          <ProductImage v-for="image in images" :key="image" :src="image" :alt="product.name" />
+        </div>
+        <button v-if="!prototypeMode" class="button" @click="selectDetailTab('买家评价')">
+          查看全部评价
+        </button>
+      </template>
     </section>
     <section v-if="related.length" class="cx-related" aria-label="看了又看">
       <header class="cx-floor__head">
@@ -781,3 +832,39 @@ function slidePicture(event: TouchEvent) {
       </div></section
   ></template>
 </template>
+<style scoped>
+.product-detail .gallery .view-large,
+.product-detail .gallery .photo-dialog {
+  touch-action: pan-y pinch-zoom;
+}
+@media (pointer: coarse) {
+  .product-detail .gallery .photo-dialog > button,
+  .product-detail .purchase-panel .xd-dialog > button:first-child {
+    width: 44px;
+    height: 44px;
+  }
+  .product-detail .purchase-panel .sku-picker {
+    min-width: 0;
+  }
+  .product-detail .purchase-panel .sku-picker button {
+    min-height: 44px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .product-detail .purchase-panel .quantity-row :deep(.el-input-number) {
+    --el-input-height: 46px;
+    height: 46px;
+  }
+  .product-detail .purchase-panel .quantity-row :deep(.el-input-number__increase),
+  .product-detail .purchase-panel .quantity-row :deep(.el-input-number__decrease) {
+    width: 44px;
+    height: 44px;
+  }
+  .product-detail .purchase-panel .quantity-row :deep(.el-input__wrapper) {
+    padding-inline: 46px;
+  }
+  .product-detail .purchase-panel .quantity-row :deep(.el-input__inner) {
+    font-size: 16px;
+  }
+}
+</style>

@@ -1,4 +1,5 @@
 import { ApiError, request } from './client'
+import { validDecimalId } from '../lib/decimal-id'
 import type { Id } from './shop'
 import { parseLogistics, parseOrderDetail, type Logistics, type OrderDetail } from './trade'
 export type { Logistics, LogisticsEvent } from './trade'
@@ -62,12 +63,7 @@ function invalidEligibility(): never {
 }
 
 function eligibilityId(value: unknown): Id {
-  if (
-    typeof value !== 'string' ||
-    !/^[1-9]\d{0,18}$/.test(value) ||
-    BigInt(value) > 9223372036854775807n
-  )
-    return invalidEligibility()
+  if (!validDecimalId(value)) return invalidEligibility()
   return value
 }
 

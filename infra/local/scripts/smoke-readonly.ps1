@@ -5,6 +5,7 @@ param(
 )
 
 . (Join-Path $PSScriptRoot 'common.ps1')
+. (Join-Path $PSScriptRoot 'merchant-read-checks.ps1')
 Import-MorrowEnv
 
 # Small running-backend check. Only synthetic logins and business reads;
@@ -43,6 +44,24 @@ function Read-MorrowSmokeApi {
     if ($ExpectedStatus -eq 200) { $checks.Add($entry) }
     else { $expectedDenials.Add($entry) }
     return $envelope.data
+}
+
+function Test-MorrowMerchantLists {
+    param($Session, [string] $Token)
+    $resources = @(
+        @{ name = 'products'; path = '/mall4cloud_product/admin/spu/page'; read = @('product:read', 'product:product:page') },
+        @{ name = 'employees'; path = '/mall4cloud_multishop/m/shop_user/page'; read = @('m-staff:read', 'admin:shopUser:read', 'adm-user:read', 'p-user:read') }
+    )
+    foreach ($resource in $resources) {
+        $label = 'merchant-' + $resource.name
+        if (-not ($resource.read | Where-Object { $_ -in $Session.permissions })) {
+            $gaps.Add("$label read permission missing")
+            continue
+        }
+        $page = Read-MorrowSmokeApi $label ($resource.path + '?pageNum=1&pageSize=20') $Token
+        Assert-MorrowMerchantPage $label $page $Session.tenantId
+        if (-not $page.list.Count) { $gaps.Add("$label empty page; ownership unverified") }
+    }
 }
 
 function Save-MorrowSmokeReport {
@@ -122,6 +141,7 @@ if ($Context -eq 'management-demo') {
             $permissions = @($session.permissions)
             switch ($spec.name) {
                 'merchantManager' {
+                    Test-MorrowMerchantLists $session $tokens[$spec.name]
                     if ('review:read' -in $permissions) {
                         Read-MorrowSmokeApi 'merchant-manager-review-page' '/mall4cloud_product/m/reviews/page?pageNum=1&pageSize=10' $tokens[$spec.name] | Out-Null
                         if ($sampleReplyId) { Read-MorrowSmokeApi 'merchant-manager-review-detail' "/mall4cloud_product/m/reviews/$sampleReplyId" $tokens[$spec.name] | Out-Null }
@@ -188,6 +208,7 @@ foreach ($role in @(
             $session = Read-MorrowSmokeApi "$($role.name)-session" '/mall4cloud_rbac/session' $token
             $prefix = if ($role.sysType -eq 1) { 'm' } else { 'p' }
             if ($role.sysType -eq 1) {
+                Test-MorrowMerchantLists $session $token
                 if ('review:read' -in $session.permissions) {
                     Read-MorrowSmokeApi 'merchant-reviews' '/mall4cloud_product/m/reviews/page?pageNum=1&pageSize=10' $token | Out-Null
                 } else { $gaps.Add('merchant: review:read not granted to the seeded demo role') }
@@ -198,9 +219,11 @@ foreach ($role in @(
             }
             if ($role.sysType -eq 1 -and 'aftersale:read' -in $session.permissions) {
                 $page = Read-MorrowSmokeApi 'merchant-aftersales' '/mall4cloud_order/m/aftersales/page?pageNum=1&pageSize=10' $token
-                $withRefund = @($page.list | Where-Object { $_.refundId } | Select-Object -First 1)
-                if ($withRefund.Count -gt 0) {
-                    Read-MorrowSmokeApi 'merchant-refund-read' "/mall4cloud_payment/m/refunds/$($withRefund[0].refundId)" $token | Out-Null
+                Assert-MorrowMerchantPage 'merchant-aftersales' $page $session.tenantId
+                if (-not $page.list.Count) { $gaps.Add('merchant-aftersales empty page; refund references unverified') }
+                $cashId = Get-MorrowCashRefundId $page.list
+                if ($cashId) {
+                    Read-MorrowSmokeApi 'merchant-refund-read' "/mall4cloud_payment/m/refunds/$cashId" $token | Out-Null
                 }
             } elseif ($role.sysType -eq 1) {
                 $gaps.Add('merchant: aftersale:read not granted; refund/evidence reads require an authorized management account')

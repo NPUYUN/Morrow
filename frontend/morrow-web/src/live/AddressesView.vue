@@ -583,6 +583,9 @@ onUnmounted(() => {
   width: 18px;
   height: 18px;
 }
+.cx-account-page .address-actions .button {
+  min-height: 44px;
+}
 .address-editor {
   max-width: 800px;
 }

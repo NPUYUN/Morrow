@@ -183,3 +183,16 @@ onUnmounted(() => controller?.abort())
     </nav>
   </template>
 </template>
+<style scoped>
+@media (pointer: coarse) {
+  .public-shop-header .public-shop-search input {
+    font-size: 16px;
+  }
+  .public-shop-header .public-shop-search input,
+  .public-shop-header .public-shop-search button,
+  .shelf-links a,
+  .public-pagination a {
+    min-height: 44px;
+  }
+}
+</style>

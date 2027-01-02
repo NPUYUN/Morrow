@@ -9,6 +9,7 @@ import { uploadFile, fileApi, type FileInfo } from '../../api/files'
 import { validPublicId } from '../../api/public-commerce'
 import { adminRole, siteStorageKey } from '../../lib/site'
 import { useManagementPage } from './useManagementPage'
+import { matchesEmployeeShop } from './projection-ids'
 import { managementSearchParams } from './management-query'
 import {
   hotSearchFilterParams,
@@ -452,6 +453,11 @@ function rows(value: unknown): Row[] {
     throw new Error('列表数据不完整。')
   return value as Row[]
 }
+function outsideShop(row: Row, tenantId: string | undefined) {
+  if (role !== 'merchant') return false
+  if (resource === 'employees') return !matchesEmployeeShop(row.shopId, tenantId)
+  return row.shopId !== undefined && text(row.shopId) !== tenantId
+}
 const marker = (owner: string) => siteStorageKey(`manage.resource.${role}.${resource}.${owner}`)
 const allowedSettings = [
   'site.name',
@@ -493,8 +499,7 @@ const page = useManagementPage(
     const list = rows(Array.isArray(result) ? result : (result as Row)?.list)
     const tenant = session.tenantId
     for (const row of list) {
-      if (role === 'merchant' && row.shopId !== undefined && text(row.shopId) !== tenant)
-        throw new Error('返回记录不属于当前店铺。')
+      if (outsideShop(row, tenant)) throw new Error('返回记录不属于当前店铺。')
       if (
         resource === 'roles' &&
         ((row.tenantId !== undefined && text(row.tenantId) !== tenant) ||
@@ -598,9 +603,7 @@ async function detail(id: string) {
         ((row.tenantId !== undefined &&
           text(row.tenantId) !== page.permissionSession.value?.tenantId) ||
           (row.bizType !== undefined && row.bizType !== (role === 'merchant' ? 1 : 2)))) ||
-      (role === 'merchant' &&
-        row.shopId !== undefined &&
-        text(row.shopId) !== page.permissionSession.value?.tenantId) ||
+      outsideShop(row, page.permissionSession.value?.tenantId) ||
       (resource === 'shop-menus' && row.sysType !== 1)
     )
       throw new Error('详情与当前记录不一致。')

@@ -17,10 +17,14 @@ function syncViewport() {
 }
 onMounted(() => {
   viewport = window.matchMedia('(min-width: 1280px) and (min-height: 650px)')
-  viewport.addEventListener('change', syncViewport)
+  if (viewport.addEventListener) viewport.addEventListener('change', syncViewport)
+  else viewport.addListener(syncViewport)
   syncViewport()
 })
-onUnmounted(() => viewport?.removeEventListener('change', syncViewport))
+onUnmounted(() => {
+  if (viewport?.removeEventListener) viewport.removeEventListener('change', syncViewport)
+  else viewport?.removeListener(syncViewport)
+})
 
 function dodge(side: Side, variant: 'jump' | 'wink' | 'footer') {
   jumps.value[side] = (jumps.value[side] + 1) % 3

@@ -1,4 +1,5 @@
 import { ApiError, request } from './client'
+import { validDecimalId } from '../lib/decimal-id'
 import { parseAddress, type Address } from './trade'
 import type { Product, SearchResult } from './shop'
 
@@ -14,6 +15,7 @@ export interface PublicReview {
   reviewId: string
   spuId: string
   nickname: string
+  avatarUrl?: string | null
   rating: number
   content: string
   images: string[]
@@ -35,7 +37,7 @@ export interface ReviewPage {
 export type ReviewSort = 'LATEST' | 'RATING_DESC' | 'RATING_ASC'
 export type ReviewRatingGroup = 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'
 export function validPublicId(value: string): boolean {
-  return /^[1-9]\d{0,18}$/.test(value) && BigInt(value) <= 9223372036854775807n
+  return validDecimalId(value)
 }
 function invalid(): never {
   throw new ApiError('返回的数据不完整，请重新加载。', 'INVALID_RESPONSE', 502)
@@ -119,10 +121,12 @@ export function parseReviewPage(value: unknown, spuId: string, pageNum: number):
       rating = integer(item.rating, 1)
     if (id(item.spuId) !== spuId || rating > 5) return invalid()
     if (typeof item.liked !== 'boolean') return invalid()
+    const anonymous = item.anonymous === true || item.nickname === '匿名用户'
     return {
       reviewId: id(item.reviewId),
       spuId,
-      nickname: text(item.nickname),
+      nickname: anonymous ? '匿名用户' : text(item.nickname),
+      avatarUrl: anonymous ? null : optionalText(item.avatarUrl),
       rating,
       content: text(item.content),
       images: images(item.images),

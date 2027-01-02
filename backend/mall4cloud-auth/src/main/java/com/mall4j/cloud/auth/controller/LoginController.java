@@ -5,6 +5,8 @@ import com.mall4j.cloud.api.rbac.feign.PermissionFeignClient;
 import com.mall4j.cloud.auth.dto.AuthenticationDTO;
 import com.mall4j.cloud.auth.manager.TokenStore;
 import com.mall4j.cloud.auth.service.AuthAccountService;
+import com.mall4j.cloud.auth.service.ConsumerLoginIssuer;
+import com.mall4j.cloud.api.auth.constant.SysTypeEnum;
 import com.mall4j.cloud.auth.service.LoginCredentialPolicy;
 import com.mall4j.cloud.common.exception.ApiV1Exception;
 import com.mall4j.cloud.common.response.ResponseEnum;
@@ -34,6 +36,9 @@ public class LoginController {
 
 	@Autowired
 	private TokenStore tokenStore;
+
+	@Autowired
+	private ConsumerLoginIssuer consumerLoginIssuer;
 
 	@Autowired
 	private AuthAccountService authAccountService;
@@ -88,7 +93,8 @@ public class LoginController {
 		}
 
 		// 保存token，返回token数据给前端，这里是最重要的
-		return ServerResponseEntity.success(tokenStore.storeAndGetVo(data));
+		return ServerResponseEntity.success(data.getSysType().equals(SysTypeEnum.ORDINARY.value())
+				? consumerLoginIssuer.issue(data, request) : tokenStore.storeAndGetVo(data));
 	}
 
 	private boolean isSecure(HttpServletRequest request) {

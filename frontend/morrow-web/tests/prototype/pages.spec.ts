@@ -58,7 +58,14 @@ for (const path of [...consumers, ...admins, '/prototype']) {
       if (new URL(r.url()).pathname.startsWith('/api/')) api.push(r.url())
     })
     await page.goto(path)
-    await expect(page.locator('h1,h2').first()).toBeVisible()
+    const authTitle =
+      path === '/register' ? '注册账号' : path === '/forgot-password' ? '找回密码' : ''
+    if (authTitle) {
+      await expect(page.getByRole('heading', { name: authTitle, exact: true })).toBeVisible()
+      await expect(page.getByRole('textbox', { name: '手机号', exact: true })).toBeVisible()
+    } else {
+      await expect(page.locator('h1,h2').first()).toBeVisible()
+    }
     await expect(page.locator('.detail-loading,.skeleton-card').first()).toBeHidden()
     await expect(page.locator('.page-state[role=alert]')).toHaveCount(0)
     await expect(page.getByText('这个页面的接口尚未登记。')).toHaveCount(0)
@@ -104,8 +111,11 @@ test('mobile consumer and admin drawer', async ({ page }) => {
     '/merchant/products',
   ]) {
     await page.goto(path)
-    await expect(page.locator('h1').first()).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      path,
+    ).toBe(true)
   }
 })
 test('empty and failed requests recover', async ({ page }) => {
@@ -171,11 +181,28 @@ test('product wizard validates and publishes a draft for review', async ({ page 
 
 test('coupon and points automatically refresh the quote before submit', async ({ page }) => {
   await page.goto('/checkout')
+  const fees = page.locator('.checkout-total .fee-breakdown')
+  const amount = (label: string) =>
+    fees
+      .locator('div')
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .locator('dd')
+  const submit = page.getByRole('button', { name: '提交订单', exact: true })
+  await expect(submit).toBeEnabled()
+  const original = await amount('商品金额').innerText()
+  const total = Number(original.replace(/[¥,.]/g, ''))
+  expect(Number.isSafeInteger(total) && total >= 19900).toBe(true)
+  await expect(amount('应付金额')).toHaveText(original)
   await page.getByLabel('优惠券', { exact: true }).selectOption('c1')
   await page.getByLabel('使用积分', { exact: false }).fill('100')
-  await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeDisabled()
-  await expect(page.getByRole('button', { name: '提交订单', exact: true })).toBeEnabled()
-  await expect(page.locator('.checkout-total')).toContainText('556.00')
+  await expect(submit).toBeDisabled()
+  await expect(submit).toBeEnabled()
+  await expect(amount('商品金额')).toHaveText(original)
+  await expect(amount('优惠')).toHaveText('−¥20.00')
+  await expect(amount('积分抵扣')).toHaveText('−¥1.00')
+  await expect(amount('运费')).toHaveText('¥0.00')
+  const payable = ((total - 2000 - 100) / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2 })
+  await expect(amount('应付金额')).toHaveText('¥' + payable)
 })
 
 test('mobile navigation closes and restores toggle focus', async ({ page }) => {

@@ -5,8 +5,9 @@ import { ShoppingCart } from './consumer/icons'
 import { useSession } from './stores/session'
 import { errorMessage } from './api/client'
 import { focusPage } from './lib/focus'
+import { useDialogFallback } from './consumer/dialogFallback'
 import ProductSearch from './components/ProductSearch.vue'
-import { useCart } from './stores/cart'
+import { cartBadgeLabel, useCart } from './stores/cart'
 import MemberNav from './components/MemberNav.vue'
 import ConsumerNav from './components/ConsumerNav.vue'
 import HomeSidePosters from './components/HomeSidePosters.vue'
@@ -29,6 +30,8 @@ const route = useRoute(),
   router = useRouter(),
   session = useSession(),
   cart = useCart()
+const contentRoot = ref<HTMLElement>()
+useDialogFallback(contentRoot)
 void router.isReady().then(() => nextTick(() => document.getElementById('store-boot')?.remove()))
 const promo = ref(true)
 try {
@@ -199,9 +202,7 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
           class="cart-link"
           :aria-label="cart.count ? `购物车，${cart.count}件商品` : '购物车'"
           ><ShoppingCart aria-hidden="true" /><span>购物车</span
-          ><b v-if="cart.count" class="cart-badge">{{
-            cart.count > 99 ? '99+' : cart.count
-          }}</b></RouterLink
+          ><b v-if="cart.count" class="cart-badge">{{ cartBadgeLabel(cart.count) }}</b></RouterLink
         >
       </div>
     </header>
@@ -236,7 +237,7 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
     <p v-if="notice" class="global-notice container" role="alert">
       {{ notice }}<button @click="notice = ''" aria-label="关闭提示">关闭</button>
     </p>
-    <main id="main" class="container main-content" tabindex="-1">
+    <main ref="contentRoot" id="main" class="container main-content" tabindex="-1">
       <RouterView v-slot="{ Component }">
         <Transition name="page" mode="out-in"
           ><div
@@ -285,7 +286,9 @@ onUnmounted(() => window.removeEventListener('morrow:session-expired', expired))
       <RouterLink to="/"><House />首页</RouterLink>
       <RouterLink to="/categories"><Grid />分类</RouterLink>
       <RouterLink to="/cart"
-        ><ShoppingCart />购物车{{ cart.count ? '(' + cart.count + ')' : '' }}</RouterLink
+        ><ShoppingCart />购物车{{
+          cart.count ? '(' + cartBadgeLabel(cart.count) + ')' : ''
+        }}</RouterLink
       >
       <RouterLink to="/account"><User />我的</RouterLink>
     </nav>

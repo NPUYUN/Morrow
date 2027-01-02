@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, Shop, Bag, Delete, ShoppingCart } from '../consumer/icons'
 import { ElInputNumber, ElMessageBox } from 'element-plus'
@@ -24,6 +24,7 @@ const router = useRouter()
 const badge = useCart()
 const session = useSession()
 const undoItem = ref<CartItem>()
+const dialogHost = ref<HTMLElement>()
 const undoChecked = ref(false)
 const undoSeconds = ref(0)
 const countEditorRevision = ref(0)
@@ -173,6 +174,7 @@ async function deleteSingle(item: CartItem, confirmZero = false) {
     if (confirmZero) {
       try {
         await ElMessageBox.confirm(`将 ${item.spuName} 从购物车移除？`, '移除商品', {
+          appendTo: dialogHost.value,
           confirmButtonText: '确认移除',
           cancelButtonText: '继续保留',
           type: 'warning',
@@ -264,6 +266,7 @@ async function remove(rows: CartItem[], bulk = false) {
   }
   try {
     await ElMessageBox.confirm(`删除选中的 ${rows.length} 件商品？`, '删除商品', {
+      appendTo: dialogHost.value,
       confirmButtonText: '删除',
       cancelButtonText: '保留',
       type: 'warning',
@@ -324,6 +327,7 @@ async function undoDelete() {
 watch(
   () => session.sessionId,
   (token) => {
+    if (dialogHost.value?.childElementCount) ElMessageBox.close()
     requestGeneration++
     busy.value = false
     cartMutationUnknown.value = false
@@ -338,6 +342,9 @@ watch(
   },
 )
 onMounted(load)
+onBeforeUnmount(() => {
+  if (dialogHost.value?.childElementCount) ElMessageBox.close()
+})
 onUnmounted(() => {
   disposed = true
   requestGeneration++
@@ -345,6 +352,7 @@ onUnmounted(() => {
 })
 </script>
 <template>
+  <Teleport to="body"><div ref="dialogHost" class="cart-dialogs"></div></Teleport>
   <div class="results-heading">
     <h1 class="market-title"><ShoppingCart />购物车</h1>
     <span v-if="!loading && !error"
@@ -389,7 +397,7 @@ onUnmounted(() => {
               v-model="cartQuery"
               maxlength="80"
               aria-label="搜索购物车内商品、规格或店铺"
-              placeholder="搜索购物车内商品、规格或店铺"
+              placeholder="搜索商品、规格或店铺"
               @keydown.esc="cartQuery = ''"
             />
           </label>
@@ -430,13 +438,16 @@ onUnmounted(() => {
             class="cart-row"
             :class="{ picked: item.isChecked === 1 }"
           >
-            <input
-              type="checkbox"
-              :aria-label="`选择 ${item.spuName}`"
-              :checked="item.isChecked === 1"
-              :disabled="busy"
-              @change="check([item], ($event.target as HTMLInputElement).checked)"
-            /><RouterLink :to="`/products/${item.spuId}`" class="cart-product"
+            <label class="cart-item-choice">
+              <input
+                type="checkbox"
+                :aria-label="`选择 ${item.spuName}`"
+                :checked="item.isChecked === 1"
+                :disabled="busy"
+                @change="check([item], ($event.target as HTMLInputElement).checked)"
+              />
+            </label>
+            <RouterLink :to="`/products/${item.spuId}`" class="cart-product"
               ><ProductImage :src="item.imgUrl" :alt="item.spuName" />
               <div>
                 <h3>{{ item.spuName }}</h3>
@@ -453,6 +464,7 @@ onUnmounted(() => {
               :min="0"
               :max="999"
               :precision="0"
+              inputmode="numeric"
               :disabled="busy"
               :aria-label="`${item.spuName} 数量`"
               @change="(value) => count(item, value)"
@@ -514,6 +526,9 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.cart-item-choice {
+  display: contents;
+}
 .basket-tools,
 .basket-query,
 .basket-hidden {
@@ -591,6 +606,61 @@ onUnmounted(() => {
   .basket-hidden {
     font-size: 12px;
     line-height: 1.5;
+  }
+}
+@media (max-width: 1024px), (pointer: coarse) {
+  .cart-dialogs :deep(.el-message-box button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .basket-items .basket-query input,
+  .basket-items :deep(.cx-freight-panel select),
+  .cart-row :deep(.el-input-number .el-input__inner) {
+    font-size: 16px;
+    min-height: 44px;
+    scroll-margin-block: 84px calc(190px + env(safe-area-inset-bottom));
+  }
+  .cart-item-choice {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    justify-self: center;
+  }
+  .cart-shop .cart-store,
+  .cart-shop .check-label,
+  .basket-layout .cart-summary .check-label,
+  .cx-cart-page .basket-layout .cart-summary > button,
+  .cx-cart-page .basket-layout .cart-summary > .button.primary,
+  .basket-layout .basket-items .cart-shop .cart-row > button,
+  .basket-items :deep(.text-button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .cx-cart-page .basket-layout .cart-row .el-input-number {
+    --el-input-height: 46px;
+    width: 140px;
+    height: 46px;
+  }
+  .cart-row :deep(.el-input-number .el-input__wrapper) {
+    min-height: 46px;
+    padding-inline: 45px;
+  }
+  .cart-row :deep(.el-input-number__increase),
+  .cart-row :deep(.el-input-number__decrease) {
+    width: 44px;
+    height: 44px;
+  }
+  .basket-layout .basket-items:has(input:not([type='checkbox']):focus) + .cart-summary {
+    position: static;
+  }
+}
+@media (max-height: 480px) and (pointer: coarse) {
+  .cx-task-page.cx-cart-page .basket-layout .cart-summary {
+    position: static;
   }
 }
 </style>

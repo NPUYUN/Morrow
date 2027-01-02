@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
+import type { Aftersale, AftersaleApply } from '../../src/api/services'
 import { success } from './fixtures'
 
 const orderDetail = {
@@ -51,9 +52,34 @@ const orderDetail = {
   ],
 }
 
-async function installConsumerApi(page: Page) {
+const pendingAftersale: Aftersale = {
+  aftersaleId: '9301',
+  orderId: '7001',
+  shopId: '31',
+  status: 'PENDING_REVIEW',
+  type: 'REFUND_ONLY',
+  items: [{ orderItemId: '8101', quantity: 1, refundGoodsFee: 2500 }],
+  refundGoodsFee: 2500,
+  refundFreightFee: 0,
+  refundTotalFee: 2500,
+  reasonCode: 'QUALITY',
+  description: '测试记录',
+  evidence: [],
+  createdAt: '2026-11-29T08:00:00Z',
+  reviewDeadline: '2026-12-06T08:00:00Z',
+  returnAddress: null,
+  returnInfo: null,
+  timeline: [],
+  refundId: null,
+  availableActions: [],
+  rejectionReason: null,
+  version: 1,
+}
+
+async function installConsumerApi(page: Page, submittedId?: string) {
   const calls: string[] = []
   let reviewSubmitted: Record<string, unknown> | null = null
+  let submitted: Aftersale | undefined
   await page.addInitScript(() => sessionStorage.setItem('morrow.accessToken', 'test-session'))
   await page.route(
     (url: URL) => url.pathname.startsWith('/api/'),
@@ -73,33 +99,35 @@ async function installConsumerApi(page: Page) {
       else if (path.endsWith('/a/reviews') && route.request().method() === 'POST') {
         reviewSubmitted = route.request().postDataJSON()
         data = { reviewId: '9001', ...reviewSubmitted }
-      } else if (path.endsWith('/a/aftersales/page'))
+      } else if (
+        submittedId &&
+        path.endsWith('/a/aftersales') &&
+        route.request().method() === 'POST'
+      ) {
+        const body: AftersaleApply = route.request().postDataJSON()
+        const refundGoodsFee = body.items.reduce((total, item) => total + item.refundGoodsFee, 0)
+        submitted = {
+          ...pendingAftersale,
+          aftersaleId: submittedId,
+          orderId: body.orderId,
+          items: body.items,
+          type: body.type,
+          reasonCode: body.reasonCode,
+          description: body.description,
+          refundGoodsFee,
+          refundFreightFee: body.refundFreightFee,
+          refundTotalFee: refundGoodsFee + body.refundFreightFee,
+        }
+        data = submitted
+      } else if (
+        submitted &&
+        path.endsWith(`/a/aftersales/${submitted.aftersaleId}`) &&
+        route.request().method() === 'GET'
+      )
+        data = submitted
+      else if (path.endsWith('/a/aftersales/page'))
         data = {
-          list: [
-            {
-              aftersaleId: '9301',
-              orderId: '7001',
-              shopId: '31',
-              status: 'PENDING_REVIEW',
-              type: 'REFUND_ONLY',
-              items: [{ orderItemId: '8101', quantity: 1, refundGoodsFee: 2500 }],
-              refundGoodsFee: 2500,
-              refundFreightFee: 0,
-              refundTotalFee: 2500,
-              reasonCode: 'QUALITY',
-              description: '测试记录',
-              evidence: [],
-              createdAt: '2026-11-29T08:00:00Z',
-              reviewDeadline: '2026-12-06T08:00:00Z',
-              returnAddress: null,
-              returnInfo: null,
-              timeline: [],
-              refundId: null,
-              availableActions: [],
-              rejectionReason: null,
-              version: 1,
-            },
-          ],
+          list: [submitted ?? pendingAftersale],
           total: 1,
           pages: 1,
           pageNum: 1,
@@ -108,7 +136,20 @@ async function installConsumerApi(page: Page) {
       await route.fulfill({ status: 200, json: success(data) })
     },
   )
-  return { calls, getReviewBody: () => reviewSubmitted }
+  return {
+    calls,
+    getReviewBody: () => reviewSubmitted,
+    async expectSubmittedAftersale() {
+      await expect(page).toHaveURL(`/aftersales/${submittedId}`)
+      await expect(
+        page.getByText(`售后单 ${submittedId} · 订单 7001`, { exact: true }),
+      ).toBeVisible()
+      expect(
+        calls.filter((call) => call === 'POST /api/mall4cloud_order/a/aftersales'),
+      ).toHaveLength(1)
+      expect(calls).toContain(`GET /api/mall4cloud_order/a/aftersales/${submittedId}`)
+    },
+  }
 }
 
 test('real service routes use ORD/AFTER endpoints and keep a second reviewable line after review A', async ({
@@ -488,7 +529,7 @@ test('unknown historical refund amounts stay unavailable and cannot submit', asy
 test('returns use the selected line eligibility and submit the eligibility version', async ({
   page,
 }) => {
-  await installConsumerApi(page)
+  const api = await installConsumerApi(page, '9301')
   const reasonOptions = [
     { code: 'CHANGE_MIND', label: '不想要了', requiresEvidence: false, allowRefundFreight: false },
   ]
@@ -529,9 +570,6 @@ test('returns use the selected line eligibility and submit the eligibility versi
       }),
     }),
   )
-  await page.route('**/api/mall4cloud_order/a/aftersales', (route) =>
-    route.fulfill({ json: success({ aftersaleId: '9301' }) }),
-  )
 
   await page.goto('/aftersales/apply/7001?item=8102')
   const type = page.getByRole('combobox', { name: /售后类型/ })
@@ -553,12 +591,13 @@ test('returns use the selected line eligibility and submit the eligibility versi
     version: 7,
     items: [{ orderItemId: '8101', quantity: 1, refundGoodsFee: 1200 }],
   })
+  await api.expectSubmittedAftersale()
 })
 
 test('an unavailable requested aftersale line never silently switches to another line', async ({
   page,
 }) => {
-  const api = await installConsumerApi(page)
+  const api = await installConsumerApi(page, '9304')
   const reasonOptions = [
     { code: 'QUALITY', label: '商品质量问题', requiresEvidence: false, allowRefundFreight: false },
   ]
@@ -622,12 +661,13 @@ test('an unavailable requested aftersale line never silently switches to another
     version: 8,
     items: [{ orderItemId: '8102', quantity: 1, refundGoodsFee: 2500 }],
   })
+  await api.expectSubmittedAftersale()
 })
 
 test('without a requested line, the first eligible aftersale line remains the default', async ({
   page,
 }) => {
-  await installConsumerApi(page)
+  const api = await installConsumerApi(page, '9302')
   await page.route('**/api/mall4cloud_order/a/orders/7001/aftersale-eligibility', (route) =>
     route.fulfill({
       json: success({
@@ -672,9 +712,6 @@ test('without a requested line, the first eligible aftersale line remains the de
       }),
     }),
   )
-  await page.route('**/api/mall4cloud_order/a/aftersales', (route) =>
-    route.fulfill({ json: success({ aftersaleId: '9302' }) }),
-  )
   await page.goto('/aftersales/apply/7001')
   const line = page.getByRole('combobox', { name: /申请明细/ })
   await expect(line).toHaveValue('8102')
@@ -687,12 +724,13 @@ test('without a requested line, the first eligible aftersale line remains the de
     items: [{ orderItemId: '8102', quantity: 1, refundGoodsFee: 0 }],
   })
   await expect(page.getByRole('alert')).toHaveCount(0)
+  await api.expectSubmittedAftersale()
 })
 
 test('pending aftersale recovery reuses the original line and zero-fee request body', async ({
   page,
 }) => {
-  const api = await installConsumerApi(page)
+  const api = await installConsumerApi(page, '9303')
   const body = {
     orderId: '7001',
     items: [{ orderItemId: '8101', quantity: 1, refundGoodsFee: 0 }],
@@ -714,9 +752,6 @@ test('pending aftersale recovery reuses the original line and zero-fee request b
       intent: { body, key, state: 'UNKNOWN' },
     },
   )
-  await page.route('**/api/mall4cloud_order/a/aftersales', (route) =>
-    route.fulfill({ json: success({ aftersaleId: '9303' }) }),
-  )
   await page.goto('/aftersales/apply/7001?item=8102')
   const line = page.getByRole('combobox', { name: /申请明细/ })
   await expect(line).toHaveValue('8101')
@@ -729,6 +764,7 @@ test('pending aftersale recovery reuses the original line and zero-fee request b
   const sent = await request
   expect(sent.headers()['idempotency-key']).toBe(key)
   expect(sent.postDataJSON()).toEqual(body)
+  await api.expectSubmittedAftersale()
   expect(api.calls.some((call) => call.includes('aftersale-eligibility'))).toBe(false)
 })
 

@@ -33,22 +33,12 @@ test('mobile navigation reveals its final destination and preview tools close wi
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 844 })
   await page.goto('/')
-  const nav = page.getByRole('navigation', { name: '商城导航' })
-  const forward = nav.getByRole('button', { name: '向后查看更多导航' })
-  await expect(forward).toBeVisible()
-  await forward.click()
-  await expect(forward).toBeDisabled()
-  await expect
-    .poll(() =>
-      nav.getByRole('link', { name: '我的收藏' }).evaluate((element) => {
-        const box = element.getBoundingClientRect(),
-          clip = element.parentElement!.getBoundingClientRect()
-        return box.left >= clip.left - 1 && box.right <= clip.right + 1
-      }),
-    )
-    .toBe(true)
-  await nav.getByRole('link', { name: '我的收藏' }).click()
-  await expect(page).toHaveURL(/account\/favorites$/)
+  const nav = page.getByRole('navigation', { name: '手机导航' })
+  const links = nav.getByRole('link')
+  await expect(links).toHaveText(['首页', '分类', /^购物车/, '我的'])
+  for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 })
+  await nav.getByRole('link', { name: '我的', exact: true }).click()
+  await expect(page).toHaveURL(/\/account$/)
   const tools = page.getByRole('button', { name: '预览工具', exact: true })
   await tools.click()
   await expect(page.getByLabel('预览数据状态')).toBeVisible()
@@ -103,7 +93,7 @@ test('quantity controls remain legible, reduced motion is respected and selected
   await expect(page.getByRole('button', { name: '加入购物车', exact: true })).toBeEnabled()
   expect(
     await page
-      .locator('.button.primary')
+      .getByRole('button', { name: '加入购物车', exact: true })
       .evaluate((element) => getComputedStyle(element).transitionDuration),
   ).toBe('0s')
   await page.goto('/checkout')

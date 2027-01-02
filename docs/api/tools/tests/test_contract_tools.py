@@ -57,6 +57,22 @@ GENERATED = [
 
 
 class ContractToolTests(unittest.TestCase):
+    def test_merchant_staff_requires_shop_and_after_sales_preserve_zero_settlement_reference(self):
+        staff = S['MSTAFFView']
+        self.assertIn('shopId', staff['required'])
+        shop = Draft202012Validator(staff['properties']['shopId'])
+        self.assertTrue(shop.is_valid('9910000000001'))
+        self.assertFalse(shop.is_valid(None))
+        self.assertFalse(shop.is_valid('0'))
+        self.assertNotIn('shopId', S['PSTAFFView']['required'])
+        self.assertTrue(Draft202012Validator(S['PSTAFFView']['properties']['shopId']).is_valid(None))
+        field = Draft202012Validator(S['Aftersale']['properties']['refundId'])
+        for reference in (None, '9223372036854775807', 'zero-3b5e673a-c671-4105-81d7-f31a0c41382b'):
+            self.assertTrue(field.is_valid(reference))
+        self.assertTrue(field.is_valid('zero-auth-900'))
+        for reference in ('zero-../other', 'zero-', 'zero-'+'a'*81, '9'*41, '0', 'refund-1001'):
+            self.assertFalse(field.is_valid(reference))
+
     def test_pagination_defaults_follow_the_specific_endpoint(self):
         operations = {row['id']: row for row in OPS}
         catalog = {p['name']: p for p in operations['CAT-001']['parameters']}

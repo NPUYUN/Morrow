@@ -65,6 +65,15 @@ const intentKey = (fingerprint: string) => siteStorageKey(`files.upload.${finger
 const intentPrefix = siteStorageKey('files.upload.')
 const bytesToHex = (value: ArrayBuffer) =>
   Array.from(new Uint8Array(value), (byte) => byte.toString(16).padStart(2, '0')).join('')
+function readFileBytes(file: File): Promise<ArrayBuffer> {
+  if (typeof file.arrayBuffer === 'function') return file.arrayBuffer()
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as ArrayBuffer)
+    reader.onerror = reader.onabort = () => reject(new Error('文件读取失败，请重新选择。'))
+    reader.readAsArrayBuffer(file)
+  })
+}
 const sha256 = async (value: ArrayBuffer | string) =>
   bytesToHex(
     await crypto.subtle.digest(
@@ -155,7 +164,7 @@ export async function uploadFile(file: File, scene: FileScene, context = ''): Pr
   if (!max || file.size < 1 || file.size > max) throw new Error('文件格式或大小不符合此用途要求。')
   const token = currentToken()
   if (!token) throw new Error('登录后才能上传文件。')
-  const contentHash = await sha256(await file.arrayBuffer())
+  const contentHash = await sha256(await readFileBytes(file))
   assertSession(token)
   const tokenDigest = await sha256(token)
   assertSession(token)
@@ -214,7 +223,10 @@ export async function uploadFile(file: File, scene: FileScene, context = ''): Pr
       fingerprint,
       tokenDigest,
       ticket,
-      completeKey: crypto.randomUUID(),
+      completeKey:
+        typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : bytesToHex(crypto.getRandomValues(new Uint8Array(16)).buffer),
       completeAttempted: false,
       request: requestBody,
       scene,

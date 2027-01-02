@@ -17,7 +17,7 @@ pnpm install --frozen-lockfile
 pnpm check:mini:consumer
 ```
 
-检查页面/组件文件、JSON、资源与导航、事件处理函数、SCSS编译、严格TypeScript和7项模型/导航检查。复用根锁中的TypeScript 5.9.3、Sass；本工程无运行时npm依赖，无独立锁文件。静态检查不代替开发者工具编译或真机验收。
+检查页面与组件文件、JSON、资源、导航、事件处理函数、SCSS 编译、严格 TypeScript，以及 7 项原型测试和 5 项结算巡检测试。结算测试使用内存模拟的账户和报价服务。实测远程报价需要在开发者工具登录测试账号，准备有效地址后运行 `pnpm mini:consumer -- smoke --require-quote`。
 
 ## CLI 开发
 
