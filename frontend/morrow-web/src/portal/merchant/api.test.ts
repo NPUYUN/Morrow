@@ -227,6 +227,35 @@ describe('merchant v1 API adapters', () => {
     })
   })
 
+  it('forwards private recipient filters and reads merchant recipient summary fields', async () => {
+    vi.mocked(request).mockResolvedValueOnce({
+      list: [{ ...order, recipientName: '林同学', recipientPhone: '13800000000' }],
+      total: 1,
+      pages: 1,
+      pageNum: 1,
+      pageSize: 20,
+    })
+    const query = {
+      pageNum: 1,
+      pageSize: 20 as const,
+      recipientName: '林同学',
+      recipientPhone: '13800000000',
+      recipientPhoneMatch: 'CONTAINS' as const,
+    }
+
+    const result = await merchantApi.orderPage(query, { sessionId: 'merchant-token' })
+
+    expect(result.list[0]).toMatchObject({
+      recipientName: '林同学',
+      recipientPhone: '13800000000',
+    })
+    expect(vi.mocked(request)).toHaveBeenCalledWith(
+      'GET',
+      '/mall4cloud_order/m/order/page',
+      expect.objectContaining({ params: query }),
+    )
+  })
+
   it('accepts null actualTotal without substituting merchandise total', () => {
     expect(isMerchantV1.orderSummary(order)).toBe(true)
     expect(isMerchantV1.orderDetail(orderDetail)).toBe(true)
@@ -294,6 +323,22 @@ describe('merchant v1 API adapters', () => {
     expect('paidGoodsFee' in normalized.orderItems[0]).toBe(false)
     expect(normalized.payableFee).toBeNull()
     expect(normalized.unavailableReasons.fees).toBe('订单表没有费用分项快照')
+  })
+
+  it.each([
+    ['请在下午送达', '请在下午送达'],
+    ['', ''],
+    [null, null],
+    [undefined, null],
+  ])('keeps buyer remarks separate from private staff notes (%s)', async (remarks, expected) => {
+    vi.mocked(request).mockResolvedValueOnce({
+      ...orderDetail,
+      remarks,
+      internalNote: '仅店员可读',
+    })
+    const detail = await merchantApi.order('5001', { sessionId: 'merchant-token' })
+    expect(detail.remarks).toBe(expected)
+    expect(detail).not.toHaveProperty('internalNote')
   })
 
   it('rejects wrong identity, malformed pages, and non-decimal IDs', async () => {

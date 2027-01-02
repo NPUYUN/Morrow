@@ -162,9 +162,9 @@ a('ADM-BRAND-07','GET','/mall4cloud_product/admin/brand/get_brand_by_category_id
 a('M-STOCK-01','GET','/mall4cloud_product/m/inventory/page','本店SKU库存台账','库存',res=('page','Inventory'),roles=MER,p='P2',params=FILTERS+[q('spuId',ID),q('lowStockOnly',flag('只低库存'))],rules=('R03','R15'),permission='inventory:read')
 a('M-STOCK-02','POST','/mall4cloud_product/m/inventory/adjustments','补充或有理由盘点库存','库存','StockAdjustment','Inventory',MER,'P2',rules=('R03','R15'),errors=('VERSION_CONFLICT','STOCK_BELOW_RESERVED'),idem=True,permission='inventory:adjust')
 a('M-STOCK-03','GET','/mall4cloud_product/m/inventory/ledger','本店SKU库存流水','库存',res=('page','InventoryLedger'),roles=MER,p='P2',params=PAGE+[q('skuId',ID,True)],rules=('R03',),permission='inventory:read')
-a('M-ORD-01','GET','/mall4cloud_order/m/order/page','本店订单查询','商家订单',res=('page','OrderSummary'),roles=MER,p='P2',params=FILTERS+[q('status',ORDER),q('orderId',ID),q('startsAt',TIME),q('endsAt',TIME),q('recipientPhone',st('收件人手机号数字或片段','0000',hi=20,pattern=r'^[0-9]{1,20}$')),q('recipientPhoneMatch',en('收件人手机号匹配方式，默认包含',['CONTAINS','EXACT']))],permission='order:read',errors=('VALIDATION_FAILED',),note='按当前店铺的订单收货快照过滤，手机号、状态和时间条件可组合。availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。')
-a('M-ORD-02','GET','/mall4cloud_order/m/order/order_info/{orderId}','本店订单详情与允许操作','商家订单',res='OrderDetail',roles=MER,p='P2',permission='order:read',note='availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。')
-a('M-ORD-03','POST','/mall4cloud_order/m/order/delivery','本店单次发货','商家订单','ShipInput','OrderDetail',MER,'P2',rules=('R10','R12'),errors=('ORDER_STATE_CONFLICT','TRACKING_INVALID'),idem=True,permission='order:ship',note='必须version条件更新，与已付取消互斥；已处取消退款不得发货；创建包裹/轨迹并保留审计。')
+a('M-ORD-01','GET','/mall4cloud_order/m/order/page','本店订单查询','商家订单',res=('page','MerchantOrderSummary'),roles=MER,p='P2',params=FILTERS+[q('status',ORDER),q('orderId',ID),q('startsAt',TIME),q('endsAt',TIME),q('recipientName',st('收件人姓名片段，按字面包含匹配','林',hi=80)),q('recipientPhone',st('收件人手机号数字或片段','0000',hi=20,pattern=r'^[0-9]{1,20}$')),q('recipientPhoneMatch',en('收件人手机号匹配方式，默认包含',['CONTAINS','EXACT']))],permission='order:read',errors=('VALIDATION_FAILED',),note='按当前店铺的订单收货快照过滤，姓名、手机号、状态和时间条件可组合。availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。')
+a('M-ORD-02','GET','/mall4cloud_order/m/order/order_info/{orderId}','本店订单详情与允许操作','商家订单',res='MerchantOrderDetail',roles=MER,p='P2',permission='order:read',note='availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。')
+a('M-ORD-03','POST','/mall4cloud_order/m/order/delivery','本店单次发货','商家订单','ShipInput','MerchantOrderDetail',MER,'P2',rules=('R10','R12'),errors=('ORDER_STATE_CONFLICT','TRACKING_INVALID'),idem=True,permission='order:ship',note='必须version条件更新，与已付取消互斥；已处取消退款不得发货；创建包裹/轨迹并保留审计。')
 a('M-ORD-04','POST','/mall4cloud_order/m/orders/{orderId}/invoice','处理发票申请，产生测试凭证','商家订单','InvoiceProcess','InvoiceRecord',MER,'P2',rules=('R17',),permission='invoice:process')
 a('M-MSG-01','GET','/mall4cloud_order/m/messages/page','本店订单及售后消息','商家消息',res='MerchantMessagePage',roles=MER,params=PAGE+[q('scope',MERCHANT_MESSAGE_SCOPE),q('unreadOnly',flag('仅查看未读',False))],errors=('FORBIDDEN','VALIDATION_FAILED'),permission='order:read 或 aftersale:read',note='按身份中的店铺隔离。传scope时须具有对应权限，省略时返回可读范围。')
 a('M-MSG-02','GET','/mall4cloud_order/m/messages/unread-count','当前员工未读消息数','商家消息',res='MerchantMessageUnread',roles=MER,errors=('FORBIDDEN',),permission='order:read 或 aftersale:read',note='统计当前员工有权限读取的本店消息。')
@@ -360,6 +360,13 @@ obj('InvoiceTestDocument',{'orderId':ID,'isTest':{'type':'boolean','const':True}
 a('ORD-013','GET','/mall4cloud_order/a/orders/{orderId}/invoice/document','本人订单TEST凭证内容','订单',res='InvoiceTestDocument',rules=('R17',))
 a('M-ORD-05','GET','/mall4cloud_order/m/orders/{orderId}/invoice','本店订单发票处理状态','商家订单',res='InvoiceRecord',roles=MER,p='P2',rules=('R17',),permission='invoice:process')
 a('M-ORD-06','GET','/mall4cloud_order/m/orders/{orderId}/invoice/document','本店订单TEST凭证内容','商家订单',res='InvoiceTestDocument',roles=MER,p='P2',rules=('R17',),permission='invoice:process')
+a('M-ORD-07','GET','/mall4cloud_order/m/order/{orderId}/internal-note','读取本店订单内部备注','商家订单',
+  res='MerchantOrderNote',roles=MER,permission='order:read',errors=('VALIDATION_FAILED','FORBIDDEN','NOT_FOUND'),
+  note='仅本店可读。首次保存前返回空备注、版本 0 和空更新时间。买家留言仍取自订单详情的 remarks。')
+a('M-ORD-08','PUT','/mall4cloud_order/m/order/{orderId}/internal-note','编辑本店订单内部备注','商家订单',
+  'MerchantOrderNoteInput','MerchantOrderNote',MER,permission='order:note:write',
+  errors=('VALIDATION_FAILED','FORBIDDEN','NOT_FOUND','VERSION_CONFLICT'),
+  note='需同时具有订单读取权限。只更新本店内部备注，使用独立版本防止覆盖，冲突后需重新读取。')
 a('NOTICE-004','GET','/mall4cloud_user/a/wechat/subscriptions/templates','本次微信订阅允许模板','消息',res=arr(st('微信模板ID','configured-template',hi=128),'空列表表示尚未配置',hi=100),rules=('R20',))
 S['Message']['properties']['type']['enum'].append('SECURITY')
 S['MessageTarget']['properties']['type']['enum'].append('SECURITY')

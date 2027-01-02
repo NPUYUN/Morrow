@@ -8,14 +8,19 @@
         <if test="criteria.orderId != null">AND o.order_id = #{criteria.orderId}</if>
         <if test="criteria.startsAt != null">AND o.create_time &gt;= #{criteria.startsAt}</if>
         <if test="criteria.endsAt != null">AND o.create_time &lt;= #{criteria.endsAt}</if>
-        <if test="criteria.recipientPhone != null">
+        <if test="criteria.recipientName != null or criteria.recipientPhone != null">
             AND EXISTS (
                 SELECT 1 FROM order_addr oa
                 WHERE oa.order_addr_id = o.order_addr_id
-                <choose>
-                    <when test="criteria.exactPhoneMatch">AND oa.mobile = #{criteria.recipientPhone}</when>
-                    <otherwise>AND oa.mobile LIKE CONCAT('%', #{criteria.recipientPhone}, '%')</otherwise>
-                </choose>
+                <if test="criteria.recipientName != null">
+                    AND oa.consignee LIKE CONCAT('%', #{criteria.recipientName}, '%') ESCAPE '!'
+                </if>
+                <if test="criteria.recipientPhone != null">
+                    <choose>
+                        <when test="criteria.exactPhoneMatch">AND oa.mobile = #{criteria.recipientPhone}</when>
+                        <otherwise>AND oa.mobile LIKE CONCAT('%', #{criteria.recipientPhone}, '%')</otherwise>
+                    </choose>
+                </if>
             )
         </if>
         <if test="criteria.keyword != null and criteria.keyword != ''">
@@ -65,6 +70,15 @@
                       WHERE o.order_addr_id = a.order_addr_id AND o.shop_id = #{shopId}
                         AND o.delete_status IN (0, 2))
         LIMIT 1
+    </select>
+
+    <select id="selectAddressesForShop" resultMap="com.mall4j.cloud.order.mapper.OrderAddrMapper.orderAddrMap">
+        SELECT a.order_addr_id, a.consignee, a.mobile FROM order_addr a
+        WHERE a.order_addr_id IN
+        <foreach collection="orderAddrIds" item="orderAddrId" open="(" close=")" separator=",">#{orderAddrId}</foreach>
+          AND EXISTS (SELECT 1 FROM `order` o
+                      WHERE o.order_addr_id = a.order_addr_id AND o.shop_id = #{shopId}
+                        AND o.delete_status IN (0, 2))
     </select>
 
     <select id="addressUsedByOtherShop" resultType="boolean">

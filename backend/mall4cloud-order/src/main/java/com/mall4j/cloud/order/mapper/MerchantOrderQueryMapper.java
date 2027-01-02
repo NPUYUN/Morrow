@@ -15,5 +15,6 @@ public interface MerchantOrderQueryMapper {
     boolean existsOrder(@Param("orderId") Long orderId);
     List<OrderItem> selectItems(@Param("orderIds") List<Long> orderIds, @Param("shopId") Long shopId);
     OrderAddr selectAddressForShop(@Param("orderAddrId") Long orderAddrId, @Param("shopId") Long shopId);
+    List<OrderAddr> selectAddressesForShop(@Param("orderAddrIds") List<Long> orderAddrIds, @Param("shopId") Long shopId);
     boolean addressUsedByOtherShop(@Param("orderAddrId") Long orderAddrId, @Param("shopId") Long shopId);
 }

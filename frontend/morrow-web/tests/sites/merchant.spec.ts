@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 
 const tokenKey = 'morrow.merchant.accessToken'
 const time = '2026-11-30T01:00:00Z'
@@ -104,6 +105,8 @@ function orderDetail(status: 2 | 3 = 2) {
     paymentGroupId: '7001',
     shopId: '2001',
     shopName: '本店',
+    recipientName: '林同学',
+    recipientPhone: '13800000000',
     status,
     actualTotal: null,
     actualTotalUnavailableReason: '历史订单缺少可核验的实付分摊快照',
@@ -161,6 +164,15 @@ async function asMerchant(page: import('@playwright/test').Page) {
   await page.addInitScript((key) => {
     if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, 'merchant-fixture-token')
   }, tokenKey)
+  await page.route('**/api/mall4cloud_order/m/messages/unread-count**', (route) =>
+    route.fulfill({ json: envelope({ orders: 0, aftersales: 0, total: 0 }) }),
+  )
+  await page.route('**/api/mall4cloud_order/m/order/5001/internal-note', (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    return route.fulfill({
+      json: envelope({ orderId: '5001', note: '', version: 0, updatedAt: null }),
+    })
+  })
 }
 
 test('merchant production route allowlist opens ready commerce and management pages only', async ({
@@ -235,8 +247,8 @@ test('merchant production route allowlist opens ready commerce and management pa
   await expect(page.getByRole('heading', { name: '库存管理' })).toBeVisible()
   await page.goto('/orders')
   await expect(page.getByRole('heading', { name: '订单管理' })).toBeVisible()
-  await expect(page.getByText('实付金额暂不可用')).toBeVisible()
-  await expect(page.getByText('129.00', { exact: false })).toHaveCount(0)
+  await expect(page.locator('td[data-label="金额"]')).toHaveText('实付金额暂不可用')
+  await expect(page.locator('td[data-label="商品摘要"]')).toContainText(/成交单价\s*[^\d]*129\.00/)
 
   await page.goto('/aftersales')
   await expect(page.getByRole('heading', { name: '售后管理' })).toBeVisible()
@@ -248,6 +260,123 @@ test('merchant production route allowlist opens ready commerce and management pa
   await expect(page.getByRole('heading', { name: '新增商品', exact: true })).toBeVisible()
   await expect(page.getByText('当前账号没有编辑商品的权限。')).toBeVisible()
   await expect(page.getByRole('button', { name: '保存草稿' })).toBeDisabled()
+})
+
+test('merchant order list filters recipient privately, applies Beijing date shortcuts and opens the matching ship form', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
+  await asMerchant(page)
+  await page.route('https://example.test/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><rect width="1" height="1" fill="#ddd"/></svg>',
+    }),
+  )
+  const queries: URL[] = []
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({ json: permissions(['order:read', 'order:ship']) }),
+  )
+  await page.route('**/api/mall4cloud_order/m/order/page**', (route) => {
+    queries.push(new URL(route.request().url()))
+    return route.fulfill({
+      json: envelope({
+        list: [orderDetail(2)],
+        total: 1,
+        pages: 1,
+        pageNum: Number(new URL(route.request().url()).searchParams.get('pageNum') || 1),
+        pageSize: Number(new URL(route.request().url()).searchParams.get('pageSize') || 20),
+      }),
+    })
+  })
+  await page.route('**/api/mall4cloud_order/m/order/order_info/5001', (route) =>
+    route.fulfill({ json: envelope(orderDetail(2)) }),
+  )
+  await page.route('**/api/mall4cloud_order/ua/logistics/carriers', (route) =>
+    route.fulfill({
+      json: envelope([
+        {
+          carrierCode: 'YTO',
+          name: '圆通速递',
+          trackingPattern: '^[A-Z0-9]{8,40}$',
+          enabled: true,
+        },
+      ]),
+    }),
+  )
+
+  await page.goto('/orders')
+  await expect(page.getByText('林同学', { exact: true })).toBeVisible()
+  await expect(page.getByText('13800000000', { exact: true })).toBeVisible()
+  await expect(page.getByText(/数量 1 · 成交单价/)).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: '导出当前页' }).click()
+  const csv = await readFile(await (await download).path(), 'utf8')
+  expect(csv).toContain('5001')
+  expect(csv).toContain('实付不可用')
+  expect(csv).not.toMatch(/林同学|13800000000|129\.00/)
+  await expect(page.locator('.merchant-order-item img')).toHaveAttribute(
+    'src',
+    'https://example.test/item.png',
+  )
+  await expect(page.locator('.merchant-order-item img')).toHaveJSProperty('complete', true)
+  await expect(page.locator('.merchant-order-item img')).toHaveJSProperty('naturalWidth', 1)
+  await page.getByLabel('收件人姓名').fill('林同学')
+  await page.getByLabel('收件人手机号').fill('13800000000')
+
+  const checkRange = async (label: string, expectedDays: number) => {
+    const before = queries.length
+    await page.getByRole('button', { name: label, exact: true }).click()
+    await expect.poll(() => queries.length).toBeGreaterThan(before)
+    const url = queries.at(-1)!
+    expect(url.searchParams.get('recipientName')).toBe('林同学')
+    expect(url.searchParams.get('recipientPhone')).toBe('13800000000')
+    const start = Date.parse(url.searchParams.get('startsAt') || '')
+    const end = Date.parse(url.searchParams.get('endsAt') || '')
+    expect(Number.isFinite(start) && Number.isFinite(end)).toBe(true)
+    expect(end - start + 1).toBe(expectedDays * 24 * 60 * 60 * 1000)
+    expect(url.searchParams.get('startsAt')).toMatch(/T16:00:00\.000Z$/)
+    expect(url.searchParams.get('endsAt')).toMatch(/T15:59:59\.999Z$/)
+    expect(new URL(page.url()).searchParams.has('recipientName')).toBe(false)
+    expect(new URL(page.url()).searchParams.has('recipientPhone')).toBe(false)
+  }
+  await checkRange('今日', 1)
+  await checkRange('昨日', 1)
+  await checkRange('近7天', 7)
+  await checkRange('近30天', 30)
+
+  const beforeReset = queries.length
+  await page.getByRole('button', { name: '重置', exact: true }).click()
+  await expect.poll(() => queries.length).toBeGreaterThan(beforeReset)
+  const resetQuery = queries.at(-1)!.searchParams
+  expect(resetQuery.has('recipientName')).toBe(false)
+  expect(resetQuery.has('recipientPhone')).toBe(false)
+  expect(resetQuery.has('startsAt')).toBe(false)
+  expect(resetQuery.has('endsAt')).toBe(false)
+  await page.getByRole('link', { name: '发货', exact: true }).click()
+  await expect(page).toHaveURL(/\/orders\/5001\?action=ship/)
+  const tracking = page.getByLabel('运单号')
+  await expect(tracking).toBeVisible()
+  await expect.poll(() => tracking.evaluate((input) => document.activeElement === input)).toBe(true)
+})
+
+test('merchant order list hides the direct ship action without order:ship permission', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
+  await asMerchant(page)
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({ json: permissions(['order:read']) }),
+  )
+  await page.route('**/api/mall4cloud_order/m/order/page**', (route) =>
+    route.fulfill({
+      json: envelope({ list: [orderDetail(2)], total: 1, pages: 1, pageNum: 1, pageSize: 20 }),
+    }),
+  )
+  await page.goto('/orders')
+  await expect(page.getByRole('link', { name: '查看详情', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: '发货', exact: true })).toHaveCount(0)
 })
 
 test('product list sends accepted SpuPageSearchDTO filters and does not guess sellable stock', async ({
@@ -949,4 +1078,96 @@ test('merchant order detail labels merchandise sum separately from order total',
   await expect(facts).toContainText('商品金额')
   await expect(facts).toContainText('¥249.00')
   await expect(facts).toContainText('实付 ¥254.00')
+})
+
+test('order detail separates buyer messages, shipment facts and staff-only versioned notes', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'merchant-production', 'merchant production site only')
+  await asMerchant(page)
+  let grants = ['order:read', 'order:note:write']
+  let saved = { orderId: '5001', version: 1, note: '打包复核', updatedAt: time }
+  const writes: unknown[] = []
+  const base = orderDetail(3)
+  const detail = {
+    ...base,
+    status: 5,
+    remarks: '请在下午送达 <b>谢谢</b>',
+    logistics: {
+      ...base.logistics,
+      status: 'DELIVERED',
+      mode: 'TEST',
+      events: [
+        { status: 'CREATED', time, description: '已确认发货', location: '' },
+        {
+          status: 'DELIVERED',
+          time: '2026-12-01T12:00:00Z',
+          description: '买家确认收货',
+          location: '',
+        },
+      ],
+    },
+  }
+  await page.route('**/api/mall4cloud_rbac/session', (route) =>
+    route.fulfill({ json: permissions(grants) }),
+  )
+  await page.route('**/api/mall4cloud_order/ua/logistics/carriers', (route) =>
+    route.fulfill({ json: envelope([]) }),
+  )
+  await page.route('**/api/mall4cloud_order/m/order/order_info/5001', (route) =>
+    route.fulfill({ json: envelope(detail) }),
+  )
+  await page.route('**/api/mall4cloud_order/m/order/5001/internal-note', (route) => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON()
+      writes.push(body)
+      if (body.version !== saved.version) {
+        return route.fulfill({
+          status: 409,
+          json: {
+            ...envelope(null, 'VERSION_CONFLICT', '备注已更新'),
+            details: { retryable: false, operationState: 'REJECTED' },
+          },
+        })
+      }
+      saved = { ...saved, note: body.note, version: saved.version + 1 }
+      if (writes.length === 2) return route.abort('connectionreset')
+    }
+    return route.fulfill({ json: envelope(saved) })
+  })
+  await page.goto('/orders/5001')
+  await expect(page.getByTestId('buyer-message')).toHaveText(detail.remarks)
+  await expect(page.getByTestId('buyer-message').locator('b')).toHaveCount(0)
+  const events = page.getByTestId('shipment-events').locator('li')
+  await expect(events).toHaveCount(2)
+  await expect(events.first()).toContainText('买家确认收货')
+  await expect(events.last()).toContainText('已确认发货')
+  const draft = page.getByTestId('merchant-internal-note')
+  await expect(draft).toHaveValue('打包复核')
+  await draft.fill('内部核对完成')
+  await page.getByRole('button', { name: '保存内部备注' }).click()
+  await expect(page.getByText('内部备注已保存。')).toBeVisible()
+  await expect(page.getByTestId('buyer-message')).toHaveText(detail.remarks)
+  await draft.fill('已核对包装')
+  await page.getByRole('button', { name: '保存内部备注' }).click()
+  await expect(draft).toBeDisabled()
+  await page.getByRole('button', { name: '查询保存结果' }).click()
+  await expect(page.getByText('已确认原请求保存成功。')).toBeVisible()
+  expect(writes).toHaveLength(2)
+  saved = { ...saved, note: '另一位员工已复核', version: 4 }
+  await draft.fill('旧页面的修改')
+  await page.getByRole('button', { name: '保存内部备注' }).click()
+  await expect(page.getByText(/备注已被其他页面更新/)).toBeVisible()
+  await expect(draft).toHaveValue('另一位员工已复核')
+  await expect(page.getByTestId('buyer-message')).toHaveText(detail.remarks)
+  grants = ['order:read']
+  await page.reload()
+  await expect(draft).toHaveValue('另一位员工已复核')
+  await expect(draft).toBeDisabled()
+  await expect(page.getByRole('button', { name: '保存内部备注' })).toHaveCount(0)
+  expect(writes).toEqual([
+    { version: 1, note: '内部核对完成' },
+    { version: 2, note: '已核对包装' },
+    { version: 3, note: '旧页面的修改' },
+  ])
 })

@@ -63,6 +63,9 @@ public class PermissionFeignController implements PermissionFeignClient {
 		if (userPermissions == null) userPermissions = List.of();
 		var takeoverGrant = TakeoverRouteGrant.resolve(uri, method, sysType);
 		if (takeoverGrant.matched()) {
+			if ("order:note:write".equals(takeoverGrant.permission()) && !userPermissions.contains("order:read")) {
+				return forbidden();
+			}
 			return takeoverGrant.permission() != null && userPermissions.contains(takeoverGrant.permission())
 					? ServerResponseEntity.success(Boolean.TRUE) : forbidden();
 		}

@@ -7,6 +7,7 @@ public class MerchantOrderQueryRequest {
     private String keyword;
     private String status;
     private String orderId;
+    private String recipientName;
     private String recipientPhone;
     private String recipientPhoneMatch;
     private String startsAt;
@@ -22,6 +23,8 @@ public class MerchantOrderQueryRequest {
     public void setStatus(String status) { this.status = status; }
     public String getOrderId() { return orderId; }
     public void setOrderId(String orderId) { this.orderId = orderId; }
+    public String getRecipientName() { return recipientName; }
+    public void setRecipientName(String recipientName) { this.recipientName = recipientName; }
     public String getRecipientPhone() { return recipientPhone; }
     public void setRecipientPhone(String recipientPhone) { this.recipientPhone = recipientPhone; }
     public String getRecipientPhoneMatch() { return recipientPhoneMatch; }

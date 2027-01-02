@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/message-box/style/css'
@@ -19,6 +19,7 @@ import ProductImage from '../components/ProductImage.vue'
 import { Shop } from '../consumer/icons'
 import PageState from '../components/PageState.vue'
 import { useSession } from '../stores/session'
+import { orderGoodsAmount } from '../lib/order-snapshots'
 
 const route = useRoute(),
   router = useRouter(),
@@ -52,6 +53,9 @@ const queryText = (value: unknown): string | undefined => {
 }
 const receiptKey = (id: string) => siteStorageKey(`receipt.unknown.${id}`)
 const receiptUnknown = (item: Order) => sessionStorage.getItem(receiptKey(item.orderId)) === '1'
+const cards = computed(() =>
+  list.value.map((order) => ({ order, goodsAmount: orderGoodsAmount(order) })),
+)
 
 async function load() {
   controller?.abort()
@@ -176,23 +180,6 @@ async function mutate(item: Order, action: 'cancel' | 'receipt' | 'delete') {
   }
 }
 
-function unavailableReason(order: Order, action: string) {
-  if (action === 'PAY' && order.paymentUnavailableReason) return order.paymentUnavailableReason
-  if (action === 'APPLY_AFTERSALE' && order.afterSaleUnavailableReason)
-    return order.afterSaleUnavailableReason
-  return hasOrderAction(order, action)
-    ? '服务端允许此操作，但普通前端尚未接入。'
-    : '服务端未提供此操作的可用原因。'
-}
-const actionLabels: Record<string, string> = {
-  CANCEL_PAID: '已付款取消/退款',
-  CHANGE_ADDRESS: '修改收货地址',
-}
-function unsupportedActions(order: Order) {
-  const known = Object.keys(actionLabels)
-  return [...new Set(order.availableActions)].filter((action) => known.includes(action))
-}
-
 watch(
   () => [route.fullPath, session.sessionId],
   () => {
@@ -250,7 +237,11 @@ onUnmounted(() => {
     <div class="purchase-labels" aria-hidden="true">
       <span>商品信息</span><span>单价与数量</span><span>订单金额</span><span>操作</span>
     </div>
-    <article v-for="order in list" :key="order.orderId" class="order-card cx-order-card">
+    <article
+      v-for="{ order, goodsAmount } in cards"
+      :key="order.orderId"
+      class="order-card cx-order-card"
+    >
       <header>
         <strong
           ><Shop class="small-store" /><RouterLink
@@ -309,8 +300,10 @@ onUnmounted(() => {
         </div>
         <div class="purchase-price">
           <div class="order-amounts">
-            <span
-              >商品金额 <strong>{{ money(order.total) }}</strong></span
+            <span v-if="goodsAmount !== null"
+              >商品金额 <strong>{{ money(goodsAmount) }}</strong></span
+            ><span v-else class="muted" title="订单明细不完整，暂不能可靠汇总商品金额。"
+              >商品金额暂不可用</span
             ><span v-if="actualPaidTotal(order.actualTotal) !== null"
               >实付金额
               <strong class="price">{{ money(actualPaidTotal(order.actualTotal)!) }}</strong></span
@@ -341,7 +334,7 @@ onUnmounted(() => {
             v-else-if="hasOrderAction(order, 'PAY')"
             class="button"
             disabled
-            :title="unavailableReason(order, 'PAY')"
+            :title="order.paymentUnavailableReason || '暂未取得支付单信息，请刷新订单状态。'"
           >
             支付单信息暂缺
           </button>
@@ -377,15 +370,19 @@ onUnmounted(() => {
           >
             删除订单记录
           </button>
-          <button
-            v-for="action in unsupportedActions(order)"
-            :key="action"
-            class="button"
-            disabled
-            :title="unavailableReason(order, action)"
+          <RouterLink
+            v-if="hasOrderAction(order, 'CANCEL_PAID')"
+            :to="`/orders/${encodeURIComponent(order.orderId)}`"
+            class="button primary"
           >
-            {{ actionLabels[action] }}（暂不可用）
-          </button>
+            前往详情取消并退款
+          </RouterLink>
+          <RouterLink
+            v-if="order.status === 2 && hasOrderAction(order, 'CHANGE_ADDRESS')"
+            :to="`/orders/${encodeURIComponent(order.orderId)}`"
+            class="button"
+            >前往详情修改收货地址</RouterLink
+          >
           <RouterLink :to="`/orders/${encodeURIComponent(order.orderId)}`" class="button"
             >订单详情</RouterLink
           >

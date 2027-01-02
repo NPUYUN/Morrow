@@ -1229,9 +1229,10 @@ for (const role of ['merchant', 'platform'] as const) {
         status: null,
       })
 
+    const editor = page.locator('form').filter({ has: page.getByLabel('热搜词', { exact: true }) })
     await page.getByRole('button', { name: '新增', exact: true }).click()
-    await page.getByLabel('标题', { exact: true }).last().fill('课程页标题')
-    await page.getByLabel('热搜词', { exact: true }).fill('不同的搜索词')
+    await editor.getByLabel('标题', { exact: true }).fill('课程页标题')
+    await editor.getByLabel('热搜词', { exact: true }).fill('不同的搜索词')
     await page.getByLabel('排序', { exact: true }).fill('8')
     await page.getByRole('button', { name: '保存', exact: true }).click()
     await expect
@@ -1245,8 +1246,11 @@ for (const role of ['merchant', 'platform'] as const) {
     await expect(page.getByRole('row').filter({ hasText: '课程页标题' })).toBeVisible()
     await expect(page.getByText('搜索词 不同的搜索词', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: '编辑', exact: true }).first().click()
-    await page.getByLabel('标题', { exact: true }).last().fill('更新后的标题')
-    await page.getByLabel('热搜词', { exact: true }).fill('更新后的内容')
+    await expect(editor.getByRole('heading', { name: '编辑' })).toBeVisible()
+    await expect(editor.getByLabel('标题', { exact: true })).toHaveValue('课程页标题')
+    await editor.getByLabel('标题', { exact: true }).fill('更新后的标题')
+    await editor.getByLabel('热搜词', { exact: true }).fill('更新后的内容')
+    await expect(page.getByLabel('标题', { exact: true }).first()).toHaveValue('')
     await page.getByRole('button', { name: '保存', exact: true }).click()
     await expect
       .poll(() => updatedBody)

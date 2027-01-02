@@ -21,7 +21,7 @@ import OrderAddressChange from '../components/OrderAddressChange.vue'
 import ProductImage from '../components/ProductImage.vue'
 import PageState from '../components/PageState.vue'
 import { useSession } from '../stores/session'
-import { orderAllocation, orderFees } from '../lib/order-snapshots'
+import { orderAllocation, orderFees, orderGoodsAmount } from '../lib/order-snapshots'
 import { needsPostPaymentProjectionRefresh } from '../lib/order-refresh'
 
 const route = useRoute(),
@@ -40,8 +40,7 @@ const goodsAmount = computed(() => {
   const current = order.value
   if (!current) return null
   if (fees.value) return fees.value.goodsFee
-  const amount = current.orderItems.reduce((sum, item) => sum + item.spuTotalAmount, 0)
-  return Number.isSafeInteger(amount) ? amount : null
+  return orderGoodsAmount(current)
 })
 let disposed = false
 let controller: AbortController | undefined

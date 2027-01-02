@@ -7,7 +7,7 @@ from copy import deepcopy
 from contract_operations import OPS,S,ref,ID,KEY,TIME,VER,arr,obj,num,st
 from contract_errors import ERRORS
 from contract_models import RESPONSE_SCENARIOS,REFUND_ID
-from source_inventory import scan
+from source_inventory import backend_sources, scan
 ROOT=Path(__file__).resolve().parents[3]
 OUT=ROOT/'docs/api'
 BT=chr(96)
@@ -111,7 +111,7 @@ def get_source(op,inventory):
 
 def source_fingerprint(root):
     """Hash normalized backend Java contents and repo-relative paths, independent of Git and OS."""
-    digest=hashlib.sha256();files=sorted((root/'backend').rglob('*.java'),key=lambda p:p.relative_to(root).as_posix())
+    digest=hashlib.sha256();files=backend_sources(root)
     for path in files:
         relative=path.relative_to(root).as_posix().encode('utf-8')
         content=path.read_bytes().replace(b'\r\n',b'\n').replace(b'\r',b'\n')

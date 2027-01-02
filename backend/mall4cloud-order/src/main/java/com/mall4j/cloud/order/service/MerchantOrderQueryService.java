@@ -49,7 +49,15 @@ public class MerchantOrderQueryService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public MerchantOrderSummaryVO summaryForWorkbench(long shop,long orderId){
-        if(shop<=0 || orderId<=0)throw ApiV1Exception.rejected("NOT_FOUND");var order=mapper.selectOrder(orderId,shop);if(order==null)throw ApiV1Exception.rejected("NOT_FOUND");var items=mapper.selectItems(List.of(orderId),shop);var summary=toSummary(order,items==null?List.of():items);transactionProjectionService.enrichMerchant(summary,order,order.getUserId(),shippingMapper.getShipment(orderId,shop)!=null);return summary;
+        if (shop <= 0 || orderId <= 0) throw ApiV1Exception.rejected("NOT_FOUND");
+        Order order = mapper.selectOrder(orderId, shop);
+        if (order == null) throw ApiV1Exception.rejected("NOT_FOUND");
+        List<OrderItem> items = mapper.selectItems(List.of(orderId), shop);
+        // The workbench only needs the order summary. Leave contact details on the order screens.
+        var summary = toSummary(order, items == null ? List.of() : items, null);
+        transactionProjectionService.enrichMerchant(summary, order, order.getUserId(),
+                shippingMapper.getShipment(orderId, shop) != null);
+        return summary;
     }
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ConsumerOrderPageVO<MerchantOrderSummaryVO> search(UserInfoInTokenBO identity,
@@ -57,18 +65,20 @@ public class MerchantOrderQueryService {
         long shopId = requireMerchantShop(identity);
         Query q = normalize(request);
         MerchantOrderQueryCriteria criteria = new MerchantOrderQueryCriteria(shopId, q.status(), q.orderId(),
-                q.keywordOrderId(), q.keyword(), q.recipientPhone(), q.exactPhoneMatch(), q.startsAt(), q.endsAt(),
+                q.keywordOrderId(), q.keyword(), q.recipientName(), q.recipientPhone(), q.exactPhoneMatch(), q.startsAt(), q.endsAt(),
                 (long) (q.pageNum() - 1) * q.pageSize(), q.pageSize());
         long total = mapper.countOrders(criteria);
         List<Order> orders = mapper.selectOrderPage(criteria);
         if (orders == null) orders = List.of();
         Map<Long, List<OrderItem>> items = loadItems(shopId, orders);
+        Map<Long, OrderAddr> addresses = loadAddresses(shopId, orders);
         List<Long> orderIds = orders.stream().map(Order::getOrderId).filter(Objects::nonNull).distinct().toList();
         Set<Long> shippedOrderIds = orderIds.isEmpty() ? Set.of()
                 : new HashSet<>(Optional.ofNullable(shippingMapper.listShipmentOrderIds(orderIds, shopId)).orElse(List.of()));
         List<MerchantOrderSummaryVO> rows = new ArrayList<>(orders.size());
         for (Order order : orders) {
-            MerchantOrderSummaryVO row = toSummary(order, items.getOrDefault(order.getOrderId(), List.of()));
+            MerchantOrderSummaryVO row = toSummary(order, items.getOrDefault(order.getOrderId(), List.of()),
+                    order.getOrderAddrId() == null ? null : addresses.get(order.getOrderAddrId()));
             transactionProjectionService.enrichMerchant(row, order, order.getUserId(),
                     shippedOrderIds.contains(order.getOrderId()));
             rows.add(row);
@@ -128,9 +138,11 @@ public class MerchantOrderQueryService {
         return identity.getTenantId();
     }
 
-    private MerchantOrderSummaryVO toSummary(Order order, List<OrderItem> items) {
+    private MerchantOrderSummaryVO toSummary(Order order, List<OrderItem> items, OrderAddr address) {
         MerchantOrderSummaryVO row = new MerchantOrderSummaryVO();
         row.setOrderId(order.getOrderId()); row.setShopId(order.getShopId()); row.setShopName(order.getShopName());
+        row.setRecipientName(address == null ? null : address.getConsignee());
+        row.setRecipientPhone(address == null ? null : address.getMobile());
         row.setStatus(order.getStatus()); row.setTotal(order.getTotal()); row.setTotalNum(order.getAllCount());
         row.setCreateTime(order.getCreateTime()); row.setVersion(order.getVersion());
         row.setOrderItems(BeanUtil.mapAsList(items, OrderItemVO.class));
@@ -140,40 +152,20 @@ public class MerchantOrderQueryService {
 
     private MerchantOrderDetailVO toDetail(Order order, List<OrderItem> items, long shopId) {
         MerchantOrderDetailVO detail = new MerchantOrderDetailVO();
-        MerchantOrderSummaryVO summary = toSummary(order, items);
+        OrderAddr address = order.getOrderAddrId() == null ? null : mapper.selectAddressForShop(order.getOrderAddrId(), shopId);
+        MerchantOrderSummaryVO summary = toSummary(order, items, address);
         detail.setOrderId(summary.getOrderId()); detail.setShopId(summary.getShopId());
         detail.setShopName(summary.getShopName()); detail.setStatus(summary.getStatus());
+        detail.setRecipientName(summary.getRecipientName()); detail.setRecipientPhone(summary.getRecipientPhone());
         detail.setTotal(summary.getTotal()); detail.setTotalNum(summary.getTotalNum());
         detail.setCreateTime(summary.getCreateTime()); detail.setVersion(summary.getVersion());
         detail.setOrderItems(summary.getOrderItems()); detail.setCancelRefundStatus(null);
         detail.setPayTime(order.getPayTime()); detail.setDeliveryTime(order.getDeliveryTime());
         detail.setFinallyTime(order.getFinallyTime()); detail.setCancelTime(order.getCancelTime());
-        OrderAddr address = mapper.selectAddressForShop(order.getOrderAddrId(), shopId);
         detail.setOrderAddr(address == null ? null : toAddress(address));
         OrderShipment shipment = shippingMapper.getShipment(order.getOrderId(), shopId);
-        detail.setLogistics(toLogistics(shipment));
-        detail.setUnavailableReasons(Map.of(
-                "fees", "订单表没有费用分项快照，当前不能拆分商品、优惠、积分和运费",
-                "allocations", "没有订单明细级成交分摊或退款账本",
-                "invoice", "订单未保存发票快照",
-                "afterSale", "售后申请及退款台账尚未接入",
-                "logisticsEvents", "当前只保存发货记录，未接入承运商轨迹查询"));
+        detail.setLogistics(MerchantShipmentTimelineService.build(shipment, order.getFinallyTime()));
         return detail;
-    }
-
-    private LogisticsVO toLogistics(OrderShipment shipment) {
-        LogisticsVO logistics = new LogisticsVO();
-        logistics.setEvents(List.of());
-        if (shipment == null) {
-            logistics.setStatus("UNAVAILABLE");
-            logistics.setUnavailableReason("尚无物流发货记录");
-            return logistics;
-        }
-        logistics.setCarrierCode(shipment.getCarrierCode()); logistics.setCarrierName(shipment.getCarrierName());
-        logistics.setTrackingNumber(shipment.getTrackingNumber()); logistics.setMode(shipment.getMode());
-        logistics.setStatus("CREATED"); logistics.setUpdatedAt(shipment.getCreatedAt());
-        logistics.setUnavailableReason("承运商轨迹查询尚未接入；以上仅为已保存的发货记录");
-        return logistics;
     }
 
     private MerchantAddressVO toAddress(OrderAddr source) {
@@ -194,6 +186,16 @@ public class MerchantOrderQueryService {
         if (rows == null || rows.isEmpty()) return Map.of();
         return rows.stream().filter(item -> item.getOrderId() != null)
                 .collect(Collectors.groupingBy(OrderItem::getOrderId, LinkedHashMap::new, Collectors.toList()));
+    }
+
+    private Map<Long, OrderAddr> loadAddresses(long shopId, List<Order> orders) {
+        if (orders.isEmpty()) return Map.of();
+        List<Long> ids = orders.stream().map(Order::getOrderAddrId).filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return Map.of();
+        List<OrderAddr> rows = mapper.selectAddressesForShop(ids, shopId);
+        if (rows == null || rows.isEmpty()) return Map.of();
+        return rows.stream().filter(address -> address.getOrderAddrId() != null)
+                .collect(Collectors.toMap(OrderAddr::getOrderAddrId, address -> address, (left, right) -> left, LinkedHashMap::new));
     }
 
     private Query normalize(MerchantOrderQueryRequest request) {
@@ -220,13 +222,22 @@ public class MerchantOrderQueryService {
         if (recipientPhoneMatch != null && !Set.of("EXACT", "CONTAINS").contains(recipientPhoneMatch)) {
             throw ApiV1Exception.fieldError("VALIDATION_FAILED", "recipientPhoneMatch", "请选择精确匹配或包含匹配");
         }
+        String recipientName = trim(input.getRecipientName());
+        if (recipientName != null && recipientName.codePointCount(0, recipientName.length()) > 80) {
+            throw ApiV1Exception.fieldError("VALIDATION_FAILED", "recipientName", "收件人姓名最多 80 个字符");
+        }
+        if (recipientName != null) recipientName = escapeLikeLiteral(recipientName);
         Date startsAt = parseInstant("startsAt", input.getStartsAt());
         Date endsAt = parseInstant("endsAt", input.getEndsAt());
         if (startsAt != null && endsAt != null && startsAt.after(endsAt)) {
             throw ApiV1Exception.fieldError("VALIDATION_FAILED", "endsAt", "结束时间不能早于开始时间");
         }
-        return new Query(pageNum, pageSize, status, orderId, keywordOrderId, keyword, recipientPhone,
+        return new Query(pageNum, pageSize, status, orderId, keywordOrderId, keyword, recipientName, recipientPhone,
                 "EXACT".equals(recipientPhoneMatch), startsAt, endsAt);
+    }
+
+    private String escapeLikeLiteral(String value) {
+        return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     private int parseInt(String field, String raw, int defaultValue, int min, int max) {
@@ -261,5 +272,5 @@ public class MerchantOrderQueryService {
     }
 
     private record Query(int pageNum, int pageSize, Integer status, Long orderId, Long keywordOrderId,
-                         String keyword, String recipientPhone, boolean exactPhoneMatch, Date startsAt, Date endsAt) { }
+                         String keyword, String recipientName, String recipientPhone, boolean exactPhoneMatch, Date startsAt, Date endsAt) { }
 }

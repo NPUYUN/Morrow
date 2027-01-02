@@ -352,6 +352,11 @@
       "order": 740,
       "id": "20261228_platform_menu_mojibake_repair.sql",
       "phase": "features"
+    },
+    {
+      "order": 750,
+      "id": "20261231_merchant_order_internal_notes.sql",
+      "phase": "features"
     }
   ]
 }

@@ -6,6 +6,8 @@ import com.mall4j.cloud.order.dto.merchant.MerchantOrderQueryCriteria;
 import com.mall4j.cloud.order.dto.merchant.MerchantOrderQueryRequest;
 import com.mall4j.cloud.order.mapper.MerchantOrderQueryMapper;
 import com.mall4j.cloud.order.mapper.OrderShippingMapper;
+import com.mall4j.cloud.order.model.Order;
+import com.mall4j.cloud.order.model.OrderAddr;
 import com.mall4j.cloud.order.model.LogisticsCarrier;
 import com.mall4j.cloud.order.controller.app.LogisticsCarrierController;
 import com.mall4j.cloud.order.vo.app.ConsumerOrderPageVO;
@@ -17,6 +19,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.time.Instant;
+import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -56,6 +60,7 @@ class MerchantOrderQueryServiceTest {
         MerchantOrderQueryRequest request = new MerchantOrderQueryRequest();
         request.setPageNum("2"); request.setPageSize("10"); request.setStatus("2");
         request.setKeyword("  耳机 "); request.setOrderId("1001");
+        request.setRecipientName(" 林%_!同学 ");
         request.setRecipientPhone(" 01012345678 ");
         request.setRecipientPhoneMatch("EXACT");
         request.setStartsAt("2026-12-20T16:00:00Z");
@@ -76,11 +81,66 @@ class MerchantOrderQueryServiceTest {
         assertEquals(2, count.getValue().status());
         assertEquals(1001L, count.getValue().orderId());
         assertEquals("耳机", count.getValue().keyword());
+        assertEquals("林!%!_!!同学", count.getValue().recipientName());
         assertEquals("01012345678", count.getValue().recipientPhone());
         assertTrue(count.getValue().exactPhoneMatch());
-        assertTrue(count.getValue().startsAt().before(count.getValue().endsAt()));
+        assertEquals(Date.from(Instant.parse("2026-12-20T16:00:00Z")), count.getValue().startsAt());
+        assertEquals(Date.from(Instant.parse("2026-12-21T15:59:59.999Z")), count.getValue().endsAt());
         assertEquals(10L, count.getValue().offset());
         verifyNoInteractions(shippingMapper, projection);
+    }
+
+    @Test
+    void listReturnsOnlyAddressFieldsForOrdersScopedToTokenShop() {
+        MerchantOrderQueryService service = new MerchantOrderQueryService(mapper, shippingMapper, projection);
+        Order order = new Order();
+        order.setOrderId(5001L); order.setShopId(77L); order.setShopName("本店"); order.setOrderAddrId(9001L);
+        order.setStatus(2); order.setTotal(12900L); order.setAllCount(1); order.setVersion(3L);
+        order.setCreateTime(Date.from(Instant.parse("2026-12-21T02:00:00Z")));
+        OrderAddr address = new OrderAddr(); address.setOrderAddrId(9001L);
+        address.setConsignee("合成收件人"); address.setMobile("19900000001");
+        when(mapper.countOrders(any())).thenReturn(1L);
+        when(mapper.selectOrderPage(any())).thenReturn(List.of(order));
+        when(mapper.selectAddressesForShop(List.of(9001L), 77L)).thenReturn(List.of(address));
+        when(shippingMapper.listShipmentOrderIds(List.of(5001L), 77L)).thenReturn(List.of());
+
+        var page = service.search(identity(80L, 1, 77L), new MerchantOrderQueryRequest());
+
+        assertEquals(1, page.getList().size());
+        assertEquals("合成收件人", page.getList().get(0).getRecipientName());
+        assertEquals("19900000001", page.getList().get(0).getRecipientPhone());
+        verify(mapper).selectAddressesForShop(List.of(9001L), 77L);
+    }
+
+    @Test
+    void missingAddressKeepsHistoricalOrderVisibleWithoutInventingRecipientDetails() {
+        var service = new MerchantOrderQueryService(mapper, shippingMapper, projection);
+        var order = new Order();
+        order.setOrderId(5001L); order.setShopId(77L);
+        when(mapper.countOrders(any())).thenReturn(1L);
+        when(mapper.selectOrderPage(any())).thenReturn(List.of(order));
+
+        var page = service.search(identity(80L, 1, 77L), new MerchantOrderQueryRequest());
+
+        assertEquals(1, page.getList().size());
+        assertNull(page.getList().get(0).getRecipientName());
+        assertNull(page.getList().get(0).getRecipientPhone());
+        verify(mapper, never()).selectAddressesForShop(any(), anyLong());
+    }
+
+    @Test
+    void workbenchSummaryDoesNotReadRecipientDetails() {
+        var service = new MerchantOrderQueryService(mapper, shippingMapper, projection);
+        var order = new Order();
+        order.setOrderId(5001L); order.setShopId(77L); order.setOrderAddrId(9001L);
+        when(mapper.selectOrder(5001L, 77L)).thenReturn(order);
+
+        var summary = service.summaryForWorkbench(77L, 5001L);
+
+        assertNull(summary.getRecipientName());
+        assertNull(summary.getRecipientPhone());
+        verify(mapper, never()).selectAddressForShop(anyLong(), anyLong());
+        verify(mapper, never()).selectAddressesForShop(any(), anyLong());
     }
 
     @Test
@@ -122,6 +182,24 @@ class MerchantOrderQueryServiceTest {
         ApiV1Exception idError = assertThrows(ApiV1Exception.class,
                 () -> service.address(identity(80L, 1, 77L), "0"));
         assertEquals("orderAddrId", idError.getFieldErrors().get(0).field());
+        verifyNoInteractions(mapper, shippingMapper, projection);
+    }
+
+    @Test
+    void recipientNameLengthAndDateOrderAreValidatedBeforeDatabaseAccess() {
+        MerchantOrderQueryService service = new MerchantOrderQueryService(mapper, shippingMapper, projection);
+        MerchantOrderQueryRequest longName = new MerchantOrderQueryRequest();
+        longName.setRecipientName("人".repeat(81));
+        ApiV1Exception nameError = assertThrows(ApiV1Exception.class,
+                () -> service.search(identity(80L, 1, 77L), longName));
+        assertEquals("recipientName", nameError.getFieldErrors().get(0).field());
+
+        MerchantOrderQueryRequest backwards = new MerchantOrderQueryRequest();
+        backwards.setStartsAt("2026-12-21T16:00:00Z");
+        backwards.setEndsAt("2026-12-20T15:59:59.999Z");
+        ApiV1Exception dateError = assertThrows(ApiV1Exception.class,
+                () -> service.search(identity(80L, 1, 77L), backwards));
+        assertEquals("endsAt", dateError.getFieldErrors().get(0).field());
         verifyNoInteractions(mapper, shippingMapper, projection);
     }
 

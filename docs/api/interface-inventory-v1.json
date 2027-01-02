@@ -5248,7 +5248,7 @@
       ],
       "requestSchema": null,
       "responseSchema": {
-        "$ref": "#/components/schemas/PageOrderSummary"
+        "$ref": "#/components/schemas/PageMerchantOrderSummary"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_LOCAL_VERIFICATION",
@@ -5280,7 +5280,7 @@
       ],
       "requestSchema": null,
       "responseSchema": {
-        "$ref": "#/components/schemas/OrderDetail"
+        "$ref": "#/components/schemas/MerchantOrderDetail"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_LOCAL_VERIFICATION",
@@ -5317,7 +5317,7 @@
         "$ref": "#/components/schemas/ShipInput"
       },
       "responseSchema": {
-        "$ref": "#/components/schemas/OrderDetail"
+        "$ref": "#/components/schemas/MerchantOrderDetail"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_LOCAL_VERIFICATION",
@@ -11718,6 +11718,72 @@
       "requestSchema": null,
       "responseSchema": {
         "$ref": "#/components/schemas/InvoiceTestDocument"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "M-ORD-07",
+      "method": "GET",
+      "path": "/mall4cloud_order/m/order/{orderId}/internal-note",
+      "title": "读取本店订单内部备注",
+      "tag": "商家订单",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "order:read",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "GET",
+          "path": "/mall4cloud_order/m/order/{orderId}/internal-note",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantOrderInternalNoteController.java",
+          "line": 28,
+          "handler": "read",
+          "signature": "public ServerResponseEntity<MerchantOrderInternalNoteVO> read(@PathVariable String orderId) {"
+        }
+      ],
+      "requestSchema": null,
+      "responseSchema": {
+        "$ref": "#/components/schemas/MerchantOrderNote"
+      },
+      "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
+      "status": "PENDING_LOCAL_VERIFICATION",
+      "owner": "Morrow"
+    },
+    {
+      "id": "M-ORD-08",
+      "method": "PUT",
+      "path": "/mall4cloud_order/m/order/{orderId}/internal-note",
+      "title": "编辑本店订单内部备注",
+      "tag": "商家订单",
+      "priority": "P1",
+      "roles": [
+        "MERCHANT"
+      ],
+      "rules": [],
+      "idempotency": false,
+      "permission": "order:note:write",
+      "sourceStatus": "REUSE_EXTEND",
+      "sourceEvidence": [
+        {
+          "method": "PUT",
+          "path": "/mall4cloud_order/m/order/{orderId}/internal-note",
+          "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantOrderInternalNoteController.java",
+          "line": 34,
+          "handler": "save",
+          "signature": "public ServerResponseEntity<MerchantOrderInternalNoteVO> save(@PathVariable String orderId, @Valid @org.springframework.web.bind.annotation.RequestBody MerchantOrderInternalNoteInput input) {"
+        }
+      ],
+      "requestSchema": {
+        "$ref": "#/components/schemas/MerchantOrderNoteInput"
+      },
+      "responseSchema": {
+        "$ref": "#/components/schemas/MerchantOrderNote"
       },
       "frontendStatus": "ADAPTER_OR_PAGE_ACTION_PENDING",
       "status": "PENDING_LOCAL_VERIFICATION",

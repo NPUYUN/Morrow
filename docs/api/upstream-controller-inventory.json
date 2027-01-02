@@ -1,6 +1,6 @@
 {
   "note": "静态Spring注解扫描；外部路径为服务前缀+Controller路径，不包含Feign，不证明运行/网关别名。",
-  "backendFingerprint": "c0dfaae91f0f8c943fed19237a5077ac39e4bbab885fc789613f923a31d65613",
+  "backendFingerprint": "2748f20dc11982e6daae4e0cea17f7e711ef54bcbb568b11dd17b2284276d533",
   "operations": [
     {
       "method": "POST",
@@ -1281,6 +1281,22 @@
       "line": 37,
       "handler": "read",
       "signature": "public ServerResponseEntity<Integer> read(@RequestBody MerchantMessageReadInput input) {"
+    },
+    {
+      "method": "GET",
+      "path": "/mall4cloud_order/m/order/{orderId}/internal-note",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantOrderInternalNoteController.java",
+      "line": 28,
+      "handler": "read",
+      "signature": "public ServerResponseEntity<MerchantOrderInternalNoteVO> read(@PathVariable String orderId) {"
+    },
+    {
+      "method": "PUT",
+      "path": "/mall4cloud_order/m/order/{orderId}/internal-note",
+      "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantOrderInternalNoteController.java",
+      "line": 34,
+      "handler": "save",
+      "signature": "public ServerResponseEntity<MerchantOrderInternalNoteVO> save(@PathVariable String orderId, @Valid @org.springframework.web.bind.annotation.RequestBody MerchantOrderInternalNoteInput input) {"
     },
     {
       "method": "GET",

@@ -43,6 +43,11 @@ final class TakeoverRouteGrant {
             expected = "mall4cloud_user";
             if (Integer.valueOf(1).equals(method)) permission = "member:read";
             if (Integer.valueOf(3).equals(method) && path.matches(".*/[1-9][0-9]{0,18}$")) permission = "member:write";
+        } else if (path.matches("^/m/order/[1-9][0-9]{0,18}/internal-note$")) {
+            expected = "mall4cloud_order";
+            identity = 1;
+            if (Integer.valueOf(1).equals(method)) permission = "order:read";
+            else if (Integer.valueOf(3).equals(method)) permission = "order:note:write";
         } else if (path.matches("^/m/orders/[1-9][0-9]{0,18}/invoice(?:/document)?$")) {
             expected="mall4cloud_order";identity=1;
             if(Integer.valueOf(1).equals(method) || Integer.valueOf(2).equals(method))permission="invoice:process";

@@ -62769,7 +62769,7 @@
       "get": {
         "operationId": "M-ORD-01",
         "summary": "本店订单查询",
-        "description": "按当前店铺的订单收货快照过滤，手机号、状态和时间条件可组合。availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。",
+        "description": "按当前店铺的订单收货快照过滤，姓名、手机号、状态和时间条件可组合。availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。",
         "tags": [
           "商家订单"
         ],
@@ -62897,6 +62897,21 @@
             "description": "UTC ISO8601，带Z或明确偏移"
           },
           {
+            "name": "recipientName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "收件人姓名片段，按字面包含匹配",
+              "minLength": 1,
+              "maxLength": 80,
+              "examples": [
+                "林"
+              ]
+            },
+            "description": "收件人姓名片段，按字面包含匹配"
+          },
+          {
             "name": "recipientPhone",
             "in": "query",
             "required": false,
@@ -62943,7 +62958,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PageOrderSummary"
+                      "$ref": "#/components/schemas/PageMerchantOrderSummary"
                     },
                     "msg": {
                       "type": "string",
@@ -63027,7 +63042,9 @@
                             "availableActions": [
                               "PAY"
                             ],
-                            "cancelRefundStatus": null
+                            "cancelRefundStatus": null,
+                            "recipientName": "林同学",
+                            "recipientPhone": "13800000000"
                           }
                         ],
                         "total": 1,
@@ -63087,7 +63104,9 @@
                             "availableActions": [
                               "PAY"
                             ],
-                            "cancelRefundStatus": null
+                            "cancelRefundStatus": null,
+                            "recipientName": "林同学",
+                            "recipientPhone": "13800000000"
                           }
                         ],
                         "total": 1,
@@ -63147,7 +63166,9 @@
                             "availableActions": [
                               "SHIP"
                             ],
-                            "cancelRefundStatus": null
+                            "cancelRefundStatus": null,
+                            "recipientName": "林同学",
+                            "recipientPhone": "13800000000"
                           }
                         ],
                         "total": 1,
@@ -63487,7 +63508,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/OrderDetail"
+                      "$ref": "#/components/schemas/MerchantOrderDetail"
                     },
                     "msg": {
                       "type": "string",
@@ -63629,7 +63650,9 @@
                           ],
                           "updatedAt": "2026-11-29T02:00:00Z",
                           "unavailableReason": "商品资料完整。"
-                        }
+                        },
+                        "recipientName": "林同学",
+                        "recipientPhone": "13800000000"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -63741,7 +63764,9 @@
                           ],
                           "updatedAt": "2026-11-29T02:00:00Z",
                           "unavailableReason": "商品资料完整。"
-                        }
+                        },
+                        "recipientName": "林同学",
+                        "recipientPhone": "13800000000"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -63846,7 +63871,9 @@
                           "events": [],
                           "updatedAt": null,
                           "unavailableReason": "该订单尚无已保存的发货记录"
-                        }
+                        },
+                        "recipientName": "林同学",
+                        "recipientPhone": "13800000000"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -63958,7 +63985,9 @@
                           ],
                           "updatedAt": "2026-11-29T02:00:00Z",
                           "unavailableReason": "商品资料完整。"
-                        }
+                        },
+                        "recipientName": "林同学",
+                        "recipientPhone": "13800000000"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -64292,7 +64321,7 @@
                       "const": "00000"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/OrderDetail"
+                      "$ref": "#/components/schemas/MerchantOrderDetail"
                     },
                     "msg": {
                       "type": "string",
@@ -64434,7 +64463,9 @@
                           ],
                           "updatedAt": "2026-11-29T02:00:00Z",
                           "unavailableReason": "商品资料完整。"
-                        }
+                        },
+                        "recipientName": "林同学",
+                        "recipientPhone": "13800000000"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -64546,7 +64577,9 @@
                           ],
                           "updatedAt": "2026-11-29T02:00:00Z",
                           "unavailableReason": "商品资料完整。"
-                        }
+                        },
+                        "recipientName": "林同学",
+                        "recipientPhone": "13800000000"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -64651,7 +64684,9 @@
                           "events": [],
                           "updatedAt": null,
                           "unavailableReason": "该订单尚无已保存的发货记录"
-                        }
+                        },
+                        "recipientName": "林同学",
+                        "recipientPhone": "13800000000"
                       },
                       "msg": "ok",
                       "requestId": "REQ_demo_1001",
@@ -141945,6 +141980,812 @@
         "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
       }
     },
+    "/mall4cloud_order/m/order/{orderId}/internal-note": {
+      "get": {
+        "operationId": "M-ORD-07",
+        "summary": "读取本店订单内部备注",
+        "description": "仅本店可读。首次保存前返回空备注、版本 0 和空更新时间。买家留言仍取自订单详情的 remarks。",
+        "tags": [
+          "商家订单"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantOrderNote"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "orderId": "9001",
+                        "note": "随货附赠贺卡",
+                        "version": 1,
+                        "updatedAt": "2026-11-29T02:00:00Z"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "MERCHANT"
+        ],
+        "x-permission": "order:read",
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED"
+        ],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "GET",
+            "path": "/mall4cloud_order/m/order/{orderId}/internal-note",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantOrderInternalNoteController.java",
+            "line": 28,
+            "handler": "read",
+            "signature": "public ServerResponseEntity<MerchantOrderInternalNoteVO> read(@PathVariable String orderId) {"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING"
+      },
+      "put": {
+        "operationId": "M-ORD-08",
+        "summary": "编辑本店订单内部备注",
+        "description": "需同时具有订单读取权限。只更新本店内部备注，使用独立版本防止覆盖，冲突后需重新读取。",
+        "tags": [
+          "商家订单"
+        ],
+        "security": [
+          {
+            "AccessToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "schema": {
+              "type": "string",
+              "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1001"
+              ],
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；data字段按模型，不以空对象代替null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "const": "00000"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantOrderNote"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "服务端不透明业务标识",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "examples": [
+                        "Q_demo_1001"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]+$"
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "description": "UTC ISO8601，带Z或明确偏移",
+                      "minLength": 1,
+                      "maxLength": 35,
+                      "examples": [
+                        "2026-11-29T02:00:00Z"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg",
+                    "requestId",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                },
+                "examples": {
+                  "success": {
+                    "summary": "正常成功响应",
+                    "value": {
+                      "code": "00000",
+                      "data": {
+                        "orderId": "9001",
+                        "note": "随货附赠贺卡",
+                        "version": 1,
+                        "updatedAt": "2026-11-29T02:00:00Z"
+                      },
+                      "msg": "ok",
+                      "requestId": "REQ_demo_1001",
+                      "serverTime": "2026-11-29T02:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A00004 / A00008",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00004",
+                            "A00008"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00004",
+                  "msg": "未登录或会话无效",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "msg": "无权执行此操作",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "msg": "内容不存在或不可访问",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VERSION_CONFLICT"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VERSION_CONFLICT",
+                  "msg": "数据版本已变化，请刷新",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "VALIDATION_FAILED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "msg": "请求字段不符合契约",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": false,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RATE_LIMITED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "RATE_LIMITED",
+                  "msg": "操作过于频繁，请稍后重试",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A00005",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "A00005"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "A00005",
+                  "msg": "服务结果暂未确认，请查询后重试同一请求",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "SERVICE_UNAVAILABLE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "msg": "服务暂不可用，写入结果须查询",
+                  "data": null,
+                  "requestId": "REQ_demo_error_1001",
+                  "details": {
+                    "fieldErrors": [],
+                    "relatedIds": [],
+                    "retryable": true,
+                    "operationState": "UNKNOWN"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-priority": "P1",
+        "x-roles": [
+          "MERCHANT"
+        ],
+        "x-permission": "order:note:write",
+        "x-business-rules": [],
+        "x-error-codes": [
+          "A00004",
+          "A00005",
+          "A00008",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "RATE_LIMITED",
+          "SERVICE_UNAVAILABLE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "x-backend-owner": "Morrow",
+        "x-delivery-status": "PENDING_LOCAL_VERIFICATION",
+        "x-source-status": "REUSE_EXTEND",
+        "x-source-evidence": [
+          {
+            "method": "PUT",
+            "path": "/mall4cloud_order/m/order/{orderId}/internal-note",
+            "source": "backend/mall4cloud-order/src/main/java/com/mall4j/cloud/order/controller/multishop/MerchantOrderInternalNoteController.java",
+            "line": 34,
+            "handler": "save",
+            "signature": "public ServerResponseEntity<MerchantOrderInternalNoteVO> save(@PathVariable String orderId, @Valid @org.springframework.web.bind.annotation.RequestBody MerchantOrderInternalNoteInput input) {"
+          }
+        ],
+        "x-frontend-status": "ADAPTER_OR_PAGE_ACTION_PENDING",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantOrderNoteInput"
+              },
+              "example": {
+                "version": 1,
+                "note": "随货附赠贺卡"
+              }
+            }
+          }
+        }
+      }
+    },
     "/mall4cloud_user/a/wechat/subscriptions/templates": {
       "get": {
         "operationId": "NOTICE-004",
@@ -163405,6 +164246,1183 @@
         ],
         "additionalProperties": false
       },
+      "MerchantOrderSummary": {
+        "type": "object",
+        "description": "本店订单摘要",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "paymentGroupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "服务端不透明业务标识",
+                "minLength": 1,
+                "maxLength": 80,
+                "examples": [
+                  "Q_demo_1001"
+                ],
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shopId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "shopName": {
+            "type": "string",
+            "description": "名称或标题",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "数码生活"
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "description": "1待付款2待发货3待收货5完成6关闭",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "examples": [
+              1
+            ],
+            "enum": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "isPayed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "消费者旧投影支付标记；商家摘要不提供，动作仍以服务端允许动作和权威支付事实为准",
+                "minimum": 0,
+                "maximum": 1,
+                "examples": [
+                  1
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actualTotal": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "人民币整数分，非元/浮点",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "examples": [
+                  29900
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actualTotalUnavailableReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paymentUnavailableReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "afterSaleEligible": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "description": "服务端汇总售后资格",
+                "examples": [
+                  true
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refundableFee": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "人民币整数分，非元/浮点",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "examples": [
+                  29900
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refundableQuantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "afterSaleUnavailableReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "description": "人民币整数分，非元/浮点",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "examples": [
+              29900
+            ]
+          },
+          "totalNum": {
+            "type": "integer",
+            "description": "非负整数数量",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "examples": [
+              10
+            ]
+          },
+          "createTime": {
+            "type": "string",
+            "description": "UTC ISO8601，带Z或明确偏移",
+            "minLength": 1,
+            "maxLength": 35,
+            "examples": [
+              "2026-11-29T02:00:00Z"
+            ],
+            "format": "date-time"
+          },
+          "orderItems": {
+            "type": "array",
+            "description": "商品快照",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          },
+          "availableActions": {
+            "type": "array",
+            "description": "服务端按登录身份、租户/店铺归属、权限、订单状态和版本计算；SHIP 仅可能由商家订单响应提供，消费者端不得据此开放发货操作",
+            "items": {
+              "type": "string",
+              "description": "允许动作",
+              "enum": [
+                "PAY",
+                "CANCEL_UNPAID",
+                "CANCEL_PAID",
+                "CONFIRM_RECEIPT",
+                "APPLY_AFTERSALE",
+                "REVIEW",
+                "APPEND_REVIEW",
+                "CHANGE_ADDRESS",
+                "VIEW_LOGISTICS",
+                "DELETE_RECORD",
+                "SHIP"
+              ],
+              "examples": [
+                "PAY"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 20
+          },
+          "cancelRefundStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "已付取消退款状态",
+                "enum": [
+                  "PENDING",
+                  "REFUNDING",
+                  "COMPLETED",
+                  "FAILED"
+                ],
+                "examples": [
+                  "PENDING"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orderType": {
+            "type": "string",
+            "description": "订单目的",
+            "enum": [
+              "PURCHASE",
+              "POINT_EXCHANGE"
+            ],
+            "examples": [
+              "PURCHASE"
+            ]
+          },
+          "exchangePoints": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recipientName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "成交地址快照中的收件人姓名，缺失时为 null",
+                "minLength": 0,
+                "maxLength": 80,
+                "examples": [
+                  "林同学"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recipientPhone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "成交地址快照中的收件人电话，缺失时为 null",
+                "minLength": 0,
+                "maxLength": 20,
+                "examples": [
+                  "13800000000"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "orderId",
+          "paymentGroupId",
+          "shopId",
+          "shopName",
+          "status",
+          "actualTotal",
+          "actualTotalUnavailableReason",
+          "paymentUnavailableReason",
+          "afterSaleEligible",
+          "refundableFee",
+          "refundableQuantity",
+          "afterSaleUnavailableReason",
+          "total",
+          "totalNum",
+          "createTime",
+          "orderItems",
+          "version",
+          "availableActions",
+          "cancelRefundStatus",
+          "recipientName",
+          "recipientPhone"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "actualTotal"
+              ],
+              "properties": {
+                "actualTotal": {
+                  "type": "null"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "actualTotalUnavailableReason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "actualTotalUnavailableReason": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "MerchantOrderDetail": {
+        "type": "object",
+        "description": "本店订单详情",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "paymentGroupId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "服务端不透明业务标识",
+                "minLength": 1,
+                "maxLength": 80,
+                "examples": [
+                  "Q_demo_1001"
+                ],
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shopId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "shopName": {
+            "type": "string",
+            "description": "名称或标题",
+            "minLength": 1,
+            "maxLength": 100,
+            "examples": [
+              "数码生活"
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "description": "1待付款2待发货3待收货5完成6关闭",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "examples": [
+              1
+            ],
+            "enum": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          "isPayed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "消费者旧投影支付标记；商家摘要不提供，动作仍以服务端允许动作和权威支付事实为准",
+                "minimum": 0,
+                "maximum": 1,
+                "examples": [
+                  1
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actualTotal": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "人民币整数分，非元/浮点",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "examples": [
+                  29900
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actualTotalUnavailableReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paymentUnavailableReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "afterSaleEligible": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "description": "服务端汇总售后资格",
+                "examples": [
+                  true
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refundableFee": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "人民币整数分，非元/浮点",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "examples": [
+                  29900
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refundableQuantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "afterSaleUnavailableReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "description": "人民币整数分，非元/浮点",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "examples": [
+              29900
+            ]
+          },
+          "totalNum": {
+            "type": "integer",
+            "description": "非负整数数量",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "examples": [
+              10
+            ]
+          },
+          "createTime": {
+            "type": "string",
+            "description": "UTC ISO8601，带Z或明确偏移",
+            "minLength": 1,
+            "maxLength": 35,
+            "examples": [
+              "2026-11-29T02:00:00Z"
+            ],
+            "format": "date-time"
+          },
+          "orderItems": {
+            "type": "array",
+            "description": "商品快照",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "version": {
+            "type": "integer",
+            "description": "乐观锁版本；更新/动作回传",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          },
+          "availableActions": {
+            "type": "array",
+            "description": "服务端按登录身份、租户/店铺归属、权限、订单状态和版本计算；SHIP 仅可能由商家订单响应提供，消费者端不得据此开放发货操作",
+            "items": {
+              "type": "string",
+              "description": "允许动作",
+              "enum": [
+                "PAY",
+                "CANCEL_UNPAID",
+                "CANCEL_PAID",
+                "CONFIRM_RECEIPT",
+                "APPLY_AFTERSALE",
+                "REVIEW",
+                "APPEND_REVIEW",
+                "CHANGE_ADDRESS",
+                "VIEW_LOGISTICS",
+                "DELETE_RECORD",
+                "SHIP"
+              ],
+              "examples": [
+                "PAY"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 20
+          },
+          "cancelRefundStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "已付取消退款状态",
+                "enum": [
+                  "PENDING",
+                  "REFUNDING",
+                  "COMPLETED",
+                  "FAILED"
+                ],
+                "examples": [
+                  "PENDING"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "UTC ISO8601，带Z或明确偏移",
+                "minLength": 1,
+                "maxLength": 35,
+                "examples": [
+                  "2026-11-29T02:00:00Z"
+                ],
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deliveryTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "UTC ISO8601，带Z或明确偏移",
+                "minLength": 1,
+                "maxLength": 35,
+                "examples": [
+                  "2026-11-29T02:00:00Z"
+                ],
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finallyTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "UTC ISO8601，带Z或明确偏移",
+                "minLength": 1,
+                "maxLength": 35,
+                "examples": [
+                  "2026-11-29T02:00:00Z"
+                ],
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancelTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "UTC ISO8601，带Z或明确偏移",
+                "minLength": 1,
+                "maxLength": 35,
+                "examples": [
+                  "2026-11-29T02:00:00Z"
+                ],
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orderAddr": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderAddressSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fees"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allocations": {
+            "type": "array",
+            "description": "校验行归属、数量及金额合计后的只读分摊；无证据时空数组并说明原因",
+            "items": {
+              "$ref": "#/components/schemas/OrderAllocationSnapshot"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "invoice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Invoice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "纯文本，展示转义",
+                "minLength": 0,
+                "maxLength": 500,
+                "examples": [
+                  "商品资料完整。"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unavailableReasons": {
+            "type": "object",
+            "description": "动作或快照字段名到不可用原因；禁止用商品标价、实时地址或0补未知快照",
+            "additionalProperties": {
+              "type": "string",
+              "description": "纯文本，展示转义",
+              "minLength": 0,
+              "maxLength": 500,
+              "examples": [
+                "商品资料完整。"
+              ]
+            }
+          },
+          "logistics": {
+            "$ref": "#/components/schemas/Logistics"
+          },
+          "orderType": {
+            "type": "string",
+            "description": "订单目的",
+            "enum": [
+              "PURCHASE",
+              "POINT_EXCHANGE"
+            ],
+            "examples": [
+              "PURCHASE"
+            ]
+          },
+          "exchangePoints": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "非负整数数量",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "examples": [
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recipientName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "成交地址快照中的收件人姓名，缺失时为 null",
+                "minLength": 0,
+                "maxLength": 80,
+                "examples": [
+                  "林同学"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recipientPhone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "成交地址快照中的收件人电话，缺失时为 null",
+                "minLength": 0,
+                "maxLength": 20,
+                "examples": [
+                  "13800000000"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "orderId",
+          "paymentGroupId",
+          "shopId",
+          "shopName",
+          "status",
+          "isPayed",
+          "actualTotal",
+          "actualTotalUnavailableReason",
+          "paymentUnavailableReason",
+          "afterSaleEligible",
+          "refundableFee",
+          "refundableQuantity",
+          "afterSaleUnavailableReason",
+          "total",
+          "totalNum",
+          "createTime",
+          "orderItems",
+          "version",
+          "availableActions",
+          "cancelRefundStatus",
+          "payTime",
+          "deliveryTime",
+          "finallyTime",
+          "cancelTime",
+          "orderAddr",
+          "fees",
+          "allocations",
+          "invoice",
+          "remarks",
+          "unavailableReasons",
+          "logistics",
+          "recipientName",
+          "recipientPhone"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "actualTotal"
+              ],
+              "properties": {
+                "actualTotal": {
+                  "type": "null"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "actualTotalUnavailableReason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "actualTotalUnavailableReason": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "fees": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "fees"
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReasons": {
+                  "required": [
+                    "fees"
+                  ],
+                  "properties": {
+                    "fees": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "invoice": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "invoice"
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReasons": {
+                  "required": [
+                    "invoice"
+                  ],
+                  "properties": {
+                    "invoice": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "remarks": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "remarks"
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReasons": {
+                  "required": [
+                    "remarks"
+                  ],
+                  "properties": {
+                    "remarks": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "orderAddr": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "orderAddr"
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailableReasons": {
+                  "required": [
+                    "orderAddr"
+                  ],
+                  "properties": {
+                    "orderAddr": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "MerchantOrderNoteInput": {
+        "type": "object",
+        "description": "MerchantOrderNoteInput",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "本店备注的版本，首次保存传 0。与订单版本分别计数",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          },
+          "note": {
+            "type": "string",
+            "description": "本店内部备注，空串清空，买家不可见",
+            "minLength": 0,
+            "maxLength": 1000,
+            "examples": [
+              "随货附赠贺卡"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "MerchantOrderNote": {
+        "type": "object",
+        "description": "MerchantOrderNote",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Leaf ID，十进制字符串，1—9223372036854775807；服务端再校验Long边界",
+            "minLength": 1,
+            "maxLength": 19,
+            "examples": [
+              "1001"
+            ],
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "note": {
+            "type": "string",
+            "description": "本店内部备注，空串清空，买家不可见",
+            "minLength": 0,
+            "maxLength": 1000,
+            "examples": [
+              "随货附赠贺卡"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "本店备注的版本，首次保存传 0。与订单版本分别计数",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "examples": [
+              1
+            ]
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "UTC ISO8601，带Z或明确偏移",
+                "minLength": 1,
+                "maxLength": 35,
+                "examples": [
+                  "2026-11-29T02:00:00Z"
+                ],
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "orderId",
+          "note",
+          "version",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "version": {
+                  "const": 0
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "note": {
+                  "const": ""
+                },
+                "updatedAt": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "updatedAt": {
+                  "type": "string",
+                  "description": "UTC ISO8601，带Z或明确偏移",
+                  "minLength": 1,
+                  "maxLength": 35,
+                  "examples": [
+                    "2026-11-29T02:00:00Z"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        ]
+      },
       "BuyNowQuoteInput": {
         "type": "object",
         "description": "BuyNowQuoteInput",
@@ -168023,6 +170041,65 @@
         ],
         "additionalProperties": false
       },
+      "PageMerchantOrderSummary": {
+        "type": "object",
+        "description": "PageMerchantOrderSummary",
+        "properties": {
+          "list": {
+            "type": "array",
+            "description": "本页记录",
+            "items": {
+              "$ref": "#/components/schemas/MerchantOrderSummary"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "total": {
+            "type": "integer",
+            "description": "匹配总数",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "examples": [
+              1
+            ]
+          },
+          "pages": {
+            "type": "integer",
+            "description": "ceil(total/pageSize)，空列表为0",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "examples": [
+              1
+            ]
+          },
+          "pageNum": {
+            "type": "integer",
+            "description": "请求页码",
+            "minimum": 1,
+            "maximum": 500,
+            "examples": [
+              1
+            ]
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "实际每页数量，与请求一致",
+            "minimum": 1,
+            "maximum": 100,
+            "examples": [
+              20
+            ]
+          }
+        },
+        "required": [
+          "list",
+          "total",
+          "pages",
+          "pageNum",
+          "pageSize"
+        ],
+        "additionalProperties": false
+      },
       "PageHotSearch": {
         "type": "object",
         "description": "PageHotSearch",
@@ -169087,6 +171164,6 @@
       }
     }
   },
-  "x-source-backend-fingerprint": "c0dfaae91f0f8c943fed19237a5077ac39e4bbab885fc789613f923a31d65613",
+  "x-source-backend-fingerprint": "2748f20dc11982e6daae4e0cea17f7e711ef54bcbb568b11dd17b2284276d533",
   "x-rules-document": "../decisions/业务规则确认.md"
 }

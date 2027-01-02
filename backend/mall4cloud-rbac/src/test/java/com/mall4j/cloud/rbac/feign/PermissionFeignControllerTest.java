@@ -26,6 +26,26 @@ class PermissionFeignControllerTest {
     }
 
     @Test
+    void internalNotesRequireTheOrderServiceAndBothGrantsForWrites() {
+        String local = "/m/order/5001/internal-note";
+        when(service.listUserPermissions(8L, 1, 72L, false)).thenReturn(List.of("order:read"));
+        when(service.listUserPermissions(9L, 1, 72L, false)).thenReturn(List.of("order:note:write"));
+        var both = List.of("order:read", "order:note:write");
+        when(service.listUserPermissions(10L, 1, 72L, false)).thenReturn(both);
+        when(service.listUserPermissions(10L, 2, null, false)).thenReturn(both);
+        for (String path : List.of(local, "/mall4cloud_order" + local)) {
+            assertTrue(controller.checkPermission(8L, 1, path, 0, 72L, 1).isSuccess());
+            assertFalse(controller.checkPermission(8L, 1, path, 0, 72L, 3).isSuccess());
+            assertFalse(controller.checkPermission(9L, 1, path, 0, 72L, 3).isSuccess());
+            assertTrue(controller.checkPermission(10L, 1, path, 0, 72L, 3).isSuccess());
+            assertFalse(controller.checkPermission(10L, 1, path, 0, 72L, 2).isSuccess());
+            assertFalse(controller.checkPermission(10L, 2, path, 0, null, 1).isSuccess());
+            assertFalse(controller.checkPermission(10L, 1, path, 0, null, 1).isSuccess());
+        }
+        assertFalse(controller.checkPermission(10L, 1, "/mall4cloud_product" + local, 0, 72L, 3).isSuccess());
+    }
+
+    @Test
     void deliveryCapabilitiesProtectBothFilterLocalAndServicePrefixedPaths() {
         record Route(String service, String path, int method, int type, String grant) { }
         for (Route route : List.of(

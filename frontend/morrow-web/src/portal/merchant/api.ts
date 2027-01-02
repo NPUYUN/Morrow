@@ -91,6 +91,8 @@ export interface MerchantOrderSummary {
   paymentGroupId: string | null
   shopId: string
   shopName: string
+  recipientName: string | null
+  recipientPhone: string | null
   status: 1 | 2 | 3 | 5 | 6
   actualTotal: number | null
   actualTotalUnavailableReason: string | null
@@ -136,6 +138,8 @@ function isMerchantOrderAction(value: unknown): value is MerchantOrderAction {
 }
 
 export interface MerchantOrderDetail extends MerchantOrderSummary {
+  /** 买家提交的本店留言。空串表示未填写，null 表示没有可读取的快照。 */
+  remarks: string | null
   orderAddr: {
     consignee: string
     mobile: string
@@ -194,6 +198,7 @@ export interface ProductQuery extends PageQuery {
 
 export interface OrderQuery extends PageQuery {
   status?: 1 | 2 | 3 | 5 | 6
+  recipientName?: string
   recipientPhone?: string
   recipientPhoneMatch?: 'EXACT' | 'CONTAINS'
   startsAt?: string
@@ -542,7 +547,9 @@ function normalizeOrderSummary(value: unknown): MerchantOrderSummary | null {
     !Array.isArray(items) ||
     items.some((item) => item === null) ||
     !Array.isArray(value.availableActions) ||
-    !value.availableActions.every(isMerchantOrderAction)
+    !value.availableActions.every(isMerchantOrderAction) ||
+    (value.recipientName != null && typeof value.recipientName !== 'string') ||
+    (value.recipientPhone != null && typeof value.recipientPhone !== 'string')
   )
     return null
   if (value.actualTotal != null && !isNonnegativeInteger(value.actualTotal)) return null
@@ -565,6 +572,8 @@ function normalizeOrderSummary(value: unknown): MerchantOrderSummary | null {
     paymentGroupId,
     shopId,
     shopName: value.shopName,
+    recipientName: typeof value.recipientName === 'string' ? value.recipientName : null,
+    recipientPhone: typeof value.recipientPhone === 'string' ? value.recipientPhone : null,
     status: Number(value.status) as MerchantOrderSummary['status'],
     actualTotal,
     actualTotalUnavailableReason:
@@ -671,6 +680,7 @@ function normalizeOrderDetail(value: unknown): MerchantOrderDetail | null {
   return {
     ...summary,
     orderAddr,
+    remarks: typeof value.remarks === 'string' ? value.remarks : null,
     payTime,
     deliveryTime,
     finallyTime,

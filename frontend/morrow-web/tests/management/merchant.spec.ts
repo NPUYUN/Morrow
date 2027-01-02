@@ -1,6 +1,150 @@
 import { expect, test } from '@playwright/test'
 import { setup, success, failure, aftersale, address } from './fixtures'
 
+function merchantTestOrder(status: 2 | 3 = 2) {
+  return {
+    orderId: '5001',
+    paymentGroupId: null,
+    shopId: '77',
+    shopName: '合成本店',
+    recipientName: '合成收件人',
+    recipientPhone: '19900000001',
+    status,
+    actualTotal: null,
+    actualTotalUnavailableReason: '历史订单没有可核验的支付投影',
+    paymentUnavailableReason: null,
+    payableFee: null,
+    total: 1998,
+    totalNum: 2,
+    createTime: '2026-12-03T01:00:00Z',
+    orderItems: [
+      {
+        orderItemId: '31',
+        spuId: '101',
+        skuId: '201',
+        spuName: '合成课程商品',
+        skuName: '标准规格',
+        pic: 'https://example.test/synthetic-order-product.png',
+        count: 2,
+        price: 999,
+        spuTotalAmount: 1998,
+        afterSaleEligible: false,
+        refundableFee: null,
+        refundableQuantity: null,
+        afterSaleUnavailableReason: '当前售后投影暂不可用',
+      },
+    ],
+    version: status === 2 ? 4 : 5,
+    availableActions: status === 2 ? ['SHIP'] : ['VIEW_LOGISTICS'],
+    orderAddr: {
+      addrId: '71',
+      consignee: '合成收件人',
+      mobile: '19900000001',
+      provinceId: '61',
+      cityId: '6101',
+      areaId: '610116',
+      province: '陕西省',
+      city: '西安市',
+      area: '长安区',
+      addr: '合成订单地址',
+    },
+    deliveryTime: null,
+    payTime: null,
+    finallyTime: null,
+    cancelTime: null,
+    logistics: null,
+    unavailableReasons: {},
+  }
+}
+
+test('merchant order list filters private recipient details, uses Beijing shortcuts and focuses shipping form', async ({
+  page,
+}) => {
+  const state = await setup(page, 'merchant')
+  state.session.permissions.push('order:read', 'order:ship')
+  await page.route('https://example.test/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" viewBox="0 0 1 1"><rect width="1" height="1" fill="#ddd"/></svg>',
+    }),
+  )
+  const queries: URL[] = []
+  await page.route('**/api/mall4cloud_order/m/order/page**', (route) => {
+    const url = new URL(route.request().url())
+    queries.push(url)
+    return route.fulfill({
+      json: success({
+        list: [merchantTestOrder(2)],
+        total: 1,
+        pages: 1,
+        pageNum: Number(url.searchParams.get('pageNum') || 1),
+        pageSize: Number(url.searchParams.get('pageSize') || 20),
+      }),
+    })
+  })
+  await page.route('**/api/mall4cloud_order/m/order/order_info/5001', (route) =>
+    route.fulfill({ json: success(merchantTestOrder(2)) }),
+  )
+  await page.route('**/api/mall4cloud_order/ua/logistics/carriers', (route) =>
+    route.fulfill({
+      json: success([
+        {
+          carrierCode: 'TEST_CARRIER',
+          name: '合成承运商',
+          trackingPattern: 'TEST[0-9]+',
+          enabled: true,
+        },
+      ]),
+    }),
+  )
+
+  await page.goto('/orders')
+  const orderRow = page.getByRole('row').filter({ hasText: '合成收件人' })
+  await expect(orderRow).toContainText('19900000001')
+  await expect(page.getByText(/数量 2 · 成交单价 ¥9.99/)).toBeVisible()
+  await expect(page.locator('.merchant-order-item img')).toHaveAttribute(
+    'src',
+    'https://example.test/synthetic-order-product.png',
+  )
+  await expect(page.locator('.merchant-order-item img')).toHaveJSProperty('complete', true)
+  await expect(page.locator('.merchant-order-item img')).toHaveJSProperty('naturalWidth', 1)
+  await page.getByLabel('收件人姓名').fill('合成收件人')
+  await page.getByLabel('收件人手机号').fill('19900000001')
+  const before = queries.length
+  await page.getByRole('button', { name: '近7天', exact: true }).click()
+  await expect.poll(() => queries.length).toBeGreaterThan(before)
+  const applied = queries.at(-1)!
+  expect(applied.searchParams.get('recipientName')).toBe('合成收件人')
+  expect(applied.searchParams.get('recipientPhone')).toBe('19900000001')
+  const startsAt = Date.parse(applied.searchParams.get('startsAt') || '')
+  const endsAt = Date.parse(applied.searchParams.get('endsAt') || '')
+  expect(endsAt - startsAt + 1).toBe(7 * 24 * 60 * 60 * 1000)
+  expect(applied.searchParams.get('startsAt')).toMatch(/T16:00:00\.000Z$/)
+  expect(applied.searchParams.get('endsAt')).toMatch(/T15:59:59\.999Z$/)
+  expect(new URL(page.url()).searchParams.has('recipientName')).toBe(false)
+  expect(new URL(page.url()).searchParams.has('recipientPhone')).toBe(false)
+
+  await page.getByRole('link', { name: '发货', exact: true }).click()
+  await expect(page).toHaveURL(/\/orders\/5001\?action=ship/)
+  const tracking = page.getByLabel('运单号')
+  await expect(tracking).toBeVisible()
+  await expect.poll(() => tracking.evaluate((input) => document.activeElement === input)).toBe(true)
+})
+
+test('merchant order list never offers direct shipping without permission', async ({ page }) => {
+  const state = await setup(page, 'merchant')
+  state.session.permissions.push('order:read')
+  await page.route('**/api/mall4cloud_order/m/order/page**', (route) =>
+    route.fulfill({
+      json: success({ list: [merchantTestOrder(2)], total: 1, pages: 1, pageNum: 1, pageSize: 20 }),
+    }),
+  )
+  await page.goto('/orders')
+  await expect(page.getByRole('link', { name: '查看详情', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: '发货', exact: true })).toHaveCount(0)
+})
+
 test('aftersale list filters by URL and review confirms amount before one stable-key write', async ({
   page,
 }) => {

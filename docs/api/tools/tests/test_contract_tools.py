@@ -12,6 +12,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
 from build_contract import build, source_fingerprint, write_stable  # noqa: E402
+from source_inventory import scan  # noqa: E402
 from contract_operations import OPS  # noqa: E402
 from probe_http_contract import probe  # noqa: E402
 from summarize_surefire import exit_code, summarize  # noqa: E402
@@ -141,6 +142,23 @@ class ContractToolTests(unittest.TestCase):
         detail['unavailableReasons'] = {}
         self.assertFalse(valid('OrderDetail', detail))
 
+    def test_order_recipient_filters_and_snapshots_are_merchant_only(self):
+        operations = {op['id']: op for op in OPS}
+        merchant_page = operations['M-ORD-01']
+        self.assertEqual(merchant_page['response'], ('page', 'MerchantOrderSummary'))
+        self.assertEqual(operations['M-ORD-02']['response'], 'MerchantOrderDetail')
+        self.assertEqual(operations['M-ORD-03']['response'], 'MerchantOrderDetail')
+        params = {p['name']: p for p in merchant_page['parameters']}
+        self.assertFalse(params['recipientName']['required'])
+        self.assertEqual(params['recipientName']['schema']['maxLength'], 80)
+        self.assertNotIn('recipientName', {p['name'] for p in operations['ORD-001']['parameters']})
+        for model in ('OrderSummary', 'OrderDetail'):
+            merchant = S['Merchant' + model]
+            for field in ('recipientName', 'recipientPhone'):
+                self.assertIn(field, merchant['required'])
+                self.assertNotIn(field, S[model]['properties'])
+                self.assertTrue(Draft202012Validator(merchant['properties'][field]).is_valid(None))
+
     def test_backend_fingerprint_is_path_and_line_ending_stable(self):
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
             for root, newline in [(Path(first), b'\r\n'), (Path(second), b'\n')]:
@@ -151,6 +169,21 @@ class ContractToolTests(unittest.TestCase):
             changed = Path(second) / 'backend' / 'mall4cloud-order' / 'src' / 'Example.java'
             changed.write_bytes(b'package sample;\nclass Example { int value; }\n')
             self.assertNotEqual(source_fingerprint(Path(first))[0], source_fingerprint(Path(second))[0])
+
+    def test_test_compiler_copies_are_excluded_from_both_source_inventories(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            module = root / 'backend' / 'mall4cloud-order'
+            source = module / 'src/main/java/target/controller/ExampleController.java'
+            source.parent.mkdir(parents=True)
+            source.write_text('public class ExampleController { @GetMapping("/x") public String x() {} }', encoding='utf8')
+            expected = source_fingerprint(root), scan(root)
+            self.assertEqual(expected[0][1], 1)
+            self.assertEqual(len(expected[1]), 1)
+            compiled = module / 'target/r6-baseline-123/controller/ExampleController.java'
+            compiled.parent.mkdir(parents=True)
+            compiled.write_bytes(source.read_bytes())
+            self.assertEqual((source_fingerprint(root), scan(root)), expected)
 
     def test_generation_and_validation_are_repeatable_for_identical_sources(self):
         def checksums():

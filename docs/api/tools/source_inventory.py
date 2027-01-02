@@ -1,6 +1,19 @@
 """Read Spring mapping annotations without claiming a running service."""
+import os
 import re
 from pathlib import Path
+
+def backend_sources(root, suffix='.java'):
+    """Skip Maven build trees, including temporary Java copies used by concurrent tests."""
+    backend = root / 'backend'
+    files = []
+    for directory, children, names in os.walk(backend):
+        path = Path(directory)
+        if 'src' not in path.relative_to(backend).parts:
+            children[:] = [child for child in children if child != 'target']
+        files.extend(path / name for name in names if name.endswith(suffix))
+    return sorted(files, key=lambda path: path.relative_to(root).as_posix())
+
 def mapping_paths(args):
     if not args:return ['']
     m=re.search(r'(?:value|path)\s*=\s*(\{[^}]*\}|"[^"]*")',args,re.S)
@@ -11,7 +24,7 @@ def scan(root):
     rows=[]
     # Path ordering is case-insensitive on WindowsPath but case-sensitive on PosixPath.
     # Sort normalized strings explicitly so generated evidence is byte-stable on both.
-    for f in sorted((root/'backend').rglob('*Controller.java'),key=lambda p:p.relative_to(root).as_posix()):
+    for f in backend_sources(root, 'Controller.java'):
         if '/controller/' not in f.as_posix():continue
         s=f.read_text(encoding='utf-8');cls=s.find('public class ')
         if cls<0:continue

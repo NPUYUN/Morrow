@@ -6061,7 +6061,7 @@
       "name": "M-ORD-01 本店订单查询",
       "request": {
         "method": "GET",
-        "description": "按当前店铺的订单收货快照过滤，手机号、状态和时间条件可组合。availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。",
+        "description": "按当前店铺的订单收货快照过滤，姓名、手机号、状态和时间条件可组合。availableActions由服务端基于支付事实、店铺、状态和权限生成；SHIP仅是商家响应动作，不得从公共枚举推导权限。",
         "header": [
           {
             "key": "locale",
@@ -6125,6 +6125,12 @@
               "value": "2026-12-29T02:00:00Z",
               "disabled": true,
               "description": "UTC ISO8601，带Z或明确偏移"
+            },
+            {
+              "key": "recipientName",
+              "value": "林",
+              "disabled": true,
+              "description": "收件人姓名片段，按字面包含匹配"
             },
             {
               "key": "recipientPhone",
@@ -14038,6 +14044,83 @@
             "document"
           ],
           "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "M-ORD-07 读取本店订单内部备注",
+      "request": {
+        "method": "GET",
+        "description": "仅本店可读。首次保存前返回空备注、版本 0 和空更新时间。买家留言仍取自订单详情的 remarks。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/m/order/9001/internal-note",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "m",
+            "order",
+            "9001",
+            "internal-note"
+          ],
+          "query": []
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "M-ORD-08 编辑本店订单内部备注",
+      "request": {
+        "method": "PUT",
+        "description": "需同时具有订单读取权限。只更新本店内部备注，使用独立版本防止覆盖，冲突后需重新读取。",
+        "header": [
+          {
+            "key": "locale",
+            "value": "zh_CN"
+          },
+          {
+            "key": "Authorization",
+            "value": "{{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/mall4cloud_order/m/order/9001/internal-note",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "mall4cloud_order",
+            "m",
+            "order",
+            "9001",
+            "internal-note"
+          ],
+          "query": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1,\n  \"note\": \"随货附赠贺卡\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         }
       },
       "response": []

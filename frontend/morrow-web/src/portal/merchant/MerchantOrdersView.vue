@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage } from '../../api/client'
 import OrderInvoicePanel from '../../components/OrderInvoicePanel.vue'
 import PageState from '../../components/PageState.vue'
+import ProductImage from '../../components/ProductImage.vue'
+import MerchantOrderDetailNotes from './MerchantOrderDetailNotes.vue'
 import { useMerchantContext } from './useMerchantContext'
 import {
   merchantApi,
@@ -21,6 +23,11 @@ import {
   readMerchantWriteIntent,
   type MerchantWriteIntent,
 } from './write-intents'
+import {
+  orderDateBoundary,
+  orderDateRange,
+  type OrderDateRangeShortcut,
+} from './order-filter-dates'
 
 const route = useRoute()
 const router = useRouter()
@@ -37,17 +44,21 @@ const carrierError = ref('')
 const actionError = ref('')
 const notice = ref('')
 const keyword = ref('')
+const recipientName = ref('')
+const recipientNameFilter = ref('')
 const recipientPhone = ref('')
 const recipientPhoneMatch = ref<'EXACT' | 'CONTAINS'>('CONTAINS')
 const phoneFilter = ref<Pick<OrderQuery, 'recipientPhone' | 'recipientPhoneMatch'>>({})
 const startsOn = ref('')
 const endsOn = ref('')
+const activeDateRange = ref<OrderDateRangeShortcut | ''>('')
 const filterError = ref('')
 const status = ref<'' | '1' | '2' | '3' | '5' | '6'>('')
 const pageSize = ref<10 | 20 | 50>(20)
 const page = ref(1)
 const carrierCode = ref('')
 const trackingNumber = ref('')
+const shipTrackingInput = ref<HTMLInputElement | null>(null)
 const saving = ref(false)
 const pendingWrites = ref<Record<string, MerchantWriteIntent | null>>({})
 let loadVersion = 0
@@ -74,6 +85,27 @@ const canShip = computed(
 const pendingForDetail = computed(() =>
   detail.value ? pendingWrites.value[detail.value.orderId] || null : null,
 )
+
+function shippingFormIsReady() {
+  return Boolean(
+    !loading.value &&
+    orderId.value &&
+    route.query.action === 'ship' &&
+    detail.value?.status === 2 &&
+    detail.value.availableActions.includes('SHIP') &&
+    context.can('order:ship') &&
+    carriers.value.length,
+  )
+}
+
+async function focusShippingForm(snapshot: ReturnType<typeof context.capture>) {
+  if (!shippingFormIsReady()) return
+  await nextTick()
+  if (context.isCurrent(snapshot) && shippingFormIsReady()) {
+    shipTrackingInput.value?.scrollIntoView({ block: 'center' })
+    shipTrackingInput.value?.focus()
+  }
+}
 
 function isCurrent(snapshot: ReturnType<typeof context.capture>, version: number) {
   return mounted && context.isCurrent(snapshot) && version === loadVersion
@@ -180,13 +212,10 @@ async function load() {
         pageSize: pageSize.value,
         ...(keyword.value.trim() ? { keyword: keyword.value.trim() } : {}),
         ...(status.value ? { status: Number(status.value) as OrderQuery['status'] } : {}),
+        ...(recipientNameFilter.value ? { recipientName: recipientNameFilter.value } : {}),
         ...phoneFilter.value,
-        startsAt: startsOn.value
-          ? new Date(startsOn.value + 'T00:00:00+08:00').toISOString()
-          : undefined,
-        endsAt: endsOn.value
-          ? new Date(endsOn.value + 'T23:59:59.999+08:00').toISOString()
-          : undefined,
+        startsAt: startsOn.value ? orderDateBoundary(startsOn.value) : undefined,
+        endsAt: endsOn.value ? orderDateBoundary(endsOn.value, true) : undefined,
       }
       const pageResult = await merchantApi.orderPage(query, {
         sessionId: snapshot.token,
@@ -213,7 +242,10 @@ async function load() {
     if (!isCurrent(snapshot, version) || controller.signal.aborted) return
     error.value = errorMessage(caught)
   } finally {
-    if (isCurrent(snapshot, version)) loading.value = false
+    if (isCurrent(snapshot, version)) {
+      loading.value = false
+      void focusShippingForm(snapshot)
+    }
   }
 }
 
@@ -223,19 +255,35 @@ function submitFilters() {
     filterError.value = '结束日期不能早于开始日期。'
     return
   }
+  recipientNameFilter.value = recipientName.value.trim()
   phoneFilter.value = recipientPhone.value
     ? { recipientPhone: recipientPhone.value, recipientPhoneMatch: recipientPhoneMatch.value }
     : {}
   writeQuery(1)
 }
 
+function applyDateShortcut(shortcut: OrderDateRangeShortcut) {
+  const range = orderDateRange(shortcut)
+  startsOn.value = range.startsOn
+  endsOn.value = range.endsOn
+  activeDateRange.value = shortcut
+  submitFilters()
+}
+
+function clearActiveDateRange() {
+  activeDateRange.value = ''
+}
+
 function clearFilters() {
   keyword.value = ''
   status.value = ''
+  recipientName.value = ''
+  recipientNameFilter.value = ''
   recipientPhone.value = ''
   recipientPhoneMatch.value = 'CONTAINS'
   startsOn.value = ''
   endsOn.value = ''
+  activeDateRange.value = ''
   phoneFilter.value = {}
   filterError.value = ''
   writeQuery(1)
@@ -451,8 +499,11 @@ watch(context.sessionId, () => {
   actionError.value = ''
   notice.value = ''
   recipientPhone.value = ''
+  recipientName.value = ''
+  recipientNameFilter.value = ''
   recipientPhoneMatch.value = 'CONTAINS'
   phoneFilter.value = {}
+  activeDateRange.value = ''
   filterError.value = ''
   void load()
 })
@@ -465,6 +516,7 @@ watch(context.permissionSession, (permission) => {
   if (permission.tenantId === '0') return
   if (detail.value && detail.value.shopId !== permission.tenantId) blockForeignShop()
   if (result.value?.list.some((row) => row.shopId !== permission.tenantId)) blockForeignShop()
+  void focusShippingForm(context.capture())
 })
 onBeforeUnmount(() => {
   mounted = false
@@ -477,7 +529,7 @@ onBeforeUnmount(() => {
     <div class="admin-page-heading">
       <div>
         <h1>订单管理</h1>
-        <p class="muted">列表只显示订单摘要；收件信息仅在订单详情中读取。</p>
+        <p class="muted">仅显示本店订单。下单时间按北京时间筛选。</p>
       </div>
       <RouterLink v-if="orderId" class="button" to="/orders">返回订单列表</RouterLink>
       <button
@@ -586,14 +638,14 @@ onBeforeUnmount(() => {
           </template>
           <p v-else class="muted">服务端未返回订单地址快照。</p>
         </section>
-        <section class="merchant-detail-section">
-          <h3>物流</h3>
-          <p v-if="detail.logistics?.trackingNumber">
-            {{ detail.logistics.carrierName }} · {{ detail.logistics.trackingNumber }} ·
-            {{ detail.logistics.status }}
-          </p>
-          <p v-else>{{ detail.logistics?.unavailableReason || '尚无发货物流记录。' }}</p>
-        </section>
+        <MerchantOrderDetailNotes
+          v-if="context.can('order:read')"
+          :key="detail.orderId"
+          :context="context"
+          :order-id="detail.orderId"
+          :buyer-message="detail.remarks"
+          :logistics="detail.logistics"
+        />
         <div v-if="pendingForDetail" class="merchant-recovery" role="status">
           发货结果尚未确认。恢复会重复完全相同的请求，并沿用原版本与幂等键。
           <button class="button" :disabled="saving" @click="recoverDelivery">恢复本次发货</button>
@@ -632,6 +684,7 @@ onBeforeUnmount(() => {
           >
           <label
             >运单号<input
+              ref="shipTrackingInput"
               v-model="trackingNumber"
               maxlength="80"
               autocomplete="off"
@@ -652,6 +705,10 @@ onBeforeUnmount(() => {
         <label
           >关键词<input v-model="keyword" maxlength="100" placeholder="订单号或商品信息"
         /></label>
+        <label>
+          收件人姓名
+          <input v-model.trim="recipientName" maxlength="80" autocomplete="off" />
+        </label>
         <label>
           收件人手机号
           <input
@@ -679,11 +736,56 @@ onBeforeUnmount(() => {
           </select></label
         >
         <label
-          >下单开始日期<input v-model="startsOn" type="date" min="1900-01-01" max="9999-12-31"
+          >下单开始日期<input
+            v-model="startsOn"
+            type="date"
+            min="1900-01-01"
+            max="9999-12-31"
+            @input="clearActiveDateRange"
         /></label>
         <label
-          >下单结束日期<input v-model="endsOn" type="date" min="1900-01-01" max="9999-12-31"
+          >下单结束日期<input
+            v-model="endsOn"
+            type="date"
+            min="1900-01-01"
+            max="9999-12-31"
+            @input="clearActiveDateRange"
         /></label>
+        <div class="merchant-date-shortcuts" role="group" aria-label="北京时间快捷时间范围">
+          <span class="muted">北京时间</span>
+          <button
+            type="button"
+            class="button"
+            :aria-pressed="activeDateRange === 'today'"
+            @click="applyDateShortcut('today')"
+          >
+            今日
+          </button>
+          <button
+            type="button"
+            class="button"
+            :aria-pressed="activeDateRange === 'yesterday'"
+            @click="applyDateShortcut('yesterday')"
+          >
+            昨日
+          </button>
+          <button
+            type="button"
+            class="button"
+            :aria-pressed="activeDateRange === 'last7'"
+            @click="applyDateShortcut('last7')"
+          >
+            近7天
+          </button>
+          <button
+            type="button"
+            class="button"
+            :aria-pressed="activeDateRange === 'last30'"
+            @click="applyDateShortcut('last30')"
+          >
+            近30天
+          </button>
+        </div>
         <button class="button primary">查询</button
         ><button type="button" class="button" @click="clearFilters">重置</button>
       </form>
@@ -710,6 +812,7 @@ onBeforeUnmount(() => {
               <tr>
                 <th>订单号</th>
                 <th>商品摘要</th>
+                <th>收件人</th>
                 <th>件数</th>
                 <th>状态</th>
                 <th>金额</th>
@@ -725,8 +828,30 @@ onBeforeUnmount(() => {
                   }}</RouterLink>
                 </td>
                 <td data-label="商品摘要">
-                  <span v-for="(item, index) in row.orderItems" :key="item.orderItemId"
-                    >{{ index ? '、' : '' }}{{ item.spuName }} / {{ item.skuName }}</span
+                  <div
+                    v-for="item in row.orderItems"
+                    :key="item.orderItemId"
+                    class="merchant-order-item"
+                  >
+                    <ProductImage :src="item.pic || undefined" :alt="item.spuName || '订单商品'" />
+                    <span class="merchant-order-item__copy">
+                      <strong>{{ item.spuName }}</strong>
+                      <small
+                        >{{ item.skuName }} · 数量 {{ item.count }} · 成交单价
+                        {{ formatCnyFee(item.price) }}</small
+                      >
+                    </span>
+                  </div>
+                </td>
+                <td data-label="收件人">
+                  <span v-if="row.recipientName" class="merchant-recipient-name">{{
+                    row.recipientName
+                  }}</span>
+                  <span v-if="row.recipientPhone" class="merchant-recipient-phone">{{
+                    row.recipientPhone
+                  }}</span>
+                  <span v-if="!row.recipientName && !row.recipientPhone" class="muted"
+                    >收件信息暂不可用</span
                   >
                 </td>
                 <td data-label="件数">{{ row.totalNum }}</td>
@@ -735,6 +860,16 @@ onBeforeUnmount(() => {
                 <td data-label="下单时间">{{ formatChinaTime(row.createTime) }}</td>
                 <td data-label="操作" class="row-actions">
                   <RouterLink :to="`/orders/${row.orderId}`">查看详情</RouterLink>
+                  <RouterLink
+                    v-if="
+                      row.status === 2 &&
+                      row.availableActions.includes('SHIP') &&
+                      context.can('order:ship')
+                    "
+                    :to="{ path: `/orders/${row.orderId}`, query: { action: 'ship' } }"
+                    class="merchant-quick-ship"
+                    >发货</RouterLink
+                  >
                   <span v-if="pendingWrites[row.orderId]" class="muted">发货结果待核验</span>
                 </td>
               </tr>
@@ -762,3 +897,56 @@ onBeforeUnmount(() => {
     </template>
   </section>
 </template>
+
+<style scoped>
+.merchant-date-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.merchant-date-shortcuts button[aria-pressed='true'] {
+  border-color: var(--admin-accent, #2457d6);
+  color: var(--admin-accent, #2457d6);
+}
+
+.merchant-order-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 13rem;
+  margin: 0.35rem 0;
+}
+
+.merchant-order-item :deep(.product-image) {
+  flex: 0 0 2.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.merchant-order-item :deep(.product-image img),
+.merchant-order-item :deep(.image-fallback) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.merchant-order-item__copy {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.merchant-order-item__copy small {
+  color: var(--muted, #667085);
+}
+
+.merchant-quick-ship {
+  font-weight: 700;
+}
+
+.merchant-recipient-name,
+.merchant-recipient-phone {
+  display: block;
+}
+</style>

@@ -428,3 +428,27 @@ S['SecurityInfo']['properties']['version']=VER
 S['SecurityInfo']['required'].append('version')
 S['ReviewMine']['properties'].update(canEdit=flag('主评未曾通过审核时允许本人编辑'),imageFileIds=arr(ID,'本人可编辑主评的READY文件引用',hi=9))
 S['ReviewMine']['required']+=['canEdit','imageFileIds']
+
+# List and detail return the same recipient snapshot only to the owning shop.
+for base in ('OrderSummary', 'OrderDetail'):
+    name = 'Merchant' + base
+    model = S[name] = deepcopy(S[base])
+    model['description'] = '本店订单' + ('摘要' if base == 'OrderSummary' else '详情')
+    model['properties'].update(
+        recipientName=nullable(st('成交地址快照中的收件人姓名，缺失时为 null', '林同学', lo=0, hi=80)),
+        recipientPhone=nullable(st('成交地址快照中的收件人电话，缺失时为 null', '13800000000', lo=0, hi=20)),
+    )
+    model['required'] += ['recipientName', 'recipientPhone']
+    RESPONSE_SCENARIOS['unknownSettlement']['models'].append(name)
+RESPONSE_SCENARIOS['merchantShipAction']['models'] = ['MerchantOrderSummary', 'MerchantOrderDetail']
+
+NOTE_VERSION = num('本店备注的版本，首次保存传 0。与订单版本分别计数', 1, hi=2147483647)
+STAFF_NOTE = st('本店内部备注，空串清空，买家不可见', '随货附赠贺卡', lo=0, hi=1000)
+obj('MerchantOrderNoteInput', {'version': NOTE_VERSION, 'note': STAFF_NOTE})
+obj('MerchantOrderNote', {'orderId': ID, 'note': STAFF_NOTE, 'version': NOTE_VERSION,
+                          'updatedAt': nullable(TIME)})
+S['MerchantOrderNote']['allOf'] = [{
+    'if': {'properties': {'version': {'const': 0}}},
+    'then': {'properties': {'note': {'const': ''}, 'updatedAt': {'type': 'null'}}},
+    'else': {'properties': {'updatedAt': TIME}},
+}]

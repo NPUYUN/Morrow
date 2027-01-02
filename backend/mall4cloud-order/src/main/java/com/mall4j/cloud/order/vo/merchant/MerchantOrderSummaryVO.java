@@ -13,6 +13,10 @@ public class MerchantOrderSummaryVO {
     private String paymentGroupId;
     private Long shopId;
     private String shopName;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private String recipientName;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private String recipientPhone;
     private Integer status;
     @JsonInclude(JsonInclude.Include.ALWAYS)
     private Long actualTotal;
@@ -46,6 +50,10 @@ public class MerchantOrderSummaryVO {
     public void setShopId(Long shopId) { this.shopId = shopId; }
     public String getShopName() { return shopName; }
     public void setShopName(String shopName) { this.shopName = shopName; }
+    public String getRecipientName() { return recipientName; }
+    public void setRecipientName(String recipientName) { this.recipientName = recipientName; }
+    public String getRecipientPhone() { return recipientPhone; }
+    public void setRecipientPhone(String recipientPhone) { this.recipientPhone = recipientPhone; }
     public Integer getStatus() { return status; }
     public void setStatus(Integer status) { this.status = status; }
     public Long getActualTotal() { return actualTotal; }

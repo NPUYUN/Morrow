@@ -98,7 +98,15 @@ function orderDetail() {
   }
 }
 
-function orderDetailWith(changes: Partial<ReturnType<typeof orderDetail>>) {
+type OrderDetailFixture = Omit<
+  ReturnType<typeof orderDetail>,
+  'actualTotal' | 'actualTotalUnavailableReason'
+> & {
+  actualTotal: number | null
+  actualTotalUnavailableReason: string | null
+}
+
+function orderDetailWith(changes: Partial<OrderDetailFixture>): OrderDetailFixture {
   return { ...orderDetail(), ...changes }
 }
 
@@ -121,7 +129,7 @@ function address(addrId: string, complete: boolean, isDefault: 0 | 1 = 0) {
   }
 }
 
-async function setup(page: Page, value = orderDetail()) {
+async function setup(page: Page, value: OrderDetailFixture = orderDetail()) {
   await fixtures(page)
   await page.addInitScript(() => sessionStorage.setItem('morrow.accessToken', 'order-owner'))
   await page.route('**/api/mall4cloud_order/p/myOrder/order_detail*', (route) =>
@@ -192,6 +200,174 @@ test('consumer amount summary uses all item prices and keeps freight outside the
   await expect(amounts).toContainText('¥254.00')
   await expect(page.locator('.order-fees')).toContainText('运费')
   await expect(page.locator('.order-fees')).toContainText('¥5.00')
+})
+
+test('consumer order list sums complete product lines instead of treating payable total as goods amount', async ({
+  page,
+}) => {
+  const value = orderDetail()
+  let listReads = 0
+  let detailReads = 0
+  page.on('request', (request) => {
+    if (request.url().includes('/p/myOrder/order_detail')) detailReads++
+  })
+  await setup(page)
+  await page.route('**/api/mall4cloud_order/p/myOrder/search_order*', (route) => {
+    listReads++
+    return route.fulfill({
+      json: success({ list: [value], total: 1, pages: 1, pageNum: 1, pageSize: 10 }),
+    })
+  })
+  await page.goto('/orders')
+  const card = page.locator('.cx-order-card')
+  await expect(card.locator('.order-amounts')).toContainText('商品金额')
+  await expect(card.locator('.order-amounts')).toContainText('¥199.00')
+  await expect(card.locator('.order-amounts')).toContainText('实付金额')
+  await expect(card.locator('.order-amounts')).toContainText('¥174.00')
+  expect(listReads).toBe(1)
+  expect(detailReads).toBe(0)
+})
+
+test('consumer order list keeps freight out of summed goods and displays a legitimate zero amount', async ({
+  page,
+}) => {
+  const base = orderDetail()
+  const secondItem = {
+    ...base.orderItems[0],
+    orderItemId: '602',
+    spuId: '993',
+    skuId: '994',
+    spuName: '配套教材',
+    skuName: '纸质版',
+    count: 1,
+    price: 5000,
+    spuTotalAmount: 5000,
+  }
+  const withFreight = orderDetailWith({
+    total: 25400,
+    totalNum: 2,
+    actualTotal: 25400,
+    orderItems: [...base.orderItems, secondItem],
+  })
+  const zero = orderDetailWith({
+    total: 0,
+    totalNum: 1,
+    actualTotal: 0,
+    orderItems: [
+      {
+        ...base.orderItems[0],
+        price: 0,
+        spuTotalAmount: 0,
+        paidGoodsFee: 0,
+        refundableFee: 0,
+      },
+    ],
+  })
+  await setup(page)
+  let current = withFreight
+  await page.route('**/api/mall4cloud_order/p/myOrder/search_order*', (route) =>
+    route.fulfill({
+      json: success({ list: [current], total: 1, pages: 1, pageNum: 1, pageSize: 10 }),
+    }),
+  )
+  await page.goto('/orders')
+  let amounts = page.locator('.cx-order-card .order-amounts')
+  await expect(amounts).toContainText('商品金额')
+  await expect(amounts).toContainText('¥249.00')
+  await expect(amounts).toContainText('实付金额')
+  await expect(amounts).toContainText('¥254.00')
+
+  current = zero
+  await page.reload()
+  amounts = page.locator('.cx-order-card .order-amounts')
+  await expect(amounts).toContainText('商品金额')
+  await expect(amounts).toContainText('¥0.00')
+  await expect(amounts).toContainText('实付金额')
+  await expect(amounts).toContainText('¥0.00')
+})
+
+test('consumer order list keeps unavailable totals unknown and follows server aftersale qualification', async ({
+  page,
+}) => {
+  const base = orderDetail()
+  const incomplete = orderDetailWith({
+    totalNum: 2,
+    actualTotal: null,
+    actualTotalUnavailableReason: '历史订单没有可确认的实付快照。',
+    orderItems: [base.orderItems[0]],
+  })
+  const eligible = orderDetailWith({
+    availableActions: ['APPLY_AFTERSALE'],
+    afterSaleEligible: true,
+  })
+  await setup(page)
+  let current = incomplete
+  await page.route('**/api/mall4cloud_order/p/myOrder/search_order*', (route) =>
+    route.fulfill({
+      json: success({ list: [current], total: 1, pages: 1, pageNum: 1, pageSize: 10 }),
+    }),
+  )
+  await page.goto('/orders')
+  const card = page.locator('.cx-order-card')
+  await expect(card.locator('.order-amounts')).toContainText('商品金额暂不可用')
+  await expect(card.locator('.order-amounts')).toContainText('实付金额暂不可用')
+  await expect(card.getByRole('link', { name: '申请此明细售后' })).toHaveCount(0)
+
+  current = eligible
+  await page.reload()
+  await expect(
+    page.locator('.cx-order-card').getByRole('link', { name: '申请此明细售后' }),
+  ).toHaveAttribute('href', `/aftersales/apply/${orderId}?item=601`)
+})
+
+test('paid cancellation from the order list opens the same order detail and keeps confirmation', async ({
+  page,
+}) => {
+  const value = orderDetailWith({ status: 2, isPayed: 1, availableActions: ['CANCEL_PAID'] })
+  const writes: Array<{ body: unknown; key: string | undefined }> = []
+  await setup(page)
+  await page.route('**/api/mall4cloud_order/p/myOrder/search_order*', (route) =>
+    route.fulfill({
+      json: success({ list: [value], total: 1, pages: 1, pageNum: 1, pageSize: 10 }),
+    }),
+  )
+  await page.route('**/api/mall4cloud_order/p/myOrder/order_detail*', (route) =>
+    route.fulfill({ json: success(value) }),
+  )
+  await page.route(`**/api/mall4cloud_order/a/orders/${orderId}/cancel-paid`, (route) => {
+    writes.push({
+      body: route.request().postDataJSON(),
+      key: route.request().headers()['idempotency-key'],
+    })
+    return route.fulfill({
+      json: success({
+        orderId,
+        status: 2,
+        refundId: '7011',
+        paymentGroupId: 'test-payment-group',
+        requiresRequote: false,
+        replacementQuoteId: null,
+        operationState: 'PROCESSING',
+      }),
+    })
+  })
+  await page.goto('/orders')
+  const listLink = page.getByRole('link', { name: '前往详情取消并退款', exact: true })
+  await expect(listLink).toHaveAttribute('href', `/orders/${orderId}`)
+  await listLink.click()
+  const cancel = page.getByRole('button', { name: '取消并退款', exact: true })
+  await expect(cancel).toBeVisible()
+  await cancel.click()
+  await expect(page.getByRole('dialog')).toContainText('取消全部未发货商品')
+  expect(writes).toEqual([])
+  await page.getByRole('dialog').getByRole('button', { name: '返回', exact: true }).click()
+  expect(writes).toEqual([])
+  await cancel.click()
+  await page.getByRole('dialog').getByRole('button', { name: '确认取消', exact: true }).click()
+  await expect(page.getByText('取消申请已受理', { exact: false })).toBeVisible()
+  expect(writes).toHaveLength(1)
+  expect(writes[0]).toMatchObject({ body: { version: 4, reason: '消费者取消已付未发货订单' } })
+  expect(writes[0].key).toMatch(/^[A-Za-z0-9_-]{16,128}$/)
 })
 
 test('order address change hides legacy addresses without all region IDs and keeps complete addresses usable', async ({
