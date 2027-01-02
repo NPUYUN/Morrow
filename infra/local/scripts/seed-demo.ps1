@@ -72,6 +72,10 @@ $testShopHash = New-MorrowBcryptHash $env:MORROW_TEST_SHOP_PASSWORD
 $platformHash = New-MorrowBcryptHash $env:MORROW_PLATFORM_PASSWORD
 
 $template = Get-Content -LiteralPath (Join-Path $script:MorrowRepoRoot 'database\seed\morrow-demo.sql.template') -Raw
+if ($env:MORROW_DISPLAY_COURSE_COVER -eq '1' -and $env:MORROW_COMPOSE_PROJECT -eq 'morrow-complete') {
+    # Same course cover as demo_cloud.py, served by the local consumer build.
+    $template = $template -replace "https://images\.unsplash\.com/[^']+", 'http://127.0.0.1:5180/consumer/daily-inspiration.jpg'
+}
 $replacements = @{
     '__DEMO_PHONE__' = $env:MORROW_DEMO_PHONE
     '__TEST_PHONE__' = $env:MORROW_TEST_PHONE

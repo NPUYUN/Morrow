@@ -1,0 +1,12 @@
+鑫动商城教学演示素材
+Product photographs from Amazon Berkeley Objects (ABO)
+Copyright Amazon.com, Inc. or its affiliates.
+Dataset: https://amazon-berkeley-objects.s3.us-east-1.amazonaws.com/index.html
+License for the product photographs: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Jasmine Collins et al., ABO: Dataset and Benchmarks for Real-World 3D Object Understanding, CVPR 2022.
+Photo identifiers, ASINs and SHA-256 hashes are mapped in photos.json.
+Image source pattern: https://m.media-amazon.com/images/I/{photo_id}._AC_SL600_.jpg
+Selected, resized CDN versions for teaching. No affiliation or endorsement is implied.
+中文商品名称、店铺、品牌、规格、定价和评价为虚构演示内容，不代表图片中品牌的真实销售承诺。
+winter.png、living.png、desk.png 是本项目 AI 生成的专题图，不属于 ABO 数据集。转发商品图片请一并保留此文件及 photos.json。

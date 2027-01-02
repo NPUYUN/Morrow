@@ -1,0 +1,8 @@
+# Keep the exact release bytes. The catalogue verifier hashes files before parsing.
+/catalog/catalog.json.gz binary
+/catalog/media.json -text !eol whitespace=cr-at-eol
+/catalog/objects.json -text !eol whitespace=cr-at-eol
+/catalog/product.ndjson -text !eol
+/media/** binary
+/photos.json -text !eol whitespace=cr-at-eol
+/NOTICE.txt -text !eol whitespace=cr-at-eol
